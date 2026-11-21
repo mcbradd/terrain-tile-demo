@@ -678,6 +678,9 @@ function frame() {
   r.setRenderTarget(null);
   r.render(compositeScene, compositeCam);
   if (viewer.gpuTimer) viewer.gpuTimer.end();
+  // Hand the frame's commands to the GPU now, for every user. The bench's timer query did this as a side effect, so
+  // without it the bench paced frames better than a user's page did (X7).
+  r.getContext().flush();
   if (viewer.onFrame) viewer.onFrame();
 }
 

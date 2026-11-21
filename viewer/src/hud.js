@@ -273,6 +273,7 @@ function setBar(k, used, max, text) {
 
 export function refresh() {
   if (!viewer.tile || !viewer.profile) return;
+  syncTrackTimer();
   const name = viewer.profile;
   const p = viewer.tile.profiles[name];
   const info = PROFILE_INFO[name] || {};
@@ -436,8 +437,19 @@ function cursorPanel() {
   ui.cursor = el('div', { class: 'num' }, el('p', { class: 'muted', text: 'Move the pointer over the terrain.' }));
   // D-26: while the layers are on, the synthetic track marker's own readout, from the same code as the pointer's
   ui.track = el('div', { class: 'num', id: 'track-readout', hidden: '' });
-  setInterval(showTrack, 250);
   return el('section', { id: 'cursor', class: 'panel' }, el('h2', { text: 'Cursor' }), ui.cursor, ui.track);
+}
+
+// The track readout timer runs only while the layers are on. A timer that ran from load woke the page four times a
+// second for a readout that is hidden by default, and the bench measured the longer frames it caused (X7).
+let trackTimer = 0;
+function syncTrackTimer() {
+  if (viewer.toggles.layers && !trackTimer) trackTimer = setInterval(showTrack, 250);
+  else if (!viewer.toggles.layers && trackTimer) {
+    clearInterval(trackTimer);
+    trackTimer = 0;
+    showTrack();
+  }
 }
 
 function showTrack() {
