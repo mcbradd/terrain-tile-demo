@@ -104,7 +104,11 @@ async function presentCheck(browser) {
   await page.keyboard.press('w');
   await page.keyboard.press('o');
   check((await state(page)).debug === init.debug, 'debug keys do nothing in presenter mode');
-  const order = await page.$$eval('#seg-profile button', (b) => b.map((x) => x.dataset.value));
+  // The tour switches between the two ends of the triangle order, whatever the HUD key order is (D-27).
+  const order = await page.evaluate(() => {
+    const p = window.tilepipe.tile.profiles;
+    return Object.keys(p).sort((a, b) => p[b].terrain_tris - p[a].terrain_tris || (a < b ? -1 : 1));
+  });
   const other = init.profile === order[0] ? order[order.length - 1] : order[0];
   await page.keyboard.press('ArrowRight');
   check((await state(page)).step === '0', 'right arrow starts the tour at step 0');
