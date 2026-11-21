@@ -98,6 +98,12 @@ def run(root: Path, aoi: str) -> None:
         "textures": textures, "chunks": _chunks(d, stats), "profiles": profiles,
         "entities": list(ENTITIES), "scene": "scene.json", "looks": sorted(config.load_looks(root)),
     }
+    if (b / "scatter.json").exists():   # extension stage `scatter` (Deviation D-23); optional in tile.json
+        sc = _load(b / "scatter.json")
+        doc["scatter"] = sc["tile"]
+        for name, p in profiles.items():
+            if name in sc["profiles"]:
+                p["scatter"] = sc["profiles"][name]
     if geo.get("mgrs_center"):
         m = geo["mgrs_center"]
         doc["mgrs"] = {"center": m, "gzd": m[:3], "square": m[3:5]}

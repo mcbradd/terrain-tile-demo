@@ -127,6 +127,12 @@ def preflight(root: Path) -> int:
     return EXIT_ENV if any(r["status"] == "FAIL" for r in results) else EXIT_OK
 
 
+def build_stages() -> tuple[str, ...]:
+    """config.STAGES with the extension stage `scatter` (Deviation D-23) before manifest, which reads its output."""
+    from tilepipe import config
+    return config.STAGES[:-1] + ("scatter",) + config.STAGES[-1:]
+
+
 def _stage_fn(stage: str):
     """Stage name (SPEC 7) -> callable(root, aoi). Imported lazily so a stub stage does not break other commands."""
     import importlib
@@ -135,9 +141,9 @@ def _stage_fn(stage: str):
 
 
 def build(root: Path, aoi: str, start: str | None = None, stop: str | None = None) -> int:
-    """Run stages start..stop of config.STAGES in order and record each wall-clock duration in build_info.json."""
+    """Run stages start..stop of build_stages() in order and record each wall-clock duration in build_info.json."""
     from tilepipe import config
-    stages = list(config.STAGES)
+    stages = list(build_stages())
     i = stages.index(start) if start else 0
     j = stages.index(stop) + 1 if stop else len(stages)
     if i >= j:
@@ -182,7 +188,7 @@ def _parser(stage_names) -> argparse.ArgumentParser:
 
     cmd("preflight", "check the toolchain (SPEC 3.4)")
     cmd("fetch", "read the source window; write the committed crop and its provenance (network)", aoi=True)
-    p = cmd("build", "run stages prep, lod, bake, export, batch, scene, manifest", aoi=True)
+    p = cmd("build", "run stages prep, lod, bake, export, batch, scene, scatter, manifest", aoi=True)
     p.add_argument("--from", dest="start", choices=stage_names, help="first stage to run; reuses build/<aoi>/")
     p.add_argument("--to", dest="stop", choices=stage_names, help="last stage to run")
     p = cmd("entities", "headless Blender source gate and export for every asset, then fixtures")
@@ -206,6 +212,8 @@ def _parser(stage_names) -> argparse.ArgumentParser:
     q.add_argument("share", type=float, help="new content share in (0, 1]")
     p = cmd("presubmit", "source gate on each .blend, deliverable gate on each .glb; exit 1 on any FAIL")
     p.add_argument("files", nargs="+", type=Path, help=".blend and .glb files")
+    p = cmd("health", "append the latest validate result to docs/health_history.json and write site/report/health.html", aoi=True)
+    p.add_argument("--record", action="store_true", help="append a history record before rendering")
     cmd("licenses", "write the third-party license table of PROVENANCE.md from installed package metadata")
     return ap
 
@@ -213,7 +221,7 @@ def _parser(stage_names) -> argparse.ArgumentParser:
 def _dispatch(a, root: Path) -> int:
     from tilepipe import config
     aoi = getattr(a, "aoi", None)
-    if aoi is not None or a.command in ("fetch", "build", "validate", "site", "all", "scene"):
+    if aoi is not None or a.command in ("fetch", "build", "validate", "site", "all", "scene", "health"):
         aoi = config.load_aoi(root, aoi or config.default_aoi(root))["id"]
     if a.command == "fetch":
         from tilepipe.fetch import fetch
@@ -260,6 +268,12 @@ def _dispatch(a, root: Path) -> int:
     if a.command == "presubmit":
         from tilepipe.presubmit import run
         return run(root, a.files)
+    if a.command == "health":
+        from tilepipe.report import health
+        if a.record:
+            health.record(root, aoi)
+        print(f"health: {health.render_health(root)}")
+        return EXIT_OK
     if a.command == "licenses":
         from tilepipe.licenses import run
         run(root)
@@ -269,7 +283,7 @@ def _dispatch(a, root: Path) -> int:
 
 def main(argv=None) -> int:
     from tilepipe import config
-    a = _parser(list(config.STAGES)).parse_args(argv)
+    a = _parser(list(build_stages())).parse_args(argv)
     root = Path.cwd()
     if a.command == "preflight":
         return preflight(root)

@@ -50,6 +50,13 @@ jobs:
         run: uv run tilepipe validate
         env:
           TILEPIPE_OFFLINE: "1"
+      # Appends this run to docs/health_history.json (not committed from CI; the file is an artifact of the run).
+      - name: Record pipeline health
+        run: uv run tilepipe health --record
+      - uses: actions/upload-artifact@v4
+        with:
+          name: health-history
+          path: docs/health_history.json
       # Not under TILEPIPE_OFFLINE: the offline tests set it themselves, and the viewer tests serve and browse
       # 127.0.0.1, which the guard blocks. Those browser tests use the Chrome or Edge on the runner and skip when
       # no browser is found. Blender tests skip because Blender is absent.

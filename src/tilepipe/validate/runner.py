@@ -8,7 +8,8 @@ from tilepipe import config
 from tilepipe.validate import registry
 from tilepipe.validate.registry import RULES, Context, Result, result, skip
 
-RULE_MODULES = ("rules_meta", "rules_geo", "rules_terrain", "rules_tex", "rules_look", "rules_scene", "rules_entd")
+RULE_MODULES = ("rules_meta", "rules_geo", "rules_terrain", "rules_tex", "rules_look", "rules_scene", "rules_entd",
+                "rules_scatter")
 FIELDS = ("rule", "severity", "status", "scope", "measured", "limit", "unit", "message", "fix_hint")
 ENT_RESULTS = Path("build") / "entities" / "ent_results.json"
 FIXTURE_EXPECTED = Path("assets") / "fixtures" / "expected.json"   # written by make_fixtures.py (12.9)

@@ -4,7 +4,7 @@ from pathlib import Path
 import bpy
 from bpy.props import BoolProperty, CollectionProperty, EnumProperty, IntProperty, PointerProperty, StringProperty
 
-from . import lodgen, pipeline, rules, tile_import
+from . import lodgen, pipeline, rules, scatter_import, tile_import
 
 PROFILES = (("mobile_ar", "mobile_ar", ""), ("workstation", "workstation", ""), ("all", "all", ""))
 _AOI_ITEMS: list = []   # Blender needs the enum item list kept alive between calls
@@ -168,6 +168,30 @@ class TILEPIPE_OT_import_tile(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class TILEPIPE_OT_import_scatter(bpy.types.Operator):
+    """Import the scatter of the built tile (chosen profile) from dist/ at real scale (Deviation D-23)"""
+    bl_idname = "tilepipe.import_scatter"
+    bl_label = "Import Scatter"
+    bl_options = {"REGISTER", "UNDO"}
+
+    repo_root: StringProperty(subtype="DIR_PATH", description="Overrides the add-on preference (headless use)")
+    aoi: StringProperty(description="AOI id; empty uses the panel choice, then the first built tile")
+
+    def execute(self, context):
+        root = Path(bpy.path.abspath(self.repo_root)) if self.repo_root else _repo_root(context)
+        if root is None:
+            self.report({"ERROR"}, "Set the repo_root preference.")
+            return {"CANCELLED"}
+        st = context.scene.tilepipe
+        try:
+            res = scatter_import.import_scatter(root, self.aoi or st.aoi or None, st.profile)
+        except (FileNotFoundError, OSError, KeyError) as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"Imported {res['collection']}: {sum(res['instances'].values())} instances")
+        return {"FINISHED"}
+
+
 class TILEPIPE_PT_panel(bpy.types.Panel):
     bl_label = "Tile Pipeline"
     bl_space_type = "VIEW_3D"
@@ -202,12 +226,14 @@ class TILEPIPE_PT_panel(bpy.types.Panel):
         layout.operator("tilepipe.export_asset")
         box = layout.box()
         box.prop(st, "aoi")
-        box.operator("tilepipe.import_tile")
+        row = box.row(align=True)
+        row.operator("tilepipe.import_tile")
+        row.operator("tilepipe.import_scatter")
 
 
 CLASSES = (TILEPIPE_Prefs, TILEPIPE_Result, TILEPIPE_State, TILEPIPE_UL_results,
            TILEPIPE_OT_validate_asset, TILEPIPE_OT_export_asset, TILEPIPE_OT_import_tile,
-           TILEPIPE_OT_generate_lods, TILEPIPE_PT_panel)
+           TILEPIPE_OT_import_scatter, TILEPIPE_OT_generate_lods, TILEPIPE_PT_panel)
 
 
 def register():

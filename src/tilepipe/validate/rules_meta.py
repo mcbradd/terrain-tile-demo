@@ -25,7 +25,8 @@ SPEC_RULE_IDS = sorted(
     + [f"TEX-{i:02d}" for i in range(1, 6)] + ["GLB-01", "GLB-02", "PAY-01"]
     + [f"LOOK-{i:02d}" for i in range(1, 6)] + [f"ENT-{i:02d}" for i in range(1, 16)]
     + [f"ENTD-{i:02d}" for i in range(1, 9)]   # ENTD-07, ENTD-08: D-25
-    + [f"SCN-{i:02d}" for i in range(1, 6)] + ["PERF-01"])
+    + [f"SCN-{i:02d}" for i in range(1, 6)] + ["PERF-01"]
+    + [f"SCT-{i:02d}" for i in range(1, 6)])   # extension rules of stage scatter (Deviation D-23)
 TEST_NAME = re.compile(r"^def test_rule_([A-Z]+)_(\d{2})_(pass|fail)\b", re.M)
 
 
@@ -98,7 +99,7 @@ def meta04(ctx, scope):
 
 # ---------------------------------------------------------------- DET-01 and OFF-01: builds in scratch roots
 
-_INPUTS = ("aois.toml", "entity_lods.toml", "profiles", "look", "data/source", "scene", "assets/entities",
+_INPUTS = ("aois.toml", "entity_lods.toml", "biomes.toml", "profiles", "look", "data/source", "scene", "assets/entities",
            "viewer/src/shaders", "dist/entities")
 # `tilepipe all` also needs the viewer (site), the Blender scripts (entities), and tests/ (REG-01 in validate).
 _ALL_INPUTS = tuple(n for n in _INPUTS if n != "viewer/src/shaders") + ("viewer", "blender", "tests")

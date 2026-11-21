@@ -96,7 +96,8 @@
       "uniqueItems": true
     },
     "scene": {"const": "scene.json"},
-    "looks": {"type": "array", "items": {"enum": ["opaque", "additive"]}, "minItems": 1, "uniqueItems": true}
+    "looks": {"type": "array", "items": {"enum": ["opaque", "additive"]}, "minItems": 1, "uniqueItems": true},
+    "scatter": {"$ref": "#/$defs/scatter"}
   },
   "required": ["schema", "tile_id", "name", "generator", "crs", "origin", "extent_m", "cell_m", "cells", "height",
                "frame", "table", "source", "textures", "chunks", "profiles", "entities", "scene", "looks"],
@@ -209,11 +210,82 @@
         "texture_bytes": {"$ref": "#/$defs/count"},
         "terrain_tex_samples": {"type": "integer", "minimum": 1},
         "web_payload_bytes": {"$ref": "#/$defs/count"},
-        "entity_lod": {"type": "integer", "minimum": 0, "maximum": 2}
+        "entity_lod": {"type": "integer", "minimum": 0, "maximum": 2},
+        "scatter": {"$ref": "#/$defs/profile_scatter"}
       },
       "required": ["tau_target_m", "e_star_m", "budget_forced", "error_px_nominal", "error_px_v3", "selection",
                    "terrain_tris", "terrain_draws", "batches", "texture_bytes", "terrain_tex_samples",
                    "web_payload_bytes", "entity_lod"],
+      "additionalProperties": false
+    },
+    "color": {"type": "string", "pattern": "^#[0-9A-F]{6}$"},
+    "scatter": {
+      "description": "Extension stage scatter (Deviation D-23): surface classes and scatter meshes from biomes.toml",
+      "type": "object",
+      "properties": {
+        "rules": {"const": "biomes.toml"},
+        "seed": {"type": "integer"},
+        "candidates": {"$ref": "#/$defs/count"},
+        "instance_layout": {"type": "string"},
+        "classes": {"type": "array", "minItems": 1, "maxItems": 8, "items": {
+          "type": "object",
+          "properties": {
+            "index": {"type": "integer", "minimum": 0, "maximum": 7},
+            "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            "color_srgb": {"$ref": "#/$defs/color"},
+            "scatter_slope_max_deg": {"type": "number", "minimum": 0},
+            "cells": {"$ref": "#/$defs/count"}
+          },
+          "required": ["index", "name", "color_srgb", "scatter_slope_max_deg", "cells"],
+          "additionalProperties": false}},
+        "mask": {
+          "type": "object",
+          "properties": {
+            "file": {"const": "scatter_class.r8.bin"},
+            "format": {"const": "R8_UINT"},
+            "width": {"const": 1024},
+            "height": {"const": 1024},
+            "bytes": {"const": 1048576},
+            "sha256": {"$ref": "#/$defs/sha256"}
+          },
+          "required": ["file", "format", "width", "height", "bytes", "sha256"],
+          "additionalProperties": false
+        },
+        "meshes": {"type": "array", "minItems": 1, "items": {
+          "type": "object",
+          "properties": {
+            "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            "file": {"type": "string", "pattern": "^scatter_[a-z0-9_]+\\.glb$"},
+            "tris": {"type": "integer", "minimum": 1},
+            "vertices": {"type": "integer", "minimum": 3, "maximum": 65535},
+            "bytes": {"$ref": "#/$defs/count"},
+            "sha256": {"$ref": "#/$defs/sha256"},
+            "color_srgb": {"$ref": "#/$defs/color"},
+            "size_m": {"type": "number", "exclusiveMinimum": 0},
+            "table_size_m": {"type": "number", "exclusiveMinimum": 0},
+            "instances_file": {"type": "string", "pattern": "^scatter_[a-z0-9_]+\\.f32\\.bin$"},
+            "instances": {"$ref": "#/$defs/count"},
+            "instances_bytes": {"$ref": "#/$defs/count"},
+            "instances_sha256": {"$ref": "#/$defs/sha256"}
+          },
+          "required": ["id", "file", "tris", "vertices", "bytes", "sha256", "color_srgb", "size_m", "table_size_m",
+                       "instances_file", "instances", "instances_bytes", "instances_sha256"],
+          "additionalProperties": false}}
+      },
+      "required": ["rules", "seed", "candidates", "instance_layout", "classes", "mask", "meshes"],
+      "additionalProperties": false
+    },
+    "profile_scatter": {
+      "type": "object",
+      "properties": {
+        "instances": {"type": "object", "patternProperties": {"^[a-z][a-z0-9_]*$": {"$ref": "#/$defs/count"}},
+                      "additionalProperties": false},
+        "tris": {"$ref": "#/$defs/count"},
+        "tris_max": {"type": "integer"},
+        "draws": {"$ref": "#/$defs/count"},
+        "bytes": {"$ref": "#/$defs/count"}
+      },
+      "required": ["instances", "tris", "tris_max", "draws", "bytes"],
       "additionalProperties": false
     }
   }

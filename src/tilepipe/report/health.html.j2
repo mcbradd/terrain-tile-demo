@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrain Tile Pipeline Demo: pipeline health</title>
+<style>
+:root { --text: #14161a; --muted: #5d636b; --line: #d5d8dc; --accent: #FF7A1A; --bg: #ffffff; --panel: #f4f5f6; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.5 system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 15px; font-weight: 600; margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+th, td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--line); }
+th { background: var(--panel); font-weight: 600; }
+td.num, th.num { text-align: right; }
+.muted { color: var(--muted); }
+svg { max-width: 100%; height: auto; }
+svg .t { font: 600 12px system-ui, sans-serif; fill: #14161a; }
+svg .l { font: 10px system-ui, sans-serif; fill: #5d636b; }
+svg .ax { stroke: #5d636b; stroke-width: 1; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+@media print { main { padding: 0; } svg rect { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Pipeline health</h1>
+<p><a href="index.html">Back to the validation report</a></p>
+<p>One record per validate run, read from <code>docs/health_history.json</code>. Counts are rule results for the
+recorded area. Build seconds is the total of the stage timings in <code>build_info.json</code>, measured on whichever
+machine ran the build, so runs from different machines do not compare.</p>
+
+<h2>Results and build time per run</h2>
+{% if runs %}
+{{ chart }}
+<table>
+<tr><th>Commit</th><th>Date</th><th>Area</th><th class="num">Pass</th><th class="num">Warn</th><th class="num">Fail</th><th class="num">Fail expected by fixtures</th><th class="num">Skip</th><th class="num">Build seconds</th></tr>
+{% for r in runs|reverse %}
+<tr><td><code>{{ r.commit }}</code></td><td>{{ r.date }}</td><td>{{ r.aoi }}</td><td class="num">{{ r["pass"] }}</td><td class="num">{{ r.warn }}</td><td class="num">{{ r.fail }}</td><td class="num">{{ r.fail_expected_by_fixtures }}</td><td class="num">{{ r.skip }}</td><td class="num">{{ r.build_seconds }}</td></tr>
+{% endfor %}
+</table>
+<p class="muted">Fixture scopes fail on purpose to prove each rule can fail, so the Fail count has a floor. A run is
+healthy when Fail equals the fixture count.</p>
+{% else %}
+<p class="muted">No runs recorded. Run <code>uv run tilepipe health --record</code> after <code>uv run tilepipe validate</code>.</p>
+{% endif %}
+<p class="muted">No headset performance was measured.</p>
+</main>
+</body>
+</html>
