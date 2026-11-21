@@ -1,0 +1,12 @@
+{
+  "credit": "Streams: U.S. Geological Survey, National Hydrography Dataset. Public domain.",
+  "features": 1147,
+  "layer": {
+    "id": 6,
+    "name": "Flowline - Large Scale"
+  },
+  "query": "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query?where=1%3D1&geometry=-116.497246%2C33.222719%2C-116.362865%2C33.337191&geometryType=esriGeometryEnvelope&inSR=4269&spatialRel=esriSpatialRelIntersects&outSR=4269&geometryPrecision=7&outFields=OBJECTID%2Cftype%2Cfcode%2Cgnis_name&orderByFields=OBJECTID&returnGeometry=true&f=geojson",
+  "retrieved_utc": "2026-11-21T02:54:24Z",
+  "sha256": "b3d3ae114ba95ad1b42ebeef8a60feed608447ea3eb6b28e4841f7bfe23d624e",
+  "source_crs": "EPSG:4269"
+}

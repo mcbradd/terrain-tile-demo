@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "track.schema.json",
+  "title": "build/<aoi>/track_wgs84.json, the synthetic replayed track of stage layers (Deviation D-26)",
+  "type": "object",
+  "properties": {
+    "schema": {"const": 1},
+    "synthetic": {"const": true},
+    "label": {"type": "string", "pattern": "^Synthetic track"},
+    "seed": {"type": "integer"},
+    "crs": {"const": "EPSG:4326"},
+    "points": {"type": "array", "minItems": 2, "items": {
+      "type": "object",
+      "properties": {
+        "t_s": {"type": "number", "minimum": 0},
+        "lat": {"type": "number", "minimum": -90, "maximum": 90},
+        "lon": {"type": "number", "minimum": -180, "maximum": 180}
+      },
+      "required": ["t_s", "lat", "lon"],
+      "additionalProperties": false}}
+  },
+  "required": ["schema", "synthetic", "label", "seed", "crs", "points"],
+  "additionalProperties": false
+}

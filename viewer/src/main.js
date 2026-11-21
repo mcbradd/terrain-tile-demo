@@ -14,6 +14,7 @@ import lineFrag from './shaders/line.frag.glsl';
 import overdrawCountFrag from './shaders/overdraw_count.frag.glsl';
 import overdrawHeatFrag from './shaders/overdraw_heat.frag.glsl';
 import { createScatter } from './scatter.js';
+import { createLayers } from './layers.js';
 
 const FALLBACK_TEXT = 'This demo needs WebGL2 with float render targets. Watch the 3-minute walkthrough instead.';
 const LIGHT_DIR = [-0.5, 0.70710678, -0.5]; // TL: light from the northwest, 45 degrees up (10.2)
@@ -203,7 +204,7 @@ export const viewer = {
   profile: null,
   look: null,
   exaggeration: 1.5,
-  toggles: { contours: true, grid: true, entities: true, slope: false, scatter: false, classes: false }, // slope: P1.5; scatter, classes: D-23
+  toggles: { contours: true, grid: true, entities: true, slope: false, scatter: false, classes: false, layers: false }, // slope: P1.5; scatter, classes: D-23; layers: D-26
   debug: 'none', // none | wireframe | lod | overdraw (P1.3)
   groundDiscEnabled: true,
   cpu: { height: null, nao: null }, // level 0 copies for the cursor readout
@@ -282,6 +283,10 @@ let overdrawFrames = 0;
 // D-23: surface classes and scatter meshes, fetched on first use; scene.add below
 const scatter = createScatter({ U, rawMaterial, entityMaterial, srgbHexToLinear });
 scene.add(scatter.group);
+// D-26: map layers (streams, synthetic track), fetched on first use. The marker height reads the HUD's CPU height copy.
+const layers = createLayers({ U, rawMaterial, srgbHexToLinear, terrainVert, terrainFrag,
+  heightAt: (x, z) => viewer.hud.heightAt(viewer.cpu.height, viewer.tile, x, z) });
+scene.add(layers.group);
 
 function entityMaterial(hex, extra = {}) {
   return rawMaterial(entityVert, entityFrag, {
@@ -344,6 +349,7 @@ function applyUniformsFromLook() {
   U.u_slopeClasses.value = viewer.toggles.slope ? 1 : 0;
   wireGroup.visible = viewer.debug === 'wireframe' || viewer.debug === 'both';
   scatter.apply(viewer.toggles, terrainGroup, terrainMat);
+  layers.apply(viewer.toggles, terrainGroup);
 }
 
 export function setLook(name) {
@@ -358,6 +364,12 @@ export function setToggles(t) {
   if (viewer.toggles.scatter || viewer.toggles.classes) {
     viewer.scatterReady = scatter.ensure().then((ok) => {
       if (ok) placeInstances();
+      applyUniformsFromLook();
+      return ok;
+    });
+  }
+  if (viewer.toggles.layers) {
+    viewer.layersReady = layers.ensure().then((ok) => {
       applyUniformsFromLook();
       return ok;
     });
@@ -395,6 +407,7 @@ function placeInstances() {
     mesh.computeBoundingSphere();
   }
   scatter.place(tableY, S, half);
+  layers.place(tableY, S, half);
 }
 
 export function setExaggeration(V) {
@@ -628,6 +641,7 @@ function frame() {
   cam.updateMatrixWorld();
   U.u_viewProj.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
   updateStems();
+  layers.tick(performance.now()); // D-26 track replay
   if (viewer.debug === 'overdraw') {
     overdrawFrame();
     if (viewer.onFrame) viewer.onFrame();
@@ -683,6 +697,8 @@ function countPass(target) {
     alpha: r.getClearAlpha() };
   wireGroup.visible = false;
   discMesh.visible = false;
+  const keepLayers = layers.group.visible; // D-26: the track marker point is left out, like the wireframe
+  layers.group.visible = false;
   r.setClearColor(0x000000, 0);
   r.setRenderTarget(target);
   r.clear(true, true, false);
@@ -691,6 +707,7 @@ function countPass(target) {
   r.setClearColor(keep.color, keep.alpha);
   wireGroup.visible = keep.wire;
   discMesh.visible = keep.disc;
+  layers.group.visible = keepLayers;
   for (const [o, m] of swaps) o.material = m;
 }
 
@@ -868,6 +885,7 @@ async function boot() {
   ]);
   Object.assign(viewer, { tile, scene: sceneDoc, validation, looks: { opaque, additive } });
   scatter.setTile(tile);
+  layers.setTile(tile);
   viewer.exaggeration = tile.table.exaggeration_default;
 
   const name = chooseProfile(tile.profiles);
@@ -898,6 +916,7 @@ async function boot() {
 
 Object.assign(viewer, { setProfile, setLook, setExaggeration, setToggles, setDebug, setGroundDisc, measureOverdraw,
   terrainUniforms: U, scatter, scatterReady: Promise.resolve(false),
+  layers, layersReady: Promise.resolve(false),
   resetCamera: () => resetView(viewer.camera, viewer.controls) });
 window.tilepipe = viewer;
 viewer.ready = boot().catch((e) => {

@@ -64,6 +64,8 @@ def _complete(dist: Path) -> list[str] | None:
     sc = tile.get("scatter")   # extension stage scatter (Deviation D-23)
     if sc:
         files += [sc["mask"]["file"], *(f for m in sc["meshes"] for f in (m["file"], m["instances_file"]))]
+    if tile.get("layers"):   # extension stage layers (Deviation D-26)
+        files += [tile["layers"]["streams"]["file"], tile["layers"]["track"]["file"]]
     return files if all((dist / f).exists() for f in files) else None
 
 

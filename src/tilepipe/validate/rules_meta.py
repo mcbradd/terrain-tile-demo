@@ -25,7 +25,8 @@ SPEC_RULE_IDS = sorted(
     + [f"TEX-{i:02d}" for i in range(1, 6)] + ["GLB-01", "GLB-02", "PAY-01"]
     + [f"LOOK-{i:02d}" for i in range(1, 6)] + [f"ENT-{i:02d}" for i in range(1, 16)]
     + [f"ENTD-{i:02d}" for i in range(1, 7)] + [f"SCN-{i:02d}" for i in range(1, 6)] + ["PERF-01"]
-    + [f"SCT-{i:02d}" for i in range(1, 6)])   # extension rules of stage scatter (Deviation D-23)
+    + [f"SCT-{i:02d}" for i in range(1, 6)]   # extension rules of stage scatter (Deviation D-23)
+    + [f"LAY-{i:02d}" for i in range(1, 7)])   # extension rules of stage layers (Deviation D-26)
 TEST_NAME = re.compile(r"^def test_rule_([A-Z]+)_(\d{2})_(pass|fail)\b", re.M)
 
 

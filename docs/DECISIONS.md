@@ -292,3 +292,5 @@ None recorded.
 - Spec section: 14.1, 14.2, 17.9.
 - Change: `docs/TEAM_PRACTICE.md` awaits Bradd's review. `site/report/health.html` is separate from the report.
 - Why: shows how a team would run the gates without touching the frozen report.
+
+### D-26 (X3) Map layers: see `contracts.md`

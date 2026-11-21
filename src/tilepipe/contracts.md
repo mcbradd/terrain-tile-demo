@@ -42,6 +42,7 @@ Distinct values are sorted and joined with `", "`; `"not recorded"` if none. Ble
 | batch | `tilepipe.batch.run(root: Path, aoi: str) -> None` | `B/lod_stats.json`, `D/terrain_*_lod*.glb`, `profiles/*.toml` | `D/terrain_<profile>_b<nn>.glb`, `B/selection.json` |
 | scene | `tilepipe.scene.run(root: Path, aoi: str, regen: bool = False) -> None` | `B/h_full.npy`, `B/geo.json` | `scene/<aoi>_scene.json` (committed) |
 | scatter (D-23) | `tilepipe.scatter.run(root: Path, aoi: str) -> None` | `biomes.toml`, `B/h_full.npy`, `B/geo.json`, `B/selection.json`, `scene/<aoi>_scene.json`, `profiles/*.toml`, `entity_lods.toml` | `D/scatter_class.r8.bin`, `D/scatter_<mesh>.glb`, `D/scatter_<mesh>.f32.bin`, `B/scatter.json` |
+| layers (D-26) | `tilepipe.layers.run(root: Path, aoi: str) -> None` | `B/geo.json`, `data/source/<aoi>_streams.geojson`, `data/source/<aoi>_streams.json` | `D/layer_streams.u16.bin`, `D/layer_track.f32.bin`, `B/track_wgs84.json`, `B/layers.json` |
 | manifest | `tilepipe.manifest.run(root: Path, aoi: str) -> None` | all of the above, `profiles/*.toml`, `entity_lods.toml`, `look/*.json`, `assets/entities/*/export/`, `viewer/src/shaders/terrain.frag.glsl` | `D/tile.json`, `D/scene.json`, `D/outputs.sha256` |
 
 Stage behavior notes:
@@ -56,6 +57,10 @@ Stage behavior notes:
   the optional `scatter` block and the optional `scatter` entry of each profile. `web_payload_bytes` keeps its 9.1
   definition; rule SCT-03 adds the scatter files to it. Rules SCT-01 to SCT-05 live in
   `registry.EXTENSION_CATALOG`.
+- Extension stage `layers` (Deviation D-26, section 7) runs between scatter and manifest. `manifest.run` adds
+  `B/layers.json` to `tile.json` as the optional `layers` block. Rules LAY-01 to LAY-06 live in
+  `registry.EXTENSION_CATALOG`. `fetch.fetch` also calls `layers.fetch_streams`, which writes the committed stream
+  files; it is a no-op when they exist.
 
 ### 2.1 Intermediate file formats
 
@@ -196,7 +201,7 @@ the file is absent, the runner records the ENT rules as SKIP with a reason.
 
 ## 6. Schemas
 
-`src/tilepipe/schema/` contains six schemas, all JSON Schema draft 2020-12 with `additionalProperties: false` on
+`src/tilepipe/schema/` contains seven schemas, all JSON Schema draft 2020-12 with `additionalProperties: false` on
 every object. Maps such as `profiles`, `selection`, and `summary` use `patternProperties`.
 
 | Schema | Instance |
@@ -207,7 +212,38 @@ every object. Maps such as `profiles`, `selection`, and `summary` use `patternPr
 | `tile.schema.json` | `dist/<aoi>/tile.json`, with exactly 2 textures, 16 chunks, 5 LODs per chunk, and 16 selection entries. `mgrs` is optional |
 | `entity.schema.json` | `dist/entities/<entity>/entity.json`, with exactly 3 LODs |
 | `validation.schema.json` | `dist/<aoi>/validation.json` |
+| `track.schema.json` | `build/<aoi>/track_wgs84.json`, the synthetic track of stage layers (D-26). Checked by LAY-02, not META-03 |
 
 `entity_lods.toml` has no JSON schema. `config.load_entity_lods` checks its shape, and META-04 checks its values.
 
 Look files store the ramp as `[{"t": 0.0, "srgb": "#6B6A5E"}, ...]` in ascending `t`, with uppercase hex colors.
+
+## 7. Deviation D-26 (X3): map layers on the tile
+
+- Spec section: 5, 6.1, 9.1, 12, 13.4, 13.5, 17.2, 17.3.
+- Change: one public-domain vector layer and one replayed moving-data layer, both in the tile's frame and under
+  rules. All of it is additive: no existing field, rule, threshold, or budget changes.
+- Vector layer. `tilepipe fetch` queries the USGS National Hydrography Dataset flowlines ("Flowline - Large Scale"
+  of `https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer`, found by name) inside the DEM's source
+  window, in NAD83 like the DEM. It commits `data/source/<aoi>_streams.geojson` and `<aoi>_streams.json`
+  (query URL, layer, SHA-256, credit, retrieval time). The NHD service is a live query, so the committed file is
+  the pin, exactly as the DEM crop is. Stage `layers` projects it with the same PROJ path as the DEM, clips it to
+  the tile, thins it to one vertex per 10 m cell, and quantizes TL meters to uint16.
+- Moving-data layer. A generic replayed position log: one fix every 10 s at walking pace along a seeded closed loop
+  near the tile center, from the one seed of 6.7. The stage writes it in WGS84 (`B/track_wgs84.json`), then
+  projects it back through the same code path as any GPS log would take. It is labeled synthetic in the file,
+  `tile.json`, the HUD, and `DATA_LICENSE.md`. It depicts no vehicle and no scenario (17.2).
+- Viewer. Off by default and nothing is fetched until the checkbox is turned on. Streams and the route are drawn
+  into one RGBA8 1024 by 1024 overlay texture that `shaders/layers_overlay.glsl` reads inside the terrain shader
+  (`layer_shader.js` splices it into an unchanged `terrain.frag.glsl`), so they follow the true surface at every
+  LOD and add no draw. The marker is one point primitive: 1 draw, 0 triangles. Play and pause control the replay.
+  The Cursor panel shows the marker's UTM, MGRS, and elevation from the same readout code as the pointer.
+- Rules. LAY-01 registration: the offset on a 10 m grid within 150 m that puts stream vertices lowest in the DEM
+  (mean rank among cells within 50 m) is at most 20 m, so two independent USGS sources agree. Measured 10 m and
+  0 m on the two AOIs; a 100 m shift measures about 100 m. LAY-02 track schema, strictly increasing time, every
+  point 100 m inside. LAY-03 a fresh stage run is byte-identical. LAY-04 draws and frame triangles with scatter
+  and marker within the existing budgets less reserve. LAY-05 overlay fetch count matches its comment, terrain
+  plus overlay fetches within `terrain_tex_samples_max`, texture bytes with the overlay within budget. LAY-06
+  payload with scatter and layer files within `web_payload_bytes_max`.
+- Why: the demo had one elevation layer and no changing state. This adds a second, independent source with a rule
+  that tests its alignment, and a time-varying layer through the same geodesy, inside the frozen budgets.

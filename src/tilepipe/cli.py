@@ -128,9 +128,10 @@ def preflight(root: Path) -> int:
 
 
 def build_stages() -> tuple[str, ...]:
-    """config.STAGES with the extension stage `scatter` (Deviation D-23) before manifest, which reads its output."""
+    """config.STAGES with the extension stages `scatter` (Deviation D-23) and `layers` (D-26) before manifest,
+    which reads their output."""
     from tilepipe import config
-    return config.STAGES[:-1] + ("scatter",) + config.STAGES[-1:]
+    return config.STAGES[:-1] + ("scatter", "layers") + config.STAGES[-1:]
 
 
 def _stage_fn(stage: str):
@@ -188,7 +189,7 @@ def _parser(stage_names) -> argparse.ArgumentParser:
 
     cmd("preflight", "check the toolchain (SPEC 3.4)")
     cmd("fetch", "read the source window; write the committed crop and its provenance (network)", aoi=True)
-    p = cmd("build", "run stages prep, lod, bake, export, batch, scene, scatter, manifest", aoi=True)
+    p = cmd("build", "run stages prep, lod, bake, export, batch, scene, scatter, layers, manifest", aoi=True)
     p.add_argument("--from", dest="start", choices=stage_names, help="first stage to run; reuses build/<aoi>/")
     p.add_argument("--to", dest="stop", choices=stage_names, help="last stage to run")
     p = cmd("entities", "headless Blender source gate and export for every asset, then fixtures")

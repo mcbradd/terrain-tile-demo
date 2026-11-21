@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { composeLayerFrag } from '../viewer/src/layer_shader.js';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'viewer', 'src', 'shaders');
 const PAIRS = [
@@ -15,8 +16,12 @@ const PAIRS = [
   ['entity.vert.glsl', 'overdraw_count.frag.glsl'],
   ['composite.vert.glsl', 'overdraw_heat.frag.glsl'],
   ['terrain.vert.glsl', 'scatter_class.frag.glsl'], // D-23
+  ['marker.vert.glsl', 'marker.frag.glsl'], // D-26
+  ['terrain.vert.glsl', 'terrain+layers_overlay'], // D-26: spliced as the viewer does
 ];
-const src = Object.fromEntries(PAIRS.flat().map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
+const read = (f) => readFileSync(join(dir, f), 'utf8');
+const src = Object.fromEntries(PAIRS.flat().filter((f) => f.endsWith('.glsl')).map((f) => [f, read(f)]));
+src['terrain+layers_overlay'] = composeLayerFrag(read('terrain.frag.glsl'), read('layers_overlay.glsl'));
 
 let chromium;
 try {
