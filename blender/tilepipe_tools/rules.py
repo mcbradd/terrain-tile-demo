@@ -87,6 +87,12 @@ def load_profiles(repo_root: Path) -> dict[str, dict]:
             for p in sorted((Path(repo_root) / "profiles").glob("*.toml"))}
 
 
+def profile_names(repo_root: Path) -> list[str]:
+    """Profile names for the panel, smallest terrain triangle budget first (the first is the default)."""
+    profiles = load_profiles(repo_root)
+    return sorted(profiles, key=lambda n: (profiles[n]["budget"]["terrain_tris_max"], n))
+
+
 # ------------------------------------------------------------------ the asset under test
 
 @dataclass

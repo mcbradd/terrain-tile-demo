@@ -169,7 +169,7 @@ def catalog_html(lib: dict) -> str:
             f'<div><a href="../data/entities/{e(ent["entity_json"])}">entity.json</a></div></section>')
     return ("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-            f"<title>Entity library</title>\n<style>{_CSS}</style>\n</head>\n<body>\n<main>\n"
+            f"<title>Entity library</title>\n<link rel=\"icon\" href=\"data:,\">\n<style>{_CSS}</style>\n</head>\n<body>\n<main>\n"
             "<h1>Entity library</h1>\n"
             f"<p>{len(lib['entities'])} generic, unmarked placeholder entities generated in code. Each LOD shows "
             "triangles against its limit and its geometric error against LOD 0, in meters and in pixels at the "

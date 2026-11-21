@@ -53,6 +53,18 @@ def test_site_tree_matches_13_9(served):
 
 
 @NEEDS_DIST
+def test_every_shipped_page_has_an_inline_empty_icon(served):
+    """X6: browsers ask for /favicon.ico when a page names no icon, and the site answered 404. An inline empty icon
+    stops the request and fetches no file."""
+    icon = '<link rel="icon" href="data:,">'
+    pages = [ROOT / "site" / "index.html", *sorted((ROOT / "site").glob("*/*.html"))]
+    assert {p.parent.name for p in pages[1:]} >= {"report", "library"}, pages
+    for p in pages:
+        assert icon in p.read_text(encoding="utf-8"), p
+    assert not (ROOT / "site" / "favicon.ico").exists()
+
+
+@NEEDS_DIST
 def test_esbuild_output_is_logged(served):
     log = ROOT / "build" / "logs" / "esbuild.log"   # 3.3 rule 7
     assert log.read_text(encoding="utf-8").startswith("exit 0" + chr(10))

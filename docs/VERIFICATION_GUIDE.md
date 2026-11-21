@@ -100,7 +100,7 @@ This runs four steps in order: build the terrain, copy the already-exported enti
 uv run tilepipe all
 ```
 
-This also runs Blender in the background to check and re-export the three entities. Use this one when the video needs the real "one command" timing.
+This also runs Blender in the background to check and re-export the seven entities. Use this one when the video needs the real "one command" timing.
 
 What good looks like, near the end of the output:
 
@@ -446,7 +446,7 @@ prep: tile center lat 33.279970, lon -116.430092, UTM E 553070, N 3682470, MGRS 
 4. Watch the tour. It runs four 5-second steps with captions at the bottom. Then reload and click once during the tour.
    - Good: the tour plays, and your click stops it.
 5. Press `1`, then `2`. Press `L` to switch looks on each. Try every key in the table in Part 1.8, and every control in the View panel.
-   - Good: both profiles and both looks draw, every key and control does something sensible.
+   - Good: all three profiles and both looks draw, every key and control does something sensible.
 6. In the Network tab, look at the "Domain" or address column of every request.
    - Good: every request goes to `127.0.0.1:8000`. Bad: any other address.
 7. Only in one browser (Chrome is easiest), the position check:
@@ -485,7 +485,7 @@ uv run tilepipe validate
 
 6. Open `http://127.0.0.1:8000/report/` and press `Ctrl` + `F`, search for `SCN-04` and `PERF-01`.
 
-**Good.** SCN-04 says PASS for both profiles (the live counts equal the planned counts). PERF-01 shows a fraction near 0.002 or smaller. Write that fraction as the "pacing" number. An earlier audit measured 0.0017.
+**Good.** SCN-04 says PASS for all three profiles (the live counts equal the planned counts). PERF-01 shows a fraction near 0.002 or smaller. Write that fraction as the "pacing" number. An earlier audit measured 0.0017.
 
 **Bad.** SCN-04 FAIL. Ask an agent.
 
@@ -570,12 +570,12 @@ There is no separate log line for this. You can mention it in the front-directio
 
 #### Feeder task: review the generated tokens
 
-**What it is.** You decide whether the three placeholder models are good enough to tell apart.
+**What it is.** You decide whether the seven placeholder models are good enough to tell apart.
 
 **Steps.**
 
-1. In Blender, open each of the three `.blend` files and press "Validate Asset". All must pass.
-2. Run `uv run tilepipe entities` (needs Blender, about half a minute). Good: `3 entities, 19 deliverable checks, 0 errors` near the end.
+1. In Blender, open each of the seven `.blend` files and press "Validate Asset". All must pass.
+2. Run `uv run tilepipe entities` (needs Blender, about half a minute). Good: `7 entities, 57 deliverable checks, 0 errors` near the end.
 3. Do the distance test in 4.5.
 
 **If a token is hard to recognize,** do not edit the model by hand. The fix is to change the part sizes in the spec's entity table and in `blender/scripts/make_entities.py`, then regenerate. Ask an agent.
@@ -779,6 +779,34 @@ Remove-Item Env:TILEPIPE_OFFLINE
 
 If you disagree with any item, write that instead, and ask an agent. Undoing one may need code changes.
 
+### 4.9 Device measurements (phone, open)
+
+**What it is.** The measurements page, `site/report/measurements.html`, shows one real run from the build machine. It has a row for a phone that reads "Not yet measured". No phone has been measured. This task replaces that row with a saved run from your own Android phone.
+
+**Why it matters.** The budgets are computed, not measured. A saved run shows live counts and frame times on a real device, against the budget of the profile it chose. A phone is not a headset, and the page says so.
+
+**What you need.** An Android phone with Chrome, a USB cable, and `adb` from the Android platform tools on your PATH.
+
+**Steps.**
+
+1. On the phone, turn on Developer options, then USB debugging. Connect the cable and accept the prompt on the phone.
+2. In PowerShell, run `adb devices`. Good: the phone is listed with the word `device` after it.
+3. Run `uv run tilepipe site`, then `uv run tilepipe serve` and leave it running.
+4. In a second terminal, run `adb reverse tcp:8000 tcp:8000`. This lets the phone reach the viewer on your PC as 127.0.0.1.
+5. In Chrome on the phone, open `http://127.0.0.1:8000/?bench=1&sustain=300`. Keep the screen on and do not touch it for about six minutes. The viewer runs every profile, then orbits the profile it chose for 300 seconds.
+6. When the results appear, tap "Download bench.json". Then run:
+
+```powershell
+adb pull /sdcard/Download/bench.json build\phone_bench.json
+```
+
+7. Run `uv run tilepipe measurements build\phone_bench.json`, then `uv run tilepipe site`.
+8. Open `http://127.0.0.1:8000/report/measurements.html`.
+
+**Good.** The page lists the phone with its own device label, a table per profile, and a bar chart of the sustained windows. The "Not yet measured" row is gone. **Bad.** `measurements` stops with a message about a path or an address in the file. Do not edit the file by hand. Ask an agent.
+
+**What to write.** The three lines under "Device measurements" in `docs/VERIFICATION.md`: the date, the device label and browser as the page shows them, and the sustained-run result in your own words. Do not call the numbers a headset result.
+
 ---
 
 ## Part 5. Suggested order
@@ -794,7 +822,8 @@ If you disagree with any item, write that instead, and ask an agent. Undoing one
 9. Drills D1, D2, D4, twice each, on two different days if you can (4.6).
 10. Record the video, then the claims check (4.7).
 11. Ask an agent to update the three document tests (Part 0). Run `uv run pytest -q`. Good: all pass.
-12. Gate G7 (upload, publish, phone test) is yours alone.
+12. Optional: the phone measurement (4.9).
+13. Gate G7 (upload, publish, phone test) is yours alone.
 
 ## Part 6. Final checklist
 
@@ -808,7 +837,7 @@ If you disagree with any item, write that instead, and ask an agent. Undoing one
 - [ ] Six screenshots in `docs\img\`, each 1920 by 1080
 - [ ] `assets\fallback.jpg` made from H1
 - [ ] Panel validate and export done once in Blender, `git status` checked
-- [ ] Three tokens recognizable from 2 m
+- [ ] Seven tokens recognizable from 2 m
 - [ ] Front direction per entity written
 - [ ] Squint, grayscale, distance tests passed
 - [ ] Look hashes written, look files not touched since
@@ -818,6 +847,7 @@ If you disagree with any item, write that instead, and ask an agent. Undoing one
 - [ ] Video claims check written
 - [ ] Three document tests updated, `uv run pytest -q` all pass
 - [ ] No drive paths, username, or email in `docs/VERIFICATION.md`
+- [ ] Optional: phone run saved with `tilepipe measurements`, device lines written
 
 ---
 

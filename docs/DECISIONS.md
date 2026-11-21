@@ -282,15 +282,12 @@ None recorded.
 - Change: `config.json` maps hosted AOI ids to names; the HUD name becomes a picker using `?aoi=`.
 - Why: no AOI literals in the viewer.
 
-### D-23 (X1) Scatter
+### D-23 (X1) [Scatter](../src/tilepipe/contracts.md)
 
-- Change: additive; see `contracts.md`.
 - Why: budgeted rules.
 
-### D-24 (X2) Team practice page and pipeline health page
+### D-24 (X2) [Team practice and health](../src/tilepipe/contracts.md)
 
-- Spec: 14.1, 14.2, 17.9.
-- Change: `docs/TEAM_PRACTICE.md` awaits review. `site/report/health.html` is its own page.
 - Why: shows how a team would run the gates without touching the frozen report.
 
 ### D-25 (X4) [Library](../src/tilepipe/contracts.md)

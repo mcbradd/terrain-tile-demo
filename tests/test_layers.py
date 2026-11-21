@@ -13,7 +13,7 @@ import pytest
 from tilepipe import config, geo, layers, offline
 from tilepipe.validate import runner
 from tilepipe.validate.registry import RULES, Context
-from tilepipe.validate.rules_layers import lower_rank, registration_offset
+from tilepipe.validate.rules_layers import MIN_SAMPLED, lower_rank, registration_offset, sampled, stream_points
 from tilepipe.validate.rules_meta import _stage_root, build_into
 
 runner._load_rules()
@@ -91,6 +91,33 @@ def test_rule_LAY_01_fail(clone):
     rewrite(f, layers.encode_streams(moved, EXTENT))
     r = run_rule("LAY-01", ctx_of(clone), TILE, "FAIL")
     assert 80.0 <= r.measured <= 120.0, r.message
+
+
+def test_rule_LAY_01_pass_reports_sampled_count(built):
+    r = run_rule("LAY-01", ctx_of(built), TILE, "PASS")
+    n = len(sampled(stream_points(ctx_of(built))))
+    assert n >= MIN_SAMPLED and f"{n} stream vertices sampled" in r.message
+
+
+def test_rule_LAY_01_no_sampled_vertex_is_not_a_zero_metre_pass(clone):
+    """Every stream vertex lies within 100 m of the tile edge, so none is sampled. The old code searched an empty
+    sample, found offset 0 m and passed. Now the rule reports SKIP with the count and the minimum."""
+    f = dist(clone) / layers.STREAMS_FILE
+    lines = layers.decode_streams(f.read_bytes(), EXTENT)
+    rewrite(f, layers.encode_streams([np.clip(p, 0, 100.0) for p in lines], EXTENT))
+    ctx = ctx_of(clone)
+    assert len(sampled(stream_points(ctx))) == 0
+    r = RULES["LAY-01"].check(ctx, TILE)
+    assert r.status == "SKIP" and r.status != "PASS"
+    assert r.message.startswith("LAY-01 SKIP tile: 0 stream vertices sampled") and f"minimum {MIN_SAMPLED}" in r.message
+
+
+def test_rule_LAY_01_few_sampled_vertices_are_below_the_minimum(clone):
+    f = dist(clone) / layers.STREAMS_FILE
+    one = [np.array([[1000.0, 1000.0], [1010.0, 1000.0]])]
+    rewrite(f, layers.encode_streams(one, EXTENT))
+    r = RULES["LAY-01"].check(ctx_of(clone), TILE)
+    assert r.status == "SKIP" and "2 stream vertices sampled" in r.message
 
 
 def test_rule_LAY_02_pass(built):
@@ -304,3 +331,28 @@ def test_layer_shader_splice_compiles():
         pytest.skip(r.stdout.strip())
     assert r.returncode == 0, r.stdout + r.stderr
     assert "PASS terrain.vert.glsl + terrain+layers_overlay" in r.stdout
+
+
+# ---------------------------------------------------------------- viewer (tests/layers_check.mjs)
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node not found")
+def test_viewer_layers_toggle_and_counts():
+    """Runs tests/layers_check.mjs the way test_viewer_scatter_toggle_and_counts runs scatter_check.mjs. The script
+    opens every AOI of aois.toml, so the test skips unless each one has a built tile."""
+    import threading
+
+    from tilepipe import site
+    if not all((config.dist_dir(ROOT, a) / "tile.json").exists() for a in AOIS):
+        pytest.skip("dist/ is not built for every AOI")
+    site.build(ROOT, AOI)
+    server = site.make_server(ROOT, 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        r = subprocess.run(["node", str(ROOT / "tests" / "layers_check.mjs"), f"http://127.0.0.1:{server.server_address[1]}"],
+                           cwd=ROOT, capture_output=True, text=True, timeout=900)
+    finally:
+        server.shutdown()
+        server.server_close()
+    if r.returncode == 77:
+        pytest.skip(r.stdout.strip())
+    assert r.returncode == 0 and "FAIL" not in r.stdout, r.stdout + r.stderr

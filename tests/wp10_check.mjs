@@ -68,6 +68,8 @@ async function run() {
   const page = await ctx.newPage();
   const offOrigin = new Set();
   page.on('request', (r) => { if (!r.url().startsWith(`${ORIGIN}/`) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) offOrigin.add(r.url()); });
+  const notFound = new Set();   // same-origin responses of 404 or worse, the browser's own /favicon.ico request included
+  page.on('response', (r) => { if (r.status() >= 400) notFound.add(`${r.status()} ${r.url()}`); });
   page.on('pageerror', (e) => check(false, 'page error', e.message));
   const logs = [];
   page.on('console', (m) => logs.push(m.text()));
@@ -257,6 +259,7 @@ async function run() {
   }
 
   check(offOrigin.size === 0, 'same-origin requests only', [...offOrigin].join(', '));
+  check(notFound.size === 0, 'no request is answered with an error status', [...notFound].join(', '));
   await browser.close();
   return fails.length ? 1 : 0;
 }

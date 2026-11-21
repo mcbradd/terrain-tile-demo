@@ -25,6 +25,14 @@ def test_ci_workflow_fetches_nothing_and_runs_offline():
     assert TEXT.count('TILEPIPE_OFFLINE: "1"') == 3  # build, entities, validate; pytest runs without the guard
 
 
+def test_every_action_is_pinned_to_a_full_commit_sha():
+    """SPEC 17.11: no floating tags. Each `uses:` line is owner/repo@<40 hex> with the version in a trailing comment."""
+    uses = re.findall(r"^\s*(?:- )?uses: (.+)$", TEXT, re.M)
+    assert len(uses) >= 4
+    for u in uses:
+        assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+", u), u
+
+
 def test_ci_workflow_pins_and_caches():
     assert re.search(r'version: "0\.11\.8"\n\s+enable-cache: true', TEXT)
     assert re.search(r'node-version: "24\.16\.0"\n\s+cache: npm', TEXT)

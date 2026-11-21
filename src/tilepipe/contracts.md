@@ -312,3 +312,71 @@ three scene entities keep their bytes, and the demo scene, its budgets, and `til
   ends it and restores the initial profile and look. Without the flag nothing changes.
 - Why: the coverage review asks for a profile created by copying a file, a measured-versus-budget table per device, and
   a clean view for live sessions.
+
+## 10. Deviation D-23 (X1): rule-driven surface scatter
+
+- Spec section: 7, 9.1, 11.4, 12, 13.4, 13.5, 17.2, 17.3.
+- Change: additive. No existing field, rule, threshold, or budget changes. The default scene, its payload, and the
+  bench counts are those of the spec.
+- Stage. `scatter` runs between scene and manifest (section 2). `biomes.toml` at the repo root holds the surface
+  classes and the scatter meshes. Every class input is derived from the tile's own DEM: true-scale slope, aspect,
+  normalized height, and D8 flow accumulation, so no class names an AOI. Classes are tested in file order and the
+  first match wins; the last class takes the rest. Scatter meshes (rock, shrub) are generated in code with the seeded
+  generator of 6.7, in the GLB structure of 7.4, and carry no source asset.
+- Files. `D/scatter_class.r8.bin` is one byte per tile cell holding the class index, row 0 north (6.2).
+  `D/scatter_<mesh>.glb` is the mesh at unit size with its base at y = 0. `D/scatter_<mesh>.f32.bin` holds five
+  little-endian float32 per instance: x, y, z (TL m), heading in degrees clockwise from north, and scale.
+  `B/scatter.json` is merged by `manifest.run` into `tile.json` as the optional `scatter` block and the optional
+  `scatter` entry of each profile. `web_payload_bytes` keeps its 9.1 definition.
+- Budget. Instances come from one shuffled list per mesh, in density per square kilometer of eligible cells. Each
+  profile draws the longest prefix that fits `frame_tris_max` less the reserve share, less its terrain triangles,
+  its entity triangles at the entity LOD limit, and the 16 stem triangles. Each scatter mesh is one draw.
+- Viewer. Off by default and nothing fetched until a toggle is first turned on. `Surface classes` draws the class
+  texture inside the terrain batches in place of terrain shading (`scatter_class.frag.glsl`, 2 fetches per
+  fragment). `Scatter` draws one InstancedMesh per mesh. The HUD adds the scatter instances, triangles, and draws to
+  the frame and draw bars while it is drawn. Requests stay same-origin under `data/<aoi>/`.
+- Blender. The extension gains `Import Scatter`, which places the chosen profile's scatter at real scale from the
+  built `dist/` tile and writes nothing under `dist/`.
+- Rules. SCT-01 terrain, entities, stem, and scatter triangles within `frame_tris_max` less the reserve. SCT-02
+  terrain, entity, stem, and one draw per scatter mesh within `draw_calls_max`. SCT-03 `web_payload_bytes` plus
+  scatter bytes within `web_payload_bytes_max`. SCT-04 a fresh run of the stage reproduces its files and manifest
+  block byte for byte. SCT-05 every instance stands on a class its mesh allows, no steeper than the class allows.
+  All live in `registry.EXTENSION_CATALOG`.
+- Why: the demo drew terrain and three entities. A rule-driven scatter shows the same budgets governing generated
+  content, with the artist tuning one file and the rules holding the result inside every profile.
+
+## 11. Deviation D-24 (X2): team practice page and pipeline health page
+
+- Spec section: 14.1, 14.2, 17.9.
+- Change: additive. The report keeps its 12 headings. No existing field, rule, threshold, or budget changes.
+- Team practice. `docs/TEAM_PRACTICE.md` describes the four gates of asset intake (request, source gate, delivery
+  gate, integration gate), their owners, the definition of done, and how health is measured. It is marked
+  agent-drafted and awaiting Bradd's review. It states that this repository was built by one person directing AI
+  coding agents, so the review cadence and role split are a proposal and not a record of a team that ran.
+- Health history. `docs/health_history.json` (`schema` 1) holds one record per validate run: `commit`, `date`,
+  `aoi`, `pass`, `warn`, `fail`, `skip`, `fail_expected_by_fixtures`, and `build_seconds`. It lives outside `dist/`
+  (6.7, 17.13). A second record for the same commit and AOI replaces the first. No history is invented for runs
+  that did not happen.
+- Command. `tilepipe health [--record]` appends the latest `validate` result when `--record` is given, then writes
+  `site/report/health.html`. `tilepipe site` also writes the page. CI runs `health --record` after validate and
+  keeps the file as a run artifact. A committed record is added by hand after review.
+- Page. `site/report/health.html` is its own page, like `measurements.html`: bar charts of pass, warn, fail, and
+  build seconds over the newest 30 runs, and a table, as inline SVG with no script and no request. The report
+  links to it.
+- Why: the coverage review asks how a team would run the gates. A separate page leaves the frozen report as it was.
+
+## 12. Deviation D-26 (X6 addendum): LAY-01 sampling and the stated DEM accuracy
+
+- Spec section: 5.7, 12.1.
+- Change: additive. The 20 m tolerance, the severity, the search window, and every other rule are unchanged.
+- Sampling. LAY-01 now counts the stream vertices its search uses, those at least 200 m inside the tile, and reports
+  the count in its message. Before, a tile whose vertices all fell inside that margin gave an empty sample, a search
+  that found offset 0 m, and a PASS. Fewer than 20 sampled vertices now gives status SKIP with the count and the
+  minimum in its reason, as 12.1 allows for a rule that cannot be measured. A tile holding no flowline at all stays a
+  FAIL.
+- Tolerance. The 20 m limit is two DEM cells. The stated horizontal accuracy of the DEM (5.7) is plus or minus one
+  10 m cell, and the stream vertices carry their own source error. The limit keeps that one-cell agreement and adds
+  one more cell for the 10 m search step and rank noise. A measured offset of 10 m is therefore within the stated
+  accuracy, and 0 m is not evidence of better accuracy than one cell.
+- Why: a rule that passes on no data says nothing, and the tolerance has to be read against the accuracy the report
+  states.

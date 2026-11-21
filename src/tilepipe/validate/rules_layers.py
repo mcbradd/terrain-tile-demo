@@ -1,4 +1,5 @@
 """Map layer rules (Deviation D-26): LAY-01 to LAY-06, for the extension stage `layers`."""
+import dataclasses
 import json
 import math
 import re
@@ -8,7 +9,7 @@ import numpy as np
 
 from tilepipe import config, geo, layers
 from tilepipe.validate import common
-from tilepipe.validate.registry import check_result, implements
+from tilepipe.validate.registry import check_result, implements, skip
 from tilepipe.validate.rules_scatter import frame_limit, scatter_files, scatter_tris
 from tilepipe.validate.rules_scene import static_counts
 from tilepipe.validate.rules_tex import _FETCH, _strip_comments
@@ -18,6 +19,7 @@ RANK_R = 5               # cells: radius of the neighborhood a stream sample is 
 SEARCH_M, STEP_M = 150, 10   # offsets tried in x and z, in TL meters
 OFFSET_MAX_M = 20.0      # two cells: the registration tolerance of LAY-01
 EDGE_M = 200.0           # stream samples this far inside the tile, so every tried offset stays inside H_full
+MIN_SAMPLED = 20         # stream vertices a registration needs; fewer and the rule reports SKIP, not a 0 m PASS
 
 
 def _name(scope: str) -> str:
@@ -40,11 +42,16 @@ def lower_rank(h: np.ndarray, r: int = RANK_R) -> np.ndarray:
     return lower / n
 
 
+def sampled(pts: np.ndarray) -> np.ndarray:
+    """The stream vertices the registration search uses: those at least EDGE_M inside the tile."""
+    return pts[((pts >= EDGE_M) & (pts <= geo.TILE_M - EDGE_M)).all(axis=1)]
+
+
 def registration_offset(h_full: np.ndarray, pts: np.ndarray) -> tuple[float, float, float]:
     """(dx, dz, mean rank) of the offset, on a 10 m grid within 150 m, that puts the stream vertices `pts` (TL m)
     lowest in the DEM. Two independent sources that are registered give an offset near zero."""
     rank = lower_rank(h_full.astype(np.float64))
-    p = pts[((pts >= EDGE_M) & (pts <= geo.TILE_M - EDGE_M)).all(axis=1)]
+    p = sampled(pts)
     pad = (h_full.shape[0] - 1024) // 2
     best = (math.inf, 0.0, 0.0)
     for dx in range(-SEARCH_M, SEARCH_M + 1, STEP_M):
@@ -66,14 +73,20 @@ def stream_points(ctx) -> np.ndarray:
 @implements("LAY-01")
 def lay01(ctx, scope):
     pts = stream_points(ctx)
-    if not len(pts):
+    if not len(pts):   # the tile holds no flowline at all: the data lacks coverage, which stays a FAIL
         return check_result("LAY-01", scope, False, "no stream vertices", "at least one", "", "==",
                             "Run `tilepipe fetch` for this AOI; the NHD query returned no flowline in the tile.")
+    n = len(sampled(pts))
+    if n < MIN_SAMPLED:   # an empty sample would otherwise read as an offset of 0 m
+        return skip("LAY-01", scope, f"{n} stream vertices sampled, fewer than the minimum {MIN_SAMPLED}, so "
+                    "registration is not measured. Run `tilepipe fetch` for this AOI if its tile should hold streams")
     dx, dz, _ = common.memo(ctx, "layers_offset", lambda: registration_offset(common.h_full(ctx), pts))
     off = math.hypot(dx, dz)
-    return check_result("LAY-01", scope, off <= OFFSET_MAX_M, off, OFFSET_MAX_M, "m", "<=",
-                        f"Streams fit the DEM best when moved {dx:+g} m east and {-dz:+g} m north: check the CRS of "
-                        "the stream source and the projection in stage layers.")
+    r = check_result("LAY-01", scope, off <= OFFSET_MAX_M, off, OFFSET_MAX_M, "m", "<=",
+                     f"Streams fit the DEM best when moved {dx:+g} m east and {-dz:+g} m north: check the CRS of "
+                     "the stream source and the projection in stage layers.")
+    # the count goes into the message line only, so a PASS record keeps an empty fix hint
+    return dataclasses.replace(r, message=r.message.replace(", limit", f" ({n} stream vertices sampled), limit", 1))
 
 
 @implements("LAY-02")

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terrain Tile Pipeline Demo: device measurements</title>
+<link rel="icon" href="data:,">
 <style>
 :root { --text: #14161a; --muted: #5d636b; --line: #d5d8dc; --accent: #FF7A1A; --bg: #ffffff; --panel: #f4f5f6; }
 * { box-sizing: border-box; }
@@ -69,6 +70,14 @@ GPU timer: {{ d.doc.gpu_timer|default("not recorded") }}. User agent: <code>{{ d
 <p class="muted">Open the viewer on a device with <code>?bench=1&amp;sustain=300</code>, save the result, then run
 <code>uv run tilepipe measurements bench.json</code>.</p>
 {% endfor %}
+{% if not phone_measured %}
+<h2>Phone</h2>
+<table>
+<tr><th>Device</th><th>Status</th></tr>
+<tr><td>Phone, Android Chrome</td><td><strong>Not yet measured.</strong> No phone has been measured. No saved run of a phone exists.</td></tr>
+</table>
+<p class="muted">The steps to capture one are in <code>docs/VERIFICATION.md</code>. This row goes away once a saved run from a phone is stored.</p>
+{% endif %}
 <p class="muted">Frame times depend on the device, the browser, and the room it was in. They are not a statement about
 any other device. No headset performance was measured.</p>
 </main>

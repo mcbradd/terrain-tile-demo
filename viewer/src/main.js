@@ -206,6 +206,7 @@ export const viewer = {
   toggles: { contours: true, grid: true, entities: true, slope: false, scatter: false, classes: false, layers: false }, // slope: P1.5; scatter, classes: D-23; layers: D-26
   debug: 'none', // none | wireframe | lod | overdraw (P1.3)
   groundDiscEnabled: true,
+  groundDisc: { tris: 96, draws: 1 }, // drawn in the opaque look; no rule counts it, the HUD says so (X6)
   cpu: { height: null, nao: null }, // level 0 copies for the cursor readout
   sceneInfo: { triangles: 0, calls: 0 }, // counts after the scene pass, before the composite
   renderer: null,
@@ -853,7 +854,7 @@ function buildPasses() {
   stemMat = entityMaterial('#000000', { side: THREE.DoubleSide });
 
   // Ground disc, opaque look only (13.3): flat, normal up, so the entity shader returns its color unchanged.
-  const disc = new THREE.CircleGeometry(1.5, 96).rotateX(-Math.PI / 2);
+  const disc = new THREE.CircleGeometry(1.5, viewer.groundDisc.tris).rotateX(-Math.PI / 2);
   discMesh = new THREE.InstancedMesh(disc, entityMaterial(GROUND_DISC), 1);
   discMesh.setMatrixAt(0, new THREE.Matrix4());
   discMesh.name = 'ground_disc';

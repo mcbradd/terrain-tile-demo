@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { withAoi } from './url.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
@@ -58,7 +59,7 @@ async function open(browser, base, query) {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => { throw e; });
-  await page.goto(base + query);
+  await page.goto(withAoi(base, query, aoi));
   await page.waitForFunction(() => window.tilepipe && window.tilepipe.profile && document.getElementById('budget')
     && (!document.getElementById('progress') || document.getElementById('progress').hidden), null, { timeout: 60000 });
   await sleep(1500);

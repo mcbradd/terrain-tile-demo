@@ -50,7 +50,7 @@ async function buildSite() {
     logLevel: 'warning',
   });
   writeFileSync(join(site, 'index.html'), `<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terrain Tile Pipeline Demo</title></head>

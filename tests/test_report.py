@@ -51,7 +51,7 @@ def test_no_script_no_external_url_no_dash(html):
 
 
 def test_perf01_labeled_build_machine(html):
-    assert "Measured on the build machine. Not evidence for either profile." in html
+    assert "Measured on the build machine. Not evidence for any profile." in html
 
 
 def _verdict_cell(html: str, profile: str) -> tuple[str, str]:
