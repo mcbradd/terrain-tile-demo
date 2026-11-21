@@ -14,6 +14,7 @@ from mathutils import Matrix
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tilepipe_tools import lodgen, rules  # noqa: E402
 
+ROOT = Path(__file__).resolve().parents[2]
 LIMITS = [7000, 1500, 400]
 NAME = "ent_test_shape_a"
 
@@ -98,8 +99,10 @@ def test_panel_operators_registered():
         for op in ("validate_asset", "export_asset", "generate_lods"):
             assert getattr(bpy.ops.tilepipe, op).idname() == f"TILEPIPE_OT_{op}"
         assert bpy.types.TILEPIPE_PT_panel.bl_category == "Tile Pipeline"
-        assert [i.identifier for i in bpy.types.Scene.bl_rna.properties["tilepipe"].fixed_type
-                .bl_rna.properties["profile"].enum_items] == ["mobile_ar", "workstation", "all"]
+        # the enum is dynamic (one entry per profiles/*.toml, then "all"), so ask its callback, not the static rna
+        items = tilepipe_tools._profile_items(None, bpy.context)
+        assert [i[0] for i in items] == [*rules.profile_names(ROOT), "all"] and len(items) == 4, items
+        assert bpy.types.Scene.bl_rna.properties["tilepipe"].fixed_type.bl_rna.properties["profile"].type == "ENUM"
     finally:
         tilepipe_tools.unregister()
 

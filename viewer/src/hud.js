@@ -158,13 +158,14 @@ function budgetPanel() {
   });
   ui.klass = el('p', { class: 'muted' });
   ui.terr = el('p', { class: 'num' });
+  ui.disc = el('p', { class: 'muted', id: 'disc-note' });
   ui.scatter = el('p', { class: 'num', id: 'scatter-count' }); // D-23
   ui.chip = el('div', { class: 'chiprow' });
   ui.progress = null;
   return el('section', { id: 'budget', class: 'panel collapsible' },
     el('h2', { text: 'Budget' }),
     segmented('seg-profile', PROFILES.map((p) => [p, profileLabel(p)]), (p) => switchProfile(p)),
-    ui.klass, ...bars, ui.terr, ui.scatter, ui.chip,
+    ui.klass, ...bars, ui.terr, ui.disc, ui.scatter, ui.chip,
     el('a', { href: 'report/index.html', text: 'Full report' }),
     el('p', { class: 'muted', text: 'Static counts. No headset performance was measured.' }));
 }
@@ -296,6 +297,9 @@ export function refresh() {
   const mib = (v) => (v / MIB).toFixed(1);
   const texB = p.texture_bytes + (lyOn ? ly.texture_bytes : 0);
   setBar('tex', texB, b.texture_bytes_max, of(texB, b.texture_bytes_max, mib) + ' MiB');
+  const discOn = viewer.groundDiscEnabled && viewer.look !== 'additive'; // the ground disc is drawn, and no count above includes it
+  ui.disc.hidden = !discOn;
+  ui.disc.textContent = `Ground disc, drawn in this look: ${viewer.groundDisc.tris} triangles, ${viewer.groundDisc.draws} draw, not in the counts above.`;
   ui.terr.textContent = `Terrain error: ${p.e_star_m.toFixed(1)} m = ${p.error_px_nominal.toFixed(1)} px at 0.75 m`
     + (p.budget_forced ? ', budget-forced' : '');
   ui.scatter.hidden = !sc;

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terrain Tile Pipeline Demo: validation report</title>
+<link rel="icon" href="data:,">
 <style>
 :root { --text: #14161a; --muted: #5d636b; --line: #d5d8dc; --accent: #FF7A1A; --bg: #ffffff; --panel: #f4f5f6; }
 * { box-sizing: border-box; }
@@ -120,7 +121,7 @@ img { max-width: 100%; height: auto; }
 <h3>{{ g.scope }}</h3>
 <table>
 {% for r in g.rows %}
-<tr{% if r.status in ("PASS", "SKIP") %} class="muted"{% endif %}><td><span class="chip {{ r.status }}">{{ r.status }}</span></td><td>{{ r.rule }}</td><td>{{ r.message }}{% if r.rule == "PERF-01" %} <em>Measured on the build machine. Not evidence for either profile.</em>{% endif %}{% if r.status in ("FAIL", "WARN") and r.fix_hint %} <em>{{ r.fix_hint }}</em>{% endif %}</td></tr>
+<tr{% if r.status in ("PASS", "SKIP") %} class="muted"{% endif %}><td><span class="chip {{ r.status }}">{{ r.status }}</span></td><td>{{ r.rule }}</td><td>{{ r.message }}{% if r.rule == "PERF-01" %} <em>Measured on the build machine. Not evidence for any profile.</em>{% endif %}{% if r.status in ("FAIL", "WARN") and r.fix_hint %} <em>{{ r.fix_hint }}</em>{% endif %}</td></tr>
 {% endfor %}
 </table>
 {% endfor %}

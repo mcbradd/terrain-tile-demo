@@ -159,7 +159,7 @@ def test_catalog_page_is_static_same_origin_and_plain(root):
     assert page.count('class="card"') == 1 and "Test box" in page and "version 1" in page
     assert "7,000" in page and f"../data/entities/{ENT}/{ENT}_thumb.png" in page
     urls = re.findall(r'(?:src|href)="([^"]+)"', page)
-    assert urls and all(not re.match(r"^[a-z]+:|^//", u) for u in urls), urls   # no off-origin request
+    assert urls and all(not re.match(r"^[a-z]+:|^//", u) for u in urls if u != "data:,"), urls   # no off-origin request; `data:,` is the empty inline icon (X6), which fetches nothing
     assert chr(0x2014) not in page and not re.search(r"\d{4}-\d\d-\d\dT", page)
     assert library.write_catalog(root / "nowhere") is None
 

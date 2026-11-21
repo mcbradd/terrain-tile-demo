@@ -6,8 +6,18 @@ from bpy.props import BoolProperty, CollectionProperty, EnumProperty, IntPropert
 
 from . import lodgen, pipeline, rules, scatter_import, tile_import
 
-PROFILES = (("mobile_ar", "mobile_ar", ""), ("workstation", "workstation", ""), ("all", "all", ""))
-_AOI_ITEMS: list = []   # Blender needs the enum item list kept alive between calls
+_PROFILE_ITEMS: list = []   # Blender needs the enum item lists kept alive between calls
+_AOI_ITEMS: list = []
+
+
+def _profile_items(self, context):
+    """One entry per profiles/*.toml, smallest budget first, then "all". No profile name is written here."""
+    root = _repo_root(context)
+    if root is None and (Path(__file__).resolve().parents[2] / "profiles").is_dir():
+        root = Path(__file__).resolve().parents[2]   # extension loaded from inside the repository
+    names = rules.profile_names(root) if root else []
+    _PROFILE_ITEMS[:] = [(n, n, "") for n in [*names, "all"]]
+    return _PROFILE_ITEMS
 
 
 def _aoi_items(self, context):
@@ -64,7 +74,7 @@ class TILEPIPE_Result(bpy.types.PropertyGroup):
 
 
 class TILEPIPE_State(bpy.types.PropertyGroup):
-    profile: EnumProperty(name="Profile", items=PROFILES, default="mobile_ar")
+    profile: EnumProperty(name="Profile", items=_profile_items)
     aoi: EnumProperty(name="AOI", items=_aoi_items)
     results: CollectionProperty(type=TILEPIPE_Result)
     result_index: IntProperty(default=-1, update=_select_result)

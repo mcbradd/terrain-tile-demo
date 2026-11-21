@@ -45,6 +45,17 @@ Dated checks. An entry marked "agent" was run by an AI agent on the build machin
 
 Bench mode on a real device, saved with `tilepipe measurements`. A phone is not a headset.
 
+No phone has been measured yet. Capture steps, Android Chrome over remote debugging:
+
+1. On the phone, turn on USB debugging. Connect it by USB and accept the prompt.
+2. Run `adb devices`. The phone must be listed as `device`.
+3. Run `uv run tilepipe site`, then `uv run tilepipe serve`.
+4. Run `adb reverse tcp:8000 tcp:8000`.
+5. In Chrome on the phone, open `http://127.0.0.1:8000/?bench=1&sustain=300`. Leave the screen on and do not touch it for about six minutes.
+6. Tap "Download bench.json", then run `adb pull /sdcard/Download/bench.json build/phone_bench.json`.
+7. Run `uv run tilepipe measurements build/phone_bench.json`, then `uv run tilepipe site`.
+8. Open `site/report/measurements.html`. The phone row must name the device. Fill the lines below.
+
 - [HUMAN] Date:
 - [HUMAN] Device label and browser:
 - [HUMAN] Sustained run (`?bench=1&sustain=300`) result:

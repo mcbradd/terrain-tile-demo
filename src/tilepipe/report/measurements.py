@@ -91,7 +91,8 @@ def render_measurements(root: Path, out_dir: Path | None = None) -> Path:
                              trim_blocks=True, lstrip_blocks=True, undefined=jinja2.StrictUndefined)
     devices = [{"doc": d, "rows": _rows(root, d), "chart": bars(d["sustained"]) if d.get("sustained") else None}
                for d in load(root)]
-    html = env.get_template("measurements.html.j2").render(devices=devices).replace(chr(0x2014), "-")
+    phone = any(re.search(r"Android|iPhone|Mobile", d["doc"]["user_agent"]) for d in devices)
+    html = env.get_template("measurements.html.j2").render(devices=devices, phone_measured=phone).replace(chr(0x2014), "-")
     out = (out_dir or root / "site" / "report") / "measurements.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8", newline=chr(10)) as f:
