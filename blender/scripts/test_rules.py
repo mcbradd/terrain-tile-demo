@@ -12,7 +12,7 @@ import bpy
 from mathutils import Matrix
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tilepipe_tools import rules  # noqa: E402
+from tilepipe_tools import lodgen, rules  # noqa: E402
 
 LIMITS = [7000, 1500, 400]
 NAME = "ent_test_shape_a"
@@ -77,11 +77,25 @@ def test_ent15_skip():
     assert rec["status"] == "SKIP" and "not manifold" in rec["message"], rec
 
 
+def test_lodgen():
+    """D-25: LOD 1 and 2 decimated from LOD 0 meet min(limit, half the LOD above), stay close, and pass the gate."""
+    a = asset([cyl(256), cyl(4), cyl(4)])                                          # LOD 0: 1,024 tris
+    got = lodgen.generate(a.coll, LIMITS)
+    assert got[0] == 1024 and got[1] <= 512 and got[2] <= min(LIMITS[2], got[1] // 2), got
+    assert got[2] >= 0.8 * min(LIMITS[2], got[1] // 2), got                        # reached, not overshot
+    lod0 = bpy.data.objects[f"{NAME}_LOD0"].data
+    assert lodgen.error_m(lod0, lod0) == 0.0
+    assert 0.0 < lodgen.error_m(lod0, bpy.data.objects[f"{NAME}_LOD2"].data) < 0.05
+    a = rules.Asset(a.coll, a.scene, bpy.context.evaluated_depsgraph_get(), LIMITS, a.scope)
+    assert rules.failed(rules.run_gate(a)) == [], [r["message"] for r in rules.run_gate(a) if r["status"] == "FAIL"]
+    assert sorted(o.name for o in a.coll.objects) == [f"{NAME}_LOD{n}" for n in range(3)]   # no probe left
+
+
 def test_panel_operators_registered():
     import tilepipe_tools
     tilepipe_tools.register()
     try:
-        for op in ("validate_asset", "export_asset"):
+        for op in ("validate_asset", "export_asset", "generate_lods"):
             assert getattr(bpy.ops.tilepipe, op).idname() == f"TILEPIPE_OT_{op}"
         assert bpy.types.TILEPIPE_PT_panel.bl_category == "Tile Pipeline"
         assert [i.identifier for i in bpy.types.Scene.bl_rna.properties["tilepipe"].fixed_type
