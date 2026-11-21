@@ -61,6 +61,9 @@ def _complete(dist: Path) -> list[str] | None:
     tile = json.loads(tile_json.read_text(encoding="utf-8"))
     files = ["tile.json", "scene.json", *(t["file"] for t in tile["textures"]),
              *(b["file"] for p in tile["profiles"].values() for b in p["batches"])]
+    sc = tile.get("scatter")   # extension stage scatter (Deviation D-23)
+    if sc:
+        files += [sc["mask"]["file"], *(f for m in sc["meshes"] for f in (m["file"], m["instances_file"]))]
     return files if all((dist / f).exists() for f in files) else None
 
 

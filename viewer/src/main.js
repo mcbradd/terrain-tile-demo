@@ -13,6 +13,7 @@ import compositeFrag from './shaders/composite.frag.glsl';
 import lineFrag from './shaders/line.frag.glsl';
 import overdrawCountFrag from './shaders/overdraw_count.frag.glsl';
 import overdrawHeatFrag from './shaders/overdraw_heat.frag.glsl';
+import { createScatter } from './scatter.js';
 
 const FALLBACK_TEXT = 'This demo needs WebGL2 with float render targets. Watch the 3-minute walkthrough instead.';
 const LIGHT_DIR = [-0.5, 0.70710678, -0.5]; // TL: light from the northwest, 45 degrees up (10.2)
@@ -202,7 +203,7 @@ export const viewer = {
   profile: null,
   look: null,
   exaggeration: 1.5,
-  toggles: { contours: true, grid: true, entities: true, slope: false }, // slope: P1.5 overlay
+  toggles: { contours: true, grid: true, entities: true, slope: false, scatter: false, classes: false }, // slope: P1.5; scatter, classes: D-23
   debug: 'none', // none | wireframe | lod | overdraw (P1.3)
   groundDiscEnabled: true,
   cpu: { height: null, nao: null }, // level 0 copies for the cursor readout
@@ -278,6 +279,9 @@ let odTerrainMat;
 let odEntityMat;
 let odStemMat;
 let overdrawFrames = 0;
+// D-23: surface classes and scatter meshes, fetched on first use; scene.add below
+const scatter = createScatter({ U, rawMaterial, entityMaterial, srgbHexToLinear });
+scene.add(scatter.group);
 
 function entityMaterial(hex, extra = {}) {
   return rawMaterial(entityVert, entityFrag, {
@@ -339,6 +343,7 @@ function applyUniformsFromLook() {
   U.u_debugLod.value = viewer.debug === 'lod' || viewer.debug === 'both' ? 0.5 : 0; // 'both' is for the tour (13.7)
   U.u_slopeClasses.value = viewer.toggles.slope ? 1 : 0;
   wireGroup.visible = viewer.debug === 'wireframe' || viewer.debug === 'both';
+  scatter.apply(viewer.toggles, terrainGroup, terrainMat);
 }
 
 export function setLook(name) {
@@ -350,6 +355,13 @@ export function setLook(name) {
 export function setToggles(t) {
   Object.assign(viewer.toggles, t);
   applyUniformsFromLook();
+  if (viewer.toggles.scatter || viewer.toggles.classes) {
+    viewer.scatterReady = scatter.ensure().then((ok) => {
+      if (ok) placeInstances();
+      applyUniformsFromLook();
+      return ok;
+    });
+  }
 }
 
 export function setDebug(mode) {
@@ -382,6 +394,7 @@ function placeInstances() {
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
   }
+  scatter.place(tableY, S, half);
 }
 
 export function setExaggeration(V) {
@@ -581,6 +594,7 @@ export async function setProfile(name) {
     nao.needsUpdate = true;
   }
   viewer.profile = name;
+  scatter.setProfile(prof);
   setExaggeration(viewer.exaggeration);
   findGroundHeights();
   placeInstances();
@@ -663,6 +677,7 @@ function countPass(target) {
   const swaps = [];
   for (const o of terrainGroup.children) swaps.push([o, o.material, odTerrainMat]);
   for (const o of entityGroup.children) swaps.push([o, o.material, o.material.side === THREE.DoubleSide ? odStemMat : odEntityMat]);
+  for (const o of scatter.group.children) swaps.push([o, o.material, odEntityMat]);
   for (const [o, , m] of swaps) o.material = m;
   const keep = { wire: wireGroup.visible, disc: discMesh.visible, color: r.getClearColor(new THREE.Color()),
     alpha: r.getClearAlpha() };
@@ -852,6 +867,7 @@ async function boot() {
     fetchJson('look/additive.json'),
   ]);
   Object.assign(viewer, { tile, scene: sceneDoc, validation, looks: { opaque, additive } });
+  scatter.setTile(tile);
   viewer.exaggeration = tile.table.exaggeration_default;
 
   const name = chooseProfile(tile.profiles);
@@ -881,7 +897,7 @@ async function boot() {
 }
 
 Object.assign(viewer, { setProfile, setLook, setExaggeration, setToggles, setDebug, setGroundDisc, measureOverdraw,
-  terrainUniforms: U,
+  terrainUniforms: U, scatter, scatterReady: Promise.resolve(false),
   resetCamera: () => resetView(viewer.camera, viewer.controls) });
 window.tilepipe = viewer;
 viewer.ready = boot().catch((e) => {

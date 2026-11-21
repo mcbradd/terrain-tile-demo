@@ -261,7 +261,7 @@ None recorded.
   - `blender/scripts/preflight_export.py` is `tools/preflight_export.py` (see D-03).
   - `viewer/assets/room.jpg` is not tracked. It is the `[HUMAN]` photo of 15.2.
 - Also tracked but not listed in 4.1: `validate/common.py`, `offline.py`, `offline_guard.mjs`, `blender/tilepipe_tools/pipeline.py`, `blender/source_gate.py`, `blender/offline/startup/tilepipe_offline.py`, two shader parts, `tools/launcher/`, and `tests/*.mjs`. `config.py`, `entities.py`, and `contracts.md` are covered by D-04 and `tests/test_blender.py` by D-05.
-- Change: none to code. No file is renamed or moved. This record documents where the content lives. No threshold, budget, or rule changes.
+- Change: none to code. No file is renamed or moved. No threshold, budget, or rule changes.
 - Why: Renaming files late risks breaking imports and tests for no functional gain. This record keeps the mapping visible.
 
 ### D-20 (orchestrator) Human entries and decision reasons
@@ -281,6 +281,11 @@ None recorded.
 - Spec section: 13.9.
 - Change: `config.json` maps hosted AOI ids to names; the HUD name becomes a picker using `?aoi=`.
 - Why: no AOI literals in the viewer.
+
+### D-23 (X1) Scatter
+
+- Change: additive; see `contracts.md`.
+- Why: budgeted rules.
 
 ### D-24 (X2) Team practice page and pipeline health page
 

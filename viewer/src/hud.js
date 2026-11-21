@@ -160,19 +160,21 @@ function budgetPanel() {
   });
   ui.klass = el('p', { class: 'muted' });
   ui.terr = el('p', { class: 'num' });
+  ui.scatter = el('p', { class: 'num', id: 'scatter-count' }); // D-23
   ui.chip = el('div', { class: 'chiprow' });
   ui.progress = null;
   return el('section', { id: 'budget', class: 'panel collapsible' },
     el('h2', { text: 'Budget' }),
     segmented('seg-profile', PROFILES.map((p) => [p, PROFILE_LABEL[p]]), (p) => switchProfile(p)),
-    ui.klass, ...bars, ui.terr, ui.chip,
+    ui.klass, ...bars, ui.terr, ui.scatter, ui.chip,
     el('a', { href: 'report/index.html', text: 'Full report' }),
     el('p', { class: 'muted', text: 'Static counts. No headset performance was measured.' }));
 }
 
 function viewPanel() {
   const check = (key, label) => el('label', {}, el('input', { type: 'checkbox', id: `chk-${key}`,
-    onchange: (e) => { setToggles({ [key]: e.target.checked }); refresh(); } }), document.createTextNode(` ${label}`));
+    onchange: (e) => { setToggles({ [key]: e.target.checked }); refresh(); viewer.scatterReady.then(refresh); } }),
+    document.createTextNode(` ${label}`));
   const radio = (v) => el('label', {}, el('input', { type: 'radio', name: 'debug', value: v, id: `dbg-${v}`,
     onchange: () => { setDebug(v); refresh(); } }), document.createTextNode(` ${DEBUG_LABEL[v]}`));
   return el('section', { id: 'view-panel', class: 'panel collapsible' },
@@ -184,6 +186,8 @@ function viewPanel() {
         (v) => { setExaggeration(v); refresh(); })),
     el('div', { class: 'row checks' }, check('contours', 'Contours'), check('grid', 'Grid'),
       check('entities', 'Entities'), check('slope', 'Slope classes')),
+    ...(viewer.tile.scatter ? [el('div', { class: 'row checks' }, check('scatter', 'Scatter'),
+      check('classes', 'Surface classes'))] : []), // D-23
     el('div', { class: 'row checks' }, radio('none'), radio('wireframe'), radio('lod'), radio('overdraw')),
     el('button', { type: 'button', id: 'btn-tour', class: 'accent', text: 'Play tour', onclick: toggleTour }));
 }
@@ -273,20 +277,32 @@ export function refresh() {
   const of = (v, max, f = fmt) => (max ? `${f(v)} / ${f(max)}` : `${f(v)} / n/a`);
   setBar('terrain', p.terrain_tris, b.terrain_tris_max, of(p.terrain_tris, b.terrain_tris_max));
   const ent = entityTris[name];
-  const frame = p.terrain_tris + (ent ?? 0) + STEM_TRIS;
+  // D-23: the scatter counts join the frame and draw bars while it is drawn
+  const sc = viewer.scatter && viewer.scatter.counts(p);
+  const scOn = Boolean(sc && viewer.toggles.scatter);
+  const frame = p.terrain_tris + (ent ?? 0) + STEM_TRIS + (scOn ? sc.tris : 0);
   setBar('frame', frame, b.frame_tris_max, of(frame, b.frame_tris_max) + (ent == null ? ' (entities not built)' : ''));
-  const draws = p.terrain_draws + viewer.tile.entities.length + 1;
+  const draws = p.terrain_draws + viewer.tile.entities.length + 1 + (scOn ? sc.draws : 0);
   setBar('draws', draws, b.draw_calls_max, of(draws, b.draw_calls_max));
   const mib = (v) => (v / MIB).toFixed(1);
   setBar('tex', p.texture_bytes, b.texture_bytes_max, of(p.texture_bytes, b.texture_bytes_max, mib) + ' MiB');
   ui.terr.textContent = `Terrain error: ${p.e_star_m.toFixed(1)} m = ${p.error_px_nominal.toFixed(1)} px at 0.75 m`
     + (p.budget_forced ? ', budget-forced' : '');
+  ui.scatter.hidden = !sc;
+  if (sc) {
+    ui.scatter.textContent = `Scatter: ${fmt(sc.instances)} instances, ${fmt(sc.tris)} triangles, `
+      + `${sc.draws} draws${scOn ? '' : ' (hidden)'}`;
+  }
   const status = chipStatus(name);
   ui.chip.replaceChildren(el('span', { text: 'Validation ' }), status ? chip(status.verdict, status.text) : el('span', { class: 'muted',
     text: 'not run' }));
   document.getElementById('chk-contours').checked = viewer.toggles.contours;
   document.getElementById('chk-grid').checked = viewer.toggles.grid;
   document.getElementById('chk-entities').checked = viewer.toggles.entities;
+  for (const k of ['scatter', 'classes']) {
+    const box = document.getElementById(`chk-${k}`);
+    if (box) box.checked = viewer.toggles[k];
+  }
   document.getElementById(`dbg-${viewer.debug === 'both' ? 'lod' : viewer.debug}`).checked = true;
   document.getElementById('btn-tour').textContent = tour && tour.active ? 'Stop tour' : 'Play tour';
   refreshLegend();
