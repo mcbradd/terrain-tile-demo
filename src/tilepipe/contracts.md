@@ -288,10 +288,12 @@ three scene entities keep their bytes, and the demo scene, its budgets, and `til
 - No code holds a profile list. `tilepipe site` embeds per profile the description, budget limits, `[look] default`,
   `terrain_tex_samples_max` (the viewer's anisotropy), and a HUD label from the name (`mobile_ar` is `Mobile AR`) with the
   esbuild define of D-09, so the table `PROFILE_LOOK` of D-08 and `ANISOTROPY` are gone from `main.js`. The viewer takes
-  the profile list from `tile.json`, ordered by selected terrain triangles, largest first: with the committed files
-  that is workstation, integrated_laptop, mobile_ar. Keys `1` to `9` select by that order, so `2` is now
-  integrated_laptop and `mobile_ar` is `3`. The tour's other profile is the opposite end of that order. Bench mode
-  runs every profile. `tests/test_x5.py` copies a fourth profile file into a temp tree and checks that config, META-01,
+  the profile list from `tile.json`. The HUD segments and keys `1` to `9` follow the optional profile field `[hud] order`
+  (integer, default 0, lower first), then selected terrain triangles, largest first. The committed files give key `1`
+  workstation, `2` mobile_ar (both as before X5), `3` integrated_laptop, which sets `order = 1`; `profile.schema.json`
+  gained that one optional `hud` object, and a profile without it behaves as before. Boot (fine pointer) and the
+  tour's other profile use the two ends of the triangle order alone, so they stay workstation and mobile_ar. Bench mode
+  runs every profile in key order. `tests/test_x5.py` copies a fourth profile file into a temp tree and checks that config, META-01,
   batch, and the site embed pick it up, and that no code names a profile.
 - Device measurement: bench mode adds optional fields only. Top level: `device_label` (WebGL renderer string, browser
   and major version, OS; no user or machine name), `gpu_timer` (`EXT_disjoint_timer_query_webgl2` or `unavailable`).

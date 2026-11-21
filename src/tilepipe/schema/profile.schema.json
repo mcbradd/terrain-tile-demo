@@ -80,6 +80,11 @@
       "properties": {"default": {"enum": ["opaque", "additive"]}},
       "required": ["default"],
       "additionalProperties": false
+    },
+    "hud": {
+      "type": "object",
+      "properties": {"order": {"type": "integer", "minimum": 0}},
+      "additionalProperties": false
     }
   },
   "required": ["schema", "name", "class", "anchor", "share", "budget", "lod", "terrain", "entities", "look"],

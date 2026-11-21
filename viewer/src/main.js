@@ -623,10 +623,17 @@ export async function setProfile(name) {
 export const PROFILE_INFO = typeof __TILEPIPE_PROFILES__ !== 'undefined' ? __TILEPIPE_PROFILES__ : {};
 export const PROFILE_LOOK = Object.fromEntries(Object.entries(PROFILE_INFO).map(([n, i]) => [n, i.look]));
 
-// Profile names in the order of the HUD: the profile with the most selected terrain triangles first.
-export function profileOrder(tile = viewer.tile) {
+// Profile names by selected terrain triangles, most first, then by name. Boot and the tour use the two ends.
+export function profilesBySize(tile = viewer.tile) {
   return Object.keys(tile.profiles).sort((a, b) => tile.profiles[b].terrain_tris - tile.profiles[a].terrain_tris
     || (a < b ? -1 : 1));
+}
+
+// Profile names in the order of the HUD segments and the number keys: `[hud] order` of the profile file (default 0,
+// lower first), then `profilesBySize`. With the committed files that is workstation, mobile_ar, integrated_laptop.
+export function profileOrder(tile = viewer.tile) {
+  const rank = (n) => PROFILE_INFO[n]?.order ?? 0;
+  return profilesBySize(tile).sort((a, b) => rank(a) - rank(b));
 }
 
 export function profileLabel(name) {
@@ -861,7 +868,7 @@ function chooseProfile(profiles) {
   const asked = new URLSearchParams(location.search).get('profile');
   if (asked && profiles[asked]) return asked;
   const fine = window.matchMedia('(pointer: fine)').matches && window.innerWidth >= 1024;
-  const order = profileOrder({ profiles });
+  const order = profilesBySize({ profiles });
   return fine ? order[0] : order[order.length - 1];
 }
 

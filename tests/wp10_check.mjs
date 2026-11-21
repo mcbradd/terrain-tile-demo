@@ -111,9 +111,9 @@ async function run() {
       hidden: document.getElementById('hud').classList.contains('hidden') };
   });
   const key = async (k) => { await page.keyboard.press(k); await frames(page, 2); };
-  await key('3'); // HUD order is by selected terrain triangles: workstation, integrated_laptop, mobile_ar (D-27)
+  await key('2');
   await page.waitForFunction(() => window.tilepipe.profile === 'mobile_ar');
-  check((await st()).profile === 'mobile_ar', 'key 3 selects mobile_ar');
+  check((await st()).profile === 'mobile_ar', 'key 2 selects mobile_ar');
   await key('1');
   await page.waitForFunction(() => window.tilepipe.profile === 'workstation');
   check((await st()).profile === 'workstation', 'key 1 selects workstation');

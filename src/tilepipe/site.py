@@ -34,10 +34,11 @@ def _label(name: str) -> str:
 
 def _profile_info(root: Path) -> dict:
     """Per-profile facts for the viewer. tile.json does not carry them (Deviations D-08, D-09, D-27): class
-    description, budget limits, `[look] default`, texture samples (the viewer's anisotropy), and the HUD label."""
+    description, budget limits, `[look] default`, `[hud] order`, texture samples (the viewer's anisotropy), and the
+    HUD label."""
     return {name: {"description": p["class"]["description"], "budget": {k: p["budget"][k] for k in BUDGET_KEYS},
-                   "look": p["look"]["default"], "samples": p["budget"]["terrain_tex_samples_max"],
-                   "label": _label(name)}
+                   "look": p["look"]["default"], "order": p.get("hud", {}).get("order", 0),
+                   "samples": p["budget"]["terrain_tex_samples_max"], "label": _label(name)}
             for name, p in config.load_profiles(root).items()}
 
 

@@ -58,6 +58,13 @@ def test_report_lists_the_third_profile_and_keeps_twelve_sections():
     assert len(re.findall(r"<h2", html)) == 12
 
 
+def test_hud_key_order_keeps_the_two_original_keys():
+    # Keys 1 and 2 stay workstation and mobile_ar as before X5; the third profile sets `[hud] order` (D-27).
+    info = site._profile_info(ROOT)
+    assert {n: i["order"] for n, i in info.items()} == {"workstation": 0, "mobile_ar": 0, "integrated_laptop": 1}
+    assert config.schema_errors(config.load_profiles(ROOT)["integrated_laptop"], "profile") == []
+
+
 # ---------------------------------------------------------------- a fourth profile needs no code change
 
 @pytest.fixture()

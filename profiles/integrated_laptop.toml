@@ -40,3 +40,6 @@ lod = 1                         # index into entity_lods.toml
 
 [look]
 default = "opaque"
+
+[hud]                           # optional: key order in the viewer, lower first, default 0
+order = 1

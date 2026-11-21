@@ -1,5 +1,5 @@
 // Guided tour (SPEC 13.7). One timeline of four 5 s steps. Any pointer or key input cancels it.
-import { viewer, setProfile, setLook, setDebug, profileOrder, profileLabel } from './main.js';
+import { viewer, setProfile, setLook, setDebug, profilesBySize, profileLabel } from './main.js';
 import { DEFAULT_VIEW, orbitPosition } from './camera.js';
 import * as THREE from 'three';
 
@@ -55,7 +55,7 @@ export function createTour(hooks) {
   // same sequence of changes as before: step 2 switches profile, step 3 turns the debug views off and sets additive.
   function enter(step) {
     const { initial } = run;
-    const order = profileOrder();
+    const order = profilesBySize();
     const other = initial.profile === order[0] ? order[order.length - 1] : order[0];
     const tile = viewer.tile;
     const at = step >= 2 ? other : initial.profile;
