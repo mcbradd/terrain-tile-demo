@@ -1,0 +1,71 @@
+# Surface classes and scatter rules for stage `scatter` (Deviation D-23). An artist tunes the result here.
+#
+# Every input is derived from the tile's own DEM, so the rules hold for any AOI:
+#   slope_deg   true-scale slope of the 10 m grid, degrees
+#   aspect_deg  downslope direction, degrees clockwise from north; [from, to] may wrap through north
+#   t           normalized height (h - h_min) / (h_max - h_min), 0 to 1
+#   flow_cells  D8 flow accumulation: cells that drain through this one, itself included
+#
+# Classes are tested in file order; the first match wins. The last class has no condition and takes the rest.
+# A class key `*_min` or `*_max` is inclusive. `scatter_slope_max_deg` is the steepest cell where any scatter
+# instance of that class may stand (rule SCT-05).
+#
+# Scatter meshes are generated in code (src/tilepipe/scatter.py) with the seeded generator of SPEC 6.7.
+# Density is instances per square kilometer of eligible cells. Each profile draws the longest prefix of one
+# shuffled list that fits its frame triangle budget less the reserve (rule SCT-01), with one draw per mesh.
+
+schema = 1
+
+[[class]]
+name = "wash"
+color_srgb = "#B8A882"
+flow_cells_min = 400
+slope_deg_max = 12.0
+scatter_slope_max_deg = 12.0
+
+[[class]]
+name = "rock"
+color_srgb = "#77736E"
+slope_deg_min = 32.0
+scatter_slope_max_deg = 50.0
+
+[[class]]
+name = "scree"
+color_srgb = "#9A8A78"
+slope_deg_min = 18.0
+scatter_slope_max_deg = 32.0
+
+[[class]]
+name = "shade"
+color_srgb = "#7E8A74"
+slope_deg_min = 8.0
+aspect_deg = [315.0, 45.0]
+scatter_slope_max_deg = 18.0
+
+[[class]]
+name = "upland"
+color_srgb = "#A7A497"
+t_min = 0.8
+scatter_slope_max_deg = 18.0
+
+[[class]]
+name = "sand"
+color_srgb = "#CDBE9C"
+scatter_slope_max_deg = 18.0
+
+[[mesh]]
+id = "rock"
+shape = "rock"
+color_srgb = "#8C8780"
+size_m = 4.0
+table_size_m = 0.004
+density_per_km2 = { rock = 40.0, scree = 25.0, upland = 10.0, wash = 5.0 }
+
+[[mesh]]
+id = "shrub"
+shape = "shrub"
+color_srgb = "#6F7D62"
+size_m = 3.0
+table_size_m = 0.003
+density_per_km2 = { sand = 12.0, wash = 40.0, shade = 30.0 }
+t_max = 0.9

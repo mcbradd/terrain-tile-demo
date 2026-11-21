@@ -14,6 +14,7 @@ const PAIRS = [
   ['terrain.vert.glsl', 'overdraw_count.frag.glsl'],
   ['entity.vert.glsl', 'overdraw_count.frag.glsl'],
   ['composite.vert.glsl', 'overdraw_heat.frag.glsl'],
+  ['terrain.vert.glsl', 'scatter_class.frag.glsl'], // D-23
 ];
 const src = Object.fromEntries(PAIRS.flat().map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
 

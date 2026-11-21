@@ -41,6 +41,7 @@ Distinct values are sorted and joined with `", "`; `"not recorded"` if none. Ble
 | bake | `tilepipe.bake.run(root: Path, aoi: str) -> None` | `B/h_full.npy`, `B/geo.json` | `D/terrain_height.rg8.bin`, `D/terrain_nao.rgba8.bin` |
 | batch | `tilepipe.batch.run(root: Path, aoi: str) -> None` | `B/lod_stats.json`, `D/terrain_*_lod*.glb`, `profiles/*.toml` | `D/terrain_<profile>_b<nn>.glb`, `B/selection.json` |
 | scene | `tilepipe.scene.run(root: Path, aoi: str, regen: bool = False) -> None` | `B/h_full.npy`, `B/geo.json` | `scene/<aoi>_scene.json` (committed) |
+| scatter (D-23) | `tilepipe.scatter.run(root: Path, aoi: str) -> None` | `biomes.toml`, `B/h_full.npy`, `B/geo.json`, `B/selection.json`, `scene/<aoi>_scene.json`, `profiles/*.toml`, `entity_lods.toml` | `D/scatter_class.r8.bin`, `D/scatter_<mesh>.glb`, `D/scatter_<mesh>.f32.bin`, `B/scatter.json` |
 | manifest | `tilepipe.manifest.run(root: Path, aoi: str) -> None` | all of the above, `profiles/*.toml`, `entity_lods.toml`, `look/*.json`, `assets/entities/*/export/`, `viewer/src/shaders/terrain.frag.glsl` | `D/tile.json`, `D/scene.json`, `D/outputs.sha256` |
 
 Stage behavior notes:
@@ -50,6 +51,11 @@ Stage behavior notes:
 - `batch.run` raises `RuleFailure` if a profile's budget is unreachable at LOD 4 everywhere (7.6).
 - `manifest.run` validates `tile.json` with `config.check_schema(doc, "tile", "tile.json")` before writing it.
 - Guards raise `GuardError(guard_id, measured, expected)`.
+- Extension stage `scatter` (Deviation D-23; extends SPEC 7, 9.1, 12, 13.5, 11.4) runs between scene and manifest:
+  `cli.build_stages()` is `config.STAGES` with it inserted. `manifest.run` adds `B/scatter.json` to `tile.json` as
+  the optional `scatter` block and the optional `scatter` entry of each profile. `web_payload_bytes` keeps its 9.1
+  definition; rule SCT-03 adds the scatter files to it. Rules SCT-01 to SCT-05 live in
+  `registry.EXTENSION_CATALOG`.
 
 ### 2.1 Intermediate file formats
 

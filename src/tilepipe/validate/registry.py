@@ -161,7 +161,16 @@ CATALOG = [
     ("PERF-01", "WARN", "tile", "Smoke: at most 2% of frames longer than 1.5 x median (bench.json); SKIP if absent"),
 ]
 
-RULES: dict[str, Rule] = {rid: Rule(rid, sev, kind, doc, _stub(rid)) for rid, sev, kind, doc in CATALOG}
+# Extension rules for stage `scatter` (Deviation D-23). Kept out of CATALOG, which is exactly the rules of SPEC 12.
+EXTENSION_CATALOG = [
+    ("SCT-01", "FAIL", "profile", "Terrain + entities + 16 stem + scatter tris <= frame_tris_max less the reserve"),
+    ("SCT-02", "FAIL", "profile", "terrain_draws + 3 entity + 1 stem + 1 draw per scatter mesh <= draw_calls_max"),
+    ("SCT-03", "FAIL", "profile", "web_payload_bytes + scatter bytes <= web_payload_bytes_max"),
+    ("SCT-04", "FAIL", "tile", "A fresh run of stage scatter reproduces its files and manifest block byte for byte"),
+    ("SCT-05", "FAIL", "tile", "Every scatter instance stands on a class its mesh allows, no steeper than the class allows"),
+]
+
+RULES: dict[str, Rule] = {rid: Rule(rid, sev, kind, doc, _stub(rid)) for rid, sev, kind, doc in CATALOG + EXTENSION_CATALOG}
 
 
 def implements(rule_id: str) -> Callable[[Check], Check]:
