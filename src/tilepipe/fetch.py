@@ -89,6 +89,13 @@ def _fetch_tile(root: Path, tile: str, bbox):
 
 
 def fetch(root: Path, aoi: str, refresh: bool = False) -> None:
+    """DEM crop (5.4), then the NHD stream layer (Deviation D-26). Each part is a no-op when its files exist."""
+    from tilepipe import layers
+    _fetch_dem(root, aoi, refresh)
+    layers.fetch_streams(root, aoi, refresh)
+
+
+def _fetch_dem(root: Path, aoi: str, refresh: bool = False) -> None:
     out = root / "data" / "source"
     tif, meta = out / f"{aoi}_src.tif", out / f"{aoi}_src.json"
     if tif.exists() and meta.exists() and not refresh:

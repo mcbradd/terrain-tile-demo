@@ -171,6 +171,13 @@ EXTENSION_CATALOG = [
     ("SCT-03", "FAIL", "profile", "web_payload_bytes + scatter bytes <= web_payload_bytes_max"),
     ("SCT-04", "FAIL", "tile", "A fresh run of stage scatter reproduces its files and manifest block byte for byte"),
     ("SCT-05", "FAIL", "tile", "Every scatter instance stands on a class its mesh allows, no steeper than the class allows"),
+    # Extension rules for stage `layers` (Deviation D-26)
+    ("LAY-01", "FAIL", "tile", "Registration: best-fit offset of NHD streams onto DEM low points is at most 20 m"),
+    ("LAY-02", "FAIL", "tile", "Track matches track.schema.json, time strictly increases, every point 100 m inside"),
+    ("LAY-03", "FAIL", "tile", "A fresh run of stage layers reproduces its files and manifest block byte for byte"),
+    ("LAY-04", "FAIL", "profile", "Draws and frame tris with scatter and the track marker within budget less reserve"),
+    ("LAY-05", "FAIL", "profile", "Overlay fetches match its comment; fetches and texture bytes within the profile"),
+    ("LAY-06", "FAIL", "profile", "web_payload_bytes + scatter bytes + layer bytes <= web_payload_bytes_max"),
 ]
 
 RULES: dict[str, Rule] = {rid: Rule(rid, sev, kind, doc, _stub(rid)) for rid, sev, kind, doc in CATALOG + EXTENSION_CATALOG}

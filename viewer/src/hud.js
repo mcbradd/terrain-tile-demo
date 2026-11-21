@@ -173,7 +173,8 @@ function budgetPanel() {
 
 function viewPanel() {
   const check = (key, label) => el('label', {}, el('input', { type: 'checkbox', id: `chk-${key}`,
-    onchange: (e) => { setToggles({ [key]: e.target.checked }); refresh(); viewer.scatterReady.then(refresh); } }),
+    onchange: (e) => { setToggles({ [key]: e.target.checked }); refresh(); viewer.scatterReady.then(refresh);
+        viewer.layersReady.then(refresh); } }),
     document.createTextNode(` ${label}`));
   const radio = (v) => el('label', {}, el('input', { type: 'radio', name: 'debug', value: v, id: `dbg-${v}`,
     onchange: () => { setDebug(v); refresh(); } }), document.createTextNode(` ${DEBUG_LABEL[v]}`));
@@ -188,6 +189,11 @@ function viewPanel() {
       check('entities', 'Entities'), check('slope', 'Slope classes')),
     ...(viewer.tile.scatter ? [el('div', { class: 'row checks' }, check('scatter', 'Scatter'),
       check('classes', 'Surface classes'))] : []), // D-23
+    ...(viewer.tile.layers ? [el('div', { class: 'row checks' }, check('layers', 'Streams and synthetic track'),
+      el('button', { type: 'button', id: 'btn-track', text: 'Pause track', onclick: () => {
+        viewer.layers.setPlaying(!viewer.layers.playing);
+        refresh();
+      } }))] : []), // D-26
     el('div', { class: 'row checks' }, radio('none'), radio('wireframe'), radio('lod'), radio('overdraw')),
     el('button', { type: 'button', id: 'btn-tour', class: 'accent', text: 'Play tour', onclick: toggleTour }));
 }
@@ -209,6 +215,7 @@ function titlePanel() {
     ui.tileName = el('p', { class: 'tile', text: tile.name }),
     el('p', { text: 'By Bradd McBrearty' }),
     el('p', { class: 'credit', text: tile.source.credit }),
+    ...(tile.layers ? [el('p', { class: 'credit', text: tile.layers.streams.credit })] : []), // D-26
     el('button', { type: 'button', id: 'btn-about', text: 'About',
       onclick: () => { about.hidden = !about.hidden; } }),
     about);
@@ -280,12 +287,16 @@ export function refresh() {
   // D-23: the scatter counts join the frame and draw bars while it is drawn
   const sc = viewer.scatter && viewer.scatter.counts(p);
   const scOn = Boolean(sc && viewer.toggles.scatter);
-  const frame = p.terrain_tris + (ent ?? 0) + STEM_TRIS + (scOn ? sc.tris : 0);
+  // D-26: the layers add the track marker (one draw) and the overlay texture while they are drawn
+  const ly = viewer.layers && viewer.layers.counts();
+  const lyOn = Boolean(ly && viewer.toggles.layers);
+  const frame = p.terrain_tris + (ent ?? 0) + STEM_TRIS + (scOn ? sc.tris : 0) + (lyOn ? ly.tris : 0);
   setBar('frame', frame, b.frame_tris_max, of(frame, b.frame_tris_max) + (ent == null ? ' (entities not built)' : ''));
-  const draws = p.terrain_draws + viewer.tile.entities.length + 1 + (scOn ? sc.draws : 0);
+  const draws = p.terrain_draws + viewer.tile.entities.length + 1 + (scOn ? sc.draws : 0) + (lyOn ? ly.draws : 0);
   setBar('draws', draws, b.draw_calls_max, of(draws, b.draw_calls_max));
   const mib = (v) => (v / MIB).toFixed(1);
-  setBar('tex', p.texture_bytes, b.texture_bytes_max, of(p.texture_bytes, b.texture_bytes_max, mib) + ' MiB');
+  const texB = p.texture_bytes + (lyOn ? ly.texture_bytes : 0);
+  setBar('tex', texB, b.texture_bytes_max, of(texB, b.texture_bytes_max, mib) + ' MiB');
   ui.terr.textContent = `Terrain error: ${p.e_star_m.toFixed(1)} m = ${p.error_px_nominal.toFixed(1)} px at 0.75 m`
     + (p.budget_forced ? ', budget-forced' : '');
   ui.scatter.hidden = !sc;
@@ -299,11 +310,13 @@ export function refresh() {
   document.getElementById('chk-contours').checked = viewer.toggles.contours;
   document.getElementById('chk-grid').checked = viewer.toggles.grid;
   document.getElementById('chk-entities').checked = viewer.toggles.entities;
-  for (const k of ['scatter', 'classes']) {
+  for (const k of ['scatter', 'classes', 'layers']) {
     const box = document.getElementById(`chk-${k}`);
     if (box) box.checked = viewer.toggles[k];
   }
   document.getElementById(`dbg-${viewer.debug === 'both' ? 'lod' : viewer.debug}`).checked = true;
+  const trackBtn = document.getElementById('btn-track');
+  if (trackBtn) trackBtn.textContent = viewer.layers.playing ? 'Pause track' : 'Play track';
   document.getElementById('btn-tour').textContent = tour && tour.active ? 'Stop tour' : 'Play tour';
   refreshLegend();
 }
@@ -406,7 +419,22 @@ function onKey(e) {
 
 function cursorPanel() {
   ui.cursor = el('div', { class: 'num' }, el('p', { class: 'muted', text: 'Move the pointer over the terrain.' }));
-  return el('section', { id: 'cursor', class: 'panel' }, el('h2', { text: 'Cursor' }), ui.cursor);
+  // D-26: while the layers are on, the synthetic track marker's own readout, from the same code as the pointer's
+  ui.track = el('div', { class: 'num', id: 'track-readout', hidden: '' });
+  setInterval(showTrack, 250);
+  return el('section', { id: 'cursor', class: 'panel' }, el('h2', { text: 'Cursor' }), ui.cursor, ui.track);
+}
+
+function showTrack() {
+  const cur = viewer.toggles.layers && viewer.layers && viewer.layers.current();
+  ui.track.hidden = !cur;
+  if (!cur) return;
+  const r = readoutAt(cur.x, cur.z);
+  viewer.trackReadout = { ...r, t_s: cur.t };
+  const rows = [`Track, synthetic: t = ${Math.round(cur.t)} s`, `E ${r.easting.toFixed(1)} m N ${r.northing.toFixed(1)} m`];
+  if (r.mgrs) rows.push(`MGRS ${r.mgrs}`);
+  rows.push(`Elevation ${r.elevation_m.toFixed(1)} m (NAVD88)`);
+  ui.track.replaceChildren(...rows.map((t) => el('p', { text: t })));
 }
 
 function showReadout(r) {

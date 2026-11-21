@@ -173,7 +173,7 @@ def test_schema_every_schema_file_is_strict():
             for v in node:
                 walk(v)
     names = sorted(p.name.split(".")[0] for p in config.SCHEMA_DIR.glob("*.schema.json"))
-    assert names == ["aois", "entity", "library", "look", "profile", "tile", "validation"]   # library: D-25
+    assert names == ["aois", "entity", "library", "look", "profile", "tile", "track", "validation"]   # library: D-25, track: D-26
     for n in names:
         walk(config.load_schema(n))
 

@@ -104,6 +104,8 @@ def run(root: Path, aoi: str) -> None:
         for name, p in profiles.items():
             if name in sc["profiles"]:
                 p["scatter"] = sc["profiles"][name]
+    if (b / "layers.json").exists():    # extension stage `layers` (Deviation D-26); optional in tile.json
+        doc["layers"] = _load(b / "layers.json")
     if geo.get("mgrs_center"):
         m = geo["mgrs_center"]
         doc["mgrs"] = {"center": m, "gzd": m[:3], "square": m[3:5]}

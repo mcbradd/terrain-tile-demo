@@ -108,6 +108,8 @@ def test_fetch_is_noop_when_crop_exists(tmp_path, monkeypatch):
     (tmp_path / "data" / "source").mkdir(parents=True)
     (tmp_path / "data" / "source" / f"{AOI}_src.tif").write_bytes(b"x")
     (tmp_path / "data" / "source" / f"{AOI}_src.json").write_text("{}")
+    for ext in ("geojson", "json"):   # the committed stream layer (D-26) is also present
+        (tmp_path / "data" / "source" / f"{AOI}_streams.{ext}").write_text("{}")
     monkeypatch.setattr(rasterio, "open", lambda *a, **k: pytest.fail("fetch touched the source"))
     fetch.fetch(tmp_path, AOI)  # would raise on any network or file access beyond the existence check
 

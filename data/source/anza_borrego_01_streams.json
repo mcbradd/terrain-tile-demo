@@ -1,0 +1,26 @@
+{
+  "credit": "Streams: U.S. Geological Survey, National Hydrography Dataset. Public domain.",
+  "crop": "Flowlines clipped to the tile footprint: per line, only the runs of segments that touch the tile, with every vertex exactly as served. Properties are dropped; stage layers reads only the geometry. One feature per line, keys sorted, no float rounding. The responses are the pages as received.",
+  "features": 855,
+  "features_served": 1147,
+  "layer": {
+    "id": 6,
+    "name": "Flowline - Large Scale"
+  },
+  "query": "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query?where=1%3D1&geometry=-116.497246%2C33.222719%2C-116.362865%2C33.337191&geometryType=esriGeometryEnvelope&inSR=4269&spatialRel=esriSpatialRelIntersects&outSR=4269&geometryPrecision=7&outFields=OBJECTID&orderByFields=OBJECTID&returnGeometry=true&f=geojson",
+  "responses": [
+    {
+      "bytes": 683202,
+      "result_offset": 0,
+      "sha256": "30ac60ee798f2dfd42ee640ca42a33a6b18a548fb4d8c58922a25ae98bc4c299"
+    },
+    {
+      "bytes": 82125,
+      "result_offset": 1000,
+      "sha256": "5c03ada01ff8223ed04ec0ebd0c57c87e2402ed77a70d93a3b5d4aaf0a455ed2"
+    }
+  ],
+  "retrieved_utc": "2026-11-21T04:38:58Z",
+  "sha256": "10db3555f4eb91378c6da0fb93044df34bd2e247fde825cce3e3ee7129023578",
+  "source_crs": "EPSG:4269"
+}

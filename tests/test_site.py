@@ -147,6 +147,13 @@ def test_config_json_room_key_tracks_the_room_photo(served):
     assert json.loads(cfg.read_text(encoding="utf-8"))["room"] is ROOM
 
 
+def test_viewer_check_leaves_site_alone():
+    """Regression: viewer_check.mjs rebuilt site/ with a two-key config.json, so test_site_tree_matches_13_9 failed
+    after it. It now builds its own tree under build/wp09/."""
+    js = (ROOT / "tests" / "viewer_check.mjs").read_text(encoding="utf-8")
+    assert "const site = join(root, 'build', 'wp09', 'site');" in js and "join(root, 'site')" not in js
+
+
 def test_serve_survives_a_burst_of_connections(served):
     """A page opens ~20 connections at once; the listen backlog must not reset them (found under load, WP10g)."""
     import socket

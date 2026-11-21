@@ -294,3 +294,5 @@ None recorded.
 - Why: shows how a team would run the gates without touching the frozen report.
 
 ### D-25 (X4) [Library](../src/tilepipe/contracts.md)
+
+### D-26 (X3) [Layers](../src/tilepipe/contracts.md)
