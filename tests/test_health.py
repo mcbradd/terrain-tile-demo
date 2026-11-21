@@ -44,4 +44,4 @@ def test_team_practice_page():
     s = (ROOT / "docs/TEAM_PRACTICE.md").read_text(encoding="utf-8")
     assert len(s.split()) <= 600 and "Agent-drafted" in s and chr(0x2014) not in s
     assert not re.search("and" + "uril|lat" + "tice|eagle" + "eye|sand" + " table", s, re.I)
-    assert "D-23" in (ROOT / "docs/DECISIONS.md").read_text(encoding="utf-8")
+    assert "D-24" in (ROOT / "docs/DECISIONS.md").read_text(encoding="utf-8")

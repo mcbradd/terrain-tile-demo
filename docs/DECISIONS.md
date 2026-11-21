@@ -142,7 +142,7 @@ None recorded.
 
 - Spec section: 12.1, 12.3, 12.8, 13.8, 19.4.
 - Expected: the spec fixes every rule's check but not the `bench.json` field names, how REG-01 finds test cases, or how a rule that is implemented later interacts with the WP02 stub test.
-- Observed: 13.8 names the per-profile values (`live_tris`, `live_draws`, frame time p50 and p95, fraction of frames longer than 1.5 times the median) but not the document shape. `tests/test_schema.py` asserted that every rule is a stub returning SKIP, which stops being true once a rule module is imported.
+- Observed: 13.8 names the per-profile values (`live_tris`, `live_draws`, frame time p50 and p95, fraction of frames longer than 1.5 times the median) but not the document shape. `tests/test_schema.py` asserted every rule is a SKIP stub, untrue once a rule module is imported.
 - Change: SCN-04 and PERF-01 read `build/<aoi>/bench.json` as `{"profiles": {<profile>: {"live_tris", "live_draws", "frac_longer_than_1p5_median", ...}}}`; WP10 must write that shape. REG-01 finds cases as `def test_rule_<FAMILY>_<nn>_pass` and `_fail` in `tests/*.py` and `blender/scripts/*.py`, and requires them for every rule that is not a stub (ENT rules stay stubs in the core registry and are covered by WP11). SCN-01 and SCN-02 use the `entity_lods.toml` `tris_max` as an upper bound when no `entity.json` exists; SCN-04 requires the exported counts. One line in `tests/test_schema.py` now skips the stub assertion for rules whose `stub` flag is false. No threshold, budget, or rule changed.
 - Why: These are the smallest shapes that let the rules run. Recording them lets WP10 and WP11 build to them.
 
@@ -172,7 +172,7 @@ None recorded.
 
 - Spec section: 19.4 (WP10 done: SCN-04 passes from `bench.json`), 12.8 SCN-04.
 - Expected: `dist/entities/<entity>/entity.json` exists, so SCN-04 can compare live and static counts.
-- Observed: `dist/entities` is absent until WP11 is merged and `tilepipe entities` runs. SCN-04 requires the exported counts (D-07), so it fails with "missing entity.json". With a throwaway set of three synthetic cube entities (not committed, deleted afterwards), the same bench path gave live counts equal to the static counts and SCN-04 passed for both profiles, which shows the viewer and the rule agree.
+- Observed: `dist/entities` is absent until WP11 is merged and `tilepipe entities` runs. SCN-04 requires the exported counts (D-07), so it fails with "missing entity.json". With three throwaway synthetic cube entities, live counts equalled static counts and SCN-04 passed for both profiles.
 - Change: none to thresholds or rules. The orchestrator re-runs `?bench=1` and `validate` after WP11.
 - Resolved 2026-11-15: after WP11 merged, the orchestrator re-ran `?bench=1` and `validate`. SCN-04 passes for both profiles with the real entities.
 
@@ -219,7 +219,7 @@ None recorded.
 - Spec section: 7.8, 6.7, 12.2 (DET-01).
 - Expected: `outputs.sha256` lists every file in `dist/<aoi>/` except itself (7.8) and is identical on a clean re-run (6.7).
 - Observed: after a clean `tilepipe all`, `outputs.sha256` had 104 lines because `validate` runs after the manifest. On the next run `validation.json` existed, so the list had 105 lines and its hash changed with each run.
-- Change: `hashing.write_outputs_sha256` also skips `validation.json`. It is written after the manifest and carries the DET-01 comparison of the list, so listing it is circular, and fixing it the other way would need a change in `validate/`. The list is now the same on a clean and a repeated run. No threshold, budget, or rule changes.
+- Change: `hashing.write_outputs_sha256` also skips `validation.json`. It is written after the manifest and carries the DET-01 comparison, so listing it is circular. The list is now the same on a clean and a repeated run. No threshold, budget, or rule changes.
 - Why: `validation.json` is written after the manifest, so listing it would change the hash on every run.
 
 ### D-15 (WP07g) Khronos validator output was not logged
@@ -237,6 +237,7 @@ None recorded.
 - Observed: a literal AOI id in viewer code breaks 17.14, and 17 wins a conflict.
 - Change: the viewer reads `?aoi=`, else the `aoi` key of `site/config.json`, else it shows a load error. `tests/viewer_check.mjs` writes `aoi` (the first `aois.toml` AOI with a built tile) into its config.json and fails if any `aois.toml` id appears under `viewer/src`. No threshold, budget, or rule changes.
 - Resolved by WP10g: `tilepipe site` writes `aoi` into `config.json`, merged into a kept file, and `tests/test_site.py` accepts the key.
+- Why: A literal AOI id in viewer code breaks 17.14. Config supplies it instead.
 
 ### D-18 (WP02f) Byte-identical build_info.json across `all` and `all --no-blender`
 
@@ -244,7 +245,7 @@ None recorded.
 - Expected: `uv run tilepipe all` and `uv run tilepipe all --no-blender` write byte-identical `build_info.json`.
 - Observed: the frozen contract (contracts.md 2) makes `build_info.json` hold `stage_seconds`, `total_seconds`, and `finished_utc`. They differ on every run, so no two builds can match.
 - Change: the check compares `build_info.json` with those three timing keys removed. `gdal_version`, `blender_version`, and `host` match byte for byte, and `outputs.sha256` matches whole. GDAL is used, through rasterio in `fetch` and `prep`, so `gdal_version` is `rasterio.__gdal_version__`. The Blender version is `bpy.app.version_string`, written by `export_asset` into each committed `export/entity.json` and read from there; `entities.complete` drops it from the `dist/` copy so 9.2 is unchanged. No threshold, budget, or rule changes.
-- Why: wall-clock timings cannot match between runs.
+- Why: Wall-clock timings cannot match between runs. Removing only those keys still checks every other field byte for byte.
 
 ### D-19 (WP13f) Tracked file names differ from the 4.1 layout
 
@@ -261,7 +262,7 @@ None recorded.
   - `viewer/assets/room.jpg` is not tracked. It is the `[HUMAN]` photo of 15.2.
 - Also tracked but not listed in 4.1: `validate/common.py`, `offline.py`, `offline_guard.mjs`, `blender/tilepipe_tools/pipeline.py`, `blender/source_gate.py`, `blender/offline/startup/tilepipe_offline.py`, two shader parts, `tools/launcher/`, and `tests/*.mjs`. `config.py`, `entities.py`, and `contracts.md` are covered by D-04 and `tests/test_blender.py` by D-05.
 - Change: none to code. No file is renamed or moved. This record documents where the content lives. No threshold, budget, or rule changes.
-- Why: Renaming files late risks breaking imports.
+- Why: Renaming files late risks breaking imports and tests for no functional gain. This record keeps the mapping visible.
 
 ### D-20 (orchestrator) Human entries and decision reasons
 
@@ -281,8 +282,8 @@ None recorded.
 - Change: `config.json` maps hosted AOI ids to names; the HUD name becomes a picker using `?aoi=`.
 - Why: no AOI literals in the viewer.
 
-### D-23 (X2) Team practice page and pipeline health page
+### D-24 (X2) Team practice page and pipeline health page
 
 - Spec section: 14.1, 14.2, 17.9.
-- Change: `docs/TEAM_PRACTICE.md` is agent-drafted and awaits Bradd's review. `site/report/health.html` is a separate page; the report keeps its 12 sections. History is `docs/health_history.json`.
+- Change: `docs/TEAM_PRACTICE.md` awaits Bradd's review. `site/report/health.html` is separate from the report.
 - Why: shows how a team would run the gates without touching the frozen report.
