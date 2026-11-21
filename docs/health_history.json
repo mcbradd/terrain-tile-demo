@@ -1,0 +1,16 @@
+{
+  "runs": [
+    {
+      "aoi": "anza_borrego_01",
+      "build_seconds": 2.8,
+      "commit": "ed015a1",
+      "date": "2026-11-21",
+      "fail": 0,
+      "fail_expected_by_fixtures": 0,
+      "pass": 63,
+      "skip": 50,
+      "warn": 2
+    }
+  ],
+  "schema": 1
+}

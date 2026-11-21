@@ -10,6 +10,8 @@ One command takes public USGS elevation data to a validated, real-time terrain t
 
 The viewer needs WebGL2 on a current desktop browser (tested in Chrome, Edge, Firefox and WebKit; see `docs/VERIFICATION.md`). The video is a silent, captioned screen capture.
 
+Team practice, agent-drafted: [docs/TEAM_PRACTICE.md](docs/TEAM_PRACTICE.md). Pipeline health chart: `site/report/health.html`, linked from the report.
+
 ## Reproduce
 
 ```text

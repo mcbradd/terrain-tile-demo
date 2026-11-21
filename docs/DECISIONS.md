@@ -237,15 +237,14 @@ None recorded.
 - Observed: a literal AOI id in viewer code breaks 17.14, and 17 wins a conflict.
 - Change: the viewer reads `?aoi=`, else the `aoi` key of `site/config.json`, else it shows a load error. `tests/viewer_check.mjs` writes `aoi` (the first `aois.toml` AOI with a built tile) into its config.json and fails if any `aois.toml` id appears under `viewer/src`. No threshold, budget, or rule changes.
 - Resolved by WP10g: `tilepipe site` writes `aoi` into `config.json`, merged into a kept file, and `tests/test_site.py` accepts the key.
-- Why: A literal AOI id in viewer code breaks 17.14. Config supplies it instead.
 
 ### D-18 (WP02f) Byte-identical build_info.json across `all` and `all --no-blender`
 
 - Spec section: 3.3 rule 3, 5.7; VERIFICATION.md approved change 4.
 - Expected: `uv run tilepipe all` and `uv run tilepipe all --no-blender` write byte-identical `build_info.json`.
-- Observed: the frozen contract (contracts.md 2) makes `build_info.json` hold `stage_seconds`, `total_seconds`, and `finished_utc`. These are wall-clock values and differ on every run, with or without Blender, so no two builds can match byte for byte.
+- Observed: the frozen contract (contracts.md 2) makes `build_info.json` hold `stage_seconds`, `total_seconds`, and `finished_utc`. They differ on every run, so no two builds can match.
 - Change: the check compares `build_info.json` with those three timing keys removed. `gdal_version`, `blender_version`, and `host` match byte for byte, and `outputs.sha256` matches whole. GDAL is used, through rasterio in `fetch` and `prep`, so `gdal_version` is `rasterio.__gdal_version__`. The Blender version is `bpy.app.version_string`, written by `export_asset` into each committed `export/entity.json` and read from there; `entities.complete` drops it from the `dist/` copy so 9.2 is unchanged. No threshold, budget, or rule changes.
-- Why: Wall-clock timings cannot match between runs. Removing only those keys still checks every other field byte for byte.
+- Why: wall-clock timings cannot match between runs.
 
 ### D-19 (WP13f) Tracked file names differ from the 4.1 layout
 
@@ -260,9 +259,9 @@ None recorded.
   - `blender/tilepipe_tools/panel.py` does not exist. `TILEPIPE_PT_panel` is in `__init__.py`.
   - `blender/scripts/preflight_export.py` is `tools/preflight_export.py` (see D-03).
   - `viewer/assets/room.jpg` is not tracked. It is the `[HUMAN]` photo of 15.2.
-- Also tracked but not listed in 4.1: `src/tilepipe/validate/common.py`, `src/tilepipe/offline.py`, `src/tilepipe/offline_guard.mjs`, `blender/tilepipe_tools/pipeline.py`, `blender/source_gate.py`, `blender/offline/startup/tilepipe_offline.py`, `viewer/src/shaders/composite.vert.glsl`, `viewer/src/shaders/line.frag.glsl`, `tools/launcher/`, and `tests/*.mjs`. `config.py`, `entities.py`, and `contracts.md` are covered by D-04 and `tests/test_blender.py` by D-05.
+- Also tracked but not listed in 4.1: `validate/common.py`, `offline.py`, `offline_guard.mjs`, `blender/tilepipe_tools/pipeline.py`, `blender/source_gate.py`, `blender/offline/startup/tilepipe_offline.py`, two shader parts, `tools/launcher/`, and `tests/*.mjs`. `config.py`, `entities.py`, and `contracts.md` are covered by D-04 and `tests/test_blender.py` by D-05.
 - Change: none to code. No file is renamed or moved. This record documents where the content lives. No threshold, budget, or rule changes.
-- Why: Renaming files late risks breaking imports and tests for no functional gain. This record keeps the mapping visible.
+- Why: Renaming files late risks breaking imports.
 
 ### D-20 (orchestrator) Human entries and decision reasons
 
@@ -281,3 +280,9 @@ None recorded.
 - Spec section: 13.9.
 - Change: `config.json` maps hosted AOI ids to names; the HUD name becomes a picker using `?aoi=`.
 - Why: no AOI literals in the viewer.
+
+### D-23 (X2) Team practice page and pipeline health page
+
+- Spec section: 14.1, 14.2, 17.9.
+- Change: `docs/TEAM_PRACTICE.md` is agent-drafted and awaits Bradd's review. `site/report/health.html` is a separate page; the report keeps its 12 sections. History is `docs/health_history.json`.
+- Why: shows how a team would run the gates without touching the frozen report.
