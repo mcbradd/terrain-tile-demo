@@ -110,6 +110,8 @@ def build(root: Path, aoi: str) -> None:
     if final.exists():
         from tilepipe.report.render import render
         render(root, aoi, json.loads(final.read_text(encoding="utf-8")))
+    from tilepipe.report.health import render_health   # own page, so the report keeps its 12 sections (14.1)
+    render_health(root)
     ents = dist / "entities"
     if ents.is_dir():
         for f in sorted(ents.glob("*/entity.json")):
