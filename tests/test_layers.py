@@ -255,6 +255,40 @@ def test_committed_streams_match_their_provenance():
         m = json.loads(meta.read_text(encoding="utf-8"))
         assert m["sha256"] == layers._sha(gj.read_bytes())
         assert m["query"].startswith(layers.NHD_SERVICE) and m["credit"] == layers.NHD_CREDIT
+        assert m["responses"] and all(len(r["sha256"]) == 64 and r["bytes"] > 0 for r in m["responses"])
+        # the committed crop is the deterministic writer's output and is already a tile crop
+        feats = json.loads(gj.read_text(encoding="utf-8"))["features"]
+        assert layers.dumps_features(feats) == gj.read_bytes() and len(feats) == m["features"] <= m["features_served"]
+        g = geo.tile_geometry(config.load_aoi(ROOT, aoi))
+        assert layers.crop_to_tile(feats, g, EXTENT) == feats
+        assert all(f["properties"] == {} for f in feats)
+
+
+def test_crop_to_tile_keeps_vertices_and_the_clipped_lines():
+    """The crop drops only segments outside the tile and keeps every other vertex bit for bit, so stage layers
+    encodes the same streams from the crop as from the whole served lines."""
+    g = geo.tile_geometry(config.load_aoi(ROOT, AOI))
+    corner = geo.to_lonlat(g["epsg"], [(g["E0"], g["N_top"])])[0]
+    deg = 0.2   # about 20 km, twice the tile
+    line = [[corner[0] + deg * t, corner[1] - deg * (0.5 - abs(t - 0.5))] for t in np.linspace(-0.3, 1.3, 400)]
+    outside = [[corner[0] - deg, corner[1] + deg], [corner[0] - deg, corner[1] + 1.1 * deg]]
+    feats = [{"type": "Feature", "id": 1, "geometry": {"type": "LineString", "coordinates": line}},
+             {"type": "Feature", "id": 2, "geometry": {"type": "LineString", "coordinates": outside}}]
+    crop = layers.crop_to_tile(feats, g, EXTENT)
+    assert [f["id"] for f in crop] == [1]
+    kept = [pt for run in crop[0]["geometry"]["coordinates"] for pt in run]
+    assert 2 < len(kept) < len(line) and all(pt in line for pt in kept)
+
+    def lines(fs):
+        parts = [c for f in fs for c in layers._parts(f["geometry"])]
+        out = []
+        for c in parts:
+            a = np.array(c)
+            out += layers.clip_polyline(layers._to_tl(g, *layers._project("EPSG:4269", g["epsg"], a[:, 0], a[:, 1])),
+                                        0.0, EXTENT)
+        return layers.encode_streams([layers.thin(p) for p in out], EXTENT)
+    assert lines(crop) == lines(feats)
+    assert json.loads(layers.dumps_features(crop)) == {"features": crop, "type": "FeatureCollection"}
 
 
 def test_viewer_layers_wiring():

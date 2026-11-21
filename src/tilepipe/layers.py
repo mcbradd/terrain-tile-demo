@@ -30,13 +30,19 @@ HTTP_TIMEOUT_S = 180
 _UA = {"User-Agent": "tilepipe"}
 
 
-def _get_json(url: str, params: dict | None = None) -> dict:
+def _get_raw(url: str, params: dict | None = None) -> tuple[dict, bytes]:
+    """(parsed document, response bytes as received)."""
     full = url + ("?" + urllib.parse.urlencode(params) if params else "")
     with urllib.request.urlopen(urllib.request.Request(full, headers=_UA), timeout=HTTP_TIMEOUT_S) as r:
-        doc = json.loads(r.read().decode("utf-8"))
+        raw = r.read()
+    doc = json.loads(raw.decode("utf-8"))
     if isinstance(doc, dict) and "error" in doc:
         raise config.EnvError(f"NHD service error at {full}: {doc['error']}")
-    return doc
+    return doc, raw
+
+
+def _get_json(url: str, params: dict | None = None) -> dict:
+    return _get_raw(url, params)[0]
 
 
 def _layer(service: str) -> dict:
@@ -61,43 +67,90 @@ def fetch_streams(root: Path, aoi: str, refresh: bool = False) -> None:
     w, s, e, n = dem_fetch.source_window(geometry, "EPSG:4269")   # same window as the DEM crop, NAD83 degrees
     lyr = _layer(NHD_SERVICE)
     oid = lyr.get("objectIdField") or next(f["name"] for f in lyr["fields"] if f["type"] == "esriFieldTypeOID")
-    names = {f["name"].lower(): f["name"] for f in lyr.get("fields", [])}
-    keep = [names[k] for k in ("ftype", "fcode", "gnis_name") if k in names]
     url = f"{NHD_SERVICE}/{lyr['id']}/query"
     base = {"where": "1=1", "geometry": f"{w:.6f},{s:.6f},{e:.6f},{n:.6f}", "geometryType": "esriGeometryEnvelope",
             "inSR": "4269", "spatialRel": "esriSpatialRelIntersects", "outSR": "4269", "geometryPrecision": "7",
-            "outFields": ",".join([oid, *keep]), "orderByFields": oid, "returnGeometry": "true", "f": "geojson"}
-    feats, offset = [], 0
+            "outFields": oid, "orderByFields": oid, "returnGeometry": "true", "f": "geojson"}
+    feats, offset, responses = [], 0, []
+    cache = Path(root) / "data" / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
     while True:
-        page = _get_json(url, {**base, "resultOffset": str(offset), "resultRecordCount": str(PAGE)})
+        page, raw = _get_raw(url, {**base, "resultOffset": str(offset), "resultRecordCount": str(PAGE)})
+        # the response as received, kept in the gitignored cache so its checksum can be checked
+        (cache / f"{aoi}_streams_response_{len(responses):03d}.geojson").write_bytes(raw)
+        responses.append({"result_offset": offset, "bytes": len(raw), "sha256": _sha(raw)})
         got = page.get("features", [])
         feats += got
         offset += len(got)
         if not got or not (page.get("exceededTransferLimit") or page.get("properties", {}).get("exceededTransferLimit")):
             break
-    out = []
+    lines = []
     for f in feats:
         g = f.get("geometry") or {}
-        if g.get("type") not in ("LineString", "MultiLineString"):
-            continue
-        p = f.get("properties") or {}
-        out.append({"type": "Feature", "id": int(p.get(oid, f.get("id"))),
-                    "properties": {k.lower(): p.get(k) for k in keep}, "geometry": g})
-    out.sort(key=lambda f: f["id"])
+        if g.get("type") in ("LineString", "MultiLineString"):
+            lines.append({"type": "Feature", "id": int((f.get("properties") or {}).get(oid, f.get("id"))),
+                          "geometry": g})
+    lines.sort(key=lambda f: f["id"])
+    out = crop_to_tile(lines, geometry, float(geo.TILE_M))
     if not out:
-        raise config.EnvError(f"NHD returned no flowlines for {aoi}; no stable artifact to pin (D-26)")
+        raise config.EnvError(f"NHD returned no flowlines in the tile for {aoi}; no stable artifact to pin (D-26)")
     gj.parent.mkdir(parents=True, exist_ok=True)
-    config.write_json(gj, {"type": "FeatureCollection", "features": out})
+    gj.write_bytes(dumps_features(out))
     config.write_json(meta, {
         "credit": NHD_CREDIT,
+        "crop": CROP_NOTE,
+        "features": len(out),
+        "features_served": len(lines),
         "layer": {"id": lyr["id"], "name": lyr.get("name")},
         "query": url + "?" + urllib.parse.urlencode(base),
-        "features": len(out),
-        "sha256": hashlib.sha256(gj.read_bytes()).hexdigest(),
+        "responses": responses,
         "retrieved_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "sha256": _sha(gj.read_bytes()),
         "source_crs": "EPSG:4269",
     })
-    print(f"fetch: wrote {gj.relative_to(root).as_posix()} ({len(out)} flowlines)")
+    print(f"fetch: wrote {gj.relative_to(root).as_posix()} ({len(out)} of {len(lines)} flowlines touch the tile)")
+
+
+CROP_NOTE = ("Flowlines clipped to the tile footprint: per line, only the runs of segments that touch the tile, "
+             "with every vertex exactly as served. Properties are dropped; stage layers reads only the geometry. "
+             "One feature per line, keys sorted, no float rounding. The responses are the pages as received.")
+
+
+def _parts(geom: dict) -> list:
+    return [geom["coordinates"]] if geom["type"] == "LineString" else geom["coordinates"]
+
+
+def crop_to_tile(features: list[dict], g: dict, extent: float) -> list[dict]:
+    """Keep, per line, the runs of segments that touch the tile square [0, extent]^2 in TL, vertices untouched.
+    Every segment clip_polyline keeps is kept with both vertices, so stage layers clips the crop to the same pieces
+    as the whole lines. Features with no such segment are dropped."""
+    out = []
+    for f in features:
+        runs = []
+        for c in _parts(f["geometry"]):
+            a = np.array([pt[:2] for pt in c], dtype=np.float64)
+            tl = _to_tl(g, *_project("EPSG:4269", g["epsg"], a[:, 0], a[:, 1]))
+            start = None
+            for i in range(len(c) - 1):
+                t0, t1 = _clip_t(tl[i], tl[i + 1] - tl[i], 0.0, extent)
+                if t0 <= t1:
+                    start = i if start is None else start
+                elif start is not None:
+                    runs.append(c[start:i + 1])
+                    start = None
+            if start is not None:
+                runs.append(c[start:])
+        if runs:
+            out.append({"type": "Feature", "id": f["id"], "properties": {},
+                        "geometry": {"type": "MultiLineString", "coordinates": runs}})
+    return out
+
+
+def dumps_features(features: list[dict]) -> bytes:
+    """A FeatureCollection, one compact feature per line, keys sorted. Floats are not rounded: coordinates stay
+    as served (Python's float repr round-trips the served decimals)."""
+    body = ",\n".join(json.dumps(f, sort_keys=True, separators=(",", ":"), allow_nan=False) for f in features)
+    return ('{"features":[\n' + body + '\n],"type":"FeatureCollection"}\n').encode("utf-8")
 
 
 # ---------------------------------------------------------------- stage `layers`: both layers in the tile-local frame
@@ -126,20 +179,27 @@ def _to_tl(g: dict, e: np.ndarray, n: np.ndarray) -> np.ndarray:
     return np.column_stack([e - g["E0"], g["N_top"] - n])
 
 
+def _clip_t(a: np.ndarray, d: np.ndarray, lo: float, hi: float) -> tuple[float, float]:
+    """Liang-Barsky parameters of segment a + t d, t in [0, 1], inside the square [lo, hi]^2; t0 > t1 if outside."""
+    t0, t1 = 0.0, 1.0
+    for k in (0, 1):
+        for q, r in ((-d[k], a[k] - lo), (d[k], hi - a[k])):
+            if q == 0:
+                if r < 0:
+                    t0, t1 = 1.0, 0.0
+            elif q < 0:
+                t0 = max(t0, r / q)
+            else:
+                t1 = min(t1, r / q)
+    return t0, t1
+
+
 def clip_polyline(p: np.ndarray, lo: float, hi: float) -> list[np.ndarray]:
     """Liang-Barsky clip of each segment of `p` (n, 2) to the square [lo, hi]^2; contiguous pieces are rejoined."""
     out, cur = [], []
     for a, b in zip(p[:-1], p[1:]):
-        d, t0, t1 = b - a, 0.0, 1.0
-        for k in (0, 1):
-            for q, r in ((-d[k], a[k] - lo), (d[k], hi - a[k])):
-                if q == 0:
-                    if r < 0:
-                        t0, t1 = 1.0, 0.0
-                elif q < 0:
-                    t0 = max(t0, r / q)
-                else:
-                    t1 = min(t1, r / q)
+        d = b - a
+        t0, t1 = _clip_t(a, d, lo, hi)
         if t0 > t1:
             if len(cur) > 1:
                 out.append(np.array(cur))

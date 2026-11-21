@@ -295,4 +295,4 @@ None recorded.
 
 ### D-25 (X4) [Library](../src/tilepipe/contracts.md)
 
-### D-26 (X3) Map layers: see `contracts.md`
+### D-26 (X3) [Layers](../src/tilepipe/contracts.md)

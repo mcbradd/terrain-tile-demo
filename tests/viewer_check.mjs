@@ -1,7 +1,7 @@
 // WP09 render check (SPEC 19.4): bundle the viewer, serve it on 127.0.0.1, and load it headless.
 // Usage: node tests/viewer_check.mjs [--serve]
-//   default  build site/, load both profiles in both looks, check the fallback, write build/wp09/*.png
-//   --serve  build site/ and keep serving it on 127.0.0.1:8000
+//   default  build build/wp09/site/, load both profiles in both looks, check the fallback, write build/wp09/*.png
+//   --serve  build build/wp09/site/ and keep serving it on 127.0.0.1:8000
 // Exit 0 pass, 1 fail, 77 no headless browser.
 // ponytail: stands in for `tilepipe site` / `tilepipe serve` while site.py is a WP10 stub. It writes the 13.9
 // layout without index.html styling, styles.css, the report, or assets; WP10's site.py replaces it.
@@ -12,7 +12,9 @@ import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const site = join(root, 'site');
+// Its own tree, not site/: rebuilding site/ here dropped the report and wrote a config.json without the keys
+// `tilepipe site` keeps, so a later test_site run failed.
+const site = join(root, 'build', 'wp09', 'site');
 const shots = join(root, 'build', 'wp09');
 const SERVE = process.argv.includes('--serve');
 let ORIGIN = 'http://127.0.0.1'; // set once listening: port 8000 with --serve, else a free port
@@ -31,7 +33,7 @@ function aoiLiterals(dir = join(root, 'viewer', 'src')) {
   });
 }
 
-// ---------- site/ (13.9 layout, viewer parts only) ----------
+// ---------- build/wp09/site/ (13.9 layout, viewer parts only) ----------
 
 async function buildSite() {
   rmSync(site, { recursive: true, force: true });
@@ -200,7 +202,7 @@ if (!AOIS.length || literals.length) process.exit(1);
 await buildSite();
 const server = await serve();
 if (SERVE) {
-  console.log(`serving site/ on ${ORIGIN}/`);
+  console.log(`serving build/wp09/site/ on ${ORIGIN}/`);
 } else {
   const code = await check();
   server.close();

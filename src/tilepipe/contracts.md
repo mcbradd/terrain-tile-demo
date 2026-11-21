@@ -249,8 +249,11 @@ three scene entities keep their bytes, and the demo scene, its budgets, and `til
 - Vector layer. `tilepipe fetch` queries the USGS National Hydrography Dataset flowlines ("Flowline - Large Scale"
   of `https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer`, found by name) inside the DEM's source
   window, in NAD83 like the DEM. It commits `data/source/<aoi>_streams.geojson` and `<aoi>_streams.json`
-  (query URL, layer, SHA-256, credit, retrieval time). The NHD service is a live query, so the committed file is
-  the pin, exactly as the DEM crop is. Stage `layers` projects it with the same PROJ path as the DEM, clips it to
+  (query URL, layer, SHA-256 and size of each raw response page, SHA-256 of the crop, credit, retrieval time).
+  The committed file is a crop like the DEM's: per flowline only the runs of segments that touch the tile, every
+  vertex exactly as served, no attributes, one feature per line with sorted keys (`layers.crop_to_tile`,
+  `layers.dumps_features`). The raw pages stay in the gitignored `data/cache/`. The NHD service is a live query,
+  so the committed file is the pin, exactly as the DEM crop is. Stage `layers` projects it with the same PROJ path as the DEM, clips it to
   the tile, thins it to one vertex per 10 m cell, and quantizes TL meters to uint16.
 - Moving-data layer. A generic replayed position log: one fix every 10 s at walking pace along a seeded closed loop
   near the tile center, from the one seed of 6.7. The stage writes it in WGS84 (`B/track_wgs84.json`), then
