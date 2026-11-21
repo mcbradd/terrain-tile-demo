@@ -48,3 +48,18 @@ def test_blender_template_passes(tmp_path):
     out = tmp_path / "template.json"
     assert source_gate.blender(ROOT, "validate_blend.py", "--blend", str(template),
                                "--profiles", str(ROOT / "profiles"), "--out", str(out)) == 0
+
+
+def test_blender_library_entities_and_thumbnails(gate, tmp_path):
+    """D-25: four or more library entities, auto LODs within limits, and a deterministic headless thumbnail."""
+    assert len(source_gate.ENTITIES) >= 7
+    for e in source_gate.ENTITIES:
+        assert (ROOT / "assets" / "entities" / e / "export" / f"{e}_thumb.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    e = "ent_fence_segment_a"
+    blend = str(ROOT / "assets" / "entities" / e / f"{e}.blend")
+    for i in (1, 2):
+        assert source_gate.blender(ROOT, "export_blend.py", "--blend", blend, "--profiles", str(ROOT / "profiles"),
+                                   "--out-dir", str(tmp_path / str(i))) == 0
+    for f in sorted((tmp_path / "1").iterdir()):
+        assert f.read_bytes() == (tmp_path / "2" / f.name).read_bytes(), f.name
+        assert f.read_bytes() == (ROOT / "assets" / "entities" / e / "export" / f.name).read_bytes(), f.name

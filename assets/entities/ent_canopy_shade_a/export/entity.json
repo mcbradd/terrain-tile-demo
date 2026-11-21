@@ -1,0 +1,50 @@
+{
+  "base_color_srgb": "#F2F0EA",
+  "bbox_m": {
+    "max": [
+      1.5,
+      2.3,
+      1.5
+    ],
+    "min": [
+      -1.5,
+      0.0,
+      -1.5
+    ]
+  },
+  "blender_version": "5.2.0 LTS",
+  "class": "canopy",
+  "display": {
+    "mode": "token",
+    "table_size_m": 0.025
+  },
+  "front": "+Z",
+  "id": "ent_canopy_shade_a",
+  "lods": [
+    {
+      "file": "ent_canopy_shade_a_LOD0.glb",
+      "materials": 1,
+      "n": 0,
+      "primitives": 1,
+      "texture_bytes": 0
+    },
+    {
+      "file": "ent_canopy_shade_a_LOD1.glb",
+      "materials": 1,
+      "n": 1,
+      "primitives": 1,
+      "texture_bytes": 0
+    },
+    {
+      "file": "ent_canopy_shade_a_LOD2.glb",
+      "materials": 1,
+      "n": 2,
+      "primitives": 1,
+      "texture_bytes": 0
+    }
+  ],
+  "origin": "ground footprint center",
+  "schema": 1,
+  "source_blend_sha256": "8a7a9d31738c64e58c6ecd971615261839334f97170c307bc5eeb53186054068",
+  "up": "+Y"
+}

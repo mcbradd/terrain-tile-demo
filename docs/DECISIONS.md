@@ -281,3 +281,5 @@ None recorded.
 - Spec section: 13.9.
 - Change: `config.json` maps hosted AOI ids to names; the HUD name becomes a picker using `?aoi=`.
 - Why: no AOI literals in the viewer.
+
+### D-25 (X4) [Library](../src/tilepipe/contracts.md)

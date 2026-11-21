@@ -110,8 +110,12 @@ def build(root: Path, aoi: str) -> None:
     ents = dist / "entities"
     if ents.is_dir():
         for f in sorted(ents.glob("*/entity.json")):
-            for g in [f, *sorted(f.parent.glob("*.glb"))]:
+            for g in [f, *sorted(f.parent.glob("*.glb")), *sorted(f.parent.glob("*_thumb.png"))]:
                 _copy(g, out / "data" / "entities" / f.parent.name / g.name)
+        if (ents / "library.json").exists():   # entity library catalog (D-25)
+            from tilepipe import library
+            _copy(ents / "library.json", out / "data" / "entities" / "library.json")
+            library.write_catalog(out)
     else:
         print("site: dist/entities is absent; run `uv run tilepipe entities`. The viewer draws no entities.")
     print(f"site: wrote {out.name}/")

@@ -10,12 +10,12 @@ import json
 import shutil
 from pathlib import Path
 
-from tilepipe import config, glb
+from tilepipe import config, glb, library
 from tilepipe.hashing import sha256_file
 from tilepipe.validate import common
 from tilepipe.validate.registry import RULES, Context
 
-ENTD = tuple(f"ENTD-{i:02d}" for i in range(1, 7))
+ENTD = tuple(f"ENTD-{i:02d}" for i in range(1, 8))   # ENTD-07: D-25. ENTD-08 runs after library.json is written
 
 
 def _source_gate(root: Path) -> list[str]:
@@ -45,17 +45,24 @@ def complete(export: Path, dist: Path) -> dict:
         lod["tris"] = (gltf["accessors"][prim["indices"]]["count"] if "indices" in prim else lod["vertices"]) // 3
         lod["bytes"] = f.stat().st_size
         lod["sha256"] = sha256_file(f)
+    thumb = export / f"{doc['id']}_thumb.png"   # library catalog thumbnail (D-25), not part of entity.json
+    if thumb.exists():
+        shutil.copyfile(thumb, dist / thumb.name)
     config.check_schema(doc, "entity", f"{doc['id']}/entity.json")
     config.write_json(dist / "entity.json", doc)
     return doc
 
 
+def _ctx(root: Path) -> Context:
+    return Context(root=root, aoi=config.default_aoi(root), profiles=config.load_profiles(root),
+                   looks=config.load_looks(root), entity_lods=config.load_entity_lods(root),
+                   options={"skip_entities": False, "determinism": False, "no_blender": True}, cache={})
+
+
 def deliverable_gate(root: Path, ids: list[str]) -> list[dict]:
-    """ENTD-01 to ENTD-06 per entity and GLB-01 on every entity GLB, as result records."""
+    """ENTD-01 to ENTD-07 per entity and GLB-01 on every entity GLB, as result records."""
     from tilepipe.validate import rules_entd, rules_tex  # noqa: F401  (registers the ENTD checks)
-    ctx = Context(root=root, aoi=config.default_aoi(root), profiles=config.load_profiles(root),
-                  looks=config.load_looks(root), entity_lods=config.load_entity_lods(root),
-                  options={"skip_entities": False, "determinism": False, "no_blender": True}, cache={})
+    ctx = _ctx(root)
     out = [RULES[r].check(ctx, f"entity:{e}").to_dict() for e in ids for r in ENTD]
     files = sorted((root / "dist" / "entities").rglob("*.glb"))
     counts = rules_tex.run_validator(files, root / "build" / "logs" / "gltf_validator_entities.log")   # 3.3 rule 7
@@ -88,6 +95,11 @@ def run(root: Path, no_blender: bool = False) -> int:
     for e in ids:
         complete(src / e / "export", root / "dist" / "entities" / e)
     records = deliverable_gate(root, ids) if ids else []
+    if ids:   # library manifest (D-25), then ENTD-08 on it
+        res = root / "build" / "entities" / "ent_results.json"
+        source = [] if no_blender or not res.exists() else json.loads(res.read_text(encoding="utf-8"))
+        library.write(root, ids, source + records)
+        records += [RULES["ENTD-08"].check(_ctx(root), f"entity:{e}").to_dict() for e in ids]
     for r in records:
         print(r["message"])
     errors += [f"deliverable gate: {r['message']}" for r in records if r["status"] == "FAIL"]

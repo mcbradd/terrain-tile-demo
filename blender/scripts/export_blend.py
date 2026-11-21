@@ -36,6 +36,7 @@ def main(argv: list[str]) -> int:
         print(f"export_blend: {coll.name}: source gate failed; nothing exported")
         return 1
     path = pipeline.export_asset(coll, Path(a.out_dir), repo_root, blend)
+    pipeline.render_thumbnail(coll, path.parent / f"{coll.name}_thumb.png")   # library catalog (D-25)
     print(f"export_blend: {coll.name}: wrote {path.parent.name}/")
     return 0
 

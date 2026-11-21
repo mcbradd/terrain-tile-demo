@@ -1,0 +1,50 @@
+{
+  "base_color_srgb": "#F2F0EA",
+  "bbox_m": {
+    "max": [
+      1.5,
+      1.2,
+      0.05
+    ],
+    "min": [
+      -1.5,
+      0.0,
+      -0.05
+    ]
+  },
+  "blender_version": "5.2.0 LTS",
+  "class": "fence",
+  "display": {
+    "mode": "token",
+    "table_size_m": 0.025
+  },
+  "front": "+Z",
+  "id": "ent_fence_segment_a",
+  "lods": [
+    {
+      "file": "ent_fence_segment_a_LOD0.glb",
+      "materials": 1,
+      "n": 0,
+      "primitives": 1,
+      "texture_bytes": 0
+    },
+    {
+      "file": "ent_fence_segment_a_LOD1.glb",
+      "materials": 1,
+      "n": 1,
+      "primitives": 1,
+      "texture_bytes": 0
+    },
+    {
+      "file": "ent_fence_segment_a_LOD2.glb",
+      "materials": 1,
+      "n": 2,
+      "primitives": 1,
+      "texture_bytes": 0
+    }
+  ],
+  "origin": "ground footprint center",
+  "schema": 1,
+  "source_blend_sha256": "cdbd9ba042b7c4274e0ba31ad2291187b64efa2fc556781a3a2e60982e15101c",
+  "up": "+Y"
+}
