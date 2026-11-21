@@ -312,6 +312,16 @@ three scene entities keep their bytes, and the demo scene, its budgets, and `til
   ends it and restores the initial profile and look. Without the flag nothing changes.
 - Why: the coverage review asks for a profile created by copying a file, a measured-versus-budget table per device, and
   a clean view for live sessions.
+- X7, stale bench and frame pacing. `tools/capture/capture.mjs` refuses to save a `bench.json` that lacks a profile
+  `site/data/<aoi>/tile.json` lists (`tools/capture/benchcheck.mjs`), because a `site/` older than the tile measured
+  two of three profiles and SCN-04 then failed. The SCN-04 message names the recapture command. Frame pacing:
+  interleaved headed bench runs on the build machine showed that the GPU timer query of bench mode flushed each frame
+  as a side effect, and with it off more frames ran longer than 1.5 times the median, so the bench paced better than a
+  user's page. `main.js` now flushes after the composite pass on every frame for every user. The HUD's 250 ms track
+  readout timer ran from load although the track is off by default; it now runs only while the layers are on. Bench
+  mode keeps every feature as a default user has it. No field, rule, threshold, frame count, or severity changed.
+  `tests/test_x7.py` and `tests/test_capture.py` keep both fixes and the refusal. The numbers are smoke from the build
+  machine and are not evidence for any profile.
 
 ## 10. Deviation D-23 (X1): rule-driven surface scatter
 

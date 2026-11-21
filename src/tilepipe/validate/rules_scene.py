@@ -120,7 +120,8 @@ def scn04(ctx, scope):
     live = next((doc[k][name] for k in BENCH_PROFILE_KEYS if name in doc.get(k, {})), doc.get(name))
     if not isinstance(live, dict) or "live_tris" not in live or "live_draws" not in live:
         return check_result("SCN-04", scope, False, "no live counts", f"live_tris and live_draws for {name}", "", "==",
-                            "Rerun the viewer's bench mode and save bench.json (13.8).")
+                            f"bench.json has no live counts for {name}; it may predate that profile. Recapture with "
+                            "`node tools/capture/capture.mjs --only bench` after `uv run tilepipe site` (13.8).")
     _, tris, draws = static_counts(ctx, name, strict=True)
     return common.multi("SCN-04", scope, [("tris, viewer", live["live_tris"], tris, "=="),
                                           ("draws, viewer", live["live_draws"], draws, "==")],

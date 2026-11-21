@@ -47,3 +47,25 @@ def test_with_aoi_replaces_an_aoi_already_in_the_query():
     r = subprocess.run(["node", "--input-type=module", "-e", probe], cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip() == "http://h/?aoi=st_helens_01&bench=1"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node not found")
+def test_missing_profiles_names_every_tile_profile_the_bench_did_not_measure():
+    """X7: a bench from a stale site/ measured two of three profiles; capture.mjs must refuse to save it."""
+    probe = ("import { missingProfiles } from './tools/capture/benchcheck.mjs';"
+             "const tile = { profiles: { workstation: {}, mobile_ar: {}, integrated_laptop: {} } };"
+             "console.log(JSON.stringify([missingProfiles({ profiles: { workstation: {}, mobile_ar: {} } }, tile),"
+             "missingProfiles({ profiles: { workstation: {}, mobile_ar: {}, integrated_laptop: {} } }, tile),"
+             "missingProfiles({}, tile)]));")
+    r = subprocess.run(["node", "--input-type=module", "-e", probe], cwd=ROOT, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [["integrated_laptop"], [], ["workstation", "mobile_ar", "integrated_laptop"]]
+
+
+def test_capture_checks_the_profiles_before_it_writes_bench_json():
+    body = SCRIPT[SCRIPT.index("async function bench("):]
+    body = body[:body.index("\n}\n")]
+    assert "import { missingProfiles } from './benchcheck.mjs'" in SCRIPT
+    check, write = body.find("missingProfiles(r, tile)"), body.find("writeFileSync(dest.bench")
+    assert 0 <= check < write, "capture.mjs must refuse a bench that misses a profile before it saves anything"
+    assert "throw new Error" in body[check:write]
