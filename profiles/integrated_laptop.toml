@@ -1,0 +1,45 @@
+schema = 1
+name = "integrated_laptop"
+
+[class]                         # ASSUMED
+description = "Laptop integrated GPU, flat display or tethered headset"
+display = "opaque"
+
+[anchor]
+source = "Meta Quest Pro developer guidance, high end of range"
+frame_tris = 1000000
+draw_calls = 200
+
+[share]
+content = 0.40                  # ASSUMED
+terrain = 0.60
+entities = 0.30
+reserve = 0.10
+
+[budget]                        # must equal anchor * share; rule META-01
+frame_tris_max = 400000
+terrain_tris_max = 240000
+entity_tris_max = 120000
+draw_calls_max = 80
+texture_bytes_max = 134217728   # ASSUMED
+max_texture_dim = 2048
+terrain_tex_samples_max = 6
+web_payload_bytes_max = 25165824
+
+[lod]
+ppd = 28.0                      # ASSUMED
+pixel_error = 1.5
+view_distance_m = 0.75
+exaggeration = 1.5
+
+[terrain]
+batch = "chunk"
+
+[entities]
+lod = 1                         # index into entity_lods.toml
+
+[look]
+default = "opaque"
+
+[hud]                           # optional: key order in the viewer, lower first, default 0
+order = 1

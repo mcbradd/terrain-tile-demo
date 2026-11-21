@@ -161,6 +161,7 @@ def write_outputs_sha256(dist: Path) -> None
 | `scene --regen` | `tilepipe.scene.run(root, aoi, regen=True)` (WP06) | | `scene/<aoi>_scene.json` |
 | `profile set-share <profile> <share>` | `tilepipe.presubmit.set_share(root, profile, share) -> None` (WP12). The CLI checks that the profile exists and the share is in (0, 1] | `profiles/<profile>.toml` | same file, with the content share and every derived budget line rewritten |
 | `presubmit <files...>` | `tilepipe.presubmit.run(root, files: list[Path]) -> int` (WP12) | `.blend`, `.glb` | stdout |
+| `measurements [files...]` (D-27) | `tilepipe.report.measurements.add(root, src) -> Path`, `render_measurements(root, out_dir=None) -> Path` | device `bench.json` files, `docs/measurements/*.json`, `profiles/*.toml` | `docs/measurements/<device>.json`, `site/report/measurements.html` |
 | `licenses` | `tilepipe.licenses.run(root) -> None` (WP12) | package metadata | `docs/PROVENANCE.md` table |
 
 The report renderer (WP08) is called by the validate runner as
@@ -273,3 +274,41 @@ three scene entities keep their bytes, and the demo scene, its budgets, and `til
   payload with scatter and layer files within `web_payload_bytes_max`.
 - Why: the demo had one elevation layer and no changing state. This adds a second, independent source with a rule
   that tests its alignment, and a time-varying layer through the same geodesy, inside the frozen budgets.
+
+## 9. Deviation D-27 (X5): third profile, device measurement, presenter mode
+
+- Spec section: 8, 12.3, 13.5, 13.7, 13.8, 14.1, 17.5, 18 D1.
+- Change: additive. No existing field, rule, threshold, or budget changes, `bench.json` keeps every field SCN-04 and
+  PERF-01 read, and the report keeps its 12 headings and no script.
+- Third profile: `profiles/integrated_laptop.toml`, class "Laptop integrated GPU, flat display or tethered headset".
+  Anchor: the high end of the Quest range of 8.1 (1,000,000 triangles, 200 draw calls), times a content share of 0.40
+  (`ASSUMED`), so `frame_tris_max` 400,000, `terrain_tris_max` 240,000, `entity_tris_max` 120,000, `draw_calls_max` 80.
+  `ASSUMED`: class, share, `texture_bytes_max` 128 MiB, `ppd` 28, `terrain_tex_samples_max` 6. META-01 passes. Batch
+  `chunk`, entity LOD 1, look `opaque`. Nothing else in the repository names it.
+- No code holds a profile list. `tilepipe site` embeds per profile the description, budget limits, `[look] default`,
+  `terrain_tex_samples_max` (the viewer's anisotropy), and a HUD label from the name (`mobile_ar` is `Mobile AR`) with the
+  esbuild define of D-09, so the table `PROFILE_LOOK` of D-08 and `ANISOTROPY` are gone from `main.js`. The viewer takes
+  the profile list from `tile.json`. The HUD segments and keys `1` to `9` follow the optional profile field `[hud] order`
+  (integer, default 0, lower first), then selected terrain triangles, largest first. The committed files give key `1`
+  workstation, `2` mobile_ar (both as before X5), `3` integrated_laptop, which sets `order = 1`; `profile.schema.json`
+  gained that one optional `hud` object, and a profile without it behaves as before. Boot (fine pointer) and the
+  tour's other profile use the two ends of the triangle order alone, so they stay workstation and mobile_ar. Bench mode
+  runs every profile in key order. `tests/test_x5.py` copies a fourth profile file into a temp tree and checks that config, META-01,
+  batch, and the site embed pick it up, and that no code names a profile.
+- Device measurement: bench mode adds optional fields only. Top level: `device_label` (WebGL renderer string, browser
+  and major version, OS; no user or machine name), `gpu_timer` (`EXT_disjoint_timer_query_webgl2` or `unavailable`).
+  Per profile: `frame_ms_p99`, `frame_ms_max`, and `gpu_ms_p50`, `gpu_ms_p95`, `gpu_samples` only where the extension
+  exists (disjoint samples are dropped). `?bench=1&sustain=<seconds>` adds `sustained`: the profile the device chose on
+  load, orbited for that long, with `window_s` (30, or `?window=`) and one record per window of frame percentiles and
+  GPU percentiles, so a thermal drift shows as a trend. `tilepipe measurements <bench.json>` checks a saved file (device
+  label present, no path or address in any string), stores it as `docs/measurements/<label slug>.json`, and writes
+  `site/report/measurements.html` (also written by `tilepipe site`): measured against budget per device and profile,
+  with the sustained windows as inline SVG. It is a separate page, like `health.html`. A phone or laptop is not a
+  headset, and the page says so and keeps the sentence of 17.5.
+- Presenter mode: `?present=1` hides the debug radio row, the slope and surface class checks, and the legend, turns
+  the keys `W`, `O`, `S` off, does not start the timed tour, and steps the tour by hand with the right and left arrow
+  keys (or Page Down and Page Up from a clicker). Each step sets its state absolutely, so it can be reached from either
+  side. A pointer, a wheel turn, or Escape ends it; a right arrow past the last step or a left arrow before the first
+  ends it and restores the initial profile and look. Without the flag nothing changes.
+- Why: the coverage review asks for a profile created by copying a file, a measured-versus-budget table per device, and
+  a clean view for live sessions.

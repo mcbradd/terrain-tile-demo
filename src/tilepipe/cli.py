@@ -215,6 +215,8 @@ def _parser(stage_names) -> argparse.ArgumentParser:
     p.add_argument("files", nargs="+", type=Path, help=".blend and .glb files")
     p = cmd("health", "append the latest validate result to docs/health_history.json and write site/report/health.html", aoi=True)
     p.add_argument("--record", action="store_true", help="append a history record before rendering")
+    p = cmd("measurements", "store device bench.json files in docs/measurements and write site/report/measurements.html")
+    p.add_argument("files", nargs="*", type=Path, help="bench.json files saved from the viewer's bench mode")
     cmd("licenses", "write the third-party license table of PROVENANCE.md from installed package metadata")
     return ap
 
@@ -274,6 +276,12 @@ def _dispatch(a, root: Path) -> int:
         if a.record:
             health.record(root, aoi)
         print(f"health: {health.render_health(root)}")
+        return EXIT_OK
+    if a.command == "measurements":
+        from tilepipe.report import measurements
+        for f in a.files:
+            print(f"measurements: stored {measurements.add(root, f).name}")
+        print(f"measurements: {measurements.render_measurements(root)}")
         return EXIT_OK
     if a.command == "licenses":
         from tilepipe.licenses import run

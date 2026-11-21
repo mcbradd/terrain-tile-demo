@@ -106,7 +106,7 @@ def test_schema_committed_config_validates(schema, what, doc):
 
 
 def test_schema_config_set_is_complete():
-    assert set(config.load_profiles(ROOT)) == {"mobile_ar", "workstation"}
+    assert set(config.load_profiles(ROOT)) == {"integrated_laptop", "mobile_ar", "workstation"}
     assert set(config.load_looks(ROOT)) == {"opaque", "additive"}
     assert list(config.load_aois(ROOT)) == ["anza_borrego_01", "st_helens_01"]
     assert config.default_aoi(ROOT) == "anza_borrego_01"

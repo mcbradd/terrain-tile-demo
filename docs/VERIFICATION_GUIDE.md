@@ -206,6 +206,7 @@ Keys:
 | --- | --- |
 | `1` | Workstation profile |
 | `2` | Mobile AR profile |
+| `3` | Integrated Laptop profile |
 | `L` | Switch look between Opaque and Additive |
 | `E` | Change height exaggeration |
 | `C` | Contour lines on or off |

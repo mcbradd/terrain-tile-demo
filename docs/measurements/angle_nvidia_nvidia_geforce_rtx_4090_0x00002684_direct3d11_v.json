@@ -1,0 +1,52 @@
+{
+  "canvas": {
+    "height": 720,
+    "width": 1280
+  },
+  "device_label": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11) | Chrome 158 on Windows",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "gpu_timer": "EXT_disjoint_timer_query_webgl2",
+  "pixel_ratio": 1.0,
+  "profiles": {
+    "integrated_laptop": {
+      "frac_longer_than_1p5_median": 0.001667,
+      "frame_ms_max": 28.9,
+      "frame_ms_p50": 17.7,
+      "frame_ms_p95": 18.5,
+      "frame_ms_p99": 19.81,
+      "frames": 600,
+      "gpu_ms_p50": 2.917376,
+      "gpu_ms_p95": 4.253389,
+      "gpu_samples": 600,
+      "live_draws": 20,
+      "live_tris": 226256
+    },
+    "mobile_ar": {
+      "frac_longer_than_1p5_median": 0.001667,
+      "frame_ms_max": 29.5,
+      "frame_ms_p50": 17.7,
+      "frame_ms_p95": 18.4,
+      "frame_ms_p99": 19.102,
+      "frames": 600,
+      "gpu_ms_p50": 2.728448,
+      "gpu_ms_p95": 3.909837,
+      "gpu_samples": 600,
+      "live_draws": 8,
+      "live_tris": 119504
+    },
+    "workstation": {
+      "frac_longer_than_1p5_median": 0.005,
+      "frame_ms_max": 29.3,
+      "frame_ms_p50": 17.6,
+      "frame_ms_p95": 18.3,
+      "frame_ms_p99": 19.227,
+      "frames": 600,
+      "gpu_ms_p50": 2.941952,
+      "gpu_ms_p95": 4.086272,
+      "gpu_samples": 600,
+      "live_draws": 20,
+      "live_tris": 378064
+    }
+  },
+  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+}

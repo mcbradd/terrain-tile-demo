@@ -289,10 +289,12 @@ None recorded.
 
 ### D-24 (X2) Team practice page and pipeline health page
 
-- Spec section: 14.1, 14.2, 17.9.
-- Change: `docs/TEAM_PRACTICE.md` awaits Bradd's review. `site/report/health.html` is separate from the report.
+- Spec: 14.1, 14.2, 17.9.
+- Change: `docs/TEAM_PRACTICE.md` awaits review. `site/report/health.html` is its own page.
 - Why: shows how a team would run the gates without touching the frozen report.
 
 ### D-25 (X4) [Library](../src/tilepipe/contracts.md)
 
 ### D-26 (X3) [Layers](../src/tilepipe/contracts.md)
+
+### D-27 (X5) [Profiles](../src/tilepipe/contracts.md)

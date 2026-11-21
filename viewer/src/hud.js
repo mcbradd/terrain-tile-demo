@@ -1,12 +1,12 @@
 // HUD, cursor readout, probe mode, and the hook-up of tour and bench (SPEC 13.5, 13.7, 13.8, G4).
 // A DOM overlay on top of the canvas. All requests are same-origin; the only fetches here are entity.json files.
 import * as THREE from 'three';
-import { viewer, setProfile, setLook, setExaggeration, setToggles, setDebug } from './main.js';
-import { createTour, tourEnabled } from './tour.js';
+import { viewer, setProfile, setLook, setExaggeration, setToggles, setDebug, PROFILE_INFO, profileOrder, profileLabel }
+  from './main.js';
+import { createTour, tourEnabled, presentMode } from './tour.js';
 import { runBench, showBench } from './bench.js';
 
-const PROFILES = ['workstation', 'mobile_ar'];
-const PROFILE_LABEL = { workstation: 'Workstation', mobile_ar: 'Mobile AR' };
+let PROFILES = []; // set in initHud from tile.json, in the order of main.js `profileOrder` (D-27)
 const LOOK_LABEL = { opaque: 'Opaque', additive: 'Additive' };
 const DEBUG_LABEL = { none: 'None', wireframe: 'Wireframe', lod: 'LOD tint', overdraw: 'Overdraw' };
 const STEM_TRIS = 16;
@@ -14,9 +14,7 @@ const MIB = 1048576;
 const MARCH_STEPS = 512;
 const BISECTIONS = 8;
 // Budget limits and class descriptions come from profiles/*.toml, which tile.json does not carry. site.py embeds
-// them with an esbuild define (Deviation D-09).
-// eslint-disable-next-line no-undef
-const PROFILE_INFO = typeof __TILEPIPE_PROFILES__ !== 'undefined' ? __TILEPIPE_PROFILES__ : {};
+// them with an esbuild define read in main.js (Deviations D-09, D-27).
 
 // ---------- cursor data (13.5, Cursor) ----------
 
@@ -165,7 +163,7 @@ function budgetPanel() {
   ui.progress = null;
   return el('section', { id: 'budget', class: 'panel collapsible' },
     el('h2', { text: 'Budget' }),
-    segmented('seg-profile', PROFILES.map((p) => [p, PROFILE_LABEL[p]]), (p) => switchProfile(p)),
+    segmented('seg-profile', PROFILES.map((p) => [p, profileLabel(p)]), (p) => switchProfile(p)),
     ui.klass, ...bars, ui.terr, ui.scatter, ui.chip,
     el('a', { href: 'report/index.html', text: 'Full report' }),
     el('p', { class: 'muted', text: 'Static counts. No headset performance was measured.' }));
@@ -194,7 +192,8 @@ function viewPanel() {
         viewer.layers.setPlaying(!viewer.layers.playing);
         refresh();
       } }))] : []), // D-26
-    el('div', { class: 'row checks' }, radio('none'), radio('wireframe'), radio('lod'), radio('overdraw')),
+    el('div', { class: 'row checks debug-row' }, radio('none'), radio('wireframe'), radio('lod'), radio('overdraw')),
+    el('p', { class: 'muted present-only', text: 'Right and left arrow keys step the guided tour.' }),
     el('button', { type: 'button', id: 'btn-tour', class: 'accent', text: 'Play tour', onclick: toggleTour }));
 }
 
@@ -395,9 +394,21 @@ function toggleTour() {
 function onKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey || tour.endedBy(e)) return;
   const toggle = (key) => { setToggles({ [key]: !viewer.toggles[key] }); };
+  if (presentMode()) {
+    // Presenter mode (D-27): arrow keys and page keys (a clicker sends the latter) step the tour; the debug keys are off.
+    const step = { arrowright: 'next', pagedown: 'next', arrowleft: 'prev', pageup: 'prev' }[e.key.toLowerCase()];
+    if (step) {
+      e.preventDefault();
+      tour[step]();
+      refresh();
+      return;
+    }
+    if ('wos'.includes(e.key.toLowerCase())) return;
+  }
   switch (e.key.toLowerCase()) {
-    case '1': switchProfile('workstation'); return;
-    case '2': switchProfile('mobile_ar'); return;
+    case '1': case '2': case '3': case '4': case '5': case '6': case '7': case '8': case '9':
+      if (PROFILES[Number(e.key) - 1]) switchProfile(PROFILES[Number(e.key) - 1]);
+      return;
     case 'l': setLook(viewer.look === 'opaque' ? 'additive' : 'opaque'); break;
     case 'e': {
       const all = viewer.tile.table.exaggeration_allowed;
@@ -476,6 +487,8 @@ export async function initHud() {
   const hud = document.getElementById('hud') || document.body.appendChild(el('div', { id: 'hud' }));
   await viewer.ready.catch(() => null);
   if (viewer.fallback || !viewer.tile) return; // the fallback page of 13.10 has no HUD
+  PROFILES = profileOrder();
+  if (presentMode()) document.body.classList.add('present'); // presenter mode, ?present=1 (D-27)
   const caption = el('div', { id: 'caption', hidden: '' });
   tour = createTour({
     begin: () => { document.body.classList.add('touring'); },

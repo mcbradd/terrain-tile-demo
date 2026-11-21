@@ -41,6 +41,14 @@ Dated checks. An entry marked "agent" was run by an AI agent on the build machin
 - [HUMAN] Date:
 - [HUMAN] Result:
 
+## Device measurements
+
+Bench mode on a real device, saved with `tilepipe measurements`. A phone is not a headset.
+
+- [HUMAN] Date:
+- [HUMAN] Device label and browser:
+- [HUMAN] Sustained run (`?bench=1&sustain=300`) result:
+
 ## Approved threshold changes
 
 - [HUMAN] None approved, or list each with date and reason: five approved by Bradd on 2026-11-17, listed below.

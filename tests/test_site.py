@@ -106,7 +106,7 @@ def test_bench_writes_valid_bench_json(browser_run):
     bench = json.loads(out.read_text(encoding="utf-8"))
     assert {"user_agent", "gpu", "canvas", "pixel_ratio", "profiles"} <= bench.keys()
     tile = json.loads((ROOT / "dist" / AOI / "tile.json").read_text(encoding="utf-8"))
-    assert set(bench["profiles"]) == {"workstation", "mobile_ar"}
+    assert set(bench["profiles"]) == set(tile["profiles"]) >= {"workstation", "mobile_ar"}  # every profile file (D-27)
     for name, p in bench["profiles"].items():
         assert {"live_tris", "live_draws", "frame_ms_p50", "frame_ms_p95", "frac_longer_than_1p5_median"} <= p.keys()
         assert p["frames"] == 600 and p["frame_ms_p95"] >= p["frame_ms_p50"] > 0
