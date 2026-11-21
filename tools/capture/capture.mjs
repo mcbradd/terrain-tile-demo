@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { missingProfiles } from './benchcheck.mjs';
 import { withAoi } from './url.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -127,11 +128,17 @@ async function bench(base) {
   const { ctx, page } = await open(browser, base, '?bench=1');
   await page.waitForFunction(() => document.body.dataset.bench === 'done', null, { timeout: 240000 });
   const r = await page.evaluate(() => window.tilepipe.benchResult);
+  await ctx.close();
+  await browser.close();
+  const tile = JSON.parse(fs.readFileSync(path.join(ROOT, 'site', 'data', aoi, 'tile.json'), 'utf8'));
+  const missing = missingProfiles(r, tile);
+  if (missing.length) {  // a stale site/ measured fewer profiles than the tile has; saving it would fail SCN-04 later
+    throw new Error(`bench measured ${Object.keys(r.profiles).join(', ')} but tile.json also lists ${missing.join(', ')}; `
+      + 'site/ is older than the viewer or the tile. Run `uv run tilepipe site`, then capture again. Nothing was saved.');
+  }
   fs.mkdirSync(path.dirname(dest.bench), { recursive: true });
   fs.writeFileSync(dest.bench, `${JSON.stringify(r, null, 2)}\n`);
   console.log('wrote', path.relative(out, dest.bench), JSON.stringify(r.profiles));
-  await ctx.close();
-  await browser.close();
 }
 
 const server = await startServer();
