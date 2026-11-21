@@ -206,6 +206,8 @@ def _parser(stage_names) -> argparse.ArgumentParser:
     q.add_argument("share", type=float, help="new content share in (0, 1]")
     p = cmd("presubmit", "source gate on each .blend, deliverable gate on each .glb; exit 1 on any FAIL")
     p.add_argument("files", nargs="+", type=Path, help=".blend and .glb files")
+    p = cmd("health", "append the latest validate result to docs/health_history.json and write site/report/health.html", aoi=True)
+    p.add_argument("--record", action="store_true", help="append a history record before rendering")
     cmd("licenses", "write the third-party license table of PROVENANCE.md from installed package metadata")
     return ap
 
@@ -213,7 +215,7 @@ def _parser(stage_names) -> argparse.ArgumentParser:
 def _dispatch(a, root: Path) -> int:
     from tilepipe import config
     aoi = getattr(a, "aoi", None)
-    if aoi is not None or a.command in ("fetch", "build", "validate", "site", "all", "scene"):
+    if aoi is not None or a.command in ("fetch", "build", "validate", "site", "all", "scene", "health"):
         aoi = config.load_aoi(root, aoi or config.default_aoi(root))["id"]
     if a.command == "fetch":
         from tilepipe.fetch import fetch
@@ -260,6 +262,12 @@ def _dispatch(a, root: Path) -> int:
     if a.command == "presubmit":
         from tilepipe.presubmit import run
         return run(root, a.files)
+    if a.command == "health":
+        from tilepipe.report import health
+        if a.record:
+            health.record(root, aoi)
+        print(f"health: {health.render_health(root)}")
+        return EXIT_OK
     if a.command == "licenses":
         from tilepipe.licenses import run
         run(root)
