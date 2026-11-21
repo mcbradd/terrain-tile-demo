@@ -57,7 +57,7 @@ Stage behavior notes:
   the optional `scatter` block and the optional `scatter` entry of each profile. `web_payload_bytes` keeps its 9.1
   definition; rule SCT-03 adds the scatter files to it. Rules SCT-01 to SCT-05 live in
   `registry.EXTENSION_CATALOG`.
-- Extension stage `layers` (Deviation D-26, section 7) runs between scatter and manifest. `manifest.run` adds
+- Extension stage `layers` (Deviation D-26, section 8) runs between scatter and manifest. `manifest.run` adds
   `B/layers.json` to `tile.json` as the optional `layers` block. Rules LAY-01 to LAY-06 live in
   `registry.EXTENSION_CATALOG`. `fetch.fetch` also calls `layers.fetch_streams`, which writes the committed stream
   files; it is a no-op when they exist.
@@ -218,7 +218,30 @@ every object. Maps such as `profiles`, `selection`, and `summary` use `patternPr
 
 Look files store the ramp as `[{"t": 0.0, "srgb": "#6B6A5E"}, ...]` in ascending `t`, with uppercase hex colors.
 
-## 7. Deviation D-26 (X3): map layers on the tile
+## 7. Entity library (Deviation D-25, additive)
+
+Spec sections 9.2, 11, 12.7, 13.9. Nothing above changes: no field, rule, threshold, or LOD limit is altered, the
+three scene entities keep their bytes, and the demo scene, its budgets, and `tile.json` are unchanged.
+
+- Entities: `make_entities.py` also builds `ent_tank_water_a`, `ent_generator_portable_a`, `ent_fence_segment_a`,
+  and `ent_canopy_shade_a`, generic civilian objects from primitives. They are library items, not placed in the scene.
+- LOD generator: `blender/tilepipe_tools/lodgen.py` decimates LOD 0 to `min(tris_max[n], tris(LOD n-1) // 2)`.
+  The panel button `Generate LODs` (operator `tilepipe.generate_lods`) runs it on the active collection.
+- Thumbnails: `export_blend.py` renders `<entity>_thumb.png` (Workbench, 256 px, fixed camera, no stamps) next to
+  the GLBs. `entities.complete` copies it to `dist/entities/<entity>/`.
+- `entity_lods.toml` gains `[library.<entity>]` tables with `name` and `version`.
+- `dist/entities/library.json` (`tilepipe.library.write`, schema `library.schema.json`) lists every exported entity
+  with name, class, version, `content_sha256` (of its entity.json), thumbnail and hash, and per LOD `tris`,
+  `tris_max`, `error_m`, `error_px`, `error_px_max`, `sha256`, plus source and deliverable gate status.
+- LOD error: two-sided vertex-to-surface distance between LOD n and LOD 0, scaled to the token and projected per 8.3
+  at the LOD's `view_distance_m` and `ppd`. The limit is the `pixel_error` of the profiles with that `ppd`.
+- Rules: ENTD-07 checks that LOD error against that limit. ENTD-08 checks that the library.json entry matches the
+  files and that `version >= 1`. Validation scopes add every exported entity after the scene entities.
+- Site: `tilepipe site` copies library.json and thumbnails and writes `site/library/index.html`, one card per
+  entity, same-origin links only. The report's Entities section links to it.
+- Why: the coverage review asks for a browsable, versioned library with automatic LODs.
+
+## 8. Deviation D-26 (X3): map layers on the tile
 
 - Spec section: 5, 6.1, 9.1, 12, 13.4, 13.5, 17.2, 17.3.
 - Change: one public-domain vector layer and one replayed moving-data layer, both in the tile's frame and under

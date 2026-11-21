@@ -173,7 +173,7 @@ def test_schema_every_schema_file_is_strict():
             for v in node:
                 walk(v)
     names = sorted(p.name.split(".")[0] for p in config.SCHEMA_DIR.glob("*.schema.json"))
-    assert names == ["aois", "entity", "look", "profile", "tile", "track", "validation"]   # track: D-26
+    assert names == ["aois", "entity", "library", "look", "profile", "tile", "track", "validation"]   # library: D-25, track: D-26
     for n in names:
         walk(config.load_schema(n))
 
@@ -206,12 +206,12 @@ def test_schema_meta04_entity_lod_limits():
 
 def test_schema_registry_catalog_is_complete_and_stubbed():
     ids = [r[0] for r in registry.CATALOG]
-    assert len(ids) == len(set(ids)) == 61
+    assert len(ids) == len(set(ids)) == 63   # 61 of SPEC 12 plus ENTD-07, ENTD-08 (D-25)
     want = (["META-01", "META-02", "META-03", "META-04", "DET-01", "OFF-01", "REG-01"]
             + [f"GEO-{i:02d}" for i in range(1, 4)] + [f"TER-{i:02d}" for i in range(1, 12)]
             + [f"TEX-{i:02d}" for i in range(1, 6)] + ["GLB-01", "GLB-02", "PAY-01"]
             + [f"LOOK-{i:02d}" for i in range(1, 6)] + [f"ENT-{i:02d}" for i in range(1, 16)]
-            + [f"ENTD-{i:02d}" for i in range(1, 7)] + [f"SCN-{i:02d}" for i in range(1, 6)] + ["PERF-01"])
+            + [f"ENTD-{i:02d}" for i in range(1, 9)] + [f"SCN-{i:02d}" for i in range(1, 6)] + ["PERF-01"])
     assert sorted(ids) == sorted(want)
     warn = {"META-02", "TER-09", "ENT-13", "SCN-05", "PERF-01"}
     for r in registry.RULES.values():

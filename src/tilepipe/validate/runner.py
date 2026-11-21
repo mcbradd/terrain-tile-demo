@@ -35,7 +35,9 @@ def entity_scopes(ctx: Context) -> list[str]:
     try:
         ids = json.loads((config.dist_dir(ctx.root, ctx.aoi) / "tile.json").read_text(encoding="utf-8"))["entities"]
     except (OSError, ValueError, KeyError):
-        ids = sorted(p.name for p in (ctx.root / "dist" / "entities").glob("ent_*") if p.is_dir())
+        ids = []
+    # Scene entities first, then library entities that are exported but not placed (D-25)
+    ids += sorted(p.name for p in (ctx.root / "dist" / "entities").glob("ent_*") if p.is_dir() and p.name not in ids)
     return [f"entity:{i}" for i in ids]
 
 

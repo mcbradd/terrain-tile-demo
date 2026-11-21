@@ -50,6 +50,45 @@ def _base_color_srgb(mat) -> str:
     return "#" + "".join(f"{round(min(max(c, 0.0), 1.0) * 255):02X}" for c in srgb)
 
 
+THUMB_PX = 256
+
+
+def render_thumbnail(coll, path: Path) -> Path:
+    """Render LOD 0 of `coll` to a PNG with Workbench (Deviation D-25). The scene is changed and not saved.
+
+    Fixed camera, lighting, and sampling, and no metadata stamps, so the same mesh gives the same bytes.
+    """
+    from math import radians
+
+    from mathutils import Euler, Vector
+    scene, entity = bpy.context.scene, coll.name
+    lod0 = bpy.data.objects[f"{entity}_LOD0"]
+    for o in coll.objects:
+        o.hide_render = o is not lod0
+    lo, hi = (Vector(v) for v in rules.bounds(lod0.data))
+    cam = bpy.data.objects.new("thumb_cam", bpy.data.cameras.new("thumb_cam"))
+    scene.collection.objects.link(cam)
+    cam.data.type, cam.data.ortho_scale = "ORTHO", 1.25 * (hi - lo).length
+    cam.rotation_euler = Euler((radians(65), 0, radians(-35)))   # front (-Y) three-quarter view from above
+    cam.location = (lo + hi) / 2 + cam.rotation_euler.to_matrix() @ Vector((0, 0, 4 * (hi - lo).length))
+    cam.data.clip_end = 10 * (hi - lo).length
+    scene.camera = cam
+    r = scene.render
+    r.engine, r.resolution_x, r.resolution_y, r.resolution_percentage = "BLENDER_WORKBENCH", THUMB_PX, THUMB_PX, 100
+    r.film_transparent, r.use_stamp = True, False
+    for name in dir(r):
+        if name.startswith("use_stamp_"):
+            setattr(r, name, False)
+    r.image_settings.file_format, r.image_settings.color_mode, r.image_settings.compression = "PNG", "RGBA", 100
+    scene.display.render_aa = "8"
+    scene.display.shading.light, scene.display.shading.color_type = "STUDIO", "MATERIAL"
+    scene.display_settings.display_device = "sRGB"
+    scene.view_settings.view_transform, scene.view_settings.look = "Standard", "None"
+    r.filepath = str(Path(path).resolve())
+    bpy.ops.render.render(write_still=True)
+    return Path(path)
+
+
 def export_asset(coll, out_dir: Path, repo_root: Path, blend_path: Path) -> Path:
     """Write <entity>_LOD<n>.glb for n = 0..2 and a partial entity.json to out_dir.
 

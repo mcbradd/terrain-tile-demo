@@ -1,0 +1,50 @@
+{
+  "base_color_srgb": "#F2F0EA",
+  "bbox_m": {
+    "max": [
+      0.36,
+      0.86,
+      0.45
+    ],
+    "min": [
+      -0.36,
+      0.0,
+      -0.45
+    ]
+  },
+  "blender_version": "5.2.0 LTS",
+  "class": "generator",
+  "display": {
+    "mode": "token",
+    "table_size_m": 0.025
+  },
+  "front": "+Z",
+  "id": "ent_generator_portable_a",
+  "lods": [
+    {
+      "file": "ent_generator_portable_a_LOD0.glb",
+      "materials": 1,
+      "n": 0,
+      "primitives": 1,
+      "texture_bytes": 0
+    },
+    {
+      "file": "ent_generator_portable_a_LOD1.glb",
+      "materials": 1,
+      "n": 1,
+      "primitives": 1,
+      "texture_bytes": 0
+    },
+    {
+      "file": "ent_generator_portable_a_LOD2.glb",
+      "materials": 1,
+      "n": 2,
+      "primitives": 1,
+      "texture_bytes": 0
+    }
+  ],
+  "origin": "ground footprint center",
+  "schema": 1,
+  "source_blend_sha256": "7cfa140ce9814b0b1258acbe3e7a9fdbc126185166cb3ba6a9c4cb3369834b95",
+  "up": "+Y"
+}

@@ -1,4 +1,4 @@
-"""Entity deliverable rules on exported GLBs (SPEC 12.7): ENTD-01 to ENTD-06.
+"""Entity deliverable rules on exported GLBs (SPEC 12.7): ENTD-01 to ENTD-06, plus ENTD-07 and ENTD-08 (D-25).
 
 Inputs are `dist/entities/<entity>/<entity>_LOD<n>.glb` and `entity.json`. With `--skip-entities` every ENTD rule is
 SKIP with that reason. Without the flag, a missing GLB or entity.json is a FAIL: the deliverable gate has nothing to
@@ -127,3 +127,41 @@ def entd06(ctx, scope, ent):
         worst = max(worst, float(np.abs(np.linalg.norm(nrm, axis=1) - 1).max()))
     return check_result("ENTD-06", scope, not bad and worst <= NORMAL_TOL, "no NORMAL" if bad else round(worst, 5), NORMAL_TOL,
                         "", "<=", "Export with export_normals=True (11.5).")
+
+
+# ---------------------------------------------------------------- entity library (Deviation D-25)
+
+@_guard("ENTD-07")
+def entd07(ctx, scope, ent):
+    """LOD 1 and 2 geometric error against LOD 0, in pixels at each LOD's viewing case (8.3, 8.4)."""
+    from tilepipe import library
+    files = lod_files(ctx, ent)
+    doc = common.jload(ctx, common.entity_dir(ctx, ent) / "entity.json")
+    errs = library.lod_errors(files, library.largest_m(doc), ctx.entity_lods)
+    limits = [library.pixel_error_max(ctx.profiles, lod) for lod in ctx.entity_lods["lod"]]
+    n = max(range(len(errs)), key=lambda k: errs[k][1] / limits[k])   # LOD closest to its limit
+    return check_result("ENTD-07", scope, errs[n][1] <= limits[n], round(errs[n][1], 4), limits[n], "px", "<=",
+                        f"LOD {n} drifts from LOD 0; raise its triangle target or regenerate it (lodgen.py).")
+
+
+@_guard("ENTD-08")
+def entd08(ctx, scope, ent):
+    """The library.json entry agrees with the exported files."""
+    from tilepipe import library
+    from tilepipe.hashing import sha256_file
+    d = common.entity_dir(ctx, ent)
+    lib = d.parent / library.LIBRARY
+    if not lib.exists():
+        raise Missing(common.rel(ctx, lib))
+    entry = next((e for e in common.jload(ctx, lib)["entities"] if e["id"] == ent), None)
+    thumb = d / f"{ent}_thumb.png"
+    if entry is None:
+        bad = [f"{ent} is not listed"]
+    else:
+        bad = [m for ok, m in (
+            (entry["content_sha256"] == sha256_file(d / "entity.json"), "content_sha256 differs from entity.json"),
+            (entry["version"] >= 1, f"version {entry['version']} is below 1"),
+            (thumb.exists() and entry["thumbnail_sha256"] == sha256_file(thumb), "thumbnail missing or hash differs"),
+        ) if not ok]
+    return common.violations("ENTD-08", scope, bad, "defects",
+                             "Set [library.<id>] version in entity_lods.toml and rerun `uv run tilepipe entities`.")

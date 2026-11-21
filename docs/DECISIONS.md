@@ -293,4 +293,6 @@ None recorded.
 - Change: `docs/TEAM_PRACTICE.md` awaits Bradd's review. `site/report/health.html` is separate from the report.
 - Why: shows how a team would run the gates without touching the frozen report.
 
+### D-25 (X4) [Library](../src/tilepipe/contracts.md)
+
 ### D-26 (X3) Map layers: see `contracts.md`

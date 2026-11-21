@@ -4,7 +4,7 @@ from pathlib import Path
 import bpy
 from bpy.props import BoolProperty, CollectionProperty, EnumProperty, IntProperty, PointerProperty, StringProperty
 
-from . import pipeline, rules, scatter_import, tile_import
+from . import lodgen, pipeline, rules, scatter_import, tile_import
 
 PROFILES = (("mobile_ar", "mobile_ar", ""), ("workstation", "workstation", ""), ("all", "all", ""))
 _AOI_ITEMS: list = []   # Blender needs the enum item list kept alive between calls
@@ -126,6 +126,22 @@ class TILEPIPE_OT_export_asset(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class TILEPIPE_OT_generate_lods(bpy.types.Operator):
+    """Rebuild LOD 1 and LOD 2 of the active collection by decimating LOD 0 to each LOD limit (D-25)"""
+    bl_idname = "tilepipe.generate_lods"
+    bl_label = "Generate LODs"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        root, coll = _repo_root(context), _active_collection(context)
+        if root is None or coll is None or f"{coll.name}_LOD0" not in bpy.data.objects:
+            self.report({"ERROR"}, "Set repo_root and make an entity collection with a LOD0 object active.")
+            return {"CANCELLED"}
+        got = lodgen.generate(coll, rules.tris_limits(rules.load_entity_lods(root)))
+        self.report({"INFO"}, f"{coll.name}: LOD triangles {got}. Run Validate Asset next.")
+        return {"FINISHED"}
+
+
 class TILEPIPE_OT_import_tile(bpy.types.Operator):
     """Import the built terrain (chosen profile) and entity placements from dist/ at real scale"""
     bl_idname = "tilepipe.import_tile"
@@ -204,6 +220,7 @@ class TILEPIPE_PT_panel(bpy.types.Panel):
                 row.alert = tris > lim
                 row.label(text=f"LOD{n}{' *' if n in used else ''}")
                 row.label(text=f"{tris:,} / {lim:,} tris")
+        layout.operator("tilepipe.generate_lods")
         layout.operator("tilepipe.validate_asset")
         layout.template_list("TILEPIPE_UL_results", "", st, "results", st, "result_index", rows=5)
         layout.operator("tilepipe.export_asset")
@@ -215,8 +232,8 @@ class TILEPIPE_PT_panel(bpy.types.Panel):
 
 
 CLASSES = (TILEPIPE_Prefs, TILEPIPE_Result, TILEPIPE_State, TILEPIPE_UL_results,
-           TILEPIPE_OT_validate_asset, TILEPIPE_OT_export_asset, TILEPIPE_OT_import_tile, TILEPIPE_OT_import_scatter,
-           TILEPIPE_PT_panel)
+           TILEPIPE_OT_validate_asset, TILEPIPE_OT_export_asset, TILEPIPE_OT_import_tile,
+           TILEPIPE_OT_import_scatter, TILEPIPE_OT_generate_lods, TILEPIPE_PT_panel)
 
 
 def register():
