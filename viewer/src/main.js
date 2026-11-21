@@ -23,7 +23,6 @@ const GROUND_DISC = '#15181C';
 const GRADIENT_TOP = '#3A3A3A';
 const GRADIENT_BOTTOM = '#1E1E1E';
 const TABLE_LIFT = 0.010; // table meters, 6.1
-const ANISOTROPY = { mobile_ar: 4, workstation: 8 };
 const RISE_MS = 1200; // P1.6 rise-in on load
 const OVERDRAW_READ_EVERY = 30; // frames between live readbacks in the overdraw view
 
@@ -214,6 +213,7 @@ export const viewer = {
   controls: null,
   ready: null,
   textureBytesLoaded: 0,
+  gpuTimer: null, // { begin(), end() } around the two passes; set by bench mode when the timer extension exists
   onFrame: null, // optional per-frame hook, called after the composite
   rise: 1, // P1.6: vertical scale of the table transform, 0 to 1 during the rise-in, exactly 1 after it
   risen: Promise.resolve(0), // resolves with the rise-in duration in ms (0 when skipped)
@@ -601,7 +601,7 @@ export async function setProfile(name) {
   }
   const maxAniso = viewer.renderer.capabilities.getMaxAnisotropy();
   const nao = U.u_nao.value;
-  const aniso = Math.min(ANISOTROPY[name] ?? 4, maxAniso);
+  const aniso = Math.min(PROFILE_INFO[name]?.samples ?? 4, maxAniso);
   if (nao.anisotropy !== aniso) {
     nao.anisotropy = aniso;
     nao.needsUpdate = true;
@@ -616,9 +616,23 @@ export async function setProfile(name) {
   progressBar.el.hidden = true;
 }
 
-// The [look] default of profiles/<name>.toml. tile.json does not carry it, so it is mirrored here and
-// tests/test_viewer.py checks that this table equals the profile files (Deviation D-08).
-export const PROFILE_LOOK = { workstation: 'opaque', mobile_ar: 'additive' };
+// Per-profile facts that tile.json does not carry (class description, budget limits, look default, texture samples,
+// display label). `tilepipe site` embeds them from profiles/*.toml with an esbuild define (Deviations D-08, D-09,
+// D-27), so a new profile file needs no code change here. Without the define the lookups fall back to defaults.
+// eslint-disable-next-line no-undef
+export const PROFILE_INFO = typeof __TILEPIPE_PROFILES__ !== 'undefined' ? __TILEPIPE_PROFILES__ : {};
+export const PROFILE_LOOK = Object.fromEntries(Object.entries(PROFILE_INFO).map(([n, i]) => [n, i.look]));
+
+// Profile names in the order of the HUD: the profile with the most selected terrain triangles first.
+export function profileOrder(tile = viewer.tile) {
+  return Object.keys(tile.profiles).sort((a, b) => tile.profiles[b].terrain_tris - tile.profiles[a].terrain_tris
+    || (a < b ? -1 : 1));
+}
+
+export function profileLabel(name) {
+  return PROFILE_INFO[name]?.label
+    ?? name.split('_').map((w) => (w.length <= 2 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(' ');
+}
 
 // ---------- render path (13.4) ----------
 
@@ -648,12 +662,14 @@ function frame() {
     return;
   }
   r.info.reset();
+  if (viewer.gpuTimer) viewer.gpuTimer.begin(); // bench mode only (D-27)
   r.setRenderTarget(rt);
   r.clear(true, true, false);
   r.render(scene, cam);
   viewer.sceneInfo = { triangles: r.info.render.triangles, calls: r.info.render.calls };
   r.setRenderTarget(null);
   r.render(compositeScene, compositeCam);
+  if (viewer.gpuTimer) viewer.gpuTimer.end();
   if (viewer.onFrame) viewer.onFrame();
 }
 
@@ -845,7 +861,8 @@ function chooseProfile(profiles) {
   const asked = new URLSearchParams(location.search).get('profile');
   if (asked && profiles[asked]) return asked;
   const fine = window.matchMedia('(pointer: fine)').matches && window.innerWidth >= 1024;
-  return fine ? 'workstation' : 'mobile_ar';
+  const order = profileOrder({ profiles });
+  return fine ? order[0] : order[order.length - 1];
 }
 
 async function boot() {

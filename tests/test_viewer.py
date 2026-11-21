@@ -67,11 +67,14 @@ def test_terrain_uniforms_listed():
                                                                                          "u_tableFromTL"}
 
 
-def test_profile_look_mirror_matches_profiles():
-    # main.js mirrors each profile's [look] default because tile.json does not carry it (D-08).
-    m = re.search(r"PROFILE_LOOK = \{([^}]*)\}", MAIN_JS.read_text(encoding="utf-8"))
-    mirror = dict(re.findall(r"(\w+): '(\w+)'", m.group(1)))
-    assert mirror == {name: p["look"]["default"] for name, p in config.load_profiles(ROOT).items()}
+def test_profile_info_embedded_from_profile_files():
+    # main.js has no per-profile table (D-27): site.py embeds look and texture samples from profiles/*.toml.
+    from tilepipe import site
+    info = site._profile_info(ROOT)
+    for name, p in config.load_profiles(ROOT).items():
+        assert info[name]["look"] == p["look"]["default"]
+        assert info[name]["samples"] == p["budget"]["terrain_tex_samples_max"]
+    assert "PROFILE_LOOK = {" not in MAIN_JS.read_text(encoding="utf-8")
 
 
 def test_glsl_compiles_headless():

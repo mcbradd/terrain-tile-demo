@@ -20,7 +20,7 @@ npm ci
 uv run tilepipe all --no-blender
 ```
 
-The same with the Blender steps: `uv run tilepipe all`. Blender 5.2.0 must be installed (see `uv run tilepipe preflight`). Run every command from the repository root. CI runs the core steps without Blender, and `node tools/capture/capture.mjs` retakes the hero images, the fallback picture and `bench.json` from `site/`.
+The same with the Blender steps: `uv run tilepipe all`. Blender 5.2.0 must be installed (see `uv run tilepipe preflight`). Run every command from the repository root. CI runs the core steps without Blender, and `node tools/capture/capture.mjs` retakes the hero images, the fallback picture and `bench.json` from `site/`. `?present=1` hides debug controls; arrow keys step the tour.
 
 Two areas are defined in `aois.toml`: Anza-Borrego (UTM zone 11N, the default) and Mount St. Helens (UTM zone 10N). Build the second with `uv run tilepipe all --aoi st_helens_01 --no-blender`. Both source crops are committed, so neither build uses the network. The viewer's title panel switches between built areas.
 
@@ -50,7 +50,7 @@ tests/          unit and property tests
 ## Honest limits
 
 - No headset performance was measured. Budgets are checked as static counts.
-- Both hardware profiles are assumptions derived from public developer guidance, and are labeled as such in config.
+- All three hardware profiles are assumptions derived from public developer guidance, and are labeled as such in config.
 - This is a sketch of method, not a proposal for any team's architecture.
 - The site hosts one validation report, for the area validated last.
 - Identical output is claimed on one machine only. The build is deterministic there, and no other machine was tested.

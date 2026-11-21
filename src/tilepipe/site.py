@@ -27,9 +27,17 @@ _BUNDLE_JS = "import {build} from 'esbuild';" \
     "loader:{'.glsl':'text'},logLevel:'warning'});"
 
 
+def _label(name: str) -> str:
+    """HUD label from the profile name: `mobile_ar` is `Mobile AR`, `integrated_laptop` is `Integrated Laptop`."""
+    return " ".join(w.upper() if len(w) <= 2 else w.capitalize() for w in name.split("_"))
+
+
 def _profile_info(root: Path) -> dict:
-    """Class descriptions and budget limits for the HUD. tile.json does not carry them (Deviation D-09)."""
-    return {name: {"description": p["class"]["description"], "budget": {k: p["budget"][k] for k in BUDGET_KEYS}}
+    """Per-profile facts for the viewer. tile.json does not carry them (Deviations D-08, D-09, D-27): class
+    description, budget limits, `[look] default`, texture samples (the viewer's anisotropy), and the HUD label."""
+    return {name: {"description": p["class"]["description"], "budget": {k: p["budget"][k] for k in BUDGET_KEYS},
+                   "look": p["look"]["default"], "samples": p["budget"]["terrain_tex_samples_max"],
+                   "label": _label(name)}
             for name, p in config.load_profiles(root).items()}
 
 
@@ -114,6 +122,8 @@ def build(root: Path, aoi: str) -> None:
         render(root, aoi, json.loads(final.read_text(encoding="utf-8")))
     from tilepipe.report.health import render_health   # own page, so the report keeps its 12 sections (14.1)
     render_health(root)
+    from tilepipe.report.measurements import render_measurements   # device measurements page (D-27)
+    render_measurements(root)
     ents = dist / "entities"
     if ents.is_dir():
         for f in sorted(ents.glob("*/entity.json")):

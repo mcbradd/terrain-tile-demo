@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrain Tile Pipeline Demo: device measurements</title>
+<style>
+:root { --text: #14161a; --muted: #5d636b; --line: #d5d8dc; --accent: #FF7A1A; --bg: #ffffff; --panel: #f4f5f6; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.5 system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 15px; font-weight: 600; margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+th, td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--line); }
+th { background: var(--panel); font-weight: 600; }
+td.num, th.num { text-align: right; }
+.muted { color: var(--muted); }
+svg { max-width: 100%; height: auto; }
+svg .t { font: 600 12px system-ui, sans-serif; fill: #14161a; }
+svg .l { font: 10px system-ui, sans-serif; fill: #5d636b; }
+svg .ax { stroke: #5d636b; stroke-width: 1; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+@media print { main { padding: 0; } svg rect { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Device measurements</h1>
+<p><a href="index.html">Back to the validation report</a></p>
+<p>Each device below ran the viewer's bench mode: every profile is loaded, then orbited for 600 frames. Live counts
+are what the viewer drew, shown against that profile's budget. Frame times are in milliseconds and include the
+display's refresh limit. GPU time is read with <code>EXT_disjoint_timer_query_webgl2</code> and is
+unavailable where the browser does not expose it. A phone or laptop is not a headset.</p>
+{% for d in devices %}
+<h2>{{ d.doc.device_label }}</h2>
+<p class="muted">Canvas {{ d.doc.canvas.width }} by {{ d.doc.canvas.height }} px at pixel ratio {{ d.doc.pixel_ratio|default("not recorded") }}.
+GPU timer: {{ d.doc.gpu_timer|default("not recorded") }}. User agent: <code>{{ d.doc.user_agent }}</code></p>
+<table>
+<tr><th>Profile</th><th class="num">Live triangles / budget</th><th class="num">Live draws / budget</th><th class="num">Frame p50</th><th class="num">p95</th><th class="num">p99</th><th class="num">Frames over 1.5x median</th><th class="num">GPU p50 / p95</th></tr>
+{% for r in d.rows %}
+<tr><td>{{ r.name }}</td><td class="num">{{ "{:,}".format(r.live_tris) }} / {{ "{:,}".format(r.tris_max) if r.tris_max else "no profile file" }}</td><td class="num">{{ r.live_draws }} / {{ r.draws_max if r.draws_max else "no profile file" }}</td><td class="num">{{ r.frame_ms_p50 }}</td><td class="num">{{ r.frame_ms_p95 }}</td><td class="num">{{ r.frame_ms_p99|default("n/a") }}</td><td class="num">{{ "%.1f"|format(r.frac_longer_than_1p5_median * 100) }}%</td><td class="num">{{ r.gpu }}</td></tr>
+{% endfor %}
+</table>
+{% if d.chart %}
+<p>Sustained run of the {{ d.doc.sustained.profile }} profile, {{ d.doc.sustained.seconds }} s, one bar per {{ d.doc.sustained.window_s }} s window.</p>
+<svg viewBox="0 0 650 142" width="650" height="142" role="img" aria-labelledby="c-t">
+<title id="c-t">p95 frame time in milliseconds per {{ d.doc.sustained.window_s }} second window</title>
+<text x="4" y="14" class="t">p95 frame time per window, ms</text>
+<line x1="40" y1="120" x2="640" y2="120" class="ax"/>
+<text x="36" y="120" class="l" text-anchor="end">0</text>
+<text x="36" y="26" class="l" text-anchor="end">{{ d.chart.top }}</text>
+{% for b in d.chart.bars %}
+<rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" fill="#FF7A1A"><title>{{ b.tip }}</title></rect>
+{% if d.chart.labels %}
+<text x="{{ b.lx }}" y="134" class="l" text-anchor="middle">{{ b.label }}</text>
+{% endif %}
+{% endfor %}
+</svg>
+<table>
+<tr><th class="num">Window start, s</th><th class="num">Frames</th><th class="num">p50</th><th class="num">p95</th><th class="num">p99</th><th class="num">GPU p50 / p95</th></tr>
+{% for w in d.doc.sustained.windows %}
+<tr><td class="num">{{ w.t_start_s }}</td><td class="num">{{ w.frames }}</td><td class="num">{{ w.frame_ms_p50 }}</td><td class="num">{{ w.frame_ms_p95 }}</td><td class="num">{{ w.frame_ms_p99|default("n/a") }}</td><td class="num">{% if w.gpu_ms_p50 is defined %}{{ w.gpu_ms_p50 }} / {{ w.gpu_ms_p95 }}{% else %}unavailable{% endif %}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+{% else %}
+<h2>No device measurements recorded</h2>
+<p class="muted">Open the viewer on a device with <code>?bench=1&amp;sustain=300</code>, save the result, then run
+<code>uv run tilepipe measurements bench.json</code>.</p>
+{% endfor %}
+<p class="muted">Frame times depend on the device, the browser, and the room it was in. They are not a statement about
+any other device. No headset performance was measured.</p>
+</main>
+</body>
+</html>

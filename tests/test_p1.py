@@ -88,5 +88,5 @@ def test_p1_browser_check(p1_run):
 def test_p1_overdraw_json_feeds_the_report(p1_run):
     _, out = p1_run
     o = _overdraw(out.parent)
-    assert {r["name"] for r in o["rows"]} == {"workstation", "mobile_ar"}
+    assert {r["name"] for r in o["rows"]} == set(config.load_profiles(ROOT)) >= {"workstation", "mobile_ar"}  # D-27
     assert all(r["mean_overdraw"] >= 1 and r["covered_px"] > 0 for r in o["rows"])

@@ -53,7 +53,7 @@ async function run() {
 
   for (const name of ['workstation', 'mobile_ar']) {
     if (name !== 'workstation') {
-      await page.keyboard.press('2'); // HUD key: switch to mobile_ar and refresh the panel
+      await page.keyboard.press('3'); // HUD key: switch to mobile_ar (third in HUD order, D-27) and refresh the panel
       await page.waitForFunction((n) => window.tilepipe.profile === n, name);
     }
     const base = await page.evaluate(async () => {
