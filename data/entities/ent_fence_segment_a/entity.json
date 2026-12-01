@@ -1,0 +1,61 @@
+{
+  "base_color_srgb": "#F2F0EA",
+  "bbox_m": {
+    "max": [
+      1.5,
+      1.2,
+      0.05
+    ],
+    "min": [
+      -1.5,
+      0.0,
+      -0.05
+    ]
+  },
+  "class": "fence",
+  "display": {
+    "mode": "token",
+    "table_size_m": 0.025
+  },
+  "front": "+Z",
+  "id": "ent_fence_segment_a",
+  "lods": [
+    {
+      "bytes": 18616,
+      "file": "ent_fence_segment_a_LOD0.glb",
+      "materials": 1,
+      "n": 0,
+      "primitives": 1,
+      "sha256": "fc8099ec7f512d391cf9b4da51bc1a17b1a70e1f18648eebf195ea7fd82cf98e",
+      "texture_bytes": 0,
+      "tris": 408,
+      "vertices": 628
+    },
+    {
+      "bytes": 12712,
+      "file": "ent_fence_segment_a_LOD1.glb",
+      "materials": 1,
+      "n": 1,
+      "primitives": 1,
+      "sha256": "48178db6d511dd2cc3606b5e843cf364e9c6d486ca69622881e2ea9e8ca0a19a",
+      "texture_bytes": 0,
+      "tris": 204,
+      "vertices": 433
+    },
+    {
+      "bytes": 6984,
+      "file": "ent_fence_segment_a_LOD2.glb",
+      "materials": 1,
+      "n": 2,
+      "primitives": 1,
+      "sha256": "863376661c848427cf45a7935133a97b4517dc04686b3be629036534c312467f",
+      "texture_bytes": 0,
+      "tris": 102,
+      "vertices": 220
+    }
+  ],
+  "origin": "ground footprint center",
+  "schema": 1,
+  "source_blend_sha256": "cdbd9ba042b7c4274e0ba31ad2291187b64efa2fc556781a3a2e60982e15101c",
+  "up": "+Y"
+}

@@ -1,0 +1,61 @@
+{
+  "base_color_srgb": "#F2F0EA",
+  "bbox_m": {
+    "max": [
+      1.5,
+      2.3,
+      1.5
+    ],
+    "min": [
+      -1.5,
+      0.0,
+      -1.5
+    ]
+  },
+  "class": "canopy",
+  "display": {
+    "mode": "token",
+    "table_size_m": 0.025
+  },
+  "front": "+Z",
+  "id": "ent_canopy_shade_a",
+  "lods": [
+    {
+      "bytes": 24052,
+      "file": "ent_canopy_shade_a_LOD0.glb",
+      "materials": 1,
+      "n": 0,
+      "primitives": 1,
+      "sha256": "4e59d6d509384c4a1427e14d85e768e3a09cc89d66bf3b4f499f94c04cbb8f7f",
+      "texture_bytes": 0,
+      "tris": 536,
+      "vertices": 824
+    },
+    {
+      "bytes": 16300,
+      "file": "ent_canopy_shade_a_LOD1.glb",
+      "materials": 1,
+      "n": 1,
+      "primitives": 1,
+      "sha256": "a9fc1b8944718c8b12d310647550b867ddcf646e37f3066de7567ef53876751c",
+      "texture_bytes": 0,
+      "tris": 268,
+      "vertices": 568
+    },
+    {
+      "bytes": 9060,
+      "file": "ent_canopy_shade_a_LOD2.glb",
+      "materials": 1,
+      "n": 2,
+      "primitives": 1,
+      "sha256": "6a842f25ea69219ba549477c20fb2c960f77209e6d9bdefe8a272d8435fa4e48",
+      "texture_bytes": 0,
+      "tris": 134,
+      "vertices": 300
+    }
+  ],
+  "origin": "ground footprint center",
+  "schema": 1,
+  "source_blend_sha256": "8a7a9d31738c64e58c6ecd971615261839334f97170c307bc5eeb53186054068",
+  "up": "+Y"
+}

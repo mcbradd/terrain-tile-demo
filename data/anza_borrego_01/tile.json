@@ -1454,6 +1454,49 @@
     "min": 176.676483,
     "plinth_bottom": 76.676483
   },
+  "layers": {
+    "draws": 1,
+    "marker_tris": 0,
+    "overlay": {
+      "bytes": 4194304,
+      "format": "RGBA8_UNORM",
+      "height": 1024,
+      "tex_samples": 1,
+      "width": 1024
+    },
+    "streams": {
+      "bytes": 67408,
+      "credit": "Streams: U.S. Geological Survey, National Hydrography Dataset. Public domain.",
+      "file": "layer_streams.u16.bin",
+      "layer": "Flowline - Large Scale",
+      "layout": "uint16 LE pairs (x, z) = TL meters * 65534 / extent; the pair (65535, 65535) ends a polyline",
+      "length_m": 460799.640685,
+      "polylines": 857,
+      "sha256": "cb714dd473b6b724353d709cbfe77fa698d8ddcbd9b8fb432d17fd1fae90e223",
+      "source_crs": "EPSG:4269",
+      "source_sha256": "10db3555f4eb91378c6da0fb93044df34bd2e247fde825cce3e3ee7129023578",
+      "vertices": 15995
+    },
+    "track": {
+      "bytes": 17844,
+      "duration_s": 14860.0,
+      "file": "layer_track.f32.bin",
+      "label": "Synthetic track: a generic replayed path generated from a fixed seed. It is not a real trip.",
+      "layout": "float32 LE, 3 per point: t_s, x, z (TL meters)",
+      "points": 1487,
+      "seed": 20261113,
+      "sha256": "1efbd5f80e43c58be33e2753b51f1b142d4d35a25bf9e97af125463abe9f618a",
+      "source_crs": "EPSG:4326",
+      "start": {
+        "E": 556633.678894,
+        "N": 3682470.0,
+        "lat": 33.279789,
+        "lon": -116.391824,
+        "mgrs": "11SNS5663382470"
+      },
+      "synthetic": true
+    }
+  },
   "looks": [
     "additive",
     "opaque"
@@ -1470,6 +1513,417 @@
     "N_top": 3687590
   },
   "profiles": {
+    "integrated_laptop": {
+      "batches": [
+        {
+          "aabb": {
+            "max": [
+              2560.0,
+              1464.734741,
+              2560.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 106664,
+          "chunks": [
+            "c0_0"
+          ],
+          "file": "terrain_integrated_laptop_b00.glb",
+          "index_type": "uint16",
+          "sha256": "4905456528b1f57e567f0466472d0a014b5c456845bb6fcd29c4d212ec4b05d7",
+          "tris": 8704,
+          "vertices": 4485
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1348.888794,
+              2560.0
+            ],
+            "min": [
+              2560.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 409264,
+          "chunks": [
+            "c1_0"
+          ],
+          "file": "terrain_integrated_laptop_b01.glb",
+          "index_type": "uint16",
+          "sha256": "6283e0719e5ea7b8827e2dd30b4680721ecc2f10eab9defc57a025368bca1524",
+          "tris": 33792,
+          "vertices": 17157
+        },
+        {
+          "aabb": {
+            "max": [
+              7680.0,
+              791.202576,
+              2560.0
+            ],
+            "min": [
+              5120.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 106668,
+          "chunks": [
+            "c2_0"
+          ],
+          "file": "terrain_integrated_laptop_b02.glb",
+          "index_type": "uint16",
+          "sha256": "aca6682f9829f2287909148f60c3327b2274f5e951915cbcd3a01a196ff47491",
+          "tris": 8704,
+          "vertices": 4485
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              349.669434,
+              2560.0
+            ],
+            "min": [
+              7680.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 29096,
+          "chunks": [
+            "c3_0"
+          ],
+          "file": "terrain_integrated_laptop_b03.glb",
+          "index_type": "uint16",
+          "sha256": "226d0458fd273e4ffd72f4edcebb60a055c04b89f01aa4d90270754cffd467c6",
+          "tris": 2304,
+          "vertices": 1221
+        },
+        {
+          "aabb": {
+            "max": [
+              2560.0,
+              1479.974365,
+              5120.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              2560.0
+            ]
+          },
+          "bytes": 106668,
+          "chunks": [
+            "c0_1"
+          ],
+          "file": "terrain_integrated_laptop_b04.glb",
+          "index_type": "uint16",
+          "sha256": "7dd505e5dadc73567161d3edce2d2f84925a089070830d11b3294abd1da5e498",
+          "tris": 8704,
+          "vertices": 4485
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1316.203979,
+              5120.0
+            ],
+            "min": [
+              2560.0,
+              352.711243,
+              2560.0
+            ]
+          },
+          "bytes": 409268,
+          "chunks": [
+            "c1_1"
+          ],
+          "file": "terrain_integrated_laptop_b05.glb",
+          "index_type": "uint16",
+          "sha256": "4ae7d1d4534cb696bf925ce966eae21fa596b2d35b6b7c69044a98efd8ebf50b",
+          "tris": 33792,
+          "vertices": 17157
+        },
+        {
+          "aabb": {
+            "max": [
+              7680.0,
+              1204.483398,
+              5120.0
+            ],
+            "min": [
+              5120.0,
+              168.99234,
+              2560.0
+            ]
+          },
+          "bytes": 409264,
+          "chunks": [
+            "c2_1"
+          ],
+          "file": "terrain_integrated_laptop_b06.glb",
+          "index_type": "uint16",
+          "sha256": "b11584841842ea2e9ddc5a6ba1901150e985835b77829d9bf7c6c5720972c5a2",
+          "tris": 33792,
+          "vertices": 17157
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              299.864319,
+              5120.0
+            ],
+            "min": [
+              7680.0,
+              75.41433,
+              2560.0
+            ]
+          },
+          "bytes": 29100,
+          "chunks": [
+            "c3_1"
+          ],
+          "file": "terrain_integrated_laptop_b07.glb",
+          "index_type": "uint16",
+          "sha256": "cb363bf1d2ddfebcb19cc60f1407ca8e1a241f8ac03f301b8b676618a7bf2c32",
+          "tris": 2304,
+          "vertices": 1221
+        },
+        {
+          "aabb": {
+            "max": [
+              2560.0,
+              1784.446533,
+              7680.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              5120.0
+            ]
+          },
+          "bytes": 106668,
+          "chunks": [
+            "c0_2"
+          ],
+          "file": "terrain_integrated_laptop_b08.glb",
+          "index_type": "uint16",
+          "sha256": "5ec874e31ba254dc50e35d2a743217a1a2b9526df5ebe4badfc3004e1919ca63",
+          "tris": 8704,
+          "vertices": 4485
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1595.878418,
+              7680.0
+            ],
+            "min": [
+              2560.0,
+              327.721191,
+              5120.0
+            ]
+          },
+          "bytes": 409264,
+          "chunks": [
+            "c1_2"
+          ],
+          "file": "terrain_integrated_laptop_b09.glb",
+          "index_type": "uint16",
+          "sha256": "84a1bd5bc043f5b2aec0124c3e2d1eb4f173580ac1f34b46645d6670d7cac7b6",
+          "tris": 33792,
+          "vertices": 17157
+        },
+        {
+          "aabb": {
+            "max": [
+              7680.0,
+              707.865906,
+              7680.0
+            ],
+            "min": [
+              5120.0,
+              153.357727,
+              5120.0
+            ]
+          },
+          "bytes": 106672,
+          "chunks": [
+            "c2_2"
+          ],
+          "file": "terrain_integrated_laptop_b10.glb",
+          "index_type": "uint16",
+          "sha256": "e1b5f63b1f171b3dcc04ab461c98071601f6ebd6ba99e89484f2aaeaa91adff9",
+          "tris": 8704,
+          "vertices": 4485
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              243.435776,
+              7680.0
+            ],
+            "min": [
+              7680.0,
+              -11.222641,
+              5120.0
+            ]
+          },
+          "bytes": 8748,
+          "chunks": [
+            "c3_2"
+          ],
+          "file": "terrain_integrated_laptop_b11.glb",
+          "index_type": "uint16",
+          "sha256": "021551229bca5a26e7fad2264a30df48ed0839cd7760268a4a1e577ed0e2e0be",
+          "tris": 640,
+          "vertices": 357
+        },
+        {
+          "aabb": {
+            "max": [
+              2560.0,
+              1531.032959,
+              10240.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              7680.0
+            ]
+          },
+          "bytes": 106668,
+          "chunks": [
+            "c0_3"
+          ],
+          "file": "terrain_integrated_laptop_b12.glb",
+          "index_type": "uint16",
+          "sha256": "b566230217e922f0a092132f36809f6ca9bd1e33c3c710af4533a355ad34b000",
+          "tris": 8704,
+          "vertices": 4485
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1287.330078,
+              10240.0
+            ],
+            "min": [
+              2560.0,
+              76.676483,
+              7680.0
+            ]
+          },
+          "bytes": 106668,
+          "chunks": [
+            "c1_3"
+          ],
+          "file": "terrain_integrated_laptop_b13.glb",
+          "index_type": "uint16",
+          "sha256": "42eaa8d540a2866c91dc847de31b3e9244943405acd45e32148b65c2037d7c54",
+          "tris": 8704,
+          "vertices": 4485
+        },
+        {
+          "aabb": {
+            "max": [
+              7680.0,
+              798.015747,
+              10240.0
+            ],
+            "min": [
+              5120.0,
+              76.676483,
+              7680.0
+            ]
+          },
+          "bytes": 106672,
+          "chunks": [
+            "c2_3"
+          ],
+          "file": "terrain_integrated_laptop_b14.glb",
+          "index_type": "uint16",
+          "sha256": "8c8d10c5066f49dd13c8d196ec50bee3213e9df843a28d3839831636534ccc01",
+          "tris": 8704,
+          "vertices": 4485
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              359.695679,
+              10240.0
+            ],
+            "min": [
+              7680.0,
+              76.676483,
+              7680.0
+            ]
+          },
+          "bytes": 106672,
+          "chunks": [
+            "c3_3"
+          ],
+          "file": "terrain_integrated_laptop_b15.glb",
+          "index_type": "uint16",
+          "sha256": "d9e0f5f899ca3bfc61bf0a91d978f2fd6951a78b4e5377639fbebab7c1aa85b1",
+          "tris": 8704,
+          "vertices": 4485
+        }
+      ],
+      "budget_forced": true,
+      "e_star_m": 24.424591,
+      "entity_lod": 1,
+      "error_px_nominal": 9.79586,
+      "error_px_v3": 19.59099,
+      "scatter": {
+        "bytes": 1103500,
+        "draws": 2,
+        "instances": {
+          "rock": 2058,
+          "shrub": 604
+        },
+        "tris": 48408,
+        "tris_max": 105232
+      },
+      "selection": {
+        "c0_0": 2,
+        "c0_1": 2,
+        "c0_2": 2,
+        "c0_3": 2,
+        "c1_0": 1,
+        "c1_1": 1,
+        "c1_2": 1,
+        "c1_3": 2,
+        "c2_0": 2,
+        "c2_1": 1,
+        "c2_2": 2,
+        "c2_3": 2,
+        "c3_0": 3,
+        "c3_1": 3,
+        "c3_2": 4,
+        "c3_3": 2
+      },
+      "tau_target_m": 3.739992,
+      "terrain_draws": 16,
+      "terrain_tex_samples": 2,
+      "terrain_tris": 218752,
+      "texture_bytes": 7689556,
+      "web_payload_bytes": 10472135
+    },
     "mobile_ar": {
       "batches": [
         {
@@ -1582,6 +2036,16 @@
       "entity_lod": 1,
       "error_px_nominal": 12.733819,
       "error_px_v3": 25.46624,
+      "scatter": {
+        "bytes": 1103500,
+        "draws": 2,
+        "instances": {
+          "rock": 892,
+          "shrub": 241
+        },
+        "tris": 20732,
+        "tris_max": 20734
+      },
       "selection": {
         "c0_0": 2,
         "c0_1": 2,
@@ -1605,7 +2069,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 112000,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 9162285
+      "web_payload_bytes": 9176699
     },
     "workstation": {
       "batches": [
@@ -1983,6 +2447,16 @@
       "entity_lod": 0,
       "error_px_nominal": 6.394998,
       "error_px_v3": 12.789741,
+      "scatter": {
+        "bytes": 1103500,
+        "draws": 2,
+        "instances": {
+          "rock": 575,
+          "shrub": 151
+        },
+        "tris": 13312,
+        "tris_max": 13328
+      },
       "selection": {
         "c0_0": 1,
         "c0_1": 1,
@@ -2006,8 +2480,98 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 358656,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 12208697
+      "web_payload_bytes": 12223111
     }
+  },
+  "scatter": {
+    "candidates": 2662,
+    "classes": [
+      {
+        "cells": 20619,
+        "color_srgb": "#B8A882",
+        "index": 0,
+        "name": "wash",
+        "scatter_slope_max_deg": 12.0
+      },
+      {
+        "cells": 361459,
+        "color_srgb": "#77736E",
+        "index": 1,
+        "name": "rock",
+        "scatter_slope_max_deg": 50.0
+      },
+      {
+        "cells": 260007,
+        "color_srgb": "#9A8A78",
+        "index": 2,
+        "name": "scree",
+        "scatter_slope_max_deg": 32.0
+      },
+      {
+        "cells": 20205,
+        "color_srgb": "#7E8A74",
+        "index": 3,
+        "name": "shade",
+        "scatter_slope_max_deg": 18.0
+      },
+      {
+        "cells": 1540,
+        "color_srgb": "#A7A497",
+        "index": 4,
+        "name": "upland",
+        "scatter_slope_max_deg": 18.0
+      },
+      {
+        "cells": 384746,
+        "color_srgb": "#CDBE9C",
+        "index": 5,
+        "name": "sand",
+        "scatter_slope_max_deg": 18.0
+      }
+    ],
+    "instance_layout": "float32 LE, 5 per instance: x, y, z (TL meters), heading_deg (clockwise from north), scale",
+    "mask": {
+      "bytes": 1048576,
+      "file": "scatter_class.r8.bin",
+      "format": "R8_UINT",
+      "height": 1024,
+      "sha256": "118b80f6b268d8a324958e259a43e0dbe1f60d763f9d4ebb2b45d617eb40d4da",
+      "width": 1024
+    },
+    "meshes": [
+      {
+        "bytes": 884,
+        "color_srgb": "#8C8780",
+        "file": "scatter_rock.glb",
+        "id": "rock",
+        "instances": 2058,
+        "instances_bytes": 41160,
+        "instances_file": "scatter_rock.f32.bin",
+        "instances_sha256": "54eea8d86fa76291e6d725c5f055e22cc1d91a0edd6b5d8d83b6f32df460acd7",
+        "sha256": "985424574340eb01b878427438dbdba2a6294821edd54bbbb2dff40f9898bd0f",
+        "size_m": 4.0,
+        "table_size_m": 0.004,
+        "tris": 20,
+        "vertices": 12
+      },
+      {
+        "bytes": 800,
+        "color_srgb": "#6F7D62",
+        "file": "scatter_shrub.glb",
+        "id": "shrub",
+        "instances": 604,
+        "instances_bytes": 12080,
+        "instances_file": "scatter_shrub.f32.bin",
+        "instances_sha256": "a09dd0f0e8c320364cf4e3a46a3b7765007b04556fff92cd0796398aa3b6bb77",
+        "sha256": "b9e8c42945b4341f3ef8b7ade4e35251a01aeb019d64843ab27bc68b77ad9bae",
+        "size_m": 3.0,
+        "table_size_m": 0.003,
+        "tris": 12,
+        "vertices": 8
+      }
+    ],
+    "rules": "biomes.toml",
+    "seed": 20261113
   },
   "scene": "scene.json",
   "schema": 1,

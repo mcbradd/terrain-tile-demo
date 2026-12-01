@@ -1,0 +1,61 @@
+{
+  "base_color_srgb": "#F2F0EA",
+  "bbox_m": {
+    "max": [
+      1.3,
+      3.1,
+      1.3
+    ],
+    "min": [
+      -1.3,
+      0.0,
+      -1.3
+    ]
+  },
+  "class": "tank",
+  "display": {
+    "mode": "token",
+    "table_size_m": 0.025
+  },
+  "front": "+Z",
+  "id": "ent_tank_water_a",
+  "lods": [
+    {
+      "bytes": 26104,
+      "file": "ent_tank_water_a_LOD0.glb",
+      "materials": 1,
+      "n": 0,
+      "primitives": 1,
+      "sha256": "6a72a33e191e542d840b9c5a5eaff9bda8643d156c456aa7222a034ea56f9349",
+      "texture_bytes": 0,
+      "tris": 588,
+      "vertices": 894
+    },
+    {
+      "bytes": 17184,
+      "file": "ent_tank_water_a_LOD1.glb",
+      "materials": 1,
+      "n": 1,
+      "primitives": 1,
+      "sha256": "b410c2071291a559168ba9a0075f1a5b0ecdb1a95600086bd17bb6326a9a51d3",
+      "texture_bytes": 0,
+      "tris": 294,
+      "vertices": 596
+    },
+    {
+      "bytes": 9572,
+      "file": "ent_tank_water_a_LOD2.glb",
+      "materials": 1,
+      "n": 2,
+      "primitives": 1,
+      "sha256": "2f74fe2d0e1bd805da9a5a3ce92b8446ff1051a7a26a839acc34c8f2dae5b247",
+      "texture_bytes": 0,
+      "tris": 146,
+      "vertices": 316
+    }
+  ],
+  "origin": "ground footprint center",
+  "schema": 1,
+  "source_blend_sha256": "003906543eb766a81ca96b0f8a67573f02b6d2ecd8ceaf6bd817d8b982cdc717",
+  "up": "+Y"
+}

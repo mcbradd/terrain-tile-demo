@@ -5,6 +5,17 @@
       "fix_hint": "",
       "limit": 0,
       "measured": 0,
+      "message": "META-01 PASS profile:integrated_laptop: measured 0 budgets, limit <= 0 budgets.",
+      "rule": "META-01",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "budgets"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
       "message": "META-01 PASS profile:mobile_ar: measured 0 budgets, limit <= 0 budgets.",
       "rule": "META-01",
       "scope": "profile:mobile_ar",
@@ -26,8 +37,8 @@
     {
       "fix_hint": "",
       "limit": 120.0,
-      "measured": 3.247,
-      "message": "META-02 PASS tile: measured 3.247 s, limit <= 120 s.",
+      "measured": 3.974,
+      "message": "META-02 PASS tile: measured 3.974 s, limit <= 120 s.",
       "rule": "META-02",
       "scope": "tile",
       "severity": "WARN",
@@ -124,6 +135,17 @@
     },
     {
       "fix_hint": "",
+      "limit": 240000,
+      "measured": 225152,
+      "message": "TER-01 PASS profile:integrated_laptop: measured 225152 tris, limit <= 240000 tris.",
+      "rule": "TER-01",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "tris"
+    },
+    {
+      "fix_hint": "",
       "limit": 112500,
       "measured": 111488,
       "message": "TER-01 PASS profile:mobile_ar: measured 111488 tris, limit <= 112500 tris.",
@@ -165,6 +187,17 @@
       "severity": "FAIL",
       "status": "PASS",
       "unit": "files"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.1,
+      "measured": 0.01311,
+      "message": "TER-04 PASS profile:integrated_laptop: measured 0.01311 m, limit <= 0.1 m.",
+      "rule": "TER-04",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
     },
     {
       "fix_hint": "",
@@ -225,6 +258,17 @@
       "fix_hint": "",
       "limit": 0,
       "measured": 0,
+      "message": "TER-08 PASS profile:integrated_laptop: measured 0 differences, limit <= 0 differences.",
+      "rule": "TER-08",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "differences"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
       "message": "TER-08 PASS profile:mobile_ar: measured 0 differences, limit <= 0 differences.",
       "rule": "TER-08",
       "scope": "profile:mobile_ar",
@@ -242,6 +286,17 @@
       "severity": "FAIL",
       "status": "PASS",
       "unit": "differences"
+    },
+    {
+      "fix_hint": "Accepted trade if the triangle budget set the error; otherwise lower pixel_error or coarsen less.",
+      "limit": 4.0,
+      "measured": 10.0382,
+      "message": "TER-09 WARN profile:integrated_laptop: measured 10.0382 px, limit <= 4 px. Accepted trade if the triangle budget set the error; otherwise lower pixel_error or coarsen less.",
+      "rule": "TER-09",
+      "scope": "profile:integrated_laptop",
+      "severity": "WARN",
+      "status": "WARN",
+      "unit": "px"
     },
     {
       "fix_hint": "Accepted trade if the triangle budget set the error; otherwise lower pixel_error or coarsen less.",
@@ -286,6 +341,17 @@
       "severity": "FAIL",
       "status": "PASS",
       "unit": "seams"
+    },
+    {
+      "fix_hint": "",
+      "limit": 134217728,
+      "measured": 7689556,
+      "message": "TEX-01 PASS profile:integrated_laptop: measured 7689556 bytes, limit <= 134217728 bytes.",
+      "rule": "TEX-01",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "bytes"
     },
     {
       "fix_hint": "",
@@ -344,6 +410,17 @@
     },
     {
       "fix_hint": "",
+      "limit": 6,
+      "measured": 2,
+      "message": "TEX-05 PASS profile:integrated_laptop: measured 2 fetches, limit <= 6 fetches.",
+      "rule": "TEX-05",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "fetches"
+    },
+    {
+      "fix_hint": "",
       "limit": 4,
       "measured": 2,
       "message": "TEX-05 PASS profile:mobile_ar: measured 2 fetches, limit <= 4 fetches.",
@@ -388,9 +465,20 @@
     },
     {
       "fix_hint": "",
+      "limit": 25165824,
+      "measured": 10549714,
+      "message": "PAY-01 PASS profile:integrated_laptop: measured 10549714 bytes, limit <= 25165824 bytes.",
+      "rule": "PAY-01",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "bytes"
+    },
+    {
+      "fix_hint": "",
       "limit": 12582912,
-      "measured": 9154618,
-      "message": "PAY-01 PASS profile:mobile_ar: measured 9154618 bytes, limit <= 12582912 bytes.",
+      "measured": 9169054,
+      "message": "PAY-01 PASS profile:mobile_ar: measured 9169054 bytes, limit <= 12582912 bytes.",
       "rule": "PAY-01",
       "scope": "profile:mobile_ar",
       "severity": "FAIL",
@@ -400,8 +488,8 @@
     {
       "fix_hint": "",
       "limit": 33554432,
-      "measured": 12208714,
-      "message": "PAY-01 PASS profile:workstation: measured 12208714 bytes, limit <= 33554432 bytes.",
+      "measured": 12223150,
+      "message": "PAY-01 PASS profile:workstation: measured 12223150 bytes, limit <= 33554432 bytes.",
       "rule": "PAY-01",
       "scope": "profile:workstation",
       "severity": "FAIL",
@@ -492,6 +580,50 @@
       "message": "ENT-01 PASS entity:ent_uas_quad_a: measured 0, limit <= 0.",
       "rule": "ENT-01",
       "scope": "entity:ent_uas_quad_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-01 PASS entity:ent_tank_water_a: measured 0, limit <= 0.",
+      "rule": "ENT-01",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-01 PASS entity:ent_generator_portable_a: measured 0, limit <= 0.",
+      "rule": "ENT-01",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-01 PASS entity:ent_fence_segment_a: measured 0, limit <= 0.",
+      "rule": "ENT-01",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-01 PASS entity:ent_canopy_shade_a: measured 0, limit <= 0.",
+      "rule": "ENT-01",
+      "scope": "entity:ent_canopy_shade_a",
       "severity": "FAIL",
       "status": "PASS",
       "unit": ""
@@ -665,6 +797,50 @@
       "fix_hint": "",
       "limit": 1.0,
       "measured": 1.0,
+      "message": "ENT-02 PASS entity:ent_tank_water_a: measured 1, limit == 1.",
+      "rule": "ENT-02",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 1.0,
+      "measured": 1.0,
+      "message": "ENT-02 PASS entity:ent_generator_portable_a: measured 1, limit == 1.",
+      "rule": "ENT-02",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 1.0,
+      "measured": 1.0,
+      "message": "ENT-02 PASS entity:ent_fence_segment_a: measured 1, limit == 1.",
+      "rule": "ENT-02",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 1.0,
+      "measured": 1.0,
+      "message": "ENT-02 PASS entity:ent_canopy_shade_a: measured 1, limit == 1.",
+      "rule": "ENT-02",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 1.0,
+      "measured": 1.0,
       "message": "ENT-02 PASS fixture:fx_ent01_name: measured 1, limit == 1.",
       "rule": "ENT-02",
       "scope": "fixture:fx_ent01_name",
@@ -822,6 +998,50 @@
       "message": "ENT-03 PASS entity:ent_uas_quad_a: measured 0, limit <= 1e-06.",
       "rule": "ENT-03",
       "scope": "entity:ent_uas_quad_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 1e-06,
+      "measured": 0.0,
+      "message": "ENT-03 PASS entity:ent_tank_water_a: measured 0, limit <= 1e-06.",
+      "rule": "ENT-03",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 1e-06,
+      "measured": 0.0,
+      "message": "ENT-03 PASS entity:ent_generator_portable_a: measured 0, limit <= 1e-06.",
+      "rule": "ENT-03",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 1e-06,
+      "measured": 0.0,
+      "message": "ENT-03 PASS entity:ent_fence_segment_a: measured 0, limit <= 1e-06.",
+      "rule": "ENT-03",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 1e-06,
+      "measured": 0.0,
+      "message": "ENT-03 PASS entity:ent_canopy_shade_a: measured 0, limit <= 1e-06.",
+      "rule": "ENT-03",
+      "scope": "entity:ent_canopy_shade_a",
       "severity": "FAIL",
       "status": "PASS",
       "unit": ""
@@ -994,6 +1214,50 @@
     {
       "fix_hint": "",
       "limit": 7000,
+      "measured": 588,
+      "message": "ENT-04 PASS entity:ent_tank_water_a: measured 588 tris, limit <= 7000 tris.",
+      "rule": "ENT-04",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 7000,
+      "measured": 572,
+      "message": "ENT-04 PASS entity:ent_generator_portable_a: measured 572 tris, limit <= 7000 tris.",
+      "rule": "ENT-04",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 7000,
+      "measured": 408,
+      "message": "ENT-04 PASS entity:ent_fence_segment_a: measured 408 tris, limit <= 7000 tris.",
+      "rule": "ENT-04",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 7000,
+      "measured": 536,
+      "message": "ENT-04 PASS entity:ent_canopy_shade_a: measured 536 tris, limit <= 7000 tris.",
+      "rule": "ENT-04",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 7000,
       "measured": 1060,
       "message": "ENT-04 PASS fixture:fx_ent01_name: measured 1060 tris, limit <= 7000 tris.",
       "rule": "ENT-04",
@@ -1152,6 +1416,50 @@
       "message": "ENT-05 PASS entity:ent_uas_quad_a: measured 316 tris, limit <= 414 tris.",
       "rule": "ENT-05",
       "scope": "entity:ent_uas_quad_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 294.0,
+      "measured": 294,
+      "message": "ENT-05 PASS entity:ent_tank_water_a: measured 294 tris, limit <= 294 tris.",
+      "rule": "ENT-05",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 286.0,
+      "measured": 286,
+      "message": "ENT-05 PASS entity:ent_generator_portable_a: measured 286 tris, limit <= 286 tris.",
+      "rule": "ENT-05",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 204.0,
+      "measured": 204,
+      "message": "ENT-05 PASS entity:ent_fence_segment_a: measured 204 tris, limit <= 204 tris.",
+      "rule": "ENT-05",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 268.0,
+      "measured": 268,
+      "message": "ENT-05 PASS entity:ent_canopy_shade_a: measured 268 tris, limit <= 268 tris.",
+      "rule": "ENT-05",
+      "scope": "entity:ent_canopy_shade_a",
       "severity": "FAIL",
       "status": "PASS",
       "unit": "tris"
@@ -1324,6 +1632,50 @@
     {
       "fix_hint": "",
       "limit": 30.0,
+      "measured": 3.1,
+      "message": "ENT-06 PASS entity:ent_tank_water_a: measured 3.1 m, limit <= 30 m.",
+      "rule": "ENT-06",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 30.0,
+      "measured": 0.9,
+      "message": "ENT-06 PASS entity:ent_generator_portable_a: measured 0.9 m, limit <= 30 m.",
+      "rule": "ENT-06",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 30.0,
+      "measured": 3.0,
+      "message": "ENT-06 PASS entity:ent_fence_segment_a: measured 3 m, limit <= 30 m.",
+      "rule": "ENT-06",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 30.0,
+      "measured": 3.0,
+      "message": "ENT-06 PASS entity:ent_canopy_shade_a: measured 3 m, limit <= 30 m.",
+      "rule": "ENT-06",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 30.0,
       "measured": 5.0,
       "message": "ENT-06 PASS fixture:fx_ent01_name: measured 5 m, limit <= 30 m.",
       "rule": "ENT-06",
@@ -1482,6 +1834,50 @@
       "message": "ENT-07 PASS entity:ent_uas_quad_a: measured 0 m, limit <= 0.0272 m.",
       "rule": "ENT-07",
       "scope": "entity:ent_uas_quad_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.062,
+      "measured": 0.0,
+      "message": "ENT-07 PASS entity:ent_tank_water_a: measured 0 m, limit <= 0.062 m.",
+      "rule": "ENT-07",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.018,
+      "measured": 3.3e-05,
+      "message": "ENT-07 PASS entity:ent_generator_portable_a: measured 3.3487e-05 m, limit <= 0.018 m.",
+      "rule": "ENT-07",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.06,
+      "measured": 4.9e-05,
+      "message": "ENT-07 PASS entity:ent_fence_segment_a: measured 4.89876e-05 m, limit <= 0.06 m.",
+      "rule": "ENT-07",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.06,
+      "measured": 0.0,
+      "message": "ENT-07 PASS entity:ent_canopy_shade_a: measured 0 m, limit <= 0.06 m.",
+      "rule": "ENT-07",
+      "scope": "entity:ent_canopy_shade_a",
       "severity": "FAIL",
       "status": "PASS",
       "unit": "m"
@@ -1655,6 +2051,50 @@
       "fix_hint": "",
       "limit": 0.005,
       "measured": 0.0,
+      "message": "ENT-08 PASS entity:ent_tank_water_a: measured 0 m, limit <= 0.005 m.",
+      "rule": "ENT-08",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.005,
+      "measured": 0.0,
+      "message": "ENT-08 PASS entity:ent_generator_portable_a: measured 0 m, limit <= 0.005 m.",
+      "rule": "ENT-08",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.005,
+      "measured": 0.0,
+      "message": "ENT-08 PASS entity:ent_fence_segment_a: measured 0 m, limit <= 0.005 m.",
+      "rule": "ENT-08",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.005,
+      "measured": 0.0,
+      "message": "ENT-08 PASS entity:ent_canopy_shade_a: measured 0 m, limit <= 0.005 m.",
+      "rule": "ENT-08",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.005,
+      "measured": 0.0,
       "message": "ENT-08 PASS fixture:fx_ent01_name: measured 0 m, limit <= 0.005 m.",
       "rule": "ENT-08",
       "scope": "fixture:fx_ent01_name",
@@ -1812,6 +2252,50 @@
       "message": "ENT-09 PASS entity:ent_uas_quad_a: measured 0, limit <= 0.",
       "rule": "ENT-09",
       "scope": "entity:ent_uas_quad_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-09 PASS entity:ent_tank_water_a: measured 0, limit <= 0.",
+      "rule": "ENT-09",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-09 PASS entity:ent_generator_portable_a: measured 0, limit <= 0.",
+      "rule": "ENT-09",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-09 PASS entity:ent_fence_segment_a: measured 0, limit <= 0.",
+      "rule": "ENT-09",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-09 PASS entity:ent_canopy_shade_a: measured 0, limit <= 0.",
+      "rule": "ENT-09",
+      "scope": "entity:ent_canopy_shade_a",
       "severity": "FAIL",
       "status": "PASS",
       "unit": ""
@@ -1985,6 +2469,50 @@
       "fix_hint": "",
       "limit": 0,
       "measured": 0,
+      "message": "ENT-10 PASS entity:ent_tank_water_a: measured 0, limit <= 0.",
+      "rule": "ENT-10",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-10 PASS entity:ent_generator_portable_a: measured 0, limit <= 0.",
+      "rule": "ENT-10",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-10 PASS entity:ent_fence_segment_a: measured 0, limit <= 0.",
+      "rule": "ENT-10",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-10 PASS entity:ent_canopy_shade_a: measured 0, limit <= 0.",
+      "rule": "ENT-10",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
       "message": "ENT-10 PASS fixture:fx_ent01_name: measured 0, limit <= 0.",
       "rule": "ENT-10",
       "scope": "fixture:fx_ent01_name",
@@ -2142,6 +2670,50 @@
       "message": "ENT-11 PASS entity:ent_uas_quad_a: measured 432 vertices, limit <= 65535 vertices.",
       "rule": "ENT-11",
       "scope": "entity:ent_uas_quad_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "vertices"
+    },
+    {
+      "fix_hint": "",
+      "limit": 65535,
+      "measured": 302,
+      "message": "ENT-11 PASS entity:ent_tank_water_a: measured 302 vertices, limit <= 65535 vertices.",
+      "rule": "ENT-11",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "vertices"
+    },
+    {
+      "fix_hint": "",
+      "limit": 65535,
+      "measured": 300,
+      "message": "ENT-11 PASS entity:ent_generator_portable_a: measured 300 vertices, limit <= 65535 vertices.",
+      "rule": "ENT-11",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "vertices"
+    },
+    {
+      "fix_hint": "",
+      "limit": 65535,
+      "measured": 212,
+      "message": "ENT-11 PASS entity:ent_fence_segment_a: measured 212 vertices, limit <= 65535 vertices.",
+      "rule": "ENT-11",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "vertices"
+    },
+    {
+      "fix_hint": "",
+      "limit": 65535,
+      "measured": 280,
+      "message": "ENT-11 PASS entity:ent_canopy_shade_a: measured 280 vertices, limit <= 65535 vertices.",
+      "rule": "ENT-11",
+      "scope": "entity:ent_canopy_shade_a",
       "severity": "FAIL",
       "status": "PASS",
       "unit": "vertices"
@@ -2315,6 +2887,50 @@
       "fix_hint": "",
       "limit": 0,
       "measured": 0,
+      "message": "ENT-12 PASS entity:ent_tank_water_a: measured 0, limit <= 0.",
+      "rule": "ENT-12",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-12 PASS entity:ent_generator_portable_a: measured 0, limit <= 0.",
+      "rule": "ENT-12",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-12 PASS entity:ent_fence_segment_a: measured 0, limit <= 0.",
+      "rule": "ENT-12",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-12 PASS entity:ent_canopy_shade_a: measured 0, limit <= 0.",
+      "rule": "ENT-12",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
       "message": "ENT-12 PASS fixture:fx_ent01_name: measured 0, limit <= 0.",
       "rule": "ENT-12",
       "scope": "fixture:fx_ent01_name",
@@ -2472,6 +3088,50 @@
       "message": "ENT-13 PASS entity:ent_uas_quad_a: measured 0, limit <= 0.",
       "rule": "ENT-13",
       "scope": "entity:ent_uas_quad_a",
+      "severity": "WARN",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-13 PASS entity:ent_tank_water_a: measured 0, limit <= 0.",
+      "rule": "ENT-13",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "WARN",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-13 PASS entity:ent_generator_portable_a: measured 0, limit <= 0.",
+      "rule": "ENT-13",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "WARN",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-13 PASS entity:ent_fence_segment_a: measured 0, limit <= 0.",
+      "rule": "ENT-13",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "WARN",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-13 PASS entity:ent_canopy_shade_a: measured 0, limit <= 0.",
+      "rule": "ENT-13",
+      "scope": "entity:ent_canopy_shade_a",
       "severity": "WARN",
       "status": "PASS",
       "unit": ""
@@ -2645,6 +3305,50 @@
       "fix_hint": "",
       "limit": 3,
       "measured": 3,
+      "message": "ENT-14 PASS entity:ent_tank_water_a: measured 3, limit == 3.",
+      "rule": "ENT-14",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 3,
+      "measured": 3,
+      "message": "ENT-14 PASS entity:ent_generator_portable_a: measured 3, limit == 3.",
+      "rule": "ENT-14",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 3,
+      "measured": 3,
+      "message": "ENT-14 PASS entity:ent_fence_segment_a: measured 3, limit == 3.",
+      "rule": "ENT-14",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 3,
+      "measured": 3,
+      "message": "ENT-14 PASS entity:ent_canopy_shade_a: measured 3, limit == 3.",
+      "rule": "ENT-14",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 3,
+      "measured": 3,
       "message": "ENT-14 PASS fixture:fx_ent01_name: measured 3, limit == 3.",
       "rule": "ENT-14",
       "scope": "fixture:fx_ent01_name",
@@ -2802,6 +3506,50 @@
       "message": "ENT-15 PASS entity:ent_uas_quad_a: measured 0 faces, limit <= 0 faces.",
       "rule": "ENT-15",
       "scope": "entity:ent_uas_quad_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "faces"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-15 PASS entity:ent_tank_water_a: measured 0 faces, limit <= 0 faces.",
+      "rule": "ENT-15",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "faces"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-15 PASS entity:ent_generator_portable_a: measured 0 faces, limit <= 0 faces.",
+      "rule": "ENT-15",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "faces"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-15 PASS entity:ent_fence_segment_a: measured 0 faces, limit <= 0 faces.",
+      "rule": "ENT-15",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "faces"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENT-15 PASS entity:ent_canopy_shade_a: measured 0 faces, limit <= 0 faces.",
+      "rule": "ENT-15",
+      "scope": "entity:ent_canopy_shade_a",
       "severity": "FAIL",
       "status": "PASS",
       "unit": "faces"
@@ -2973,6 +3721,50 @@
     },
     {
       "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-01 PASS entity:ent_canopy_shade_a: measured 0 defects, limit <= 0 defects.",
+      "rule": "ENTD-01",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "defects"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-01 PASS entity:ent_fence_segment_a: measured 0 defects, limit <= 0 defects.",
+      "rule": "ENTD-01",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "defects"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-01 PASS entity:ent_generator_portable_a: measured 0 defects, limit <= 0 defects.",
+      "rule": "ENTD-01",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "defects"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-01 PASS entity:ent_tank_water_a: measured 0 defects, limit <= 0 defects.",
+      "rule": "ENTD-01",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "defects"
+    },
+    {
+      "fix_hint": "",
       "limit": 65535,
       "measured": 1616,
       "message": "ENTD-02 PASS entity:ent_vehicle_wheeled_a: measured 1616 vertices, limit <= 65535 vertices.",
@@ -3000,6 +3792,50 @@
       "message": "ENTD-02 PASS entity:ent_uas_quad_a: measured 1280 vertices, limit <= 65535 vertices.",
       "rule": "ENTD-02",
       "scope": "entity:ent_uas_quad_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "vertices"
+    },
+    {
+      "fix_hint": "",
+      "limit": 65535,
+      "measured": 824,
+      "message": "ENTD-02 PASS entity:ent_canopy_shade_a: measured 824 vertices, limit <= 65535 vertices.",
+      "rule": "ENTD-02",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "vertices"
+    },
+    {
+      "fix_hint": "",
+      "limit": 65535,
+      "measured": 628,
+      "message": "ENTD-02 PASS entity:ent_fence_segment_a: measured 628 vertices, limit <= 65535 vertices.",
+      "rule": "ENTD-02",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "vertices"
+    },
+    {
+      "fix_hint": "",
+      "limit": 65535,
+      "measured": 892,
+      "message": "ENTD-02 PASS entity:ent_generator_portable_a: measured 892 vertices, limit <= 65535 vertices.",
+      "rule": "ENTD-02",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "vertices"
+    },
+    {
+      "fix_hint": "",
+      "limit": 65535,
+      "measured": 894,
+      "message": "ENTD-02 PASS entity:ent_tank_water_a: measured 894 vertices, limit <= 65535 vertices.",
+      "rule": "ENTD-02",
+      "scope": "entity:ent_tank_water_a",
       "severity": "FAIL",
       "status": "PASS",
       "unit": "vertices"
@@ -3039,6 +3875,50 @@
     },
     {
       "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-03 PASS entity:ent_canopy_shade_a: measured 0 nodes, limit <= 0 nodes.",
+      "rule": "ENTD-03",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "nodes"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-03 PASS entity:ent_fence_segment_a: measured 0 nodes, limit <= 0 nodes.",
+      "rule": "ENTD-03",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "nodes"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-03 PASS entity:ent_generator_portable_a: measured 0 nodes, limit <= 0 nodes.",
+      "rule": "ENTD-03",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "nodes"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-03 PASS entity:ent_tank_water_a: measured 0 nodes, limit <= 0 nodes.",
+      "rule": "ENTD-03",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "nodes"
+    },
+    {
+      "fix_hint": "",
       "limit": 0.005,
       "measured": 0.0,
       "message": "ENTD-04 PASS entity:ent_vehicle_wheeled_a: measured 0 m, LOD 0 min Y, limit <= 0.005 m, LOD 0 min Y.",
@@ -3066,6 +3946,50 @@
       "message": "ENTD-04 PASS entity:ent_uas_quad_a: measured 0 m, LOD 0 min Y, limit <= 0.005 m, LOD 0 min Y.",
       "rule": "ENTD-04",
       "scope": "entity:ent_uas_quad_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m, LOD 0 min Y"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.005,
+      "measured": 0.0,
+      "message": "ENTD-04 PASS entity:ent_canopy_shade_a: measured 0 m, LOD 0 min Y, limit <= 0.005 m, LOD 0 min Y.",
+      "rule": "ENTD-04",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m, LOD 0 min Y"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.005,
+      "measured": 0.0,
+      "message": "ENTD-04 PASS entity:ent_fence_segment_a: measured 0 m, LOD 0 min Y, limit <= 0.005 m, LOD 0 min Y.",
+      "rule": "ENTD-04",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m, LOD 0 min Y"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.005,
+      "measured": 0.00112,
+      "message": "ENTD-04 PASS entity:ent_generator_portable_a: measured 0.00112 m, LOD 2 min Y, limit <= 0.005 m, LOD 2 min Y.",
+      "rule": "ENTD-04",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m, LOD 2 min Y"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.005,
+      "measured": 0.0,
+      "message": "ENTD-04 PASS entity:ent_tank_water_a: measured 0 m, LOD 0 min Y, limit <= 0.005 m, LOD 0 min Y.",
+      "rule": "ENTD-04",
+      "scope": "entity:ent_tank_water_a",
       "severity": "FAIL",
       "status": "PASS",
       "unit": "m, LOD 0 min Y"
@@ -3105,6 +4029,50 @@
     },
     {
       "fix_hint": "",
+      "limit": 0.001,
+      "measured": 0.0,
+      "message": "ENTD-05 PASS entity:ent_canopy_shade_a: measured 0 m, limit <= 0.001 m.",
+      "rule": "ENTD-05",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.001,
+      "measured": 0.0,
+      "message": "ENTD-05 PASS entity:ent_fence_segment_a: measured 0 m, limit <= 0.001 m.",
+      "rule": "ENTD-05",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.001,
+      "measured": 0.0,
+      "message": "ENTD-05 PASS entity:ent_generator_portable_a: measured 0 m, limit <= 0.001 m.",
+      "rule": "ENTD-05",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.001,
+      "measured": 0.0,
+      "message": "ENTD-05 PASS entity:ent_tank_water_a: measured 0 m, limit <= 0.001 m.",
+      "rule": "ENTD-05",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
       "limit": 0.01,
       "measured": 0.0,
       "message": "ENTD-06 PASS entity:ent_vehicle_wheeled_a: measured 0, limit <= 0.01.",
@@ -3138,6 +4106,215 @@
     },
     {
       "fix_hint": "",
+      "limit": 0.01,
+      "measured": 0.0,
+      "message": "ENTD-06 PASS entity:ent_canopy_shade_a: measured 0, limit <= 0.01.",
+      "rule": "ENTD-06",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.01,
+      "measured": 0.0,
+      "message": "ENTD-06 PASS entity:ent_fence_segment_a: measured 0, limit <= 0.01.",
+      "rule": "ENTD-06",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.01,
+      "measured": 0.0,
+      "message": "ENTD-06 PASS entity:ent_generator_portable_a: measured 0, limit <= 0.01.",
+      "rule": "ENTD-06",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 0.01,
+      "measured": 0.0,
+      "message": "ENTD-06 PASS entity:ent_tank_water_a: measured 0, limit <= 0.01.",
+      "rule": "ENTD-06",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": ""
+    },
+    {
+      "fix_hint": "",
+      "limit": 2.0,
+      "measured": 0.1963,
+      "message": "ENTD-07 PASS entity:ent_vehicle_wheeled_a: measured 0.1963 px, limit <= 2 px.",
+      "rule": "ENTD-07",
+      "scope": "entity:ent_vehicle_wheeled_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "px"
+    },
+    {
+      "fix_hint": "",
+      "limit": 2.0,
+      "measured": 0.2797,
+      "message": "ENTD-07 PASS entity:ent_mast_comms_a: measured 0.2797 px, limit <= 2 px.",
+      "rule": "ENTD-07",
+      "scope": "entity:ent_mast_comms_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "px"
+    },
+    {
+      "fix_hint": "",
+      "limit": 2.0,
+      "measured": 1.1105,
+      "message": "ENTD-07 PASS entity:ent_uas_quad_a: measured 1.1105 px, limit <= 2 px.",
+      "rule": "ENTD-07",
+      "scope": "entity:ent_uas_quad_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "px"
+    },
+    {
+      "fix_hint": "",
+      "limit": 2.0,
+      "measured": 0.0292,
+      "message": "ENTD-07 PASS entity:ent_canopy_shade_a: measured 0.0292 px, limit <= 2 px.",
+      "rule": "ENTD-07",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "px"
+    },
+    {
+      "fix_hint": "",
+      "limit": 2.0,
+      "measured": 0.0254,
+      "message": "ENTD-07 PASS entity:ent_fence_segment_a: measured 0.0254 px, limit <= 2 px.",
+      "rule": "ENTD-07",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "px"
+    },
+    {
+      "fix_hint": "",
+      "limit": 2.0,
+      "measured": 0.152,
+      "message": "ENTD-07 PASS entity:ent_generator_portable_a: measured 0.152 px, limit <= 2 px.",
+      "rule": "ENTD-07",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "px"
+    },
+    {
+      "fix_hint": "",
+      "limit": 2.0,
+      "measured": 0.1854,
+      "message": "ENTD-07 PASS entity:ent_tank_water_a: measured 0.1854 px, limit <= 2 px.",
+      "rule": "ENTD-07",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "px"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-08 PASS entity:ent_vehicle_wheeled_a: measured 0 defects, limit <= 0 defects.",
+      "rule": "ENTD-08",
+      "scope": "entity:ent_vehicle_wheeled_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "defects"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-08 PASS entity:ent_mast_comms_a: measured 0 defects, limit <= 0 defects.",
+      "rule": "ENTD-08",
+      "scope": "entity:ent_mast_comms_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "defects"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-08 PASS entity:ent_uas_quad_a: measured 0 defects, limit <= 0 defects.",
+      "rule": "ENTD-08",
+      "scope": "entity:ent_uas_quad_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "defects"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-08 PASS entity:ent_canopy_shade_a: measured 0 defects, limit <= 0 defects.",
+      "rule": "ENTD-08",
+      "scope": "entity:ent_canopy_shade_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "defects"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-08 PASS entity:ent_fence_segment_a: measured 0 defects, limit <= 0 defects.",
+      "rule": "ENTD-08",
+      "scope": "entity:ent_fence_segment_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "defects"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-08 PASS entity:ent_generator_portable_a: measured 0 defects, limit <= 0 defects.",
+      "rule": "ENTD-08",
+      "scope": "entity:ent_generator_portable_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "defects"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "ENTD-08 PASS entity:ent_tank_water_a: measured 0 defects, limit <= 0 defects.",
+      "rule": "ENTD-08",
+      "scope": "entity:ent_tank_water_a",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "defects"
+    },
+    {
+      "fix_hint": "",
+      "limit": 400000,
+      "measured": 232656,
+      "message": "SCN-01 PASS profile:integrated_laptop: measured 232656 frame tris, limit <= 400000 frame tris.",
+      "rule": "SCN-01",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "frame tris"
+    },
+    {
+      "fix_hint": "",
       "limit": 187500,
       "measured": 118992,
       "message": "SCN-01 PASS profile:mobile_ar: measured 118992 frame tris, limit <= 187500 frame tris.",
@@ -3157,6 +4334,17 @@
       "severity": "FAIL",
       "status": "PASS",
       "unit": "frame tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 80,
+      "measured": 20,
+      "message": "SCN-02 PASS profile:integrated_laptop: measured 20 draws, limit <= 80 draws.",
+      "rule": "SCN-02",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "draws"
     },
     {
       "fix_hint": "",
@@ -3193,25 +4381,47 @@
     },
     {
       "fix_hint": "",
-      "limit": null,
-      "measured": null,
-      "message": "SCN-04 SKIP profile:mobile_ar: build/st_helens_01/bench.json is absent; the viewer's bench mode writes it (13.8).",
+      "limit": 232656,
+      "measured": 232656,
+      "message": "SCN-04 PASS profile:integrated_laptop: measured 232656 tris, viewer, limit == 232656 tris, viewer.",
       "rule": "SCN-04",
-      "scope": "profile:mobile_ar",
+      "scope": "profile:integrated_laptop",
       "severity": "FAIL",
-      "status": "SKIP",
-      "unit": ""
+      "status": "PASS",
+      "unit": "tris, viewer"
     },
     {
       "fix_hint": "",
-      "limit": null,
-      "measured": null,
-      "message": "SCN-04 SKIP profile:workstation: build/st_helens_01/bench.json is absent; the viewer's bench mode writes it (13.8).",
+      "limit": 118992,
+      "measured": 118992,
+      "message": "SCN-04 PASS profile:mobile_ar: measured 118992 tris, viewer, limit == 118992 tris, viewer.",
+      "rule": "SCN-04",
+      "scope": "profile:mobile_ar",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "tris, viewer"
+    },
+    {
+      "fix_hint": "",
+      "limit": 378064,
+      "measured": 378064,
+      "message": "SCN-04 PASS profile:workstation: measured 378064 tris, viewer, limit == 378064 tris, viewer.",
       "rule": "SCN-04",
       "scope": "profile:workstation",
       "severity": "FAIL",
-      "status": "SKIP",
-      "unit": ""
+      "status": "PASS",
+      "unit": "tris, viewer"
+    },
+    {
+      "fix_hint": "",
+      "limit": 10.6667,
+      "measured": 5.7223,
+      "message": "SCN-05 PASS profile:integrated_laptop: measured 5.7223 m of ground, limit <= 10.6667 m of ground.",
+      "rule": "SCN-05",
+      "scope": "profile:integrated_laptop",
+      "severity": "WARN",
+      "status": "PASS",
+      "unit": "m of ground"
     },
     {
       "fix_hint": "",
@@ -3237,33 +4447,310 @@
     },
     {
       "fix_hint": "",
-      "limit": null,
-      "measured": null,
-      "message": "PERF-01 SKIP tile: build/st_helens_01/bench.json is absent; the viewer's bench mode writes it (13.8).",
+      "limit": 0.02,
+      "measured": 0.0017,
+      "message": "PERF-01 PASS tile: measured 0.0017 of frames, limit <= 0.02 of frames.",
       "rule": "PERF-01",
       "scope": "tile",
       "severity": "WARN",
-      "status": "SKIP",
-      "unit": ""
+      "status": "PASS",
+      "unit": "of frames"
+    },
+    {
+      "fix_hint": "",
+      "limit": 360000,
+      "measured": 273716,
+      "message": "SCT-01 PASS profile:integrated_laptop: measured 273716 frame tris, limit <= 360000 frame tris.",
+      "rule": "SCT-01",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "frame tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 168750,
+      "measured": 140232,
+      "message": "SCT-01 PASS profile:mobile_ar: measured 140232 frame tris, limit <= 168750 frame tris.",
+      "rule": "SCT-01",
+      "scope": "profile:mobile_ar",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "frame tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 540000,
+      "measured": 391380,
+      "message": "SCT-01 PASS profile:workstation: measured 391380 frame tris, limit <= 540000 frame tris.",
+      "rule": "SCT-01",
+      "scope": "profile:workstation",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "frame tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 80,
+      "measured": 22,
+      "message": "SCT-02 PASS profile:integrated_laptop: measured 22 draws, limit <= 80 draws.",
+      "rule": "SCT-02",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "draws"
+    },
+    {
+      "fix_hint": "",
+      "limit": 20,
+      "measured": 10,
+      "message": "SCT-02 PASS profile:mobile_ar: measured 10 draws, limit <= 20 draws.",
+      "rule": "SCT-02",
+      "scope": "profile:mobile_ar",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "draws"
+    },
+    {
+      "fix_hint": "",
+      "limit": 300,
+      "measured": 22,
+      "message": "SCT-02 PASS profile:workstation: measured 22 draws, limit <= 300 draws.",
+      "rule": "SCT-02",
+      "scope": "profile:workstation",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "draws"
+    },
+    {
+      "fix_hint": "",
+      "limit": 25165824,
+      "measured": 11647674,
+      "message": "SCT-03 PASS profile:integrated_laptop: measured 11647674 bytes, limit <= 25165824 bytes.",
+      "rule": "SCT-03",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "bytes"
+    },
+    {
+      "fix_hint": "",
+      "limit": 12582912,
+      "measured": 10267014,
+      "message": "SCT-03 PASS profile:mobile_ar: measured 10267014 bytes, limit <= 12582912 bytes.",
+      "rule": "SCT-03",
+      "scope": "profile:mobile_ar",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "bytes"
+    },
+    {
+      "fix_hint": "",
+      "limit": 33554432,
+      "measured": 13321110,
+      "message": "SCT-03 PASS profile:workstation: measured 13321110 bytes, limit <= 33554432 bytes.",
+      "rule": "SCT-03",
+      "scope": "profile:workstation",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "bytes"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "SCT-04 PASS tile: measured 0 differing outputs, limit <= 0 differing outputs.",
+      "rule": "SCT-04",
+      "scope": "tile",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "differing outputs"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "SCT-05 PASS tile: measured 0 instances, limit <= 0 instances.",
+      "rule": "SCT-05",
+      "scope": "tile",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "instances"
+    },
+    {
+      "fix_hint": "",
+      "limit": 20.0,
+      "measured": 0.0,
+      "message": "LAY-01 PASS tile: measured 0 m (15600 stream vertices sampled), limit <= 20 m.",
+      "rule": "LAY-01",
+      "scope": "tile",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "m"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "LAY-02 PASS tile: measured 0 track problems, limit <= 0 track problems.",
+      "rule": "LAY-02",
+      "scope": "tile",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "track problems"
+    },
+    {
+      "fix_hint": "",
+      "limit": 0,
+      "measured": 0,
+      "message": "LAY-03 PASS tile: measured 0 differing outputs, limit <= 0 differing outputs.",
+      "rule": "LAY-03",
+      "scope": "tile",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "differing outputs"
+    },
+    {
+      "fix_hint": "",
+      "limit": 360000,
+      "measured": 273716,
+      "message": "LAY-04 PASS profile:integrated_laptop: measured 273716 frame tris, limit <= 360000 frame tris.",
+      "rule": "LAY-04",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "frame tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 168750,
+      "measured": 140232,
+      "message": "LAY-04 PASS profile:mobile_ar: measured 140232 frame tris, limit <= 168750 frame tris.",
+      "rule": "LAY-04",
+      "scope": "profile:mobile_ar",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "frame tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 540000,
+      "measured": 391380,
+      "message": "LAY-04 PASS profile:workstation: measured 391380 frame tris, limit <= 540000 frame tris.",
+      "rule": "LAY-04",
+      "scope": "profile:workstation",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "frame tris"
+    },
+    {
+      "fix_hint": "",
+      "limit": 6,
+      "measured": 3,
+      "message": "LAY-05 PASS profile:integrated_laptop: measured 3 terrain + overlay fetches, limit <= 6 terrain + overlay fetches.",
+      "rule": "LAY-05",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "terrain + overlay fetches"
+    },
+    {
+      "fix_hint": "",
+      "limit": 4,
+      "measured": 3,
+      "message": "LAY-05 PASS profile:mobile_ar: measured 3 terrain + overlay fetches, limit <= 4 terrain + overlay fetches.",
+      "rule": "LAY-05",
+      "scope": "profile:mobile_ar",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "terrain + overlay fetches"
+    },
+    {
+      "fix_hint": "",
+      "limit": 8,
+      "measured": 3,
+      "message": "LAY-05 PASS profile:workstation: measured 3 terrain + overlay fetches, limit <= 8 terrain + overlay fetches.",
+      "rule": "LAY-05",
+      "scope": "profile:workstation",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "terrain + overlay fetches"
+    },
+    {
+      "fix_hint": "",
+      "limit": 25165824,
+      "measured": 11737862,
+      "message": "LAY-06 PASS profile:integrated_laptop: measured 11737862 bytes, limit <= 25165824 bytes.",
+      "rule": "LAY-06",
+      "scope": "profile:integrated_laptop",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "bytes"
+    },
+    {
+      "fix_hint": "",
+      "limit": 12582912,
+      "measured": 10357202,
+      "message": "LAY-06 PASS profile:mobile_ar: measured 10357202 bytes, limit <= 12582912 bytes.",
+      "rule": "LAY-06",
+      "scope": "profile:mobile_ar",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "bytes"
+    },
+    {
+      "fix_hint": "",
+      "limit": 33554432,
+      "measured": 13411298,
+      "message": "LAY-06 PASS profile:workstation: measured 13411298 bytes, limit <= 33554432 bytes.",
+      "rule": "LAY-06",
+      "scope": "profile:workstation",
+      "severity": "FAIL",
+      "status": "PASS",
+      "unit": "bytes"
     }
   ],
   "schema": 1,
   "summary": {
+    "entity:ent_canopy_shade_a": {
+      "fail": 0,
+      "pass": 23,
+      "skip": 0,
+      "warn": 0
+    },
+    "entity:ent_fence_segment_a": {
+      "fail": 0,
+      "pass": 23,
+      "skip": 0,
+      "warn": 0
+    },
+    "entity:ent_generator_portable_a": {
+      "fail": 0,
+      "pass": 23,
+      "skip": 0,
+      "warn": 0
+    },
     "entity:ent_mast_comms_a": {
       "fail": 0,
-      "pass": 21,
+      "pass": 23,
+      "skip": 0,
+      "warn": 0
+    },
+    "entity:ent_tank_water_a": {
+      "fail": 0,
+      "pass": 23,
       "skip": 0,
       "warn": 0
     },
     "entity:ent_uas_quad_a": {
       "fail": 0,
-      "pass": 21,
+      "pass": 23,
       "skip": 0,
       "warn": 0
     },
     "entity:ent_vehicle_wheeled_a": {
       "fail": 0,
-      "pass": 21,
+      "pass": 23,
       "skip": 0,
       "warn": 0
     },
@@ -3339,16 +4826,22 @@
       "skip": 0,
       "warn": 0
     },
+    "profile:integrated_laptop": {
+      "fail": 0,
+      "pass": 17,
+      "skip": 0,
+      "warn": 1
+    },
     "profile:mobile_ar": {
       "fail": 0,
-      "pass": 10,
-      "skip": 1,
+      "pass": 17,
+      "skip": 0,
       "warn": 1
     },
     "profile:workstation": {
       "fail": 0,
-      "pass": 10,
-      "skip": 1,
+      "pass": 17,
+      "skip": 0,
       "warn": 1
     },
     "repo": {
@@ -3359,8 +4852,8 @@
     },
     "tile": {
       "fail": 0,
-      "pass": 18,
-      "skip": 2,
+      "pass": 24,
+      "skip": 1,
       "warn": 0
     }
   }

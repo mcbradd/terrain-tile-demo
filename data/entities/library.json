@@ -1,0 +1,412 @@
+{
+  "entities": [
+    {
+      "bbox_m": {
+        "max": [
+          1.5,
+          2.3,
+          1.5
+        ],
+        "min": [
+          -1.5,
+          0.0,
+          -1.5
+        ]
+      },
+      "class": "canopy",
+      "content_sha256": "031b9c75037067f59394e877ca3a1cab87b0371f02ab08a91b71147a18c350f0",
+      "entity_json": "ent_canopy_shade_a/entity.json",
+      "gates": {
+        "deliverable": "PASS",
+        "source": "PASS"
+      },
+      "id": "ent_canopy_shade_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_canopy_shade_a/ent_canopy_shade_a_LOD0.glb",
+          "n": 0,
+          "sha256": "4e59d6d509384c4a1427e14d85e768e3a09cc89d66bf3b4f499f94c04cbb8f7f",
+          "tris": 536,
+          "tris_max": 7000
+        },
+        {
+          "error_m": 0.000662,
+          "error_px": 0.012651,
+          "error_px_max": 2.0,
+          "file": "ent_canopy_shade_a/ent_canopy_shade_a_LOD1.glb",
+          "n": 1,
+          "sha256": "a9fc1b8944718c8b12d310647550b867ddcf646e37f3066de7567ef53876751c",
+          "tris": 268,
+          "tris_max": 1500
+        },
+        {
+          "error_m": 0.003058,
+          "error_px": 0.029206,
+          "error_px_max": 2.0,
+          "file": "ent_canopy_shade_a/ent_canopy_shade_a_LOD2.glb",
+          "n": 2,
+          "sha256": "6a842f25ea69219ba549477c20fb2c960f77209e6d9bdefe8a272d8435fa4e48",
+          "tris": 134,
+          "tris_max": 400
+        }
+      ],
+      "name": "Shade canopy",
+      "thumbnail": "ent_canopy_shade_a/ent_canopy_shade_a_thumb.png",
+      "thumbnail_sha256": "c0af4d972b73fe48a5b3b89fd33961454c1886ee47ba25d49ff26d4d38383108",
+      "version": 1
+    },
+    {
+      "bbox_m": {
+        "max": [
+          1.5,
+          1.2,
+          0.05
+        ],
+        "min": [
+          -1.5,
+          0.0,
+          -0.05
+        ]
+      },
+      "class": "fence",
+      "content_sha256": "1e9fc320b7f2b6c9032ae652829bf14a297dc020c25796e0957162c1cfdf7608",
+      "entity_json": "ent_fence_segment_a/entity.json",
+      "gates": {
+        "deliverable": "PASS",
+        "source": "PASS"
+      },
+      "id": "ent_fence_segment_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_fence_segment_a/ent_fence_segment_a_LOD0.glb",
+          "n": 0,
+          "sha256": "fc8099ec7f512d391cf9b4da51bc1a17b1a70e1f18648eebf195ea7fd82cf98e",
+          "tris": 408,
+          "tris_max": 7000
+        },
+        {
+          "error_m": 0.000634,
+          "error_px": 0.0121,
+          "error_px_max": 2.0,
+          "file": "ent_fence_segment_a/ent_fence_segment_a_LOD1.glb",
+          "n": 1,
+          "sha256": "48178db6d511dd2cc3606b5e843cf364e9c6d486ca69622881e2ea9e8ca0a19a",
+          "tris": 204,
+          "tris_max": 1500
+        },
+        {
+          "error_m": 0.002665,
+          "error_px": 0.025446,
+          "error_px_max": 2.0,
+          "file": "ent_fence_segment_a/ent_fence_segment_a_LOD2.glb",
+          "n": 2,
+          "sha256": "863376661c848427cf45a7935133a97b4517dc04686b3be629036534c312467f",
+          "tris": 102,
+          "tris_max": 400
+        }
+      ],
+      "name": "Fence segment",
+      "thumbnail": "ent_fence_segment_a/ent_fence_segment_a_thumb.png",
+      "thumbnail_sha256": "b86b4e822e44f48ea983a85d81b80921c50788b215b70f72fe7b03d2451ff114",
+      "version": 1
+    },
+    {
+      "bbox_m": {
+        "max": [
+          0.36,
+          0.86,
+          0.45
+        ],
+        "min": [
+          -0.36,
+          0.0,
+          -0.45
+        ]
+      },
+      "class": "generator",
+      "content_sha256": "912aa41f457ab567b0b94ed3574e688e50f7a6012b215c13d0ab151ece938865",
+      "entity_json": "ent_generator_portable_a/entity.json",
+      "gates": {
+        "deliverable": "PASS",
+        "source": "PASS"
+      },
+      "id": "ent_generator_portable_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_generator_portable_a/ent_generator_portable_a_LOD0.glb",
+          "n": 0,
+          "sha256": "b7cdc2b54d5d09fd6809bb3ad4e4ae2f6b4bf0b03548d7dc06a53ca3e30b310f",
+          "tris": 572,
+          "tris_max": 7000
+        },
+        {
+          "error_m": 0.000769,
+          "error_px": 0.04898,
+          "error_px_max": 2.0,
+          "file": "ent_generator_portable_a/ent_generator_portable_a_LOD1.glb",
+          "n": 1,
+          "sha256": "7d28452ae299dd5bb3e5d9c7176a1487db50125cf6d57ba648a2b7036a0786c0",
+          "tris": 286,
+          "tris_max": 1500
+        },
+        {
+          "error_m": 0.004774,
+          "error_px": 0.151972,
+          "error_px_max": 2.0,
+          "file": "ent_generator_portable_a/ent_generator_portable_a_LOD2.glb",
+          "n": 2,
+          "sha256": "bbc4a126e6dd9667ac7c92aeae5eb176c1ef420999b8456ddde463ef7ac36a68",
+          "tris": 142,
+          "tris_max": 400
+        }
+      ],
+      "name": "Portable generator",
+      "thumbnail": "ent_generator_portable_a/ent_generator_portable_a_thumb.png",
+      "thumbnail_sha256": "7d20fa7792de3decc0e2218934abd4cdc7fa9bda4f107580907818214245a224",
+      "version": 1
+    },
+    {
+      "bbox_m": {
+        "max": [
+          1.5,
+          12.0,
+          1.5
+        ],
+        "min": [
+          -1.5,
+          0.0,
+          -1.5
+        ]
+      },
+      "class": "mast",
+      "content_sha256": "cff6cfc592de6026e1a5620b3dd2c58589722c8ae64394719ae1e0cdd7738472",
+      "entity_json": "ent_mast_comms_a/entity.json",
+      "gates": {
+        "deliverable": "PASS",
+        "source": "PASS"
+      },
+      "id": "ent_mast_comms_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_mast_comms_a/ent_mast_comms_a_LOD0.glb",
+          "n": 0,
+          "sha256": "0e361fe7cc271b65d3f664db1c5fbbe96b91f3d7cd3bce215f5a8e43af2a5646",
+          "tris": 536,
+          "tris_max": 7000
+        },
+        {
+          "error_m": 0.00683,
+          "error_px": 0.032611,
+          "error_px_max": 2.0,
+          "file": "ent_mast_comms_a/ent_mast_comms_a_LOD1.glb",
+          "n": 1,
+          "sha256": "df6f9101ee4bde92b45967478a81b4ab7280931a8b47b9d6bd45956bda9a82ad",
+          "tris": 200,
+          "tris_max": 1500
+        },
+        {
+          "error_m": 0.117157,
+          "error_px": 0.279693,
+          "error_px_max": 2.0,
+          "file": "ent_mast_comms_a/ent_mast_comms_a_LOD2.glb",
+          "n": 2,
+          "sha256": "de52a769379cfd60cc5dbc42d13e962528f3bbf02ddf3795a147c58327c6b907",
+          "tris": 72,
+          "tris_max": 400
+        }
+      ],
+      "name": "Communications mast",
+      "thumbnail": "ent_mast_comms_a/ent_mast_comms_a_thumb.png",
+      "thumbnail_sha256": "871a276617483de8f0ee948c8373e247f88724730cd435bf5faedfaa10b31300",
+      "version": 1
+    },
+    {
+      "bbox_m": {
+        "max": [
+          1.3,
+          3.1,
+          1.3
+        ],
+        "min": [
+          -1.3,
+          0.0,
+          -1.3
+        ]
+      },
+      "class": "tank",
+      "content_sha256": "3381dfaed0d15c9cc32b3c078db215bd42d283b74647b6f7973e34e1b0a0b31b",
+      "entity_json": "ent_tank_water_a/entity.json",
+      "gates": {
+        "deliverable": "PASS",
+        "source": "PASS"
+      },
+      "id": "ent_tank_water_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_tank_water_a/ent_tank_water_a_LOD0.glb",
+          "n": 0,
+          "sha256": "6a72a33e191e542d840b9c5a5eaff9bda8643d156c456aa7222a034ea56f9349",
+          "tris": 588,
+          "tris_max": 7000
+        },
+        {
+          "error_m": 0.004041,
+          "error_px": 0.074693,
+          "error_px_max": 2.0,
+          "file": "ent_tank_water_a/ent_tank_water_a_LOD1.glb",
+          "n": 1,
+          "sha256": "b410c2071291a559168ba9a0075f1a5b0ecdb1a95600086bd17bb6326a9a51d3",
+          "tris": 294,
+          "tris_max": 1500
+        },
+        {
+          "error_m": 0.020065,
+          "error_px": 0.185427,
+          "error_px_max": 2.0,
+          "file": "ent_tank_water_a/ent_tank_water_a_LOD2.glb",
+          "n": 2,
+          "sha256": "2f74fe2d0e1bd805da9a5a3ce92b8446ff1051a7a26a839acc34c8f2dae5b247",
+          "tris": 146,
+          "tris_max": 400
+        }
+      ],
+      "name": "Water tank",
+      "thumbnail": "ent_tank_water_a/ent_tank_water_a_thumb.png",
+      "thumbnail_sha256": "ccf8c48e0b3ab2caa9edbf74ef8fb17a6bd8f4534fc50afbfbb34119d21afb9d",
+      "version": 1
+    },
+    {
+      "bbox_m": {
+        "max": [
+          0.68,
+          0.26,
+          0.68
+        ],
+        "min": [
+          -0.68,
+          0.0,
+          -0.68
+        ]
+      },
+      "class": "uas",
+      "content_sha256": "477f5aa36a06ae1ac0a8e2a2e6c602d4e00b89b6c45bf1caaae9db6359d10db2",
+      "entity_json": "ent_uas_quad_a/entity.json",
+      "gates": {
+        "deliverable": "PASS",
+        "source": "PASS"
+      },
+      "id": "ent_uas_quad_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_uas_quad_a/ent_uas_quad_a_LOD0.glb",
+          "n": 0,
+          "sha256": "dcfb0a01afd73620f2a8a3df250a7d1086a1f9bd96dfe2ac52cfa4812904ef04",
+          "tris": 828,
+          "tris_max": 7000
+        },
+        {
+          "error_m": 0.003073,
+          "error_px": 0.129475,
+          "error_px_max": 2.0,
+          "file": "ent_uas_quad_a/ent_uas_quad_a_LOD1.glb",
+          "n": 1,
+          "sha256": "79c37ff02550fa9839c5bcb1034b0d3e208b05c358388cdf8afc540735dde243",
+          "tris": 316,
+          "tris_max": 1500
+        },
+        {
+          "error_m": 0.052721,
+          "error_px": 1.110543,
+          "error_px_max": 2.0,
+          "file": "ent_uas_quad_a/ent_uas_quad_a_LOD2.glb",
+          "n": 2,
+          "sha256": "c99efb8b8490748f710c277eb12d3d217a7d6d7bad01d1f6495645c77f9d7529",
+          "tris": 124,
+          "tris_max": 400
+        }
+      ],
+      "name": "Quadrotor",
+      "thumbnail": "ent_uas_quad_a/ent_uas_quad_a_thumb.png",
+      "thumbnail_sha256": "86a8f65a129a8ee01747d4911832089282d1ea01ad7f8156755dde5aef8d0fb8",
+      "version": 1
+    },
+    {
+      "bbox_m": {
+        "max": [
+          1.0,
+          2.0,
+          2.5
+        ],
+        "min": [
+          -1.0,
+          0.0,
+          -2.5
+        ]
+      },
+      "class": "vehicle",
+      "content_sha256": "f676e171916f81a1a762b39f752b0e629e7c55dac3f22b977373565140c95986",
+      "entity_json": "ent_vehicle_wheeled_a/entity.json",
+      "gates": {
+        "deliverable": "PASS",
+        "source": "PASS"
+      },
+      "id": "ent_vehicle_wheeled_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_LOD0.glb",
+          "n": 0,
+          "sha256": "cb7b5240c2ce7c31beb20ec3823d51ea2c55c22b5ce51563cd2bea11299ae7ba",
+          "tris": 1060,
+          "tris_max": 7000
+        },
+        {
+          "error_m": 0.00385,
+          "error_px": 0.044117,
+          "error_px_max": 2.0,
+          "file": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_LOD1.glb",
+          "n": 1,
+          "sha256": "0139329b56d6ff3a36be101ebc932afef108b50b24bead4df68acc260b756c0d",
+          "tris": 420,
+          "tris_max": 1500
+        },
+        {
+          "error_m": 0.034254,
+          "error_px": 0.196263,
+          "error_px_max": 2.0,
+          "file": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_LOD2.glb",
+          "n": 2,
+          "sha256": "cfd40e209fcbcf82bf76e698078d0f5fb0e5ad13ae20f2cff352e0f511f250ec",
+          "tris": 164,
+          "tris_max": 400
+        }
+      ],
+      "name": "Utility truck",
+      "thumbnail": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_thumb.png",
+      "thumbnail_sha256": "5b34e01151bf973676c24e738120113582d03220cdf09f122b44302365304c9d",
+      "version": 1
+    }
+  ],
+  "generator": "tilepipe 1.0.0",
+  "schema": 1
+}

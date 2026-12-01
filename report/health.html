@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrain Tile Pipeline Demo: pipeline health</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --text: #14161a; --muted: #5d636b; --line: #d5d8dc; --accent: #FF7A1A; --bg: #ffffff; --panel: #f4f5f6; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.5 system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 15px; font-weight: 600; margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+th, td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--line); }
+th { background: var(--panel); font-weight: 600; }
+td.num, th.num { text-align: right; }
+.muted { color: var(--muted); }
+svg { max-width: 100%; height: auto; }
+svg .t { font: 600 12px system-ui, sans-serif; fill: #14161a; }
+svg .l { font: 10px system-ui, sans-serif; fill: #5d636b; }
+svg .ax { stroke: #5d636b; stroke-width: 1; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+@media print { main { padding: 0; } svg rect { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Pipeline health</h1>
+<p><a href="index.html">Back to the validation report</a></p>
+<p>One record per validate run, read from <code>docs/health_history.json</code>. Counts are rule results for the
+recorded area. Build seconds is the total of the stage timings in <code>build_info.json</code>, measured on whichever
+machine ran the build, so runs from different machines do not compare.</p>
+
+<h2>Results and build time per run</h2>
+<svg viewBox="0 0 950 150" width="950" height="150" role="img" aria-labelledby="hc-t hc-d"><title id="hc-t">Validation results and build time per recorded run</title><desc id="hc-d">Four bar charts, oldest run on the left: PASS count, WARN count, FAIL count, and build seconds. The table below lists the same numbers.</desc><text x="10" y="14" class="t">PASS</text><line x1="40" y1="120" x2="220" y2="120" class="ax"/><text x="36" y="120" class="l" text-anchor="end">0</text><text x="36" y="26" class="l" text-anchor="end">63</text><rect x="44.0" y="22.0" width="40.0" height="98.0" fill="#7BD88F"><title>ed015a1: 63</title></rect><text x="64.0" y="134" class="l" text-anchor="middle">ed015a1</text><text x="245" y="14" class="t">WARN</text><line x1="275" y1="120" x2="455" y2="120" class="ax"/><text x="271" y="120" class="l" text-anchor="end">0</text><text x="271" y="26" class="l" text-anchor="end">2</text><rect x="279.0" y="22.0" width="40.0" height="98.0" fill="#FFD166"><title>ed015a1: 2</title></rect><text x="299.0" y="134" class="l" text-anchor="middle">ed015a1</text><text x="480" y="14" class="t">FAIL</text><line x1="510" y1="120" x2="690" y2="120" class="ax"/><text x="506" y="120" class="l" text-anchor="end">0</text><text x="506" y="26" class="l" text-anchor="end">1</text><rect x="514.0" y="120.0" width="40.0" height="0.0" fill="#FF6B6B"><title>ed015a1: 0</title></rect><text x="534.0" y="134" class="l" text-anchor="middle">ed015a1</text><text x="715" y="14" class="t">Build seconds</text><line x1="745" y1="120" x2="925" y2="120" class="ax"/><text x="741" y="120" class="l" text-anchor="end">0</text><text x="741" y="26" class="l" text-anchor="end">2.8</text><rect x="749.0" y="22.0" width="40.0" height="98.0" fill="#FF7A1A"><title>ed015a1: 2.8</title></rect><text x="769.0" y="134" class="l" text-anchor="middle">ed015a1</text></svg>
+<table>
+<tr><th>Commit</th><th>Date</th><th>Area</th><th class="num">Pass</th><th class="num">Warn</th><th class="num">Fail</th><th class="num">Fail expected by fixtures</th><th class="num">Skip</th><th class="num">Build seconds</th></tr>
+<tr><td><code>ed015a1</code></td><td>2026-11-21</td><td>anza_borrego_01</td><td class="num">63</td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td class="num">50</td><td class="num">2.8</td></tr>
+</table>
+<p class="muted">Fixture scopes fail on purpose to prove each rule can fail, so the Fail count has a floor. A run is
+healthy when Fail equals the fixture count.</p>
+<p class="muted">No headset performance was measured.</p>
+</main>
+</body>
+</html>

@@ -123,6 +123,12 @@ body.touring #legend, body.bench #legend { display: none; }
 /* During the tour the Cursor and View panels are hidden and Budget stays (13.7). */
 body.touring #cursor, body.touring #view-panel { display: none; }
 
+/* Presenter mode, ?present=1 (D-27): no debug controls; the arrow keys step the tour. */
+.present-only { display: none; }
+body.present .present-only { display: block; }
+body.present .debug-row, body.present label:has(#chk-slope), body.present label:has(#chk-classes),
+body.present #legend { display: none; }
+
 /* Below 720 px the Budget and View panels collapse behind two buttons (13.5). */
 @media (max-width: 719px) {
   #toggles { display: flex; }

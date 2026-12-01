@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrain Tile Pipeline Demo: device measurements</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --text: #14161a; --muted: #5d636b; --line: #d5d8dc; --accent: #FF7A1A; --bg: #ffffff; --panel: #f4f5f6; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.5 system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 15px; font-weight: 600; margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+th, td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--line); }
+th { background: var(--panel); font-weight: 600; }
+td.num, th.num { text-align: right; }
+.muted { color: var(--muted); }
+svg { max-width: 100%; height: auto; }
+svg .t { font: 600 12px system-ui, sans-serif; fill: #14161a; }
+svg .l { font: 10px system-ui, sans-serif; fill: #5d636b; }
+svg .ax { stroke: #5d636b; stroke-width: 1; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+@media print { main { padding: 0; } svg rect { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Device measurements</h1>
+<p><a href="index.html">Back to the validation report</a></p>
+<p>Each device below ran the viewer's bench mode: every profile is loaded, then orbited for 600 frames. Live counts
+are what the viewer drew, shown against that profile's budget. Frame times are in milliseconds and include the
+display's refresh limit. GPU time is read with <code>EXT_disjoint_timer_query_webgl2</code> and is
+unavailable where the browser does not expose it. A phone or laptop is not a headset.</p>
+<h2>ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11) | Chrome 158 on Windows</h2>
+<p class="muted">Canvas 1920 by 1080 px at pixel ratio 1.0.
+GPU timer: EXT_disjoint_timer_query_webgl2. User agent: <code>Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36</code></p>
+<table>
+<tr><th>Profile</th><th class="num">Live triangles / budget</th><th class="num">Live draws / budget</th><th class="num">Frame p50</th><th class="num">p95</th><th class="num">p99</th><th class="num">Frames over 1.5x median</th><th class="num">GPU p50 / p95</th></tr>
+<tr><td>integrated_laptop</td><td class="num">226,256 / 400,000</td><td class="num">20 / 80</td><td class="num">17.6</td><td class="num">18.4</td><td class="num">19.302</td><td class="num">0.3%</td><td class="num">2.52262 / 2.69046</td></tr>
+<tr><td>mobile_ar</td><td class="num">119,504 / 187,500</td><td class="num">8 / 20</td><td class="num">17.7</td><td class="num">18.5</td><td class="num">20.207</td><td class="num">0.5%</td><td class="num">2.41715 / 2.82573</td></tr>
+<tr><td>workstation</td><td class="num">378,064 / 600,000</td><td class="num">20 / 300</td><td class="num">17.6</td><td class="num">18.405</td><td class="num">22.418</td><td class="num">0.2%</td><td class="num">1.21805 / 3.15331</td></tr>
+</table>
+<h2>Phone</h2>
+<table>
+<tr><th>Device</th><th>Status</th></tr>
+<tr><td>Phone, Android Chrome</td><td><strong>Not yet measured.</strong> No phone has been measured. No saved run of a phone exists.</td></tr>
+</table>
+<p class="muted">The steps to capture one are in <code>docs/VERIFICATION.md</code>. This row goes away once a saved run from a phone is stored.</p>
+<p class="muted">Frame times depend on the device, the browser, and the room it was in. They are not a statement about
+any other device. No headset performance was measured.</p>
+</main>
+</body>
+</html>

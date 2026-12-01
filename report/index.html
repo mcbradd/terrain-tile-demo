@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terrain Tile Pipeline Demo: validation report</title>
+<link rel="icon" href="data:,">
 <style>
 :root { --text: #14161a; --muted: #5d636b; --line: #d5d8dc; --accent: #FF7A1A; --bg: #ffffff; --panel: #f4f5f6; }
 * { box-sizing: border-box; }
@@ -40,9 +41,10 @@ img { max-width: 100%; height: auto; }
 <table>
 <tr><th>Tile</th><td>Anza-Borrego, Borrego Palm Canyon (anza_borrego_01)</td></tr>
 <tr><th>Generator version</th><td>tilepipe 1.0.0</td></tr>
-<tr><th>Git commit</th><td><code>da413c5</code></td></tr>
+<tr><th>Git commit</th><td><code>3725655</code></td></tr>
 <tr><th>Date</th><td>2026-11-14 (source retrieval date; the build records no date in this file)</td></tr>
 <tr><th>Credit</th><td>Elevation: U.S. Geological Survey, 3D Elevation Program, 1/3 arc-second DEM. Public domain.</td></tr>
+<tr><th>Pipeline health</th><td><a href="health.html">Validate results and build time per recorded run</a></td></tr>
 </table>
 </section>
 
@@ -50,13 +52,24 @@ img { max-width: 100%; height: auto; }
 <h2>2. Verdict</h2>
 <table>
 <tr><th>Profile</th><th>Verdict</th><th class="num">Pass</th><th class="num">Warn</th><th class="num">Fail</th></tr>
-<tr><td>mobile_ar</td><td><span class="chip PASS">PASS, 1 warning</span></td><td class="num">11</td><td class="num">1</td><td class="num">0</td></tr>
-<tr><td>workstation</td><td><span class="chip PASS">PASS, 1 warning</span></td><td class="num">11</td><td class="num">1</td><td class="num">0</td></tr>
+<tr><td>integrated_laptop</td><td><span class="chip PASS">PASS, 1 warning</span></td><td class="num">17</td><td class="num">1</td><td class="num">0</td></tr>
+<tr><td>mobile_ar</td><td><span class="chip PASS">PASS, 1 warning</span></td><td class="num">17</td><td class="num">1</td><td class="num">0</td></tr>
+<tr><td>workstation</td><td><span class="chip PASS">PASS, 1 warning</span></td><td class="num">17</td><td class="num">1</td><td class="num">0</td></tr>
 </table>
 </section>
 
 <section id="budgets">
 <h2>3. Budgets</h2>
+<h3>integrated_laptop</h3>
+<table>
+<tr><th>Item</th><th class="num">Used</th><th class="num">Max</th><th class="num">Percent</th><th></th></tr>
+<tr><td>Terrain triangles</td><td class="num">218,752</td><td class="num">240,000</td><td class="num">91.1%</td><td><span class="bar"><i style="width: 91.1%"></i></span></td></tr>
+<tr><td>Frame triangles</td><td class="num">226,256</td><td class="num">400,000</td><td class="num">56.6%</td><td><span class="bar"><i style="width: 56.6%"></i></span></td></tr>
+<tr><td>Draw calls</td><td class="num">20</td><td class="num">80</td><td class="num">25.0%</td><td><span class="bar"><i style="width: 25.0%"></i></span></td></tr>
+<tr><td>Texture bytes <span class="muted">[ASSUMED]</span></td><td class="num">7,689,556</td><td class="num">134,217,728</td><td class="num">5.7%</td><td><span class="bar"><i style="width: 5.7%"></i></span></td></tr>
+<tr><td>Payload bytes</td><td class="num">10,472,135</td><td class="num">25,165,824</td><td class="num">41.6%</td><td><span class="bar"><i style="width: 41.6%"></i></span></td></tr>
+</table>
+<p class="muted">Budget anchor: Meta Quest Pro developer guidance, high end of range. Items tagged ASSUMED rest on an assumed input; the other limits are the anchor times the content share.</p>
 <h3>mobile_ar</h3>
 <table>
 <tr><th>Item</th><th class="num">Used</th><th class="num">Max</th><th class="num">Percent</th><th></th></tr>
@@ -64,7 +77,7 @@ img { max-width: 100%; height: auto; }
 <tr><td>Frame triangles</td><td class="num">119,504</td><td class="num">187,500</td><td class="num">63.7%</td><td><span class="bar"><i style="width: 63.7%"></i></span></td></tr>
 <tr><td>Draw calls</td><td class="num">8</td><td class="num">20</td><td class="num">40.0%</td><td><span class="bar"><i style="width: 40.0%"></i></span></td></tr>
 <tr><td>Texture bytes <span class="muted">[ASSUMED]</span></td><td class="num">7,689,556</td><td class="num">33,554,432</td><td class="num">22.9%</td><td><span class="bar"><i style="width: 22.9%"></i></span></td></tr>
-<tr><td>Payload bytes</td><td class="num">9,162,285</td><td class="num">12,582,912</td><td class="num">72.8%</td><td><span class="bar"><i style="width: 72.8%"></i></span></td></tr>
+<tr><td>Payload bytes</td><td class="num">9,176,699</td><td class="num">12,582,912</td><td class="num">72.9%</td><td><span class="bar"><i style="width: 72.9%"></i></span></td></tr>
 </table>
 <p class="muted">Budget anchor: Meta Quest 2 developer guidance, low end of range. Items tagged ASSUMED rest on an assumed input; the other limits are the anchor times the content share.</p>
 <h3>workstation</h3>
@@ -74,7 +87,7 @@ img { max-width: 100%; height: auto; }
 <tr><td>Frame triangles</td><td class="num">378,064</td><td class="num">600,000</td><td class="num">63.0%</td><td><span class="bar"><i style="width: 63.0%"></i></span></td></tr>
 <tr><td>Draw calls</td><td class="num">20</td><td class="num">300</td><td class="num">6.7%</td><td><span class="bar"><i style="width: 6.7%"></i></span></td></tr>
 <tr><td>Texture bytes <span class="muted">[ASSUMED]</span></td><td class="num">7,689,556</td><td class="num">268,435,456</td><td class="num">2.9%</td><td><span class="bar"><i style="width: 2.9%"></i></span></td></tr>
-<tr><td>Payload bytes</td><td class="num">12,208,697</td><td class="num">33,554,432</td><td class="num">36.4%</td><td><span class="bar"><i style="width: 36.4%"></i></span></td></tr>
+<tr><td>Payload bytes</td><td class="num">12,223,111</td><td class="num">33,554,432</td><td class="num">36.4%</td><td><span class="bar"><i style="width: 36.4%"></i></span></td></tr>
 </table>
 <p class="muted">Budget anchor: Meta PC VR developer guidance, low end of range. Items tagged ASSUMED rest on an assumed input; the other limits are the anchor times the content share.</p>
 <h3 id="overdraw">Mean overdraw [MEASURED]</h3>
@@ -83,6 +96,20 @@ img { max-width: 100%; height: auto; }
 
 <section id="lod-selection">
 <h2>4. LOD selection</h2>
+<h3>integrated_laptop (north up)</h3>
+<table class="grid4">
+<tr><td class="k2">LOD 2<br><span class="muted">e_max 22.30 m</span></td><td class="k1">LOD 1<br><span class="muted">e_max 10.00 m</span></td><td class="k2">LOD 2<br><span class="muted">e_max 17.86 m</span></td><td class="k3">LOD 3<br><span class="muted">e_max 19.96 m</span></td></tr>
+<tr><td class="k2">LOD 2<br><span class="muted">e_max 24.42 m</span></td><td class="k1">LOD 1<br><span class="muted">e_max 10.08 m</span></td><td class="k1">LOD 1<br><span class="muted">e_max 10.81 m</span></td><td class="k3">LOD 3<br><span class="muted">e_max 22.03 m</span></td></tr>
+<tr><td class="k2">LOD 2<br><span class="muted">e_max 20.82 m</span></td><td class="k1">LOD 1<br><span class="muted">e_max 8.68 m</span></td><td class="k2">LOD 2<br><span class="muted">e_max 20.49 m</span></td><td class="k4">LOD 4<br><span class="muted">e_max 19.84 m</span></td></tr>
+<tr><td class="k2">LOD 2<br><span class="muted">e_max 19.55 m</span></td><td class="k2">LOD 2<br><span class="muted">e_max 15.73 m</span></td><td class="k2">LOD 2<br><span class="muted">e_max 15.85 m</span></td><td class="k2">LOD 2<br><span class="muted">e_max 12.33 m</span></td></tr>
+</table>
+<table>
+<tr><th>tau</th><td>3.740 m</td></tr>
+<tr><th>e_star</th><td>24.425 m</td></tr>
+<tr><th>Pixel error at V = 1.5</th><td>9.80 px</td></tr>
+<tr><th>Pixel error at V = 3.0</th><td>19.59 px</td></tr>
+</table>
+<p>Budget-forced: the triangle budget, not the pixel tolerance, set this error.</p>
 <h3>mobile_ar (north up)</h3>
 <table class="grid4">
 <tr><td class="k2">LOD 2<br><span class="muted">e_max 22.30 m</span></td><td class="k2">LOD 2<br><span class="muted">e_max 28.74 m</span></td><td class="k2">LOD 2<br><span class="muted">e_max 17.86 m</span></td><td class="k3">LOD 3<br><span class="muted">e_max 19.96 m</span></td></tr>
@@ -158,10 +185,15 @@ img { max-width: 100%; height: auto; }
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>GEO-03</td><td>GEO-03 PASS tile: measured 0 m, limit &lt;= 0 m.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>GLB-01</td><td>GLB-01 PASS tile: measured 0 errors and warnings, limit &lt;= 0 errors and warnings.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>GLB-02</td><td>GLB-02 PASS tile: measured 0 files, limit &lt;= 0 files.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-01</td><td>LAY-01 PASS tile: measured 10 m (14892 stream vertices sampled), limit &lt;= 20 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-02</td><td>LAY-02 PASS tile: measured 0 track problems, limit &lt;= 0 track problems.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-03</td><td>LAY-03 PASS tile: measured 0 differing outputs, limit &lt;= 0 differing outputs.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LOOK-05</td><td>LOOK-05 PASS tile: measured 3.761 CR, limit &gt;= 2 CR.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-02</td><td>META-02 PASS tile: measured 2.805 s, limit &lt;= 120 s.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PERF-01</td><td>PERF-01 PASS tile: measured 0.005 of frames, limit &lt;= 0.02 of frames. <em>Measured on the build machine. Not evidence for either profile.</em></td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-02</td><td>META-02 PASS tile: measured 3.717 s, limit &lt;= 120 s.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PERF-01</td><td>PERF-01 PASS tile: measured 0 of frames, limit &lt;= 0.02 of frames. <em>Measured on the build machine. Not evidence for any profile.</em></td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-03</td><td>SCN-03 PASS tile: measured 0 defects, limit &lt;= 0 defects.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-04</td><td>SCT-04 PASS tile: measured 0 differing outputs, limit &lt;= 0 differing outputs.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-05</td><td>SCT-05 PASS tile: measured 0 instances, limit &lt;= 0 instances.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-02</td><td>TER-02 PASS tile: measured 0 mismatches, limit &lt;= 0 mismatches.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-03</td><td>TER-03 PASS tile: measured 0 files, limit &lt;= 0 files.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-05</td><td>TER-05 PASS tile: measured 0 defects, limit &lt;= 0 defects.</td></tr>
@@ -173,6 +205,84 @@ img { max-width: 100%; height: auto; }
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TEX-03</td><td>TEX-03 PASS tile: measured 0.947446, limit &lt;= 1.00787.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TEX-04</td><td>TEX-04 PASS tile: measured 0.012288 m, limit &lt;= 0.024577 m.</td></tr>
 <tr class="muted"><td><span class="chip SKIP">SKIP</span></td><td>DET-01</td><td>DET-01 SKIP tile: runs only with `tilepipe validate --determinism`.</td></tr>
+</table>
+<h3>entity:ent_canopy_shade_a</h3>
+<table>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-01</td><td>ENT-01 PASS entity:ent_canopy_shade_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-02</td><td>ENT-02 PASS entity:ent_canopy_shade_a: measured 1, limit == 1.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-03</td><td>ENT-03 PASS entity:ent_canopy_shade_a: measured 0, limit &lt;= 1e-06.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-04</td><td>ENT-04 PASS entity:ent_canopy_shade_a: measured 536 tris, limit &lt;= 7000 tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-05</td><td>ENT-05 PASS entity:ent_canopy_shade_a: measured 268 tris, limit &lt;= 268 tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-06</td><td>ENT-06 PASS entity:ent_canopy_shade_a: measured 3 m, limit &lt;= 30 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-07</td><td>ENT-07 PASS entity:ent_canopy_shade_a: measured 0 m, limit &lt;= 0.06 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-08</td><td>ENT-08 PASS entity:ent_canopy_shade_a: measured 0 m, limit &lt;= 0.005 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-09</td><td>ENT-09 PASS entity:ent_canopy_shade_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-10</td><td>ENT-10 PASS entity:ent_canopy_shade_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-11</td><td>ENT-11 PASS entity:ent_canopy_shade_a: measured 280 vertices, limit &lt;= 65535 vertices.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-12</td><td>ENT-12 PASS entity:ent_canopy_shade_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-13</td><td>ENT-13 PASS entity:ent_canopy_shade_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-14</td><td>ENT-14 PASS entity:ent_canopy_shade_a: measured 3, limit == 3.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-15</td><td>ENT-15 PASS entity:ent_canopy_shade_a: measured 0 faces, limit &lt;= 0 faces.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-01</td><td>ENTD-01 PASS entity:ent_canopy_shade_a: measured 0 defects, limit &lt;= 0 defects.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-02</td><td>ENTD-02 PASS entity:ent_canopy_shade_a: measured 824 vertices, limit &lt;= 65535 vertices.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-03</td><td>ENTD-03 PASS entity:ent_canopy_shade_a: measured 0 nodes, limit &lt;= 0 nodes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-04</td><td>ENTD-04 PASS entity:ent_canopy_shade_a: measured 0 m, LOD 0 min Y, limit &lt;= 0.005 m, LOD 0 min Y.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-05</td><td>ENTD-05 PASS entity:ent_canopy_shade_a: measured 0 m, limit &lt;= 0.001 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-06</td><td>ENTD-06 PASS entity:ent_canopy_shade_a: measured 0, limit &lt;= 0.01.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-07</td><td>ENTD-07 PASS entity:ent_canopy_shade_a: measured 0.0292 px, limit &lt;= 2 px.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-08</td><td>ENTD-08 PASS entity:ent_canopy_shade_a: measured 0 defects, limit &lt;= 0 defects.</td></tr>
+</table>
+<h3>entity:ent_fence_segment_a</h3>
+<table>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-01</td><td>ENT-01 PASS entity:ent_fence_segment_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-02</td><td>ENT-02 PASS entity:ent_fence_segment_a: measured 1, limit == 1.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-03</td><td>ENT-03 PASS entity:ent_fence_segment_a: measured 0, limit &lt;= 1e-06.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-04</td><td>ENT-04 PASS entity:ent_fence_segment_a: measured 408 tris, limit &lt;= 7000 tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-05</td><td>ENT-05 PASS entity:ent_fence_segment_a: measured 204 tris, limit &lt;= 204 tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-06</td><td>ENT-06 PASS entity:ent_fence_segment_a: measured 3 m, limit &lt;= 30 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-07</td><td>ENT-07 PASS entity:ent_fence_segment_a: measured 4.89876e-05 m, limit &lt;= 0.06 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-08</td><td>ENT-08 PASS entity:ent_fence_segment_a: measured 0 m, limit &lt;= 0.005 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-09</td><td>ENT-09 PASS entity:ent_fence_segment_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-10</td><td>ENT-10 PASS entity:ent_fence_segment_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-11</td><td>ENT-11 PASS entity:ent_fence_segment_a: measured 212 vertices, limit &lt;= 65535 vertices.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-12</td><td>ENT-12 PASS entity:ent_fence_segment_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-13</td><td>ENT-13 PASS entity:ent_fence_segment_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-14</td><td>ENT-14 PASS entity:ent_fence_segment_a: measured 3, limit == 3.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-15</td><td>ENT-15 PASS entity:ent_fence_segment_a: measured 0 faces, limit &lt;= 0 faces.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-01</td><td>ENTD-01 PASS entity:ent_fence_segment_a: measured 0 defects, limit &lt;= 0 defects.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-02</td><td>ENTD-02 PASS entity:ent_fence_segment_a: measured 628 vertices, limit &lt;= 65535 vertices.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-03</td><td>ENTD-03 PASS entity:ent_fence_segment_a: measured 0 nodes, limit &lt;= 0 nodes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-04</td><td>ENTD-04 PASS entity:ent_fence_segment_a: measured 0 m, LOD 0 min Y, limit &lt;= 0.005 m, LOD 0 min Y.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-05</td><td>ENTD-05 PASS entity:ent_fence_segment_a: measured 0 m, limit &lt;= 0.001 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-06</td><td>ENTD-06 PASS entity:ent_fence_segment_a: measured 0, limit &lt;= 0.01.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-07</td><td>ENTD-07 PASS entity:ent_fence_segment_a: measured 0.0254 px, limit &lt;= 2 px.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-08</td><td>ENTD-08 PASS entity:ent_fence_segment_a: measured 0 defects, limit &lt;= 0 defects.</td></tr>
+</table>
+<h3>entity:ent_generator_portable_a</h3>
+<table>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-01</td><td>ENT-01 PASS entity:ent_generator_portable_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-02</td><td>ENT-02 PASS entity:ent_generator_portable_a: measured 1, limit == 1.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-03</td><td>ENT-03 PASS entity:ent_generator_portable_a: measured 0, limit &lt;= 1e-06.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-04</td><td>ENT-04 PASS entity:ent_generator_portable_a: measured 572 tris, limit &lt;= 7000 tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-05</td><td>ENT-05 PASS entity:ent_generator_portable_a: measured 286 tris, limit &lt;= 286 tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-06</td><td>ENT-06 PASS entity:ent_generator_portable_a: measured 0.9 m, limit &lt;= 30 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-07</td><td>ENT-07 PASS entity:ent_generator_portable_a: measured 3.3487e-05 m, limit &lt;= 0.018 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-08</td><td>ENT-08 PASS entity:ent_generator_portable_a: measured 0 m, limit &lt;= 0.005 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-09</td><td>ENT-09 PASS entity:ent_generator_portable_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-10</td><td>ENT-10 PASS entity:ent_generator_portable_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-11</td><td>ENT-11 PASS entity:ent_generator_portable_a: measured 300 vertices, limit &lt;= 65535 vertices.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-12</td><td>ENT-12 PASS entity:ent_generator_portable_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-13</td><td>ENT-13 PASS entity:ent_generator_portable_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-14</td><td>ENT-14 PASS entity:ent_generator_portable_a: measured 3, limit == 3.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-15</td><td>ENT-15 PASS entity:ent_generator_portable_a: measured 0 faces, limit &lt;= 0 faces.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-01</td><td>ENTD-01 PASS entity:ent_generator_portable_a: measured 0 defects, limit &lt;= 0 defects.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-02</td><td>ENTD-02 PASS entity:ent_generator_portable_a: measured 892 vertices, limit &lt;= 65535 vertices.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-03</td><td>ENTD-03 PASS entity:ent_generator_portable_a: measured 0 nodes, limit &lt;= 0 nodes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-04</td><td>ENTD-04 PASS entity:ent_generator_portable_a: measured 0.00112 m, LOD 2 min Y, limit &lt;= 0.005 m, LOD 2 min Y.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-05</td><td>ENTD-05 PASS entity:ent_generator_portable_a: measured 0 m, limit &lt;= 0.001 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-06</td><td>ENTD-06 PASS entity:ent_generator_portable_a: measured 0, limit &lt;= 0.01.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-07</td><td>ENTD-07 PASS entity:ent_generator_portable_a: measured 0.152 px, limit &lt;= 2 px.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-08</td><td>ENTD-08 PASS entity:ent_generator_portable_a: measured 0 defects, limit &lt;= 0 defects.</td></tr>
 </table>
 <h3>entity:ent_mast_comms_a</h3>
 <table>
@@ -197,6 +307,34 @@ img { max-width: 100%; height: auto; }
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-04</td><td>ENTD-04 PASS entity:ent_mast_comms_a: measured 0 m, LOD 0 min Y, limit &lt;= 0.005 m, LOD 0 min Y.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-05</td><td>ENTD-05 PASS entity:ent_mast_comms_a: measured 0 m, limit &lt;= 0.001 m.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-06</td><td>ENTD-06 PASS entity:ent_mast_comms_a: measured 0, limit &lt;= 0.01.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-07</td><td>ENTD-07 PASS entity:ent_mast_comms_a: measured 0.2797 px, limit &lt;= 2 px.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-08</td><td>ENTD-08 PASS entity:ent_mast_comms_a: measured 0 defects, limit &lt;= 0 defects.</td></tr>
+</table>
+<h3>entity:ent_tank_water_a</h3>
+<table>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-01</td><td>ENT-01 PASS entity:ent_tank_water_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-02</td><td>ENT-02 PASS entity:ent_tank_water_a: measured 1, limit == 1.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-03</td><td>ENT-03 PASS entity:ent_tank_water_a: measured 0, limit &lt;= 1e-06.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-04</td><td>ENT-04 PASS entity:ent_tank_water_a: measured 588 tris, limit &lt;= 7000 tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-05</td><td>ENT-05 PASS entity:ent_tank_water_a: measured 294 tris, limit &lt;= 294 tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-06</td><td>ENT-06 PASS entity:ent_tank_water_a: measured 3.1 m, limit &lt;= 30 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-07</td><td>ENT-07 PASS entity:ent_tank_water_a: measured 0 m, limit &lt;= 0.062 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-08</td><td>ENT-08 PASS entity:ent_tank_water_a: measured 0 m, limit &lt;= 0.005 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-09</td><td>ENT-09 PASS entity:ent_tank_water_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-10</td><td>ENT-10 PASS entity:ent_tank_water_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-11</td><td>ENT-11 PASS entity:ent_tank_water_a: measured 302 vertices, limit &lt;= 65535 vertices.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-12</td><td>ENT-12 PASS entity:ent_tank_water_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-13</td><td>ENT-13 PASS entity:ent_tank_water_a: measured 0, limit &lt;= 0.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-14</td><td>ENT-14 PASS entity:ent_tank_water_a: measured 3, limit == 3.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-15</td><td>ENT-15 PASS entity:ent_tank_water_a: measured 0 faces, limit &lt;= 0 faces.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-01</td><td>ENTD-01 PASS entity:ent_tank_water_a: measured 0 defects, limit &lt;= 0 defects.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-02</td><td>ENTD-02 PASS entity:ent_tank_water_a: measured 894 vertices, limit &lt;= 65535 vertices.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-03</td><td>ENTD-03 PASS entity:ent_tank_water_a: measured 0 nodes, limit &lt;= 0 nodes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-04</td><td>ENTD-04 PASS entity:ent_tank_water_a: measured 0 m, LOD 0 min Y, limit &lt;= 0.005 m, LOD 0 min Y.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-05</td><td>ENTD-05 PASS entity:ent_tank_water_a: measured 0 m, limit &lt;= 0.001 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-06</td><td>ENTD-06 PASS entity:ent_tank_water_a: measured 0, limit &lt;= 0.01.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-07</td><td>ENTD-07 PASS entity:ent_tank_water_a: measured 0.1854 px, limit &lt;= 2 px.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-08</td><td>ENTD-08 PASS entity:ent_tank_water_a: measured 0 defects, limit &lt;= 0 defects.</td></tr>
 </table>
 <h3>entity:ent_uas_quad_a</h3>
 <table>
@@ -221,6 +359,8 @@ img { max-width: 100%; height: auto; }
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-04</td><td>ENTD-04 PASS entity:ent_uas_quad_a: measured 0 m, LOD 0 min Y, limit &lt;= 0.005 m, LOD 0 min Y.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-05</td><td>ENTD-05 PASS entity:ent_uas_quad_a: measured 0 m, limit &lt;= 0.001 m.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-06</td><td>ENTD-06 PASS entity:ent_uas_quad_a: measured 0, limit &lt;= 0.01.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-07</td><td>ENTD-07 PASS entity:ent_uas_quad_a: measured 1.1105 px, limit &lt;= 2 px.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-08</td><td>ENTD-08 PASS entity:ent_uas_quad_a: measured 0 defects, limit &lt;= 0 defects.</td></tr>
 </table>
 <h3>entity:ent_vehicle_wheeled_a</h3>
 <table>
@@ -245,6 +385,8 @@ img { max-width: 100%; height: auto; }
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-04</td><td>ENTD-04 PASS entity:ent_vehicle_wheeled_a: measured 0 m, LOD 0 min Y, limit &lt;= 0.005 m, LOD 0 min Y.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-05</td><td>ENTD-05 PASS entity:ent_vehicle_wheeled_a: measured 0 m, limit &lt;= 0.001 m.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-06</td><td>ENTD-06 PASS entity:ent_vehicle_wheeled_a: measured 0, limit &lt;= 0.01.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-07</td><td>ENTD-07 PASS entity:ent_vehicle_wheeled_a: measured 0.1963 px, limit &lt;= 2 px.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENTD-08</td><td>ENTD-08 PASS entity:ent_vehicle_wheeled_a: measured 0 defects, limit &lt;= 0 defects.</td></tr>
 </table>
 <h3>fixture:fx_ent01_name</h3>
 <table>
@@ -462,15 +604,42 @@ img { max-width: 100%; height: auto; }
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-13</td><td>ENT-13 PASS fixture:fx_ent15_flip: measured 0, limit &lt;= 0.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>ENT-14</td><td>ENT-14 PASS fixture:fx_ent15_flip: measured 3, limit == 3.</td></tr>
 </table>
+<h3>profile:integrated_laptop</h3>
+<table>
+<tr><td><span class="chip WARN">WARN</span></td><td>TER-09</td><td>TER-09 WARN profile:integrated_laptop: measured 9.7959 px, limit &lt;= 4 px. Accepted trade if the triangle budget set the error; otherwise lower pixel_error or coarsen less. <em>Accepted trade if the triangle budget set the error; otherwise lower pixel_error or coarsen less.</em></td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-04</td><td>LAY-04 PASS profile:integrated_laptop: measured 274664 frame tris, limit &lt;= 360000 frame tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-05</td><td>LAY-05 PASS profile:integrated_laptop: measured 3 terrain + overlay fetches, limit &lt;= 6 terrain + overlay fetches.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-06</td><td>LAY-06 PASS profile:integrated_laptop: measured 11660887 bytes, limit &lt;= 25165824 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-01</td><td>META-01 PASS profile:integrated_laptop: measured 0 budgets, limit &lt;= 0 budgets.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PAY-01</td><td>PAY-01 PASS profile:integrated_laptop: measured 10472135 bytes, limit &lt;= 25165824 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-01</td><td>SCN-01 PASS profile:integrated_laptop: measured 226256 frame tris, limit &lt;= 400000 frame tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-02</td><td>SCN-02 PASS profile:integrated_laptop: measured 20 draws, limit &lt;= 80 draws.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-04</td><td>SCN-04 PASS profile:integrated_laptop: measured 226256 tris, viewer, limit == 226256 tris, viewer.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-05</td><td>SCN-05 PASS profile:integrated_laptop: measured 1.2574 m of ground, limit &lt;= 10.6667 m of ground.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-01</td><td>SCT-01 PASS profile:integrated_laptop: measured 274664 frame tris, limit &lt;= 360000 frame tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-02</td><td>SCT-02 PASS profile:integrated_laptop: measured 22 draws, limit &lt;= 80 draws.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-03</td><td>SCT-03 PASS profile:integrated_laptop: measured 11575635 bytes, limit &lt;= 25165824 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-01</td><td>TER-01 PASS profile:integrated_laptop: measured 218752 tris, limit &lt;= 240000 tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-04</td><td>TER-04 PASS profile:integrated_laptop: measured 0.01166 m, limit &lt;= 0.1 m.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-08</td><td>TER-08 PASS profile:integrated_laptop: measured 0 differences, limit &lt;= 0 differences.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TEX-01</td><td>TEX-01 PASS profile:integrated_laptop: measured 7689556 bytes, limit &lt;= 134217728 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TEX-05</td><td>TEX-05 PASS profile:integrated_laptop: measured 2 fetches, limit &lt;= 6 fetches.</td></tr>
+</table>
 <h3>profile:mobile_ar</h3>
 <table>
 <tr><td><span class="chip WARN">WARN</span></td><td>TER-09</td><td>TER-09 WARN profile:mobile_ar: measured 12.7338 px, limit &lt;= 4 px. Accepted trade if the triangle budget set the error; otherwise lower pixel_error or coarsen less. <em>Accepted trade if the triangle budget set the error; otherwise lower pixel_error or coarsen less.</em></td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-04</td><td>LAY-04 PASS profile:mobile_ar: measured 140236 frame tris, limit &lt;= 168750 frame tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-05</td><td>LAY-05 PASS profile:mobile_ar: measured 3 terrain + overlay fetches, limit &lt;= 4 terrain + overlay fetches.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-06</td><td>LAY-06 PASS profile:mobile_ar: measured 10365451 bytes, limit &lt;= 12582912 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-01</td><td>META-01 PASS profile:mobile_ar: measured 0 budgets, limit &lt;= 0 budgets.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PAY-01</td><td>PAY-01 PASS profile:mobile_ar: measured 9162285 bytes, limit &lt;= 12582912 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PAY-01</td><td>PAY-01 PASS profile:mobile_ar: measured 9176699 bytes, limit &lt;= 12582912 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-01</td><td>SCN-01 PASS profile:mobile_ar: measured 119504 frame tris, limit &lt;= 187500 frame tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-02</td><td>SCN-02 PASS profile:mobile_ar: measured 8 draws, limit &lt;= 20 draws.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-04</td><td>SCN-04 PASS profile:mobile_ar: measured 119504 tris, viewer, limit == 119504 tris, viewer.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-05</td><td>SCN-05 PASS profile:mobile_ar: measured 1.2574 m of ground, limit &lt;= 10.6667 m of ground.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-01</td><td>SCT-01 PASS profile:mobile_ar: measured 140236 frame tris, limit &lt;= 168750 frame tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-02</td><td>SCT-02 PASS profile:mobile_ar: measured 10 draws, limit &lt;= 20 draws.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-03</td><td>SCT-03 PASS profile:mobile_ar: measured 10280199 bytes, limit &lt;= 12582912 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-01</td><td>TER-01 PASS profile:mobile_ar: measured 112000 tris, limit &lt;= 112500 tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-04</td><td>TER-04 PASS profile:mobile_ar: measured 0.01166 m, limit &lt;= 0.1 m.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-08</td><td>TER-08 PASS profile:mobile_ar: measured 0 differences, limit &lt;= 0 differences.</td></tr>
@@ -480,12 +649,18 @@ img { max-width: 100%; height: auto; }
 <h3>profile:workstation</h3>
 <table>
 <tr><td><span class="chip WARN">WARN</span></td><td>TER-09</td><td>TER-09 WARN profile:workstation: measured 6.395 px, limit &lt;= 4 px. Accepted trade if the triangle budget set the error; otherwise lower pixel_error or coarsen less. <em>Accepted trade if the triangle budget set the error; otherwise lower pixel_error or coarsen less.</em></td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-04</td><td>LAY-04 PASS profile:workstation: measured 391376 frame tris, limit &lt;= 540000 frame tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-05</td><td>LAY-05 PASS profile:workstation: measured 3 terrain + overlay fetches, limit &lt;= 8 terrain + overlay fetches.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-06</td><td>LAY-06 PASS profile:workstation: measured 13411863 bytes, limit &lt;= 33554432 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-01</td><td>META-01 PASS profile:workstation: measured 0 budgets, limit &lt;= 0 budgets.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PAY-01</td><td>PAY-01 PASS profile:workstation: measured 12208697 bytes, limit &lt;= 33554432 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PAY-01</td><td>PAY-01 PASS profile:workstation: measured 12223111 bytes, limit &lt;= 33554432 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-01</td><td>SCN-01 PASS profile:workstation: measured 378064 frame tris, limit &lt;= 600000 frame tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-02</td><td>SCN-02 PASS profile:workstation: measured 20 draws, limit &lt;= 300 draws.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-04</td><td>SCN-04 PASS profile:workstation: measured 378064 tris, viewer, limit == 378064 tris, viewer.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-05</td><td>SCN-05 PASS profile:workstation: measured 0.499 m of ground, limit &lt;= 10.6667 m of ground.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-01</td><td>SCT-01 PASS profile:workstation: measured 391376 frame tris, limit &lt;= 540000 frame tris.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-02</td><td>SCT-02 PASS profile:workstation: measured 22 draws, limit &lt;= 300 draws.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-03</td><td>SCT-03 PASS profile:workstation: measured 13326611 bytes, limit &lt;= 33554432 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-01</td><td>TER-01 PASS profile:workstation: measured 358656 tris, limit &lt;= 360000 tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-04</td><td>TER-04 PASS profile:workstation: measured 0.01195 m, limit &lt;= 0.1 m.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-08</td><td>TER-08 PASS profile:workstation: measured 0 differences, limit &lt;= 0 differences.</td></tr>
@@ -496,9 +671,14 @@ img { max-width: 100%; height: auto; }
 
 <section id="entities">
 <h2>7. Entities</h2>
+<p>Every exported entity, with thumbnail, version, and content hash: <a href="../library/index.html">entity library catalog</a>.</p>
 <table>
 <tr><th>Entity</th><th class="num">LOD 0 tris / limit</th><th class="num">LOD 1 tris / limit</th><th class="num">LOD 2 tris / limit</th><th>Source gate</th><th>Export gate</th></tr>
+<tr><td>ent_canopy_shade_a</td><td class="num">536 / 7,000</td><td class="num">268 / 1,500</td><td class="num">134 / 400</td><td><span class="chip PASS">PASS</span></td><td><span class="chip PASS">PASS</span></td></tr>
+<tr><td>ent_fence_segment_a</td><td class="num">408 / 7,000</td><td class="num">204 / 1,500</td><td class="num">102 / 400</td><td><span class="chip PASS">PASS</span></td><td><span class="chip PASS">PASS</span></td></tr>
+<tr><td>ent_generator_portable_a</td><td class="num">572 / 7,000</td><td class="num">286 / 1,500</td><td class="num">142 / 400</td><td><span class="chip PASS">PASS</span></td><td><span class="chip PASS">PASS</span></td></tr>
 <tr><td>ent_mast_comms_a</td><td class="num">536 / 7,000</td><td class="num">200 / 1,500</td><td class="num">72 / 400</td><td><span class="chip PASS">PASS</span></td><td><span class="chip PASS">PASS</span></td></tr>
+<tr><td>ent_tank_water_a</td><td class="num">588 / 7,000</td><td class="num">294 / 1,500</td><td class="num">146 / 400</td><td><span class="chip PASS">PASS</span></td><td><span class="chip PASS">PASS</span></td></tr>
 <tr><td>ent_uas_quad_a</td><td class="num">828 / 7,000</td><td class="num">316 / 1,500</td><td class="num">124 / 400</td><td><span class="chip PASS">PASS</span></td><td><span class="chip PASS">PASS</span></td></tr>
 <tr><td>ent_vehicle_wheeled_a</td><td class="num">1,060 / 7,000</td><td class="num">420 / 1,500</td><td class="num">164 / 400</td><td><span class="chip PASS">PASS</span></td><td><span class="chip PASS">PASS</span></td></tr>
 </table>
@@ -535,21 +715,23 @@ img { max-width: 100%; height: auto; }
 <h2>10. Scale estimate</h2>
 <table>
 <tr><th>Stage</th><th class="num">Measured seconds</th></tr>
-<tr><td>bake</td><td class="num">1.25</td></tr>
-<tr><td>batch</td><td class="num">0.13</td></tr>
-<tr><td>export</td><td class="num">0.17</td></tr>
+<tr><td>bake</td><td class="num">1.27</td></tr>
+<tr><td>batch</td><td class="num">0.19</td></tr>
+<tr><td>export</td><td class="num">0.18</td></tr>
+<tr><td>layers</td><td class="num">0.13</td></tr>
 <tr><td>lod</td><td class="num">0.14</td></tr>
-<tr><td>manifest</td><td class="num">0.50</td></tr>
-<tr><td>prep</td><td class="num">0.54</td></tr>
+<tr><td>manifest</td><td class="num">0.76</td></tr>
+<tr><td>prep</td><td class="num">0.55</td></tr>
+<tr><td>scatter</td><td class="num">0.42</td></tr>
 <tr><td>scene</td><td class="num">0.08</td></tr>
-<tr><th>Total</th><th class="num">2.81</th></tr>
+<tr><th>Total</th><th class="num">3.72</th></tr>
 </table>
-<p>Bytes per tile: 60,778,601 (all files in the tile output folder except the validation file and the hash list).</p>
+<p>Bytes per tile: 64,645,791 (all files in the tile output folder except the validation file and the hash list).</p>
 <table>
 <tr><th class="num">Tiles</th><th class="num">Seconds</th><th class="num">Bytes</th></tr>
-<tr><td class="num">1</td><td class="num">2.8</td><td class="num">60,778,601</td></tr>
-<tr><td class="num">100</td><td class="num">280.5</td><td class="num">6,077,860,100</td></tr>
-<tr><td class="num">1,000</td><td class="num">2805.3</td><td class="num">60,778,601,000</td></tr>
+<tr><td class="num">1</td><td class="num">3.7</td><td class="num">64,645,791</td></tr>
+<tr><td class="num">100</td><td class="num">371.7</td><td class="num">6,464,579,100</td></tr>
+<tr><td class="num">1,000</td><td class="num">3717.0</td><td class="num">64,645,791,000</td></tr>
 </table>
 <p>Linear extrapolation from one measured tile on one machine. Not a measurement.</p>
 </section>
@@ -567,6 +749,16 @@ img { max-width: 100%; height: auto; }
 
 <section id="assumptions">
 <h2>12. Assumptions</h2>
+<h3>integrated_laptop</h3>
+<table>
+<tr><th>Field</th><th>Value</th><th>Description</th></tr>
+<tr><td><code>class.description</code></td><td>Laptop integrated GPU, flat display or tethered headset</td><td>Laptop integrated GPU, flat display or tethered headset</td></tr>
+<tr><td><code>class.display</code></td><td>opaque</td><td>Class setting: display.</td></tr>
+<tr><td><code>share.content</code></td><td>0.4</td><td>Assumed input.</td></tr>
+<tr><td><code>budget.texture_bytes_max</code></td><td>134217728</td><td>Texture memory ceiling assumed for the device class.</td></tr>
+<tr><td><code>budget.terrain_tex_samples_max</code></td><td>6</td><td>Assumed input.</td></tr>
+<tr><td><code>lod.ppd</code></td><td>28.0</td><td>Display pixels per degree assumed for the device class.</td></tr>
+</table>
 <h3>mobile_ar</h3>
 <table>
 <tr><th>Field</th><th>Value</th><th>Description</th></tr>
