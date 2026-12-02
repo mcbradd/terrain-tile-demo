@@ -189,12 +189,21 @@ async function run() {
   // Each step is read from body[data-tour-step], which the tour sets in the same frame as that step's caption and
   // state, polled every animation frame. No wall-clock timing: a loaded machine only makes the steps late.
   const TOUR_WAIT = 60000;
-  const tourStep = (pg, n) => pg.waitForFunction((k) => {
-    if (document.body.dataset.tourStep !== String(k)) return null;
-    const v = window.tilepipe;
-    return { caption: document.getElementById('caption').innerText, look: v.look, debug: v.debug };
-  }, n, { timeout: TOUR_WAIT, polling: 'raf' }).then((h) => h.jsonValue());
+  // Steps are recorded as they are set (a MutationObserver runs right after the tour's synchronous update), so a
+  // slow software-GL runner that paints rarely cannot skip past a step between two polls.
+  const recordTour = (pg) => pg.addInitScript(() => {
+    window.__tourSteps = {};
+    new MutationObserver(() => {
+      const k = document.body.dataset.tourStep;
+      if (k === undefined || k in window.__tourSteps) return;
+      const v = window.tilepipe;
+      window.__tourSteps[k] = { caption: document.getElementById('caption').innerText, look: v.look, debug: v.debug };
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-tour-step'] });
+  });
+  const tourStep = (pg, n) => pg.waitForFunction((k) => window.__tourSteps?.[k] ?? null,
+    String(n), { timeout: TOUR_WAIT }).then((h) => h.jsonValue());
   const tourPage = await ctx.newPage();
+  await recordTour(tourPage);
   await tourPage.goto(`${ORIGIN}/?profile=workstation`);
   await tourPage.evaluate(() => window.tilepipe.ready);
   const s0 = await tourStep(tourPage, 0);
@@ -217,6 +226,7 @@ async function run() {
   await tourPage.close();
 
   const cancelPage = await ctx.newPage();
+  await recordTour(cancelPage);
   await cancelPage.goto(`${ORIGIN}/?profile=workstation`);
   await cancelPage.evaluate(() => window.tilepipe.ready);
   await tourStep(cancelPage, 1);

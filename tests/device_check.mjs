@@ -150,7 +150,9 @@ async function run() {
   }
   await defaultCheck(browser);
   await presentCheck(browser);
-  await benchCheck(browser);
+  // Hosted CI has no GPU and the bench never finishes there (tests/test_site.py NEEDS_GPU).
+  if (process.argv.includes('--skip-bench')) console.log('SKIP: bench checks (--skip-bench)');
+  else await benchCheck(browser);
   await browser.close();
   console.log(fails.length ? `${fails.length} check(s) failed` : 'all checks passed');
   return fails.length ? 1 : 0;
