@@ -83,7 +83,10 @@ def test_serve_mime_types(served):
 @pytest.fixture(scope="module")
 def browser_run(served, tmp_path_factory):
     out = tmp_path_factory.mktemp("bench") / "bench.json"
-    r = subprocess.run(["node", str(ROOT / "tests" / "wp10_check.mjs"), served, "--bench-out", str(out)], cwd=ROOT,
+    # On hosted CI the bench never finishes (no GPU, see NEEDS_GPU), so skip it there instead of timing out the
+    # controls and probe checks that share this run.
+    bench = ["--skip-bench"] if os.environ.get("GITHUB_ACTIONS") else ["--bench-out", str(out)]
+    r = subprocess.run(["node", str(ROOT / "tests" / "wp10_check.mjs"), served, *bench], cwd=ROOT,
                        capture_output=True, text=True, timeout=900)
     if r.returncode == 77:
         pytest.skip(r.stdout.strip())
