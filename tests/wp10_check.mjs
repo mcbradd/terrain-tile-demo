@@ -199,6 +199,16 @@ async function run() {
       const v = window.tilepipe;
       window.__tourSteps[k] = { caption: document.getElementById('caption').innerText, look: v.look, debug: v.debug };
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-tour-step'] });
+    // Every profile the viewer switches to, in order. On a slow runner the tour can end before the mobile_ar load
+    // lands, and the restore to the initial profile follows at once, so polling may never see mobile_ar.
+    window.__profiles = [];
+    let viewer;
+    Object.defineProperty(window, 'tilepipe', { configurable: true, get: () => viewer, set: (v) => {
+      viewer = v;
+      let p = v.profile;
+      Object.defineProperty(v, 'profile', { configurable: true, enumerable: true, get: () => p,
+        set: (x) => { p = x; window.__profiles.push(x); } });
+    } });
   });
   const tourStep = (pg, n) => pg.waitForFunction((k) => window.__tourSteps?.[k] ?? null,
     String(n), { timeout: TOUR_WAIT }).then((h) => h.jsonValue());
@@ -215,7 +225,7 @@ async function run() {
     'tour hides Cursor and View, keeps Budget');
   const s2 = await tourStep(tourPage, 2);
   check(/^Mobile AR budget: [\d,]+ triangles, [\d.]+ px of terrain error$/.test(s2.caption), 'tour caption 3', s2.caption);
-  await tourPage.waitForFunction(() => window.tilepipe.profile === 'mobile_ar', null, { timeout: TOUR_WAIT, polling: 100 });
+  await tourPage.waitForFunction(() => window.__profiles.includes('mobile_ar'), null, { timeout: TOUR_WAIT });
   const s3 = await tourStep(tourPage, 3);
   check(s3.look === 'additive' && s3.caption.startsWith('Preview for see-through displays'), 'tour caption 4',
     `${s3.look}: ${s3.caption}`);
