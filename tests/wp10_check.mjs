@@ -215,7 +215,7 @@ async function run() {
     'tour hides Cursor and View, keeps Budget');
   const s2 = await tourStep(tourPage, 2);
   check(/^Mobile AR budget: [\d,]+ triangles, [\d.]+ px of terrain error$/.test(s2.caption), 'tour caption 3', s2.caption);
-  await tourPage.waitForFunction(() => window.tilepipe.profile === 'mobile_ar', null, { timeout: TOUR_WAIT, polling: 'raf' });
+  await tourPage.waitForFunction(() => window.tilepipe.profile === 'mobile_ar', null, { timeout: TOUR_WAIT, polling: 100 });
   const s3 = await tourStep(tourPage, 3);
   check(s3.look === 'additive' && s3.caption.startsWith('Preview for see-through displays'), 'tour caption 4',
     `${s3.look}: ${s3.caption}`);
