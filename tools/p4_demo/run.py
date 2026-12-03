@@ -4,8 +4,10 @@ import argparse
 import json
 from pathlib import Path
 import re
+import struct
 import sys
 from tempfile import TemporaryDirectory
+import zlib
 
 from p4 import PINS, server, verified_binaries
 
@@ -87,10 +89,10 @@ def _submit(author, change=None, *, expect=True, shelved=False):
             "submitted_change": int(match[1]) if match else None}
 
 
-def _material_stage(sandbox, candidate, dependency, folder):
+def _material_stage(sandbox, folder, candidate, *dependencies):
     root = sandbox / folder
     root.mkdir()
-    write_staged_tree(root, GENERATOR, [candidate, dependency])
+    write_staged_tree(root, candidate[0]["id"], [candidate, *dependencies])
     return {path.relative_to(root).as_posix(): path.read_bytes() for path in root.rglob("*") if path.is_file()}
 
 
@@ -131,6 +133,61 @@ def _compare_workspace_reject(author, change, workspace):
     return {**result, "workspace_portable_sha256": digest, "staged_portable_sha256": staged["sha256"]}
 
 
+def _open_staged_files(author, workspace, branch, before, staged):
+    for relative, data in staged.items():
+        if relative in before and before[relative] == data:
+            continue
+        target = workspace / branch / "assets" / relative
+        if relative in before:
+            author.run("edit", str(target))
+        _write_workspace(target, data)
+        if relative not in before:
+            kind = {".blend": "binary+l", ".glb": "binary", ".png": "binary"}.get(target.suffix, "text")
+            author.run("add", "-t", kind, str(target))
+
+
+def _historical_dependency(author, workspace, set_mode, approved, dependency):
+    """Prove a new depot head cannot replace an older dependency named by the candidate."""
+    unrelated_id = "ent_fence_segment_a"
+    unrelated = record(ROOT / "assets/entities" / unrelated_id, unrelated_id, "Fence segment", 1)
+    independent = _material_stage(author.sandbox, "independent-asset", unrelated)
+    _open_staged_files(author, workspace, DEV, approved, independent)
+    set_mode("native")
+    independent_submit = _submit(author)
+    branch = {**approved, **independent}
+
+    metadata, original = dependency
+    dep_id = metadata["id"]
+    thumbnail = f"export/{dep_id}_thumb.png"
+    original_png = original[thumbnail]
+    # Use a deterministic valid PNG annotation to make the newer depot bytes distinct.
+    chunk = b"tEXtDemo revision\x002"
+    annotated = original_png[:-12] + struct.pack(">I", len(chunk) - 4) + chunk
+    annotated += struct.pack(">I", zlib.crc32(chunk)) + original_png[-12:]
+    new_dependency = ({**metadata, "revision": metadata["revision"] + 1}, {**original, thumbnail: annotated})
+    newer = _material_stage(author.sandbox, "new-dependency", new_dependency)
+    _open_staged_files(author, workspace, DEV, branch, newer)
+    set_mode("native")
+    dependency_submit = _submit(author)
+    branch.update(newer)
+
+    _open_staged_files(author, workspace, DEV, branch, {"staged-tree.json": approved["staged-tree.json"]})
+    set_mode("native")
+    pinned_submit = _submit(author)
+    inventory = pinned_submit["trigger"]["inventory"]
+    dep_path = f"{dep_id}/{thumbnail}"
+    depot_head = _submitted_inventory(author, DEV)
+    exact = {path: entry["sha256"] for path, entry in inventory.items()}
+    if (exact != {path: digest_bytes(data) for path, data in approved.items()}
+            or not inventory[dep_path]["source"].endswith("#1")
+            or depot_head[dep_path] != digest_bytes(annotated)
+            or not any(path.startswith(f"{unrelated_id}/") for path in depot_head)):
+        raise RuntimeError("staged closure did not use the original dependency beside the newer depot head")
+    return {"independent_submit": independent_submit, "dependency_submit": dependency_submit,
+            "pinned_submit": pinned_submit, "dependency_file": dep_path,
+            "head_sha256": depot_head[dep_path], "staged_sha256": inventory[dep_path]["sha256"]}
+
+
 def _run(author, reviewer, endpoint, binaries):
     workspace, _other = _setup(author, reviewer)
     set_mode = _trigger(author, binaries, endpoint)
@@ -141,17 +198,8 @@ def _run(author, reviewer, endpoint, binaries):
     dep_id = "ent_canopy_shade_a"
     dependency = record(sources / dep_id, dep_id, "Shade canopy", 1)
     current = record(generator, GENERATOR, "Portable generator", generator_rev, [dependency])
-    staged = _material_stage(author.sandbox, current, dependency, "initial-stage")
-    for relative, data in staged.items():
-        target = workspace / MAIN / "assets" / relative
-        _write_workspace(target, data)
-        if target.suffix == ".blend":
-            kind = "binary+l"
-        elif target.suffix in (".glb", ".png"):
-            kind = "binary"
-        else:
-            kind = "text"
-        author.run("add", "-t", kind, str(target))
+    staged = _material_stage(author.sandbox, "initial-stage", current, dependency)
+    _open_staged_files(author, workspace, MAIN, {}, staged)
     _write_workspace(workspace / MAIN / NOTE, b"finish=unmarked mineral enamel\n")
     author.run("add", "-t", "text", f"//demo/{MAIN}/{NOTE}")
     initial = _submit(author)
@@ -168,9 +216,9 @@ def _run(author, reviewer, endpoint, binaries):
         _submit(author)
     changed, payloads = prepare_revision(author.sandbox, Path(blender_exe()))
     changed["dependencies"] = current[0]["dependencies"]
-    correct = _material_stage(author.sandbox, (changed, payloads), dependency, "corrected-stage")
+    correct = _material_stage(author.sandbox, "corrected-stage", (changed, payloads), dependency)
     invalid_files = {**payloads, PORTABLE.removeprefix(GENERATOR + "/"): b"intentionally invalid pending GLB"}
-    invalid = _material_stage(author.sandbox, (changed, invalid_files), dependency, "invalid-stage")
+    invalid = _material_stage(author.sandbox, "invalid-stage", (changed, invalid_files), dependency)
     change = _new_change(author, "Generator finish revision")
     changed_files = [path for path in sorted(correct) if correct[path] != staged[path] or invalid[path] != staged[path]]
     depot_files = [f"//demo/{DEV}/assets/{relative}" for relative in changed_files]
@@ -227,6 +275,7 @@ def _run(author, reviewer, endpoint, binaries):
     released = _submitted_inventory(author, RELEASE)
     if released != expected or author.file(f"//demo/{RELEASE}/{NOTE}") != merged_text:
         raise RuntimeError("released note or bytes did not match the accepted merge")
+    closure = _historical_dependency(author, workspace, set_mode, correct, dependency)
     return {"schema": 1, "kind": "p4-lifecycle-replay", "status": "PASS", "tools": PINS,
             "attribution": "Two synthetic command-line clients in a disposable loopback-only depot",
             "branches": [MAIN, DEV, RELEASE], "initial": initial, "lock": lock, "branched": branched,
@@ -234,7 +283,7 @@ def _run(author, reviewer, endpoint, binaries):
             "integration": integration, "merge_conflict": conflict, "merge_resolution": resolution,
             "merge_history": merge_history, "conflict_sha256": digest_bytes(conflict_bytes),
             "merged": merged, "promotion": direct, "promoted": promoted, "released_note_sha256": digest_bytes(merged_text),
-            "released_inventory": released}
+            "released_inventory": released, "historical_dependency": closure}
 
 
 def run(binaries_path: Path, output: Path):

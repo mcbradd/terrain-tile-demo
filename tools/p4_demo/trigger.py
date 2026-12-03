@@ -11,7 +11,9 @@ from p4 import P4
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from tilepipe.asset_stage import digest_bytes
+from tilepipe import config
+from tilepipe.asset_stage import DECLARATION, digest_bytes
+from tilepipe.evidence import parse_json
 
 _REMOVED = {"delete", "move/delete"}
 _WRITTEN = {"add", "edit", "branch", "integrate", "move/add"}
@@ -46,6 +48,75 @@ def overlay(head: list[dict], pending: list[dict], prefix: str, change: int) -> 
         else:
             raise ValueError("unsupported pending file action")
     return sources
+
+
+def _manifest(p4, selector: str) -> dict:
+    manifest = parse_json(p4.file(selector))
+    config.check_schema(manifest, "assets/staged-tree", DECLARATION)
+    return manifest
+
+
+def _asset_files(files: dict, asset_id: str) -> dict:
+    return {path: value for path, value in files.items() if path.startswith(f"{asset_id}/")}
+
+
+def _historical_assets(p4, prefix: str, assets: dict, expected_files: dict) -> dict[str, str]:
+    """Resolve dependency records to coherent submitted snapshots of this branch."""
+    result = {}
+    missing = dict(assets)
+    for entry in p4.records("changes", "-s", "submitted", prefix + DECLARATION, empty_ok=True):
+        submitted = int(entry["change"])
+        rows = p4.records("files", f"{prefix}{DECLARATION}@{submitted}", empty_ok=True)
+        manifest_source = overlay(rows, [], prefix, submitted).get(DECLARATION)
+        if not manifest_source:
+            continue
+        historical = _manifest(p4, manifest_source)
+        for record in historical["assets"]:
+            asset_id = record["id"]
+            if missing.get(asset_id) != record:
+                continue
+            expected = _asset_files(expected_files, asset_id)
+            if _asset_files(historical["files"], asset_id) != expected:
+                continue
+            rows = p4.records("files", f"{prefix}{asset_id}/...@{submitted}", empty_ok=True)
+            sources = overlay(rows, [], prefix, submitted)
+            if sources.keys() != expected.keys():
+                continue
+            result.update(sources)
+            del missing[asset_id]
+        if not missing:
+            return result
+    raise ValueError("pinned dependency has no exact submitted branch snapshot")
+
+
+def resolve_tree(p4, head: list[dict], pending: list[dict], prefix: str, change: int) -> dict[str, str]:
+    live = overlay(head, pending, prefix, change)
+    declaration = live.get(DECLARATION)
+    if not declaration:
+        raise ValueError("candidate has no staged-tree declaration")
+    manifest = _manifest(p4, declaration)
+    assets = {record["id"]: record for record in manifest["assets"]}
+    expected = manifest["files"]
+    updated = {manifest["candidate"]}
+    for row in pending:
+        if row["depotFile"].startswith(prefix):
+            relative = row["depotFile"][len(prefix):]
+            if relative != DECLARATION:
+                updated.add(relative.split("/", 1)[0])
+    if updated - assets.keys():
+        raise ValueError("pending asset outside the declared dependency closure")
+    result = {DECLARATION: declaration}
+    for asset_id in sorted(updated):
+        observed = _asset_files(live, asset_id)
+        if observed.keys() != _asset_files(expected, asset_id).keys():
+            raise ValueError("pending asset files differ from its declared inventory")
+        result.update(observed)
+    dependencies = {identifier: record for identifier, record in assets.items() if identifier not in updated}
+    if dependencies:
+        result.update(_historical_assets(p4, prefix, dependencies, expected))
+    if result.keys() != {DECLARATION, *expected}:
+        raise ValueError("resolved files differ from the declared inventory")
+    return result
 
 
 def _write_json(path: Path, content: dict) -> None:
@@ -93,7 +164,8 @@ def run(config_path: Path, change: int) -> dict:
     if not prefixes:
         return {"change": change, "status": "PASS", "scope": "non-asset"}
     prefix = next(iter(prefixes))
-    files = overlay(p4.records("files", f"{prefix}...", empty_ok=True), pending, prefix, change)
+    head = p4.records("files", f"{prefix}...", empty_ok=True)
+    files = resolve_tree(p4, head, pending, prefix, change)
     mode = config["mode"]
     with TemporaryDirectory(dir=sandbox, prefix="staged-") as temporary:
         stage = Path(temporary)
