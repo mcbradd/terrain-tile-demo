@@ -21,6 +21,16 @@ _RULES = {
 }
 
 
+def _emscripten_virtual_home(text, match):
+    # The pinned Unity Web framework creates this browser MEMFS directory and
+    # assigns the same virtual HOME to its WASI environment.
+    if match.group() != "/home/web_user":
+        return False
+    start, end = match.span()
+    return (text.endswith('FS.mkdir("/home");FS.mkdir("', 0, start) and text.startswith('")', end)
+            or text.endswith('"PWD":"/","HOME":"', 0, start) and text.startswith('","LANG":', end))
+
+
 def scan_candidate(root: Path, *, forbidden_text=(), max_expanded_bytes=512 * 1024 * 1024,
                    max_members=10000, max_depth=4) -> dict:
     """Return rule IDs and digest-only locations; never echo matched private text.
@@ -43,6 +53,8 @@ def scan_candidate(root: Path, *, forbidden_text=(), max_expanded_bytes=512 * 10
     def screen_text(path, data):
         # ASCII strings in binary files, UTF-8/16 metadata, JSON escaping and URLs.
         from urllib.parse import unquote
+        unity_framework = (path == "unity-web.zip!Build/web.framework.js"
+                           or path.rsplit("!", 1)[-1] == "unity/Build/web.framework.js")
         texts = [path, data.decode("utf-8", errors="ignore")]
         if b"\x00" in data:
             texts.extend(data.decode(codec, errors="ignore") for codec in ("utf-16-le", "utf-16-be"))
@@ -52,7 +64,10 @@ def scan_candidate(root: Path, *, forbidden_text=(), max_expanded_bytes=512 * 10
             variants.append(re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), text))
             for variant in variants:
                 for rule, pattern in _RULES.items():
-                    if pattern.search(variant):
+                    if rule == "local-user-path" and unity_framework:
+                        if any(not _emscripten_virtual_home(variant, match) for match in pattern.finditer(variant)):
+                            issue(path, rule)
+                    elif pattern.search(variant):
                         issue(path, rule)
                 if any(needle in variant.casefold() for needle in needles):
                     issue(path, "private-sentinel")
