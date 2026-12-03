@@ -13,7 +13,9 @@ from tilepipe.release_archive import MIB, ReleaseError, digest_file, extract_ver
 from tilepipe.release_build import (
     MEDIA_FILES, PUBLIC_DOCS, _NATIVE, finalize_release, freeze_runtime, stage_source, verify_candidate_archive,
 )
-from tilepipe.release_github import API, FREEZE_WORKFLOW, REPOSITORY, UNITY_DRAFT, draft_asset_ids, trusted_run, verified_dispatch
+from tilepipe.release_github import (
+    API, FREEZE_WORKFLOW, REPOSITORY, UNITY_DRAFT, GitHub, draft_asset_ids, trusted_run, verified_dispatch,
+)
 from tilepipe.release_unity import AOIS, UNITY_FILES, unity_project_identity, verify_unity_draft
 
 A, B = "a" * 40, "b" * 40
@@ -223,6 +225,16 @@ def test_trusted_dispatch_draft_asset_and_workflow_identity():
     assert trusted_run(run, 80, FREEZE_WORKFLOW, event="workflow_dispatch")["source_sha"] == A
     with pytest.raises(ReleaseError):
         trusted_run({**run, "event": "pull_request"}, 80, FREEZE_WORKFLOW, event="workflow_dispatch")
+
+
+def test_actions_archive_endpoint_uses_its_supported_media_type(monkeypatch, tmp_path):
+    client = GitHub("test-credential")
+    recorded = []
+    monkeypatch.setattr(client, "_download", lambda *args, **kwargs: recorded.append((args, kwargs)))
+    archive = tmp_path / "artifact.zip"
+    client.download_artifact({"id": 33, "size": 27, "sha256": sha(b"zip")}, archive, 100)
+    assert recorded == [(("actions/artifacts/33/zip", archive, 100, 27, sha(b"zip")),
+                         {"accept": "application/vnd.github+json"})]
 
 
 @pytest.fixture

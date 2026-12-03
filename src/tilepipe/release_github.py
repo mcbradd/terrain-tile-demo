@@ -119,9 +119,10 @@ class GitHub:
             raise ReleaseError("GitHub metadata exceeds its bound")
         return json.loads(data)
 
-    def _download(self, path, target: Path, max_bytes: int, expected_size, expected_hash):
+    def _download(self, path, target: Path, max_bytes: int, expected_size, expected_hash, *,
+                  accept="application/octet-stream"):
         try:
-            response = self._request(path, "application/octet-stream")
+            response = self._request(path, accept)
         except HTTPError as exc:
             if exc.code != 302:
                 raise
@@ -167,4 +168,4 @@ class GitHub:
 
     def download_artifact(self, asset: dict, output: Path, max_bytes: int) -> str:
         return self._download(f'actions/artifacts/{numeric_id(asset["id"])}/zip', output,
-                              max_bytes, asset["size"], asset["sha256"])
+                              max_bytes, asset["size"], asset["sha256"], accept="application/vnd.github+json")
