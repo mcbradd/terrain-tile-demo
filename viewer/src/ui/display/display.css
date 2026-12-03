@@ -1,0 +1,54 @@
+.wb-display-lab,
+.wb-display-entry {
+  display: grid;
+  gap: 8px;
+}
+.wb-display-entry h3,
+.wb-display-entry p,
+.wb-display-lab p,
+.wb-xr-mirror h2,
+.wb-xr-mirror p {
+  margin: 0;
+}
+.wb-display-entry [role="status"]:empty { display: none; }
+.wb-display-lab [hidden],
+.wb-display-entry [hidden],
+.wb-xr-overlay [hidden] { display: none !important; }
+.wb-display-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wb-xr-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+}
+.wb-xr-mirror {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: grid;
+  max-width: min(345px, calc(100vw - 24px));
+  gap: 8px;
+  padding: 10px;
+  background: var(--wb-surface);
+  color: var(--wb-text);
+  border: 1px solid var(--wb-separator);
+  border-radius: var(--wb-radius);
+  pointer-events: auto;
+}
+.wb-xr-mirror h2 { font-size: 14px; }
+.wb-xr-mirror .wb-button { min-height: 44px; }
+.wb-xr-mirror[data-blend="alpha-blend"] { background: rgb(24 34 41 / 88%); color: #eef3f5; }
+.wb-xr-mirror[data-blend="additive"] {
+  --wb-surface: transparent;
+  --wb-text: #effafd;
+  --wb-muted: #cde9ed;
+  --wb-control-border: #b4d7db;
+  --wb-raised: transparent;
+  background: transparent;
+  color: var(--wb-text);
+  border: 0;
+}
+.wb-xr-mirror[data-blend="additive"] .wb-button { color: var(--wb-text); }
