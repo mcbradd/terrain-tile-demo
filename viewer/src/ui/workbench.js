@@ -1,7 +1,7 @@
 import {button, checkRow, choices, element, selectField} from './components/controls.js';
 import {createUiReducer, createUiState} from './state.js';
 import {createSceneDiagnostics} from './scene/diagnostics.js';
-import {createSelectionInspector, evidenceStatus} from './scene/inspector.js';
+import {createEvidenceStatus, createSelectionInspector} from './scene/inspector.js';
 import {createSelectionAnnotation} from './scene/selection-annotation.js';
 import {sceneLayout, unobscuredSceneRect} from './scene/layout.js';
 import {createReplayPanel} from './scene/replay-panel.js';
@@ -295,13 +295,21 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const benchmark = runBenchmark ? createLocalBenchmark({getState:()=>state,run:runBenchmark,
     beginScene:()=>navigate('scene',true),restoreRoute:route=>navigate(route,true)}) : null;
   const extras = extraPages({selectItem,getState:()=>state,openBenchmark:benchmark?.open});
-  const evidenceBody = element('div', {class: 'wb-card'});
+  const qualityReadout = createEvidenceStatus('Quality unavailable');
+  const resourceReadout = createEvidenceStatus('Resources unavailable');
+  const deviceReadout = createEvidenceStatus('Device timing unmeasured');
+  const fallbackQuality = createEvidenceStatus('Quality unavailable');
+  const fallbackResources = createEvidenceStatus('Resource evidence unavailable');
+  const fallbackDevice = createEvidenceStatus('Device timing unmeasured');
+  const evidenceBody = element('div', {class: 'wb-card'}, element('h2', {}, 'Current scene'),
+    fallbackResources.element, fallbackQuality.element, fallbackDevice.element);
   const assets = extras.assets ?? defaultPage('assets', 'Assets', element('p', {class: 'wb-muted'}, 'Select a feature in Scene to inspect it.'));
   const evidence = extras.evidence ?? defaultPage('evidence', 'Evidence', evidenceBody);
   const quality = button('', () => navigate('evidence'));
-  const resources = element('span',{class:'wb-status-resources'});
+  quality.replaceChildren(qualityReadout.element);
+  const resources = element('span',{class:'wb-status-resources'},resourceReadout.element);
   const qualityHome = element('span',{},quality);
-  const device = element('span',{class:'wb-status-secondary'});
+  const device = element('span',{class:'wb-status-secondary'},deviceReadout.element);
   const statusBar = element('footer', {class: 'wb-status-bar'}, element('div',{class:'wb-status-cluster'},qualityHome,resources,device),
     element('span', {class: 'wb-status-source wb-muted'}, sourceLabel));
   const workspace = element('main', {class: 'wb-workspace'}, scene, panel, assets, evidence);
@@ -353,7 +361,6 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     render();
   }
 
-  let displayedEvidence;
   function render() {
     if (!layout) return;
     const visible = wantsPanel();
@@ -391,15 +398,13 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     diagnostics.setStation(bridge.getStation?.(state.selectedItem,state.renderedContext));
     const sceneEvidence = rendered?.activeSurfaceId === rendererEvidence?.activeSurfaceId && rendererEvidence ?
       rendererEvidence : sceneData.evidence ?? null;
-    if (displayedEvidence !== sceneEvidence) {
-      displayedEvidence = sceneEvidence;
-      quality.replaceChildren(evidenceStatus(displayedEvidence?.quality, 'Quality unavailable'));
-      resources.replaceChildren(evidenceStatus(displayedEvidence?.resources,'Resources unavailable'));
-      device.replaceChildren(evidenceStatus(displayedEvidence?.device, 'Device timing unmeasured'));
-      evidenceBody.replaceChildren(element('h2', {}, 'Current scene'),
-        evidenceStatus(displayedEvidence?.resources, 'Resource evidence unavailable'),
-        evidenceStatus(displayedEvidence?.quality, 'Quality unavailable'),
-        evidenceStatus(displayedEvidence?.device, 'Device timing unmeasured'));
+    qualityReadout.update(sceneEvidence?.quality);
+    resourceReadout.update(sceneEvidence?.resources);
+    deviceReadout.update(sceneEvidence?.device);
+    if (!extras.evidence) {
+      fallbackResources.update(sceneEvidence?.resources);
+      fallbackQuality.update(sceneEvidence?.quality);
+      fallbackDevice.update(sceneEvidence?.device);
     }
     if (sceneData.comparisons !== comparisonReference) {
       comparisonReference = sceneData.comparisons;
