@@ -103,6 +103,18 @@ def check_candidate(candidate, source_inputs, witness, roles, policy, scratch, *
             browser_versions=policy["experience"]["browser_versions"]), "Candidate experience")
         if results["experience"].get("scopes", {}).get("temporal_streaming") != "pass":
             raise ReleaseError("Temporal failure and bounded streaming checks are incomplete")
+        playback_path = scratch / "playback.json"
+        run_node([ROOT / "tools/release/check_playback.mjs", "--candidate", candidate,
+            "--base-url", viewer_base, "--content-manifest-sha256", witness["content_manifest_sha256"],
+            "--out", playback_path], scratch, "playback", timeout=300)
+        playback = parse_json(playback_path.read_bytes())
+        if (playback.get("kind") != "candidate-walkthrough-playback"
+                or playback.get("content_id") != witness["content_id"]
+                or playback.get("source_sha") != witness["source_sha"]
+                or {row["name"]: row["version"] for row in playback.get("browsers", [])}
+                    != policy["experience"]["browser_versions"]):
+            raise ReleaseError("Fresh walkthrough playback identity or browser versions differ")
+        results["fresh_playback"] = playback
     measurement = scratch / "measurement"
     measurement.mkdir()
     results["measurements"] = passed(check_measurements(candidate, paths, policy["performance"], measurement), "Reference measurements")
