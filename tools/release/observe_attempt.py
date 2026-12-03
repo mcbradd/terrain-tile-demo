@@ -31,7 +31,9 @@ def _attempt_ids(api, current):
         unpack_transport(wrapper, root / "receipt", {"candidate-receipt.json": MIB})
         receipt = json.loads((root / "receipt/candidate-receipt.json").read_bytes())
     if (receipt.get("kind") != "checked-pages-candidate" or receipt.get("schema") != 1
-            or receipt.get("source_sha") != current["source_sha"] or receipt.get("run_attempt") != current["attempt"]):
+            or receipt.get("source_sha") != current["source_sha"]
+            or receipt.get("producer") != {"repository": REPOSITORY, "workflow": FINALIZE_WORKFLOW,
+                                           "run_id": current["id"], "run_attempt": current["attempt"]}):
         return None
     return {"contentId": require_digest(receipt.get("content_id")), "releaseId": require_digest(receipt.get("release_id"))}
 

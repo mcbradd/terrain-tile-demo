@@ -14,7 +14,7 @@ from tilepipe.evidence import (
 from tilepipe.release_archive import (
     MIB, ReleaseError, digest_file, extract_verified, inventory, pack_tree, require_digest, safe_path, tree_files,
 )
-from tilepipe.release_github import FREEZE_WORKFLOW, REPOSITORY, exact_sha, numeric_id
+from tilepipe.release_github import FINALIZE_WORKFLOW, FREEZE_WORKFLOW, REPOSITORY, exact_sha, numeric_id
 from tilepipe.release_state import APP_POINTERS
 from tilepipe.release_unity import AOIS, UNITY_FILES
 
@@ -107,9 +107,11 @@ def freeze_runtime(source_inputs: Path, runtime: Path, portable_manifest: Path, 
     for key in ("manifest_sha256", "archive_sha256", "package_lock_sha256", "editor_evidence_sha256", "web_inventory_sha256"):
         require_digest(unity.get(key), f"Unity {key}")
     portable_bytes = portable_manifest.read_bytes()
-    portable_hash = sha256(portable_bytes).hexdigest()
-    if portable_hash != unity["manifest_sha256"] or parse_json(portable_bytes).get("source_sha") != commit:
+    portable_doc = parse_json(portable_bytes)
+    if sha256(portable_bytes).hexdigest() != unity["manifest_sha256"] or portable_doc.get("source_sha") != commit:
         raise ReleaseError("the frozen portable manifest differs from the independently verified Unity inputs")
+    portable_data = canonical_bytes({key: value for key, value in portable_doc.items() if key != "source_sha"})
+    portable_hash = sha256(portable_data).hexdigest()
     files = tree_files(runtime)
     if any(entry["path"] in FROZEN_FILES or entry["path"].startswith("release-manifest.") for entry in files):
         raise ReleaseError("a runtime cannot contain preexisting release manifests")
@@ -123,7 +125,7 @@ def freeze_runtime(source_inputs: Path, runtime: Path, portable_manifest: Path, 
     with TemporaryDirectory(prefix="freeze-runtime-", dir=output.parent) as temp:
         tree = Path(temp) / "runtime"
         shutil.copytree(runtime, tree)
-        (tree / "portable-manifest.json").write_bytes(portable_bytes)
+        (tree / "portable-manifest.json").write_bytes(portable_data)
         _runtime_paths(tree, tree_files(tree))
         manifest = build_content_manifest(source_inputs, tree)
         _json(tree / "content-manifest.json", manifest)
@@ -139,7 +141,7 @@ def freeze_runtime(source_inputs: Path, runtime: Path, portable_manifest: Path, 
                                 "run_id": run_id, "run_attempt": run_attempt}}
         _json(output / "freeze-receipt.json", receipt)
         _json(output / "content-manifest.json", manifest)
-        (output / "portable-manifest.json").write_bytes(portable_bytes)
+        (output / "portable-manifest.json").write_bytes(portable_data)
     return receipt
 
 
@@ -221,9 +223,10 @@ def _supplement(supplement: Path, stage: Path, *, manifest_sha: str, frozen: dic
 
 def finalize_release(repo: Path, source_inputs: Path, frozen: Path, supplement: Path, output: Path, *,
                      commit: str, runtime_manifest_sha: str, evidence_manifest_sha: str, trusted_freeze: dict,
-                     plan: dict, check_candidate, run_attempt: int) -> dict:
+                     plan: dict, check_candidate, run_id: int, run_attempt: int) -> dict:
     """Use only immutable runtime bytes. A caller's independent gate rechecks the assembled result."""
     require_clean_source(repo, exact_sha(commit))
+    _git(repo, "merge-base", "--is-ancestor", exact_sha(trusted_freeze["source_sha"]), commit)
     output.mkdir()
     with TemporaryDirectory(dir=output.parent, prefix="finalize-") as temp:
         scratch = Path(temp)
@@ -261,9 +264,42 @@ def finalize_release(repo: Path, source_inputs: Path, frozen: Path, supplement: 
         verify_release_manifest(manifest, page)
         archive = output / "checked-pages-candidate.zip"
         candidate_files = pack_tree(page, archive)
-        release = {"schema": 1, "kind": "checked-pages-candidate", "source_sha": commit, "run_attempt": numeric_id(run_attempt),
+        release = {"schema": 1, "kind": "checked-pages-candidate", "source_sha": commit,
+                   "producer": {"repository": REPOSITORY, "workflow": FINALIZE_WORKFLOW,
+                                "run_id": numeric_id(run_id), "run_attempt": numeric_id(run_attempt)},
                    "content_id": witness["content_id"], "release_id": manifest_id(manifest),
                    "archive_sha256": digest_file(archive), "files": candidate_files, "gates": gate,
                    "freeze_manifest_sha256": runtime_manifest_sha, "evidence_manifest_sha256": evidence_manifest_sha}
         _json(output / "candidate-receipt.json", release)
     return release
+
+
+def verify_candidate_archive(candidate: Path, output: Path, *, trusted_finalize: dict,
+                             receipt_sha: str | None = None) -> dict:
+    """Restore only an authenticated checked candidate with all outer bytes verified."""
+    files = {entry["path"]: entry for entry in tree_files(candidate)}
+    if files.keys() != {"checked-pages-candidate.zip", "candidate-receipt.json"}:
+        raise ReleaseError("checked candidate artifact has unexpected files")
+    if receipt_sha is not None and files["candidate-receipt.json"]["sha256"] != require_digest(receipt_sha):
+        raise ReleaseError("checked candidate receipt differs from its retained identity")
+    receipt = parse_json((candidate / "candidate-receipt.json").read_bytes())
+    producer = {"repository": REPOSITORY, "workflow": FINALIZE_WORKFLOW,
+                "run_id": trusted_finalize["id"], "run_attempt": trusted_finalize["attempt"]}
+    if (receipt.get("schema") != 1 or receipt.get("kind") != "checked-pages-candidate"
+            or receipt.get("producer") != producer or receipt.get("source_sha") != trusted_finalize["source_sha"]
+            or receipt.get("archive_sha256") != files["checked-pages-candidate.zip"]["sha256"]
+            or receipt.get("gates") != {f"G{n}": "pass" for n in range(7)}):
+        raise ReleaseError("candidate does not bind the checked trusted finalization run and exact archive")
+    extract_verified(candidate / "checked-pages-candidate.zip", output, receipt["files"],
+                     max_files=MAX_RUNTIME_FILES + MAX_EVIDENCE_FILES,
+                     max_bytes=MAX_RUNTIME_BYTES + MAX_EVIDENCE_BYTES)
+    release_path = output / "release-manifest.json"
+    content_path = output / "content-manifest.json"
+    release = parse_json(release_path.read_bytes())
+    content = parse_json(content_path.read_bytes())
+    if (digest_file(content_path) != receipt["freeze_manifest_sha256"]
+            or manifest_id(content) != receipt["content_id"]
+            or verify_release_manifest(release, output) != receipt["release_id"]
+            or (output / "release-manifest.sha256").read_text(encoding="ascii").strip() != digest_file(release_path)):
+        raise ReleaseError("retained candidate disagrees with a detached release identity")
+    return receipt

@@ -10,7 +10,9 @@ import pytest
 
 from tilepipe.evidence import EvidenceError, build_observation, canonical_bytes, parse_json
 from tilepipe.release_archive import MIB, ReleaseError, digest_file, extract_verified, pack_tree, tree_files
-from tilepipe.release_build import MEDIA_FILES, PUBLIC_DOCS, _NATIVE, finalize_release, freeze_runtime, stage_source
+from tilepipe.release_build import (
+    MEDIA_FILES, PUBLIC_DOCS, _NATIVE, finalize_release, freeze_runtime, stage_source, verify_candidate_archive,
+)
 from tilepipe.release_github import API, FREEZE_WORKFLOW, REPOSITORY, UNITY_DRAFT, draft_asset_ids, trusted_run, verified_dispatch
 from tilepipe.release_unity import AOIS, UNITY_FILES, unity_project_identity, verify_unity_draft
 
@@ -152,12 +154,15 @@ def finalize(frozen_tree, tmp_path, *, change=None, caption=b"caption", checker=
     draft, evidence_sha, plan = supplement(tmp_path, proof, original, change=change, caption=caption)
     return finalize_release(repo, source, frozen, draft, tmp_path / "candidate", commit=commit or original,
                             runtime_manifest_sha=proof["content_manifest_sha256"], evidence_manifest_sha=evidence_sha,
-                            trusted_freeze={"id": run, "attempt": 1, "source_sha": original}, run_attempt=1,
+                            trusted_freeze={"id": run, "attempt": 1, "source_sha": original}, run_id=72, run_attempt=1,
                             check_candidate=checker or (lambda page, witness: _GATES), plan=plan)
 
 
 def test_freeze_finalize_exact_runtime_and_outer_only_revisions(tmp_path, frozen_tree):
     first = finalize(frozen_tree, tmp_path / "first", caption=b"original caption")
+    verified = verify_candidate_archive(tmp_path / "first/candidate", tmp_path / "restored",
+                                        trusted_finalize={"id": 72, "attempt": 1, "source_sha": frozen_tree[-1]})
+    assert verified == first
     second = finalize(frozen_tree, tmp_path / "second", caption=b"corrected caption")
     assert first["release_id"] != second["release_id"]
     assert first["content_id"] == second["content_id"]

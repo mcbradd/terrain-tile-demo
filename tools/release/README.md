@@ -1,0 +1,41 @@
+# Release preparation
+
+GitHub Pages serves the root of the `gh-pages` branch at `/terrain-tile-demo/`. The runtime freezer, candidate finalizer, attempt observer, and authenticated publisher have separate jobs.
+
+## Freeze the runtime
+
+Target a specific main commit and prepare the four licensed Unity input files in a fresh unpublished draft. Inspect the draft and asset IDs before dispatching `freeze-runtime.yml` on main. The intake job reads only the selected draft release and approved asset IDs. The build job independently stages the portable inputs for both AOIs, verifies the Editor and package fingerprints, checks the complete Unity Web archive, exercises the exact player in Chromium, and freezes a single combined runtime.
+
+The successful freeze exposes the `frozen-runtime` archive and a separate `freeze-attestation`. The attestation binds the original Actions artifact ID and digest after Actions assigns them. Download the archive by authenticated run ID, check the detached manifest digest, and serve its restored bytes under the Pages project prefix for device measurements and recording. The source SHA is recorded separately from the runtime identity.
+
+## Prepare supplemental evidence
+
+Place public-safe files in a fresh exact tree. Native evidence uses `evidence/native/{blender,lifecycle,p4,privacy,startup,playback,captions-evidence}.json`. C01 observations use `evidence/observations/<role>.json` and structured raw samples use `evidence/samples/<name>.json` or subdirectories with lowercase identifiers. Use the checker identity that produced each actual native and raw result.
+
+The media bundle contains `media/walkthrough.mp4`, `media/captions.vtt`, `media/poster.jpg`, `media/transcript.html`, `media/chapters.json`, and `media/capture.json`. The capture record has `schema: 1`, `content_id`, `codec: "h264"`, `width: 1920`, `height: 1080`, actual `duration_seconds`, and a `files` map of the other five media paths to SHA-256. Record playback, timeline correspondence, and privacy findings in the relevant typed evidence records.
+
+The supplemental draft contains exactly `release-evidence.zip` and `release-evidence-manifest.json`. The manifest has `schema: 1`, `kind: "release-evidence"`, `content_id`, `freeze_manifest_sha256`, `archive_sha256`, `files` as an array of `{path, bytes, sha256}`, and `observations` mapping each required role to its C01 JSON path. Post the two files as a new unpublished draft targeting the candidate source SHA. Use its numeric release ID and the exact manifest digest to dispatch `release-candidate.yml`.
+
+## Supply independent acceptance inputs
+
+The producer prepares `tools/release/candidate-gates.json` on trusted main using the measurement plan for this freeze, the frozen selection/config identities, and the named reference environments. Build the plan independently of the final evidence draft. The release workflow accepts only the role and evidence kind pairs defined by `REQUIRED_ROLES` in `build.py`. Each role has `kind`, `required_artifacts` as exact publication paths, and `context` with the C01 `aoi`, `profile`, `workload_id`, `workload_hash`, `checker_hash`, `environment`, and `measurement_scope`. That scope identifies the active surface where relevant. Finalization supplies the frozen `content_id` itself.
+
+The integration author supplies `tools/release/check_candidate.py` to run the published-browser and full-artifact gates against the assembled candidate. Its CLI accepts `--candidate`, `--freeze-receipt`, `--project-base`, and `--out`. Write the independent gate results as a JSON object with exactly `G0` through `G6` as keys and each actual verdict as a value. Missing plans, verdicts and required evidence block finalization. The verifier writes results outside the candidate, which preserves every frozen and supplemental byte.
+
+## Verify a checked artifact before publication
+
+Use the existing authenticated GitHub CLI session to load `GH_TOKEN` locally. The retention command reads the terminal finalization run, verifies the downloaded Actions artifact and both detached manifests, and restages the exact sealed bytes.
+
+```powershell
+uv run --locked python tools/release/retain_checked.py --run <run-id> --source <source-sha> --out <new-directory>
+```
+
+The publisher keeps the verified archive and receipt for the current and previous verified releases, and keeps a pending candidate until verification or restoration closes. Store the small deployment and attempt pointers outside versioned release trees. The attempt observer updates only `status/attempt.json` using the branch file's compare-and-swap value and explicitly requests the legacy Pages build. Its workflow run number orders attempts, and reruns have their own sequence.
+
+Use the selection's release ID and deployment generation for every pending, verification, and restoration transition. Record the actual branch commit after pushing, then verify a successful Pages build for that commit and live HTTPS bytes at the project prefix. If a build or smoke fails, restore the retained predecessor only while the failed generation still owns the selection. Confirm restoration against that predecessor's exact live bytes and actual build before recording rollback success.
+
+```powershell
+uv run --locked pytest -q tests/test_release.py tests/test_release_state.py tests/test_evidence.py
+```
+
+GitHub references. [Release assets](https://docs.github.com/en/rest/releases/assets) · [Actions artifacts](https://docs.github.com/en/rest/actions/artifacts) · [Pages build request](https://docs.github.com/en/rest/pages/pages#request-a-github-pages-build)

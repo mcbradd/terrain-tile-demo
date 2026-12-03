@@ -85,6 +85,7 @@ def _finalize(intake: Path, output: Path, commit: str):
                                 runtime_manifest_sha=os.environ["INPUT_RUNTIME_SHA256"],
                                 evidence_manifest_sha=os.environ["INPUT_EVIDENCE_SHA256"], trusted_freeze=trusted,
                                 plan=plan, check_candidate=_checker,
+                                run_id=numeric_id(os.environ["GITHUB_RUN_ID"]),
                                 run_attempt=numeric_id(os.environ["GITHUB_RUN_ATTEMPT"]))
 
 
