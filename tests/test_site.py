@@ -98,73 +98,70 @@ def test_serve_mime_types(served):
 
 @pytest.mark.functional
 def test_published_component_gallery(served):
-    result = subprocess.run(["node", "tests/gallery_published_check.mjs", served + "/"], cwd=ROOT,
-                            capture_output=True, text=True, timeout=45)
+    result = browser_check("tests/gallery_published_check.mjs", served + "/")
     assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.functional
 def test_integrated_pbr_scene_and_target_lifetime(served):
-    result = subprocess.run(["node", "tests/scene_material_check.mjs", served + "/"], cwd=ROOT,
-                            capture_output=True, text=True, timeout=120)
+    result = browser_check("tests/scene_material_check.mjs", served + "/")
     assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.functional
 def test_production_workbench_routes(served):
-    result = subprocess.run(["node", "tests/production_workbench_check.mjs", served + "/"], cwd=ROOT,
-                            capture_output=True, text=True, timeout=45)
+    result = browser_check("tests/production_workbench_check.mjs", served + "/")
     assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.functional
 def test_production_release_status_with_simulated_endpoints(served):
-    result = subprocess.run(["node", "tests/production_release_status_check.mjs", served + "/"], cwd=ROOT,
-                            capture_output=True, text=True, timeout=90)
+    result = browser_check("tests/production_release_status_check.mjs", served + "/")
     assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.functional
 def test_production_coarse_frame_and_stream_recovery(served):
-    result = subprocess.run(["node", "tests/production_streaming_check.mjs", served + "/"], cwd=ROOT,
-                            capture_output=True, text=True, timeout=60)
+    result = browser_check("tests/production_streaming_check.mjs", served + "/")
     assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.functional
 def test_production_immersive_renderer_simulation(served):
-    result = subprocess.run(["node", "tests/production_xr_check.mjs", served + "/"], cwd=ROOT,
-                            capture_output=True, text=True, timeout=60)
+    result = browser_check("tests/production_xr_check.mjs", served + "/")
     assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.functional
 def test_production_canonical_cross_sections(served):
-    result = subprocess.run(["node", "tests/production_analysis_check.mjs", served + "/"], cwd=ROOT,
-                            capture_output=True, text=True, timeout=60)
+    result = browser_check("tests/production_analysis_check.mjs", served + "/")
     assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.functional
 @pytest.mark.parametrize("scenario", ("guide", "recovery", "targets"))
 def test_remaining_workbench_entries(served, scenario):
-    result = subprocess.run(["node", f"tests/production_{scenario}_check.mjs", served + "/"], cwd=ROOT,
-                            capture_output=True, text=True, timeout=60)
+    result = browser_check(f"tests/production_{scenario}_check.mjs", served + "/")
     assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.functional
 def test_local_capture_exports_only_after_user_action(served):
-    result = subprocess.run(["node", "tests/production_benchmark_check.mjs", served + "/"], cwd=ROOT,
-                            capture_output=True, text=True, timeout=110)
+    result = browser_check("tests/production_benchmark_check.mjs", served + "/")
     assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.functional
 def test_public_source_and_workflow_evidence(served):
-    result = subprocess.run(["node", "tests/production_asset_evidence_check.mjs", served + "/"], cwd=ROOT,
-                            capture_output=True, text=True, timeout=60)
+    result = browser_check("tests/production_asset_evidence_check.mjs", served + "/")
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def browser_check(*args):
+    # The child owns a <=120 s process-tree watchdog. Python's outer guard
+    # allows bounded cleanup rather than killing Node and orphaning its browser.
+    return subprocess.run(["node", "tools/release/browser_watchdog.mjs", "120000", *args],
+                          cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace", timeout=130)
 
 
 def node_check(*args, timeout=130):
