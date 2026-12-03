@@ -19,6 +19,7 @@ from tilepipe.release_policy import REQUIRED_ROLES
 from tilepipe.release_presentation import check_blender, check_presentation
 from tilepipe.release_privacy import scan_candidate
 from tilepipe.release_server import candidate_server
+from tilepipe.release_startup import check_startup
 from tools.release.check_geometry import check_geometry
 from tools.release.check_measurements import check_measurements
 
@@ -117,6 +118,9 @@ def check_candidate(candidate, source_inputs, witness, roles, policy, scratch, *
         results["fresh_playback"] = playback
     measurement = scratch / "measurement"
     measurement.mkdir()
+    results["startup"] = passed(check_startup(candidate, observations, roles, scratch / "startup", **identity,
+        content_manifest_sha256=witness["content_manifest_sha256"],
+        reference=policy["performance"]["cases"][0]["reference"]), "Cold first-useful startup")
     results["measurements"] = passed(check_measurements(candidate, paths, policy["performance"], measurement), "Reference measurements")
     results["presentation"] = passed(check_presentation(candidate, observations, roles, **identity,
         project_base=project_base), "Walkthrough playback and visual review")
