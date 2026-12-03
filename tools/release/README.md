@@ -14,6 +14,8 @@ Place public-safe files in a fresh exact tree. Native evidence uses `evidence/na
 
 The media bundle contains `media/walkthrough.mp4`, `media/captions.vtt`, `media/poster.jpg`, `media/transcript.html`, `media/chapters.json`, and `media/capture.json`. The capture record has `schema: 1`, `content_id`, `codec: "h264"`, `width: 1920`, `height: 1080`, actual `duration_seconds`, and a `files` map of the other five media paths to SHA-256. Record playback, timeline correspondence, and privacy findings in the relevant typed evidence records.
 
+`assemble_walkthrough.py --plan <local-edit-plan> --candidate <frozen-plus-evidence-tree> --out <new-directory>` encodes actual captured clips as silent 1080p H.264 and creates captions, chapters, a transcript, poster and evidence ledger. The private edit plan identifies the frozen source/content, all six chapter IDs, hash-pinned local clips and trims, and captions with exact C01 claim references. The assembler rejects changed clips, stale or fixture observations, unbound claims and invalid timing. It publishes clip hashes rather than local filenames. Encoding succeeds separately from semantic, actual-browser and complete visual review; it cannot fabricate those verdicts.
+
 The supplemental draft contains exactly `release-evidence.zip` and `release-evidence-manifest.json`. The manifest has `schema: 1`, `kind: "release-evidence"`, `content_id`, `freeze_manifest_sha256`, `archive_sha256`, `files` as an array of `{path, bytes, sha256}`, and `observations` mapping each required role to its C01 JSON path. Post the two files as a new unpublished draft targeting the candidate source SHA. Use its numeric release ID and the exact manifest digest to dispatch `release-candidate.yml`.
 
 ## Supply independent acceptance inputs
