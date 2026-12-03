@@ -15,24 +15,29 @@ const assets = {
         if (![config.dataUrl, config.codeUrl, config.frameworkUrl].every(url => url.startsWith('blob:')))
           throw new Error('Unmanaged runtime download');
         let revision = 0;
+        let started = false;
         const present = aoi => {
           canvas.terrainFrameRevision = ++revision;
           canvas.dispatchEvent(new CustomEvent('terrain-companion-frame', {detail:{revision,aoi,
             material:'terrain',grid:'0'.repeat(64),view:'workbench',camera:'{}'}}));
         };
         const held = window.fixture === 'held-frame';
+        const bootstrap = () => { started = true; present('anza_borrego_01'); };
         const instance = {fixtureId,canvas,SendMessage(_actor,method,aoi) {
-          if (method === 'SelectAoi' && !held) present(aoi);
+          if (method !== 'SelectAoi') return;
+          window.requestedAois.push(aoi);
+          if (started && !held) present(aoi);
         },Quit() {window.quits.push(fixtureId);}};
         if (window.fixture === 'unsupported') {
           config.showBanner('WebGL 2 unavailable', 'error');
           return Promise.reject(new Error('Unsupported WebGL'));
         }
         if (window.fixture === 'late') return new Promise(resolve => {
-          window.finishOld = () => { present('anza_borrego_01'); resolve(instance); };
+          window.finishOld = () => { bootstrap(); resolve(instance); };
         });
         if (held) window.presentFixtureFrame = present;
-        else present('anza_borrego_01');
+        else if (window.fixture === 'delayed-start') window.startFixtureScene = bootstrap;
+        else bootstrap();
         return Promise.resolve(instance);
       };
     `,
@@ -90,6 +95,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
     window.creates = 0;
+    window.requestedAois = [];
     window.quits = [];
   });
   const enter = async (query = '', path = unity) => page.goto(host + path + query);
@@ -193,12 +199,16 @@ try {
   await button('start').click();
   await page.waitForFunction(() => window.terrainCompanion && window.presentFixtureFrame);
   assert.equal(await button('cancel').textContent(), 'Cancel');
-  await page.evaluate(() => window.presentFixtureFrame('anza_borrego_01'));
+  await page.evaluate(() => {
+    window.presentFixtureFrame('anza_borrego_01');
+    window.presentFixtureFrame('anza_borrego_01');
+  });
   await state('loading');
+  assert.deepEqual(await page.evaluate(() => window.requestedAois), ['st_helens_01']);
   await page.evaluate(() => window.presentFixtureFrame('st_helens_01'));
   await state('interactive');
   assert.equal(await page.locator('html').getAttribute('data-unity-aoi'), 'st_helens_01');
-  assert.equal(await page.locator('html').getAttribute('data-unity-frame'), '2');
+  assert.equal(await page.locator('html').getAttribute('data-unity-frame'), '3');
   assert.equal(await button('cancel').textContent(), 'Close Unity');
   cases.push('loader completion and a presented different AOI cannot announce readiness');
   await enter('?aoi=st_helens_01');
@@ -210,6 +220,17 @@ try {
   await state('cancelled');
   assert.equal(await page.locator('canvas').count(), 0);
   cases.push('cancelling a loaded but unpresented frame ignores the detached late presentation');
+  await enter('?aoi=st_helens_01');
+  await page.evaluate(() => { window.fixture = 'delayed-start'; });
+  await button('start').click();
+  await page.waitForFunction(() => window.terrainCompanion && window.startFixtureScene);
+  assert.deepEqual(await page.evaluate(() => window.requestedAois), []);
+  await state('loading');
+  await page.evaluate(() => window.startFixtureScene());
+  await state('interactive');
+  assert.deepEqual(await page.evaluate(() => window.requestedAois), ['st_helens_01']);
+  assert.equal(await page.locator('html').getAttribute('data-unity-aoi'), 'st_helens_01');
+  cases.push('the selected initial AOI is requested once after the delayed player bootstrap');
   assert.deepEqual(errors, []);
   cases.push('three linked returns preserve AOI, profile, item and anchor');
   console.log(JSON.stringify({ cases, serverAborted }));

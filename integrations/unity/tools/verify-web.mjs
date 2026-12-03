@@ -211,11 +211,11 @@ async function checkCancelAndRetry() {
     assert.deepEqual(state, { state: 'cancelled', focusedControl: 'start', canvases: 0, playerPresent: false });
     holdDataResponse = undefined;
     await page.locator('#start').click();
-    await page.locator('html[data-unity-state=interactive][data-unity-aoi=st_helens_01]').waitFor({ timeout: 60_000 });
-    await page.waitForFunction(() => window.terrainCompanion);
+    const frame = await waitForUnityFrame(page,{aoi:'st_helens_01',material:'terrain',view:'workbench'});
+    const {proof:retryFrameProof} = await captureUnityCanvas(page,frame,{path:join(out,'st-helens-retry.png')});
     const retry = await page.evaluate(() => ({ state: document.documentElement.dataset.unityState,
       aoi: document.documentElement.dataset.unityAoi, canvases: document.querySelectorAll('canvas').length }));
-    return { serverResponse, browserFailure: request.failure().errorText, ...state, retry };
+    return { serverResponse, browserFailure: request.failure().errorText, ...state, retry, retryFrameProof };
   } finally {
     holdDataResponse = undefined;
     await page.close();

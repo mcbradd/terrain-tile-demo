@@ -180,8 +180,16 @@
     const initialAoi = aoi.length === 1 && ['anza_borrego_01', 'st_helens_01'].includes(aoi[0]) ? aoi[0] : 'anza_borrego_01';
     function showPresentedFrame(frame) {
       if (active !== attempt || !attempt.instance || !frame || !Number.isSafeInteger(frame.revision) ||
-          frame.revision <= 0 || frame.revision !== canvas.terrainFrameRevision ||
-          (!attempt.ready && frame.aoi !== initialAoi)) return;
+          frame.revision <= 0 || frame.revision !== canvas.terrainFrameRevision) return;
+      if (!attempt.ready && frame.aoi !== initialAoi) {
+        // The loader can resolve before Unity's Start sets its default AOI.
+        if (!attempt.requestedInitialAoi) {
+          attempt.requestedInitialAoi = true;
+          try { attempt.instance.SendMessage('TerrainCompanion', 'SelectAoi', initialAoi); }
+          catch { stop('Unity could not start on this browser. Retry or watch the recording.', 'error'); }
+        }
+        return;
+      }
       Object.assign(root.dataset, {unityFrame:String(frame.revision),unityAoi:frame.aoi,unityMaterial:frame.material,
         unityGrid:frame.grid,unityView:frame.view,unityCamera:frame.camera});
       if (attempt.ready) return;
@@ -234,7 +242,6 @@
       });
       if (active !== attempt) { dispose(attempt); return; }
       window.terrainCompanion = attempt.instance;
-      if (initialAoi !== 'anza_borrego_01') attempt.instance.SendMessage('TerrainCompanion', 'SelectAoi', initialAoi);
       showPresentedFrame(attempt.presented);
     } catch {
       if (active === attempt) stop('Unity could not start on this browser. Retry or watch the recording.', 'error');

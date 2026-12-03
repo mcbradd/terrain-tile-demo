@@ -391,6 +391,7 @@ def unity_inputs(tmp_path):
                    ((AOIS[0], "terrain", "a"), (AOIS[0], "class", "a"),
                     (AOIS[1], "class", "b"), (AOIS[1], "terrain", "b")), start=1)]
     browser["firstFrameProof"], browser["switchFrames"] = frames[0], frames[1:]
+    browser["cancelProbe"]["retryFrameProof"] = {**frames[-1], "revision": 2, "imageSha256": "5"*64}
     evidence = {"schema": 1, "archive_file": "unity-web.zip", "editor": "6000.3.9f1", "web_built": True,
                 "build_environment": "locally licensed Editor", "checks": 8, "source_sha": A, "aois": AOIS,
                 "parity_variant_stripped": False,
