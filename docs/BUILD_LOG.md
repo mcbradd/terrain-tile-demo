@@ -2,6 +2,7 @@
 
 ## Current candidate preparation
 
+- Hosted core run 47134049156 on `a640229` failed one report-reload test (833 passed, 12 declared skips). The report test correction awaits hosted confirmation. That source's Unity startup screenshot also exposed an early ready signal during the engine splash; its startup receipt is rejected and a fresh presentation-fenced build is being checked. Neither the authenticated freeze nor other successful checks closes these release holds.
 - Generator revision 6 and scan revision 3 cleared the local path fragments from packed image storage. Blender re-exported the six LODs and both thumbnails byte-identically. The expanded byte scan covered all eight entity sources and the authoring template.
 - Asset revision and Perforce operations ran in isolated local fixtures with actual staged bytes and named synthetic clients. The public evidence is a checked projection of their immutable identifiers and outcomes.
 - A separate software-browser run completed twenty AOI and profile switch-and-return cycles and restored warmed allocation counts. Device timing and hosted release verification remain separate gates.
