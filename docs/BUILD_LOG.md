@@ -1,6 +1,16 @@
 # Build log
 
-One row per work package, kept current by the orchestrating session.
+## Current candidate preparation
+
+- Generator revision 4 and scan revision 2 removed local paths from packed image records. Their re-exported GLBs and thumbnails matched the prior portable bytes. The concatenated compressed-source scan passed for the complete entity tree.
+- Asset revision and Perforce operations ran in isolated local fixtures with actual staged bytes and named synthetic clients. The public evidence is a checked projection of their immutable identifiers and outcomes.
+- A separate software-browser run completed twenty AOI and profile switch-and-return cycles and restored warmed allocation counts. Device timing and hosted release verification remain separate gates.
+
+## Historical build and release log
+
+The rows below describe earlier source revisions and deployments.
+
+On 2026-11-17 Bradd approved five contract clarifications during the earlier audit. They covered source retrieval timestamps, the standard Blender lookup, WARN-only verdict presentation, Blender and GDAL metadata, and offline coverage for the whole pipeline. Threshold and budget values were unchanged.
 
 | Package | Status | Model | Effort | Attempts | Validation |
 | --- | --- | --- | --- | --- | --- |

@@ -15,7 +15,9 @@
 - Fixtures: every rule has a test asset or input built to break it.
 - Tests: `uv run pytest` covers the code. Determinism is checked by building twice and comparing `outputs.sha256`.
 
-Static validation only. No headset performance measured.
+Recorded asset checks include actual headless Blender exports, portable validation, and a scripted revision exercise. The generator's current source revision removes packed-image machine paths while preserving the three portable meshes, embedded maps, and thumbnail bytes. The revision replay attributes each result to its checker and exact asset bytes.
+
+Software-browser resource checks and local engine checks have separate scopes. No headset performance was measured. [Verification log](VERIFICATION.md)
 
 ## Third-party packages
 
@@ -33,3 +35,4 @@ License strings read from installed package metadata by `tilepipe licenses`.
 | numpy | 2.5.4 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | python |
 | pytest | 9.2.0 | MIT | python |
 | rasterio | 1.5.2 | BSD-3-Clause | python |
+| zstandard | 0.25.0 | BSD-3-Clause | python |

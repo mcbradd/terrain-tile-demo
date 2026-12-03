@@ -1,6 +1,10 @@
 # Decisions
 
-## Decision records
+## Current implementation
+
+The viewer streams adaptive geometry. Asset and release checks have their own identities and applicability. [Verification log](VERIFICATION.md)
+
+## Historical decision records
 
 Each `Why` gives the reason for the decision.
 

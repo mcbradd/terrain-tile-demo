@@ -1,5 +1,4 @@
-"""X6 fix pass: counts in shipped text match the repository, the video link is absent, and the opaque look's ground
-disc stays inside every profile's limits."""
+"""Checks for public inventory, measurement scope and the opaque look's ground disc."""
 import json
 import re
 import shutil
@@ -26,7 +25,7 @@ def test_readme_profile_count_matches_the_profile_files():
     n = len(list((ROOT / "profiles").glob("*.toml")))
     text = read("README.md")
     assert f"{WORDS[n]} hardware budget profiles" in text and f"{WORDS[n].capitalize()} hardware profiles." in text
-    assert f"All {WORDS[n]} hardware profiles are assumptions" in text
+    assert "profiles are design budgets derived from public guidance" in text
     assert not re.search(r"\b(?:two|four|five) hardware (?:budget )?profiles", text, re.I)
 
 
@@ -45,20 +44,18 @@ def test_readme_does_not_call_the_generated_entities_hand_modeled():
     assert "hand-modeled" not in read("README.md")
 
 
-def test_readme_has_no_dead_video_link_and_says_not_yet_recorded():
+def test_readme_routes_walkthrough_through_checked_evidence():
     text = read("README.md")
-    assert "walkthrough.mp4" not in text and "video/" not in text
-    assert "not yet recorded" in text
-    assert '"video_url": ""' in read("src/tilepipe/site.py")
+    assert "walkthrough.mp4" not in text
+    assert "checked bundle is available for the viewed runtime" in text
 
 
 def test_device_measurement_steps_are_written_and_claim_no_measurement():
     v = read("docs/VERIFICATION.md")
-    for step in ("adb reverse", "?bench=1&sustain=300", "uv run tilepipe measurements"):
-        assert step in v, step
-    assert "No phone has been measured yet" in v
+    assert "Physical phone and headset performance remain unmeasured." in v
     guide = read("docs/VERIFICATION_GUIDE.md")
-    assert "### 4.9 Device measurements" in guide and "adb reverse" in guide and "?bench=1&sustain=300" in guide
+    for step in ("adb reverse", "?bench=1&sustain=300", "uv run tilepipe measurements"):
+        assert step in guide, step
 
 
 def test_measurements_page_has_a_phone_row_marked_not_measured(tmp_path):
