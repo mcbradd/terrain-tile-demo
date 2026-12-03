@@ -24,11 +24,15 @@ export function createBudgetComparison({onUse,onEvidence,profileLabels=DEFAULT_L
     element('div',{class:'wb-tool-group'},use,evidence));
   const node = element('details',{class:'wb-disclosure wb-detail-tool wb-budget-comparison',hidden:true},
     element('summary',{},'Compare budgets'),place,points,stepper,condition,details,notice);
-  let rows=[],state={},sourceAoi=null,selected=null,reference,controls=[],detailKey;
+  let rows=[],state={},sourceAoi=null,sourceContext=null,selected=null,reference,controls=[],detailKey;
   const label = id => profileLabels instanceof Map ? (profileLabels.get(id) ?? DEFAULT_LABELS[id] ?? id)
     : (profileLabels[id] ?? DEFAULT_LABELS[id] ?? id);
   const placeLabel = id => placeLabels instanceof Map ? (placeLabels.get(id) ?? id) : (placeLabels[id] ?? id);
-  const samePlace = () => !!sourceAoi && sourceAoi === state.aoi && sourceAoi === state.renderedContext?.aoi;
+  const matchesRendered = () => !!sourceAoi && Number.isSafeInteger(sourceContext?.generation) &&
+    sourceContext.generation > 0 && typeof sourceContext.activeSurfaceId === 'string' &&
+    sourceContext.activeSurfaceId.length > 0 && ['aoi','generation','activeSurfaceId'].every(key =>
+      sourceContext[key] === state.renderedContext?.[key]);
+  const samePlace = () => matchesRendered() && sourceAoi === state.aoi;
   function act(callback) { if (samePlace() && rows.some(row=>row.profile===selected)) callback?.(sourceAoi,selected); }
   function choose(delta) {
     const index = rows.findIndex(row=>row.profile===selected);
@@ -44,13 +48,15 @@ export function createBudgetComparison({onUse,onEvidence,profileLabels=DEFAULT_L
     if (!row) return;
     const index=rows.indexOf(row);
     const requested=sourceAoi===state.aoi && selected===state.contentProfile;
-    const rendered=sourceAoi===state.renderedContext?.aoi && selected===state.renderedContext?.contentProfile;
+    const rendered=matchesRendered() && selected===state.renderedContext?.contentProfile;
     const loading=requested && state.contextRequest?.status==='loading';
     const failed=requested && state.contextRequest?.status==='failed';
-    const status=failed ? 'Requested profile could not load.' : loading && !rendered ? 'Requested profile is loading.' :
+    const status=!matchesRendered() ? 'Reference context does not match the current scene. Actions unavailable.' : failed ? 'Requested profile could not load.' : loading && !rendered ? 'Requested profile is loading.' :
       rendered ? 'Active profile: '+state.renderedContext.coverage+'. Values below remain nominal references.' :
         'Reference comparison; this profile is not currently rendered.';
-    const location=samePlace() ? 'Reference for '+placeLabel(sourceAoi)+'.' :
+    const location=!sourceAoi ? 'Reference origin unavailable.' : !matchesRendered() ?
+      'Retained reference for '+placeLabel(sourceAoi)+'. Current scene: '+placeLabel(state.renderedContext?.aoi ?? 'unavailable')+'.' :
+      samePlace() ? 'Reference for '+placeLabel(sourceAoi)+'.' :
       'Retained reference for '+placeLabel(sourceAoi)+'. Waiting for '+placeLabel(state.aoi)+'.';
     if (place.textContent!==location) place.textContent=location;
     const hideStepper=!(state.inputCapabilities?.touch || state.inputCapabilities?.coarsePointer);
@@ -74,14 +80,15 @@ export function createBudgetComparison({onUse,onEvidence,profileLabels=DEFAULT_L
     facts.replaceChildren(...fields.flatMap(([name,value])=>[element('dt',{},name),element('dd',{},value)]));
     use.textContent='Use '+label(selected); evidence.textContent='Evidence for '+label(selected);
     use.disabled=evidence.disabled=!samePlace();
-    use.title=evidence.title=samePlace()?'':'Wait for the requested place to load.';
+    use.title=evidence.title=samePlace()?'':'A matching reference and rendered place are required.';
   }
   return {element:node,update(sceneData,nextState) {
     state=nextState;
+    sourceContext=sceneData.comparisonContext;
+    sourceAoi=typeof sourceContext?.aoi === 'string' ? sourceContext.aoi : null;
     if (reference!==sceneData.comparisons) {
       reference=sceneData.comparisons;
       rows=Array.isArray(reference)?reference:[];
-      sourceAoi=state.renderedContext?.aoi ?? null;
       if (!rows.some(row=>row.profile===selected)) selected=state.renderedContext?.contentProfile ?? rows[0]?.profile;
       const keys=rows.map(row=>row.profile).join('|');
       if (controls.map(entry=>entry.profile).join('|')!==keys) {
@@ -96,8 +103,9 @@ export function createBudgetComparison({onUse,onEvidence,profileLabels=DEFAULT_L
         points.replaceChildren(...controls.map(entry=>entry.button));
       }
       for (const [index,entry] of controls.entries()) {
-        entry.cost.textContent=compact(rows[index].triangles)+' tris';
-        entry.error.textContent=number(rows[index].error,' px');
+        const cost=compact(rows[index].triangles)+' tris', error=number(rows[index].error,' px');
+        if (entry.cost.textContent!==cost) entry.cost.textContent=cost;
+        if (entry.error.textContent!==error) entry.error.textContent=error;
       }
     }
     render();

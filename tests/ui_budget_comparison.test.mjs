@@ -18,7 +18,7 @@ test('compact comparison keeps all presets visible and fences retained AOI actio
  await page.evaluate(async()=>{
   const {createBudgetComparison}=await import('/ui/scene/budget-comparison.js');
   window.calls=[];window.rows=['workstation','integrated_laptop','mobile_ar'].map((profile,i)=>({profile,triangles:200000-i*70000,encodedBytes:2500000-i*500000,error:.5+i,target:4-i,drawLimit:40-i*10,textureLimit:33554432}));
-  window.scene={comparisons:rows};window.state={aoi:'A',contentProfile:'integrated_laptop',contextRequest:{status:'ready'},renderedContext:{aoi:'A',contentProfile:'integrated_laptop',coverage:'settled'},inputCapabilities:{}};
+  window.scene={comparisons:rows,comparisonContext:{aoi:'A',generation:1,activeSurfaceId:'surface-a'}};window.state={aoi:'A',contentProfile:'integrated_laptop',contextRequest:{status:'ready'},renderedContext:{aoi:'A',generation:1,activeSurfaceId:'surface-a',contentProfile:'integrated_laptop',coverage:'settled'},inputCapabilities:{}};
   window.comparison=createBudgetComparison({onUse:(...args)=>calls.push(['use',...args]),onEvidence:(...args)=>calls.push(['evidence',...args]),placeLabels:{A:'Alpha',B:'Beta'}});
   document.querySelector('main').append(comparison.element);comparison.update(scene,state);
  });
@@ -39,7 +39,7 @@ test('compact comparison keeps all presets visible and fences retained AOI actio
  assert.equal(await page.getByRole('button',{name:'Evidence for Mobile AR',exact:true}).isDisabled(),true);
  await page.evaluate(()=>{state={...state,contextRequest:{status:'failed'}};comparison.update(scene,state);});
  assert.equal(await page.getByRole('button',{name:'Use Mobile AR',exact:true}).isDisabled(),true);
- await page.evaluate(()=>{state={...state,inputCapabilities:{touch:true},contextRequest:{status:'ready'},renderedContext:{aoi:'B',contentProfile:'integrated_laptop',coverage:'settled'}};scene={comparisons:rows.map(r=>({...r,error:r.error+.2}))};comparison.update(scene,state);});
+ await page.evaluate(()=>{state={...state,inputCapabilities:{touch:true},contextRequest:{status:'ready'},renderedContext:{aoi:'B',generation:2,activeSurfaceId:'surface-b',contentProfile:'integrated_laptop',coverage:'settled'}};scene={comparisonContext:{aoi:'B',generation:2,activeSurfaceId:'surface-b'},comparisons:rows.map(r=>({...r,error:r.error+.2}))};comparison.update(scene,state);});
  await page.getByRole('button',{name:'Previous reference budget'}).click();
  assert.equal(await page.getByRole('button',{name:'Laptop reference',exact:true}).getAttribute('aria-pressed'),'true');
  assert.match(await page.locator('.wb-budget-detail').innerText(),/Active profile: settled.*nominal references/);
@@ -50,6 +50,23 @@ test('compact comparison keeps all presets visible and fences retained AOI actio
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  const mutations=await page.evaluate(async()=>{
   const records=[];const observer=new MutationObserver(rows=>records.push(...rows));observer.observe(comparison.element,{subtree:true,childList:true,attributes:true,characterData:true});
-  comparison.update(scene,state);await new Promise(requestAnimationFrame);observer.disconnect();return records.length;
- });assert.equal(mutations,0,'unchanged runtime frames must not rewrite comparison controls');
+  comparison.update(scene,state);comparison.update({...scene,comparisons:scene.comparisons.map(row=>({...row}))},state);await new Promise(requestAnimationFrame);observer.disconnect();return records.length;
+ });assert.equal(mutations,0,'equal replacement rows must not rewrite comparison controls');
+ await page.evaluate(()=>{
+  state={...state,aoi:'C',renderedContext:{...state.renderedContext,aoi:'C',generation:3,activeSurfaceId:'surface-c'}};
+  scene={comparisonContext:{aoi:'B',generation:2,activeSurfaceId:'surface-b'},comparisons:rows.map(row=>({...row,error:9.25}))};
+  comparison.update(scene,state);
+ });
+ assert.match(await page.locator('.wb-budget-place').innerText(),/Retained reference for Beta.*Current scene: C/);
+ assert.equal(await page.getByRole('button',{name:'Use Mobile AR',exact:true}).isDisabled(),true);
+ assert.equal(await page.getByRole('button',{name:'Evidence for Mobile AR',exact:true}).isDisabled(),true);
+ assert.match(await page.locator('.wb-budget-detail').innerText(),/Reference context does not match/);
+ assert.deepEqual(await page.evaluate(()=>calls.at(-1)),['use','B','integrated_laptop']);
+ for (const context of [{aoi:'C',generation:2,activeSurfaceId:'surface-c'},{aoi:'C',generation:3,activeSurfaceId:'old-surface'}]) {
+  await page.evaluate(comparisonContext=>comparison.update({comparisons:rows,comparisonContext},state),context);
+  assert.equal(await page.getByRole('button',{name:'Use Mobile AR',exact:true}).isDisabled(),true);
+ }
+ await page.evaluate(()=>comparison.update({comparisons:rows},state));
+ assert.equal(await page.locator('.wb-budget-place').innerText(),'Reference origin unavailable.');
+ assert.equal(await page.getByRole('button',{name:'Use Mobile AR',exact:true}).isDisabled(),true);
 });
