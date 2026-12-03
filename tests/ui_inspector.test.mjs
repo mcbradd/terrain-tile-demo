@@ -35,6 +35,8 @@ test('inspector preserves selection identity through lazy previews, failures, hi
  assert.equal(await page.getByRole('img',{name:'Old Alpha'}).count(),0);
  await page.evaluate(()=>pending[1].resolve({url:'/preview.svg',alt:'Actual Beta',caption:'Released geometry'}));
  await page.getByRole('img',{name:'Actual Beta'}).waitFor();
+ assert.equal(await page.getByRole('status').textContent(),'Selected Beta');
+ assert.equal(await page.getByRole('status').locator('img,details,button').count(),0);
  assert.equal(await page.getByText('Not recorded',{exact:true}).count(),2);
  const summary=page.getByText('Technical details',{exact:true}); await summary.focus();await page.keyboard.press('Enter');
  assert.equal(await page.locator('details').getAttribute('open'),'');

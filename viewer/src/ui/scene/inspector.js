@@ -1,9 +1,10 @@
 import {button, element, status} from '../components/controls.js';
 
 export function createSelectionInspector(onSelect,onInspect,{loadPreview}={}) {
-  const selection = element('div', {class: 'wb-selection', role: 'status'});
+  const selection = element('div', {class: 'wb-selection'});
+  const announcement = element('div',{class:'wb-visually-hidden',role:'status','aria-atomic':'true'});
   const list = element('ul', {class: 'wb-item-list', 'aria-label': 'Selectable features', tabindex: -1});
-  const section = element('section', {class: 'wb-layer-list'}, element('h2', {}, 'Features'), list, selection);
+  const section = element('section', {class: 'wb-layer-list'}, element('h2', {}, 'Features'), list, selection, announcement);
   let currentItems;
   let currentItem;
   let currentNotice;
@@ -66,6 +67,8 @@ export function createSelectionInspector(onSelect,onInspect,{loadPreview}={}) {
     }
     for (const {item, control} of controls) control.setAttribute('aria-pressed', String(selected === item));
     if (selected === currentItem && notice === currentNotice && visible === currentVisible) return;
+    const cue = visible ? (selected ? 'Selected '+(selected.details?.name ?? selected.id) : notice ? 'Feature selection unavailable' : '') : '';
+    if (announcement.textContent !== cue) announcement.textContent = cue;
     cancelPreview();
     currentVisible = visible;
     currentItem = selected;
