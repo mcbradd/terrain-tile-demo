@@ -82,6 +82,17 @@ def batch_groups(mode: str) -> list[list[str]]:
     return [groups[b] for b in sorted(groups)]
 
 
+def combine_meshes(parts):
+    """Concatenate chunk positions and offset their indices for one renderer draw."""
+    positions, indices, base = [], [], 0
+    for points, triangles in parts:
+        positions.append(points)
+        indices.append(triangles.astype(np.uint32) + base)
+        base += len(points)
+    dtype = np.uint16 if base <= 65535 else np.uint32
+    return np.concatenate(positions), np.concatenate(indices).astype(dtype)
+
+
 def run(root: Path, aoi: str) -> None:
     """Stage batch: write `D/terrain_<profile>_b<nn>.glb` for every profile and `B/selection.json`."""
     b, d = config.build_dir(root, aoi), config.dist_dir(root, aoi)
@@ -92,15 +103,11 @@ def run(root: Path, aoi: str) -> None:
         s = select(stats, t, prof["budget"]["terrain_tris_max"])
         batches = []
         for nb, group in enumerate(batch_groups(prof["terrain"]["batch"])):
-            pos, idx, base = [], [], 0
-            for cid in group:
-                p, i = glb.read_mesh(d / f"terrain_{cid}_lod{s['selection'][cid]}.glb")
-                pos.append(p)
-                idx.append(i.astype(np.uint32) + base)
-                base += len(p)
-            pos = np.concatenate(pos)
-            itype = "uint16" if base <= 65535 else "uint32"
-            idx = np.concatenate(idx).astype(itype)
+            pos, idx = combine_meshes(
+                glb.read_mesh(d / f"terrain_{cid}_lod{s['selection'][cid]}.glb") for cid in group
+            )
+            base = len(pos)
+            itype = str(idx.dtype)
             fname = f"terrain_{name}_b{nb:02d}.glb"
             nbytes = glb.write_glb(d / fname, pos, idx)
             batches.append({
