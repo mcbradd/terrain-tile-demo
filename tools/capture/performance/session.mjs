@@ -1,9 +1,18 @@
-import {createQueryCollector} from './queries.mjs';
+import {createQueryCollector, expectedQueryId} from './queries.mjs';
+
+const foreground = () => globalThis.document?.visibilityState === 'visible' && document.hasFocus();
+const matchFields = (actual, expected) =>
+  Object.entries(expected).every(([key, value]) => actual?.[key] === value);
+
+function matchesSurface(sample, expected) {
+  return sample.mode === 'scene' && sample.activeSurfaceId === expected.activeSurfaceId &&
+    matchFields(sample.context, expected.context) && matchFields(sample.drawingBuffer, expected.drawingBuffer);
+}
 
 // Explicit invocation only. Returns raw observations; never certifies its own environment.
-export function captureSession(viewer, {environment, warmupFrames = 60, measuredFrames = 600,
+export function captureSession(viewer, {environment, expected, warmupFrames = 60, measuredFrames = 600,
   durationMs = 0, drainMs = 2000, timeoutMs = 420000, signal,
-  isForeground = () => document.visibilityState === 'visible'} = {}) {
+  isForeground = foreground, visibilityTarget = globalThis.document, focusTarget = globalThis.window} = {}) {
   if (!viewer?.observeFrames || viewer.gpuTimer || !Number.isInteger(warmupFrames) || warmupFrames < 60 ||
       !Number.isInteger(measuredFrames) || measuredFrames < 600 ||
       ![durationMs,drainMs,timeoutMs].every(Number.isFinite) || durationMs < 0 || drainMs < 0 || timeoutMs <= 0)
@@ -11,56 +20,114 @@ export function captureSession(viewer, {environment, warmupFrames = 60, measured
   signal?.throwIfAborted();
   const collector = createQueryCollector(viewer.renderer.getContext());
   const frames = [], samples = [], schedule = [];
-  let seen = 0, previous = null, origin = null, stopping = false, unsubscribe;
-  const timer = {begin:() => collector.begin(String(viewer.frameId)),end:() => collector.end()};
-  viewer.gpuTimer = timer;
+  let seen = 0, lastFrameId = null, previous = null, origin = null, visibilityEpoch = 0;
+  let stopping = false, settled = false, unsubscribe, terminalSample;
   return new Promise((resolve,reject) => {
     let watchdog, drainTimer;
-    function cleanup() {
-      clearTimeout(watchdog);clearTimeout(drainTimer);
-      unsubscribe?.();
-      signal?.removeEventListener('abort',abort);
+    const visibilityChanged = () => {visibilityEpoch++;};
+    const timer = {
+      begin: () => {
+        try {collector.begin(String(viewer.frameId));} catch (error) {
+          finish('gpu_query_issue_failed', error);
+        }
+      },
+      end: () => {
+        try {collector.end();} catch (error) {finish('gpu_query_end_failed', error);}
+      },
+    };
+
+    function detachFrame() {
+      const detach = unsubscribe;
+      unsubscribe = null;
       if (viewer.gpuTimer === timer) viewer.gpuTimer = null;
-      collector.dispose();
+      detach?.();
     }
-    function fail(error) {stopping = true;cleanup();reject(error);}
-    function abort() {fail(signal.reason ?? new Error('Capture aborted'));}
-    function finish() {
-      cleanup();
+
+    function finish(code, cause) {
+      if (settled) return;
+      stopping = settled = true;
+      clearTimeout(watchdog);
+      clearTimeout(drainTimer);
+      const cleanupErrors = [];
+      for (const clean of [
+        detachFrame,
+        () => signal?.removeEventListener('abort', abort),
+        () => visibilityTarget?.removeEventListener('visibilitychange', visibilityChanged),
+        () => focusTarget?.removeEventListener('blur', visibilityChanged),
+        () => collector.dispose(code ? 'capture_aborted' : 'drain_timeout'),
+      ]) {
+        try {clean();} catch (error) {cleanupErrors.push(String(error?.message ?? error));}
+      }
       const queryMap = new Map(collector.records.map(record=>[record.frameId,record]));
-      for (const frame of frames) Object.assign(frame,queryMap.get(frame.frameId));
-      resolve({trace:{environment,warmupFrames,frames,schedule},samples});
+      for (const frame of frames) Object.assign(frame, queryMap.get(frame.frameId) ?? {gpuStatus:'missing'});
+      const capture = {trace:{environment,warmupFrames,frames,schedule},samples,expected,
+        terminalSample,seenFrames:seen,queryRecords:collector.records};
+      if (code || cleanupErrors.length) {
+        const error = Object.assign(new Error(String(cause?.message ?? cause ?? 'Capture cleanup failed')), {
+          code:code ?? 'cleanup_failed',capture,cleanupErrors,
+        });
+        reject(error);
+      } else resolve(capture);
     }
+
+    function abort() {finish('aborted', signal.reason ?? 'Capture aborted');}
+
     function drain(deadline) {
-      collector.poll();
-      if (!collector.pendingCount || performance.now() >= deadline) {finish();return;}
-      drainTimer = setTimeout(()=>drain(deadline),10);
+      try {
+        collector.poll();
+        if (!collector.pendingCount || performance.now() >= deadline) {finish();return;}
+        drainTimer = setTimeout(()=>drain(deadline),10);
+      } catch (error) {
+        finish('gpu_query_drain_failed', error);
+      }
     }
-    unsubscribe = viewer.observeFrames(sample => {
+
+    function observe(sample) {
       if (stopping) return;
       seen++;
-      if (seen <= warmupFrames) return;
-      const id = String(sample.frameId), now = sample.timestampMs;
-      if (!Number.isFinite(now) || (previous && now <= previous.timestampMs)) {
-        fail(new Error('Non-monotonic renderer frame clock'));return;
+      try {
+        terminalSample = {...structuredClone(sample),foreground:isForeground(),visibilityEpoch};
+        const now = sample.timestampMs;
+        if (!Number.isSafeInteger(sample.frameId) || (lastFrameId !== null && sample.frameId !== lastFrameId + 1)) {
+          finish('frame_gap', 'Renderer did not announce every consecutive frame');return;
+        }
+        lastFrameId = sample.frameId;
+        if (!Number.isFinite(now) || (previous && now <= previous.timestampMs)) {
+          finish('frame_clock', 'Non-monotonic renderer frame clock');return;
+        }
+        if (expected && !matchesSurface(sample, expected)) {
+          finish('frame_context_changed', 'The renderer frame differs from the planned surface or drawing buffer');return;
+        }
+        if (seen <= warmupFrames) return;
+        origin ??= now;
+        if (previous) {
+          const frameId = String(previous.frameId);
+          frames.push({frameId,startMs:previous.timestampMs-origin,intervalMs:now-previous.timestampMs,
+            foreground:previous.foreground && terminalSample.foreground &&
+              previous.visibilityEpoch === terminalSample.visibilityEpoch});
+          schedule.push({frameId,queryId:expectedQueryId(frameId)});
+          samples.push(previous);
+        }
+        previous = terminalSample;
+        if (frames.length >= measuredFrames && now-origin >= durationMs) {
+          stopping = true;
+          detachFrame();
+          drain(performance.now()+drainMs);
+        }
+      } catch (error) {
+        finish('frame_observation_failed', error);
       }
-      origin ??= now;
-      if (previous) {
-        const frameId = String(previous.frameId);
-        const query = collector.records.findLast(record=>record.frameId === frameId);
-        frames.push({frameId,startMs:previous.timestampMs-origin,intervalMs:now-previous.timestampMs,
-          foreground:previous.foreground});
-        schedule.push({frameId,queryId:query?.queryId ?? `missing-${frameId}`});
-        samples.push(previous);
-      }
-      previous = {...structuredClone(sample),foreground:isForeground()};
-      if (frames.length >= measuredFrames && now-origin >= durationMs) {
-        stopping = true;unsubscribe();
-        if (viewer.gpuTimer === timer) viewer.gpuTimer = null;
-        drain(performance.now()+drainMs);
-      }
-    });
-    signal?.addEventListener('abort',abort,{once:true});
-    watchdog = setTimeout(()=>fail(new Error('Capture watchdog expired')),timeoutMs);
+    }
+
+    try {
+      unsubscribe = viewer.observeFrames(observe);
+      viewer.gpuTimer = timer;
+      signal?.addEventListener('abort',abort,{once:true});
+      visibilityTarget?.addEventListener('visibilitychange',visibilityChanged);
+      focusTarget?.addEventListener('blur',visibilityChanged);
+      watchdog = setTimeout(()=>finish('watchdog_expired', 'Capture watchdog expired'),timeoutMs);
+    } catch (error) {
+      finish('capture_setup_failed', error);
+    }
   });
 }

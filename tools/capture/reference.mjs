@@ -8,6 +8,7 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {AOIS,PROFILES,WORKLOADS} from './performance/workloads.mjs';
 import {evaluateTimingTrace,evaluateSustainedTrace} from './performance/timing.mjs';
+import {REFERENCE_LAYOUT,deviceEvidence,displayEvidence,qualifyReference} from './performance/reference_environment.mjs';
 
 const {values:o} = parseArgs({options:{base:{type:'string'},aoi:{type:'string'},profile:{type:'string'},
   workload:{type:'string'},out:{type:'string'},device:{type:'string'},suite:{type:'string',default:'functional'},
@@ -23,15 +24,44 @@ address.searchParams.set('aoi',o.aoi);address.searchParams.set('profile',o.profi
 const output=resolve(o.out);
 await mkdir(dirname(output),{recursive:true});
 await mkdir(output,{recursive:false}); // Never overwrite a prior observation.
-const bundle=await build({entryPoints:['tools/capture/performance/session.mjs'],bundle:true,format:'iife',
-  globalName:'TerrainCapture',write:false});
 const software=o.suite==='functional';
-const browser=await chromium.launch({headless:software,args:software?
-  ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]});
-let page;
+const errors=[];
+let browser,environment;
+
+async function measureIdleCadence(page) {
+  return page.evaluate(() => new Promise((resolve,reject) => {
+    const ticks=[];
+    let raf,foreground=true;
+    const timeout=setTimeout(()=>{
+      cancelAnimationFrame(raf);
+      reject(new Error('Independent idle cadence probe timed out'));
+    },12000);
+    function sample(timestamp) {
+      foreground &&= document.visibilityState === 'visible' && document.hasFocus();
+      ticks.push(timestamp);
+      if (ticks.length < 121) {raf=requestAnimationFrame(sample);return;}
+      clearTimeout(timeout);
+      const intervalsMs=ticks.slice(1).map((t,i)=>t-ticks[i]);
+      const sorted=[...intervalsMs].sort((a,b)=>a-b);
+      resolve({refreshHz:1000/sorted[Math.floor(sorted.length/2)],intervalsMs,foreground});
+    }
+    raf=requestAnimationFrame(sample);
+  }));
+}
+
 try{
-  page=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1});
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const bundle=await build({entryPoints:['tools/capture/performance/session.mjs'],bundle:true,format:'iife',
+    globalName:'TerrainCapture',write:false});
+  browser=await chromium.launch({headless:software,args:software?
+    ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]});
+  const {width,height,dpr}=REFERENCE_LAYOUT.viewport;
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr});
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console', message=>{
+    if(message.type()==='error')errors.push(message.text());
+  });
+  await page.bringToFront();
+  const idle=await measureIdleCadence(page);
   await page.goto(address.href);
   await page.bringToFront();
   await page.waitForFunction(({aoi,profile})=>{
@@ -50,33 +80,54 @@ try{
   },workload);
   const observed=await page.evaluate(async()=>{
     const v=window.tilepipe,gl=v.renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info');
-    const ticks=[];for(let i=0;i<121;i++)ticks.push(await new Promise(requestAnimationFrame));
-    const deltas=ticks.slice(1).map((t,i)=>t-ticks[i]).sort((a,b)=>a-b);
+    await new Promise(requestAnimationFrame);
+    const battery=await navigator.getBattery?.().catch(()=>null);
     return {renderer:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),
+      rendererSource:debug?'unmasked-webgl':'masked-webgl',
       userAgent:navigator.userAgent,width:innerWidth,height:innerHeight,dpr:devicePixelRatio,
-      refreshHz:1000/deltas[Math.floor(deltas.length/2)],cadenceIntervalsMs:deltas,
-      visibility:document.visibilityState,surface:v.committedSurface,
+      visibility:document.visibilityState,hasFocus:document.hasFocus(),surface:v.committedSurface,
+      coverage:v.coverage,drawingBuffer:{width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,dpr:v.renderer.getPixelRatio()},
+      powerState:battery?{charging:battery.charging}:null,
       camera:{position:v.camera.position.toArray(),quaternion:v.camera.quaternion.toArray(),
         target:v.controls.target.toArray()},state:v.workbench.getState()};
   });
-  if(!software&&/swiftshader|llvmpipe|software/i.test(observed.renderer))throw new Error('Reference renderer is software');
-  // Preserve the measured cadence; normalize only a close measured 60 Hz interval.
-  const environment={...observed,refreshHz:Math.abs(observed.refreshHz-60)<1?60:observed.refreshHz,
+  const device=await deviceEvidence(browser);
+  const displays=software?[]:await displayEvidence();
+  const qualification=qualifyReference({device,displays,idle,observed});
+  environment={...observed,refreshHz:!software&&qualification.cadence?60:null,
     device:o.device,browser:'Chromium',browserVersion:browser.version(),
-    host:{name:hostname(),os:platform(),version:release(),cpu:cpus()[0]?.model},scope:o.suite};
+    host:{name:hostname(),os:platform(),version:release(),cpu:cpus()[0]?.model},scope:o.suite,
+    referenceLayout:REFERENCE_LAYOUT,idleCadence:idle,hardwareEvidence:device,displayModes:displays,qualification};
+  if(!software&&Object.values(qualification).some(value=>!value))
+    throw new Error(`Reference environment unavailable: ${Object.keys(qualification).filter(k=>!qualification[k]).join(', ')}`);
+
+  const expected={context:{aoi:o.aoi,profile:o.profile,generation:observed.surface.generation,coverage:'settled'},
+    activeSurfaceId:observed.surface.active_surface_id,
+    drawingBuffer:software?observed.drawingBuffer:REFERENCE_LAYOUT.drawingBuffer};
   await page.evaluate(bundle.outputFiles[0].text);
-  const captured=await page.evaluate(async({environment,durationMs})=>TerrainCapture.captureSession(window.tilepipe,
-    {environment,durationMs,timeoutMs:durationMs+240000}),{environment,durationMs:seconds*1000});
+  const outcome=await page.evaluate(async({environment,expected,durationMs})=>{
+    try {
+      return {capture:await TerrainCapture.captureSession(window.tilepipe,
+        {environment,expected,durationMs,timeoutMs:durationMs+240000})};
+    } catch (error) {
+      return {capture:error.capture,error:{code:error.code ?? 'capture_failed',message:error.message,
+        cleanupErrors:error.cleanupErrors ?? []}};
+    }
+  },{environment,expected,durationMs:seconds*1000});
+  const captured=outcome.capture;
   const result={version:1,kind:'raw-renderer-capture',capturedAt:new Date().toISOString(),
     aoi:o.aoi,profile:o.profile,workload,workloadHash:createHash('sha256').update(JSON.stringify(workload)).digest('hex'),
     scope:o.suite,activeSurfaceId:observed.surface.active_surface_id,errors,...captured,
-    timing:seconds?evaluateSustainedTrace(captured.trace):evaluateTimingTrace(captured.trace),
+    captureFailure:outcome.error,
+    timing:outcome.error?{status:'unavailable',unavailable:[outcome.error.code]}:
+      seconds?evaluateSustainedTrace(captured.trace):evaluateTimingTrace(captured.trace),
     releaseAcceptance:'unverified: requires frozen content binding, workload/resource checks and reference environment'};
   await writeFile(resolve(output,'capture.json'),JSON.stringify(result)+'\n');
+  if(outcome.error)throw new Error(outcome.error.message);
   await page.screenshot({path:resolve(output,'capture.png')});
   console.log(JSON.stringify({output,frames:captured.trace.frames.length,timing:result.timing.status,scope:o.suite}));
   if(errors.length||(!software&&result.timing.status!=='pass'))process.exitCode=1;
 }catch(error){
-  await writeFile(resolve(output,'failure.json'),JSON.stringify({status:'failed',reason:error.message})+'\n');
+  await writeFile(resolve(output,'failure.json'),JSON.stringify({status:'failed',reason:error.message,environment,errors})+'\n');
   throw error;
-}finally{await browser.close();}
+}finally{await browser?.close();}

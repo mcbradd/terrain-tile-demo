@@ -39,3 +39,22 @@ test('unsupported GPU timing retains frame schedule without invented results',()
   assert.equal(c.records[0].gpuStatus,'unsupported');
   assert.equal(c.records[0].gpuMs,undefined);
 });
+
+test('a null query result is unavailable instead of zero milliseconds',()=>{
+  const gl=context();
+  gl.getQueryParameter=(_q,key)=>key===gl.QUERY_RESULT_AVAILABLE?true:null;
+  const c=createQueryCollector(gl);
+  c.begin('a');c.end();c.poll();
+  assert.equal(c.records[0].gpuStatus,'invalid_result');
+  assert.equal(c.records[0].gpuMs,undefined);
+});
+
+test('an unissued query cannot later appear as a valid result',()=>{
+  const gl=context();
+  gl.getQuery=()=>null;
+  const c=createQueryCollector(gl);
+  c.begin('a');c.end();c.poll();
+  assert.equal(c.records[0].gpuStatus,'issue_failed');
+  assert.equal(c.pendingCount,0);
+  assert.equal(gl.state.deleted.length,1);
+});

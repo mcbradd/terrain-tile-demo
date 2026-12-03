@@ -8,15 +8,32 @@ const browser = await launchBrowser('chromium',{software:true});
 if (!browser) throw new Error('Required browser unavailable');
 try {
   const page = await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1});
-  await page.goto(process.argv[2]);
-  await page.waitForFunction(()=>window.tilepipe?.coverage==='settled');
+  const address=new URL(process.argv[2]);
+  address.searchParams.set('profile','mobile_ar');
+  await page.goto(address.href);
+  await page.waitForFunction(()=>window.tilepipe?.coverage==='settled'&&window.tilepipe.profile==='mobile_ar');
   await page.evaluate(bundle.outputFiles[0].text);
   const result = await page.evaluate(async()=>{
-    const capture = await TerrainCapture.captureSession(window.tilepipe,{
-      environment:{device:'software functional test',browser:navigator.userAgent},
-      timeoutMs:90000});
-    return {...capture,timerReleased:window.tilepipe.gpuTimer===null};
+    const viewer=window.tilepipe;
+    const dispatch=viewer.workbench.dispatch;
+    for (const overlay of ['contours','grid','entities','scatter','streams','state'])
+      dispatch({type:'overlay/change',overlay,value:false});
+    const gl=viewer.renderer.getContext();
+    const expected={context:{aoi:viewer.tile.tile_id,profile:viewer.profile,
+      generation:viewer.committedSurface.generation,coverage:'settled'},
+      activeSurfaceId:viewer.activeSurfaceId,
+      drawingBuffer:{width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,dpr:viewer.renderer.getPixelRatio()}};
+    try {
+      const capture = await TerrainCapture.captureSession(viewer,{
+        environment:{device:'software functional test',browser:navigator.userAgent},
+        expected,timeoutMs:90000});
+      return {...capture,timerReleased:viewer.gpuTimer===null};
+    } catch (error) {
+      return {error:{code:error.code,message:error.message,frames:error.capture?.trace.frames.length,
+        terminal:error.capture?.terminalSample?.frameId},timerReleased:viewer.gpuTimer===null};
+    }
   });
+  assert.equal(result.error,undefined,JSON.stringify(result.error));
   assert.equal(result.trace.frames.length,600);
   assert.equal(result.trace.schedule.length,600);
   assert.ok(result.timerReleased);
