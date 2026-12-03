@@ -15,9 +15,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
+from tilepipe.asset_checks import AssetGate
 from tilepipe.asset_stage import digest_bytes, write_staged_tree
 from tilepipe.cli import blender_exe
-from tools.asset_demo.run import GENERATOR, prepare_revision, record
+from tools.asset_demo.run import GENERATOR, prepare_revision, read_shared_revision, record
 
 MAIN, DEV, RELEASE = "main", "development", "release"
 NOTE = "finish-note.txt"
@@ -188,7 +189,7 @@ def _historical_dependency(author, workspace, set_mode, approved, dependency):
             "head_sha256": depot_head[dep_path], "staged_sha256": inventory[dep_path]["sha256"]}
 
 
-def _run(author, reviewer, endpoint, binaries):
+def _run(author, reviewer, endpoint, binaries, shared_revision=None):
     workspace, _other = _setup(author, reviewer)
     set_mode = _trigger(author, binaries, endpoint)
     set_mode("native")
@@ -214,8 +215,10 @@ def _run(author, reviewer, endpoint, binaries):
         _write_workspace(workspace / branch / NOTE, text)
         set_mode("native")
         _submit(author)
-    changed, payloads = prepare_revision(author.sandbox, Path(blender_exe()))
-    changed["dependencies"] = current[0]["dependencies"]
+    changed, payloads = shared_revision or prepare_revision(author.sandbox, Path(blender_exe()))
+    if changed["revision"] != generator_rev + 1:
+        raise ValueError("The corrected generator revision must follow the authored baseline")
+    changed = {**changed, "dependencies": current[0]["dependencies"]}
     correct = _material_stage(author.sandbox, "corrected-stage", (changed, payloads), dependency)
     invalid_files = {**payloads, PORTABLE.removeprefix(GENERATOR + "/"): b"intentionally invalid pending GLB"}
     invalid = _material_stage(author.sandbox, "invalid-stage", (changed, invalid_files), dependency)
@@ -286,12 +289,18 @@ def _run(author, reviewer, endpoint, binaries):
             "released_inventory": released, "historical_dependency": closure}
 
 
-def run(binaries_path: Path, output: Path):
+def run(binaries_path: Path, output: Path, *, revision_input: Path | None = None, revision_digest: str | None = None):
+    if (revision_input is None) != (revision_digest is None):
+        raise ValueError("Supply the shared revision input and its lifecycle digest together")
     binaries = verified_binaries(binaries_path)
+    shared_revision = (
+        read_shared_revision(revision_input, revision_digest, AssetGate(ROOT, Path(blender_exe()), timeout=40))
+        if revision_input is not None else None
+    )
     with TemporaryDirectory(prefix="tilepipe-p4-") as temp:
         sandbox = Path(temp)
         with server(binaries, sandbox) as (author, reviewer, endpoint):
-            report = _run(author, reviewer, endpoint, binaries)
+            report = _run(author, reviewer, endpoint, binaries, shared_revision)
         report["cleanup"] = {"process_exited": True, "listener_closed": True}
         # Remove machine-specific paths in recorded human-readable p4 responses.
         encoded = json.dumps(report, sort_keys=True)
@@ -323,6 +332,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binaries", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--revision-input", type=Path, help="Use the lifecycle replay's checked corrected staged tree")
+    parser.add_argument("--revision-digest", help="Expected revision digest from the lifecycle correction event")
     args = parser.parse_args()
-    report = run(args.binaries, args.out)
+    report = run(args.binaries, args.out, revision_input=args.revision_input, revision_digest=args.revision_digest)
     print(f'{report["status"]}: corrected and promoted P4 changelist {report["promoted"]["submitted_change"]}')

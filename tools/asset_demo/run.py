@@ -15,7 +15,7 @@ from tilepipe import config, entities
 from tilepipe.asset_checks import AssetGate
 from tilepipe.asset_cli import scene_uses
 from tilepipe.asset_lifecycle import AssetStore
-from tilepipe.asset_stage import digest_bytes, revision_digest, write_staged_tree
+from tilepipe.asset_stage import digest_bytes, revision_digest, validate_staged_tree, write_staged_tree
 from tilepipe.cli import _blender_cmd, blender_exe
 
 GENERATOR = "ent_generator_portable_a"
@@ -66,6 +66,20 @@ def require(result, *, status="PASS", reason=None):
     return result
 
 
+def read_shared_revision(path: Path, digest: str, gate: AssetGate) -> tuple[dict, dict]:
+    """Read the exact checked generator revision supplied by the lifecycle replay."""
+    def bound_gate(asset):
+        if asset.id != GENERATOR or asset.digest != digest or asset.record["dependencies"]:
+            return {"status": "FAIL", "detail": "Shared generator revision identity differs"}
+        return gate(asset)
+
+    verdict, assets = validate_staged_tree(path, bound_gate)
+    if verdict["status"] != "PASS" or len(assets) != 1:
+        raise ValueError("Shared generator revision did not match the checked lifecycle input")
+    asset, = assets
+    return asset.record, dict(asset.files)
+
+
 def publish(store: AssetStore, snapshot: dict, out: Path) -> None:
     lods = config.load_entity_lods(ROOT)
     max_texture_dim = min(p["budget"]["max_texture_dim"] for p in config.load_profiles(ROOT).values())
@@ -82,9 +96,11 @@ def publish(store: AssetStore, snapshot: dict, out: Path) -> None:
     config.write_json(out / "revisions.json", snapshot)
 
 
-def run(out: Path) -> dict:
+def run(out: Path, *, revision_output: Path | None = None) -> dict:
     if out.exists() and any(out.iterdir()):
         raise ValueError("choose an empty output directory")
+    if revision_output is not None and (revision_output.exists() or revision_output == out):
+        raise ValueError("choose a new shared revision output directory")
     out.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="tilepipe-lifecycle-") as temp:
         scratch = Path(temp)
@@ -142,12 +158,16 @@ def run(out: Path) -> dict:
                   "promotion_catalog": broken, "rollback_catalog": current}
         publish(store, current, out)
         config.write_json(out / "workflow.json", report)
+        if revision_output is not None:
+            revision_output.mkdir(parents=True, exist_ok=False)
+            write_staged_tree(revision_output, GENERATOR, [changed])
         return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--revision-output", type=Path, help="Keep the exact checked corrected staged tree for P4 replay")
     args = parser.parse_args()
-    report = run(args.out.resolve())
+    report = run(args.out.resolve(), revision_output=args.revision_output.resolve() if args.revision_output else None)
     print(f'{report["status"]}: {len(report["events"])} recorded lifecycle operations')

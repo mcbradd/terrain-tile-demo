@@ -12,6 +12,7 @@ from tilepipe import asset_checks
 from tilepipe.asset_checks import AssetGate
 from tilepipe.asset_lifecycle import AssetStore
 from tilepipe.asset_stage import StagedAsset, digest_bytes, revision_digest, write_staged_tree
+from tools.asset_demo.run import GENERATOR, read_shared_revision
 
 LEAF = "ent_fixture_leaf_a"
 BRIDGE = "ent_fixture_bridge_a"
@@ -69,6 +70,26 @@ def test_changed_library_dependency_rebinds_the_native_checker(tmp_path, monkeyp
     # Fresh imports snapshot their current installed dependency hashes.
     monkeypatch.setattr(asset_checks, "_LOADED_PYTHON_CHECKS", asset_checks._python_checks())
     assert gate.checker_identity() != original
+
+
+@pytest.mark.parametrize("change", ["digest", "tampered", "missing"])
+def test_shared_generator_replay_rejects_wrong_or_incomplete_bytes(tmp_path, change):
+    record, files = asset(GENERATOR, 9)
+    root = tmp_path / "shared"
+    root.mkdir()
+    write_staged_tree(root, GENERATOR, [(record, files)])
+    digest = revision_digest(record, {name: digest_bytes(data) for name, data in files.items()})
+    assert read_shared_revision(root, digest, fixture_gate) == (record, files)
+
+    staged_file = root / GENERATOR / "fixture.txt"
+    if change == "digest":
+        digest = "0" * 64
+    elif change == "tampered":
+        staged_file.write_bytes(b"tampered")
+    else:
+        staged_file.unlink()
+    with pytest.raises(ValueError, match="checked lifecycle input"):
+        read_shared_revision(root, digest, lambda _asset: pytest.fail("unbound bytes reached the native gate"))
 
 
 def test_changed_checker_requires_new_proof_for_promotion_and_rollback(tmp_path):

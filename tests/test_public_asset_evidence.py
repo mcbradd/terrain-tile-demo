@@ -8,7 +8,7 @@ import pytest
 
 from tilepipe import config, entities
 from tilepipe.evidence import parse_json
-from tilepipe.public_asset_evidence import HERO, INPUT_DIRECTORY, SCAN, publish_asset_evidence
+from tilepipe.public_asset_evidence import HERO, INPUT_DIRECTORY, SCAN, prepare_public_inputs, publish_asset_evidence
 from tilepipe.release_archive import ReleaseError, digest_file
 from tilepipe.release_privacy import scan_candidate
 
@@ -92,3 +92,26 @@ def test_changed_public_proof_archive_is_rejected(catalog, tmp_path):
     path.write_bytes(path.read_bytes() + b"\n")
     with pytest.raises(ReleaseError, match="captured identity"):
         publish_asset_evidence(root, catalog)
+
+
+def test_public_projection_rejects_different_corrected_bytes_before_copying(tmp_path):
+    source, correct, different = (char * 64 for char in ("a", "b", "c"))
+    names = ["entity.json", f"{HERO}_thumb.png", *(f"{HERO}_LOD{lod}.glb" for lod in range(3))]
+    descriptor, thumbnail, *lods = [
+        {"file": f"revisions/{HERO}/9/{name}", "sha256": correct} for name in names
+    ]
+    lifecycle = tmp_path / "lifecycle.json"
+    perforce = tmp_path / "perforce.json"
+    out = tmp_path / "public"
+    config.write_json(lifecycle, {
+        "diff": {"source_after": source},
+        "rollback_catalog": {"assets": [
+            {"id": HERO, "current": False, "descriptor": descriptor, "thumbnail": thumbnail, "lods": lods}
+        ]},
+    })
+    inventory = {f"{HERO}/{HERO}.blend": source, **{f"{HERO}/export/{name}": correct for name in names}}
+    inventory[f"{HERO}/export/{HERO}_LOD0.glb"] = different
+    config.write_json(perforce, {"released_inventory": inventory})
+    with pytest.raises(ReleaseError, match="corrected generator bytes differ"):
+        prepare_public_inputs(lifecycle, perforce, out)
+    assert not out.exists()
