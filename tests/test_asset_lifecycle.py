@@ -7,12 +7,14 @@ import sys
 
 import pytest
 
+from tilepipe.asset_checks import AssetGate
 from tilepipe.asset_lifecycle import AssetStore
-from tilepipe.asset_stage import digest_bytes, revision_digest, write_staged_tree
+from tilepipe.asset_stage import StagedAsset, digest_bytes, revision_digest, write_staged_tree
 
 LEAF = "ent_fixture_leaf_a"
 BRIDGE = "ent_fixture_bridge_a"
 PARENT = "ent_fixture_parent_a"
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def asset(asset_id=LEAF, revision=1, parents=(), *, data=None):
@@ -79,6 +81,32 @@ def test_changed_checker_requires_new_proof_for_promotion_and_rollback(tmp_path)
             if event["action"] == "register" and event["revision"]["revision"] == 1] == [
         original["proof"], renewed["proof"],
     ]
+
+
+@pytest.mark.parametrize("corrupt", [
+    lambda _png: b"not PNG data",
+    lambda png: png[:-12],
+])
+def test_native_gate_rejects_invalid_thumbnail_bytes(tmp_path, monkeypatch, corrupt):
+    asset_id = "ent_generator_portable_a"
+    source = ROOT / "assets/entities" / asset_id
+    files = {path.relative_to(source).as_posix(): path.read_bytes()
+             for path in source.rglob("*") if path.is_file()}
+    settings = json.loads(files["asset.json"])
+    record, _ = asset(asset_id, settings["revision"])
+    record["license"] = settings["provenance"]["license"]
+    name = f"export/{asset_id}_thumb.png"
+    gate = AssetGate(ROOT, tmp_path / "unused.exe")
+    monkeypatch.setattr(gate, "_source_checks", lambda *_args: [])
+    monkeypatch.setattr(gate, "_portable_checks", lambda *_args: [])
+    assert gate(StagedAsset(record, "unused", files))["status"] == "PASS"
+    altered = corrupt(files[name])
+    export = json.loads(files["export/entity.json"])
+    export["preview"]["sha256"] = digest_bytes(altered)
+    sealed = {**files, name: altered, "export/entity.json": json.dumps(export).encode()}
+    verdict = gate(StagedAsset(record, "unused", sealed))
+    assert verdict["status"] == "FAIL"
+    assert "thumbnail" in verdict["detail"]
 
 
 def register(store, tmp_path, candidate, *dependencies):

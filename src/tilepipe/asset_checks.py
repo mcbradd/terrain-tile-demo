@@ -3,9 +3,11 @@
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import zlib
 
 from tilepipe import asset_contract, config, entities
 from tilepipe.asset_stage import StageError, StagedAsset, digest_bytes, validate_staged_tree
@@ -28,6 +30,42 @@ def _python_checks() -> dict[str, str]:
 
 
 _LOADED_PYTHON_CHECKS = _python_checks()
+
+
+def _validate_thumbnail(data: bytes) -> None:
+    """Validate the exported 256px Workbench PNG and all of its scanlines."""
+    error = "Invalid thumbnail PNG"
+    if data[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" or len(data) < 33:
+        raise StageError(error)
+    width, height, depth, colour, compression, filtering, interlace = struct.unpack_from(">IIBBBBB", data, 16)
+    if (width, height, depth, compression, filtering, interlace) != (256, 256, 8, 0, 0, 0) or colour not in (2, 6):
+        raise StageError(error)
+    cursor = 8
+    compressed = bytearray()
+    image_ended = False
+    while cursor + 12 <= len(data):
+        length, kind = struct.unpack_from(">I4s", data, cursor)
+        end = cursor + 8 + length
+        if end + 4 > len(data) or zlib.crc32(data[cursor + 4:end]) != struct.unpack_from(">I", data, end)[0]:
+            raise StageError(error)
+        if kind == b"IDAT":
+            compressed.extend(data[cursor + 8:end])
+        elif kind == b"IEND":
+            image_ended = length == 0 and end + 4 == len(data)
+            break
+        elif kind == b"IHDR" and cursor != 8:
+            raise StageError(error)
+        cursor = end + 4
+    stride = width * (4 if colour == 6 else 3) + 1
+    expected = stride * height
+    decoder = zlib.decompressobj()
+    try:
+        scanlines = decoder.decompress(compressed, expected + 1)
+    except zlib.error as exc:
+        raise StageError(error) from exc
+    if (not image_ended or len(scanlines) != expected or not decoder.eof or decoder.unused_data
+            or any(value > 4 for value in scanlines[::stride])):
+        raise StageError(error)
 
 
 class AssetGate:
@@ -120,12 +158,13 @@ class AssetGate:
         asset_id = asset.id
         source_name = f"{asset_id}.blend"
         descriptor_name = "export/entity.json"
+        thumbnail_name = f"{asset_id}_thumb.png"
         descriptor = parse_json(asset.files[descriptor_name])
         if descriptor["id"] != asset_id or descriptor["class"] != asset_id.split("_")[1]:
             raise StageError("descriptor differs from the staged asset ID or class")
         if descriptor["source_blend_sha256"] != digest_bytes(asset.files[source_name]):
             raise StageError("source blend digest differs from the portable descriptor")
-        expected = {source_name, descriptor_name, f"export/{asset_id}_thumb.png"}
+        expected = {source_name, descriptor_name, f"export/{thumbnail_name}"}
         lods = descriptor["lods"]
         if [(lod["n"], lod["file"]) for lod in lods] != [(n, f"{asset_id}_LOD{n}.glb") for n in range(3)]:
             raise StageError("portable LOD names and order must match the staged asset")
@@ -144,6 +183,8 @@ class AssetGate:
             raise StageError("unsupported asset descriptor version")
         if asset.files.keys() != expected:
             raise StageError("source and portable inventory differs from the descriptor")
+        thumbnail = asset.files[f"export/{thumbnail_name}"]
+        _validate_thumbnail(thumbnail)
 
         source = scratch / "assets" / "entities" / asset_id
         for name, data in asset.files.items():
@@ -179,7 +220,7 @@ class AssetGate:
             "source": {"file": source_name, "sha256": digest_bytes(asset.files[source_name]), "checks": source_checks},
             "portable": {"descriptor": portable, "sha256": digest_bytes((dist / "entity.json").read_bytes()),
                          "checks": export_checks},
-            "thumbnail": {"file": f"{asset_id}_thumb.png", "sha256": digest_bytes(asset.files[f"export/{asset_id}_thumb.png"])},
+            "thumbnail": {"file": thumbnail_name, "sha256": digest_bytes(thumbnail)},
             "usage_domain": domain,
         }
 
