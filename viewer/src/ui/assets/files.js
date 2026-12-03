@@ -1,3 +1,8 @@
+export function assetDisplayName(id,title) {
+  return typeof title === 'string' && title.length > 0 && title !== id ? title :
+    id.replace(/^ent_/, '').replace(/_a$/, '').replaceAll('_', ' ').replace(/^./, first => first.toUpperCase());
+}
+
 /** Asset references are immutable same-origin paths relative to a caller-owned directory. */
 export function assetUrl(base, path) {
   if (typeof path !== 'string' || !path.split('/').every(part => /^[A-Za-z0-9_.-]+$/.test(part) && part !== '.' && part !== '..')) {
