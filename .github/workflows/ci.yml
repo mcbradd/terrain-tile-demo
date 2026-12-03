@@ -73,21 +73,38 @@ jobs:
         run: uv run tilepipe validate --aoi st_helens_01
         env:
           TILEPIPE_OFFLINE: "1"
-      # Appends this run to docs/health_history.json (not committed from CI; the file is an artifact of the run).
-      - name: Record pipeline health
+      # Browser tests serve loopback, which the offline guard blocks. Desktop measurement is opt-in and is
+      # never part of this hosted software-rendered functional matrix.
+      - name: Test JavaScript contracts and browser components
+        run: node --test tests/*.test.mjs
+      - name: Test pipeline and functional browser cases
+        run: uv run pytest -q --junitxml build/verification/pytest.xml
+        env:
+          TILEPIPE_VERIFICATION_DIR: build/verification/wp10
+      - name: Reject undeclared test skips
+        run: uv run python tools/release/check_ci_results.py build/verification/pytest.xml
+      # A successful validation history is retained only after the complete core suite passes.
+      - name: Record pipeline health after core checks
         run: uv run tilepipe health --record
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: health-history
           path: docs/health_history.json
-      # Browser tests serve loopback, which the offline guard blocks. Desktop measurement is opt-in and is
-      # never part of this hosted software-rendered functional matrix.
-      - name: Test verification harness
-        run: node --test tests/functional_matrix.test.mjs
-      - name: Test pipeline and functional browser cases
-        run: uv run pytest -q --junitxml build/verification/pytest.xml
+      - name: Record terminal core status
+        if: always()
         env:
-          TILEPIPE_VERIFICATION_DIR: build/verification/wp10
+          CORE_STATUS: ${{ job.status }}
+        run: |
+          New-Item -ItemType Directory -Force -Path build/verification | Out-Null
+          @{
+            schema = 1
+            kind = 'core-ci'
+            status = $env:CORE_STATUS
+            source_sha = $env:GITHUB_SHA
+            run_id = $env:GITHUB_RUN_ID
+            run_attempt = $env:GITHUB_RUN_ATTEMPT
+            scope = 'hosted functional checks; excludes native Blender and reference GPU measurements'
+          } | ConvertTo-Json | Set-Content -Encoding utf8 build/verification/core-status.json
       - name: Retain verification results and diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -25,7 +25,7 @@ dev = ["pytest==9.2.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 markers = [
     "functional: browser controls, navigation and recovery",
     "correctness: deterministic browser geometry and coordinate checks",
