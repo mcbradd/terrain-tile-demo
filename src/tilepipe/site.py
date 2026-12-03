@@ -15,7 +15,7 @@ from tilepipe.config import EnvError, UsageError
 
 KEEP = ("report", "config.json")  # report: kept when the AOI has no validation.json; config.json: set by [HUMAN] at G7
 MIME = {".glb": "model/gltf-binary", ".bin": "application/octet-stream", ".js": "text/javascript",
-        ".json": "application/json", ".map": "application/json", ".css": "text/css", ".html": "text/html",
+        ".npy": "application/octet-stream", ".json": "application/json", ".map": "application/json", ".css": "text/css", ".html": "text/html",
         ".jpg": "image/jpeg"}
 BUDGET_KEYS = ("terrain_tris_max", "frame_tris_max", "draw_calls_max", "texture_bytes_max")
 
@@ -159,6 +159,8 @@ def build(root: Path, aoi: str) -> None:
                 _copy(dist / a / f, out / "data" / a / f)
             else:
                 print(f"site: dist/{a}/{f} is absent; run `uv run tilepipe validate`")
+        from tilepipe.source_grid import publish
+        publish(root, a, hosted_tiles[a], out / "data" / a)
     # Render inspected reports at the same depth as the legacy report for its relative links.
     from tilepipe.report.render import render
     for place, path in reports.items():

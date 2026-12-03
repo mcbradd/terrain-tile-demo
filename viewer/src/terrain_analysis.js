@@ -7,7 +7,28 @@ function validateGrid(grid) {
       !Number.isInteger(grid.height) || grid.height < 2 || !Number.isFinite(grid.cellM) || grid.cellM <= 0 ||
       !Number.isFinite(grid.originX) || !Number.isFinite(grid.originZ) ||
       grid.values?.length !== grid.width * grid.height) throw new Error('Invalid canonical terrain grid');
+  if (grid.bounds) {
+    const [west,north,east,south] = grid.bounds;
+    if (grid.bounds.length !== 4 || !grid.bounds.every(Number.isFinite) || west < grid.originX || north < grid.originZ ||
+        east > grid.originX+(grid.width-1)*grid.cellM || south > grid.originZ+(grid.height-1)*grid.cellM ||
+        east < west || south < north) throw new Error('Invalid canonical terrain bounds');
+  }
 }
+function horizontalBounds(grid) {
+  return grid.bounds ?? [grid.originX,grid.originZ,grid.originX+(grid.width-1)*grid.cellM,
+    grid.originZ+(grid.height-1)*grid.cellM];
+}
+
+function contains(grid,x,z) {
+  const [west,north,east,south] = horizontalBounds(grid);
+  return Number.isFinite(x) && Number.isFinite(z) && x >= west && x <= east && z >= north && z <= south;
+}
+
+export function sampleTerrainGrid(grid,x,z) {
+  validateGrid(grid);
+  return contains(grid,x,z) ? heightAt(grid,x,z) : null;
+}
+
 function heightAt(grid, x, z) {
   const fx=(x-grid.originX)/grid.cellM, fz=(z-grid.originZ)/grid.cellM;
   const epsilon=1e-10;
@@ -33,8 +54,7 @@ export function analyzeTerrainSegment(grid, start, end, {uncertaintyM=null, appr
   }
   const assumptions={model:'terrain-only',diagonal:grid.diagonal,sourceGridHash:grid.sha256,
     units:'m',uncertaintyM,approximationM,clearanceM,confidence:uncertaintyM===null?'unknown':'bounded'};
-  const inside=p=>p.x>=grid.originX && p.x<=grid.originX+(grid.width-1)*grid.cellM &&
-    p.z>=grid.originZ && p.z<=grid.originZ+(grid.height-1)*grid.cellM;
+  const inside=p=>contains(grid,p.x,p.z);
   if (!inside(start)||!inside(end)) return {version:1,status:'indeterminate',reason:'outside_source',samples:[],assumptions};
   const dx=end.x-start.x,dy=end.y-start.y,dz=end.z-start.z;
   const distance=Math.hypot(dx,dz),points=[0,1];

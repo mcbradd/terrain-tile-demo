@@ -68,16 +68,33 @@ try {
   assert.ok(highwater <= 4);
 
   const frames = await page.evaluate(() => new Promise(resolve => {
+    const viewer = window.tilepipe;
     const samples = [];
-    const stop = window.tilepipe.observeFrames(sample => {
+    let starts = 0;
+    viewer.resourceCapture = {
+      beginFrame(handles) {if (handles.terrainGroup?.children.length && Object.isFrozen(handles)) starts += 1;},
+      endFrame(handles,profile) {
+        return {starts,active:handles.committedSurface.active_surface_id,viewportTarget:handles.sceneTarget.width,
+          encoded:profile.encodedProfileBytes,terrainSamples:profile.terrainSamples};
+      },
+    };
+    const stop = viewer.observeFrames(sample => {
       samples.push(sample);
-      if (samples.length === 3) {stop(); resolve(samples);}
+      if (samples.length === 3) {stop(); viewer.resourceCapture = null; resolve(samples);}
     });
   }));
   assert.ok(frames.every(frame => frame.activeSurfaceId === fine.surface.active_surface_id &&
     frame.context.generation === fine.surface.generation && frame.cpuSubmissionMs >= 0 &&
     frame.whole.calls > frame.scene.calls && frame.effective.display === 'flat-opaque'));
   assert.ok(frames[1].timestampMs > frames[0].timestampMs);
+  for (const [index,frame] of frames.entries()) {
+    assert.equal(frame.resources.starts,index+1);
+    assert.equal(frame.resources.active,frame.activeSurfaceId);
+    assert.equal(frame.resources.viewportTarget,frame.drawingBuffer.width);
+    assert.equal(frame.viewport.width,1366);
+    assert.ok(frame.resources.encoded > 0);
+    assert.equal(frame.resources.terrainSamples,2);
+  }
 
   await page.getByText('Replay',{exact:true}).click();
   await page.getByText('Synthetic replay',{exact:true}).waitFor();

@@ -18,6 +18,8 @@ const PAIRS = [
   ['composite.vert.glsl', 'overdraw_heat.frag.glsl'],
   ['terrain.vert.glsl', 'scatter_class.frag.glsl'], // D-23
   ['marker.vert.glsl', 'marker.frag.glsl'], // D-26
+  ['terrain.vert.glsl', 'terrain+surface'],
+  ['terrain.vert.glsl', 'terrain+surface+layers_overlay'],
   ['terrain.vert.glsl', 'terrain+layers_overlay'], // D-26: spliced as the viewer does
 ];
 const read = (f) => readFileSync(join(dir, f), 'utf8');

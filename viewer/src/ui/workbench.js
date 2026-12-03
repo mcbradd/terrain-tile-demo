@@ -204,7 +204,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     state = reduce(state, {type: 'replay/update', generation: rendered.generation, value: frame});
     bridge.updateReplay?.(frame, rendered);
   });
-  const diagnostics = createSceneDiagnostics(id => bridge.retryChunk?.(id, state.renderedContext));
+  const diagnostics = createSceneDiagnostics(id => bridge.retryChunk?.(id,state.renderedContext),{loadAnalysis:bridge.loadAnalysis});
   const panel = element('aside', {id: 'workbench-detail', class: 'wb-detail', 'aria-labelledby': panelTitle.id},
     element('header', {class: 'wb-detail-head'}, panelTitle, back),
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet, baseMap.element,
@@ -282,7 +282,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       failed ? `Unable to load ${names.get(state.aoi)} · ${budgets.get(state.contentProfile)}.${prior}` : '';
     if (loadStatus.textContent !== message) loadStatus.textContent = message;
     retry.hidden = !failed;
-    inspector.update(state.selectableItems, state.selectedItem, state.selectionNotice);
+    inspector.update(state.selectableItems,state.selectedItem,state.selectionNotice);
+    diagnostics.setStation(bridge.getStation?.(state.selectedItem,state.renderedContext));
     const sceneEvidence = sceneData.evidence ?? null;
     if (displayedEvidence !== sceneEvidence) {
       displayedEvidence = sceneEvidence;
@@ -379,6 +380,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     requestAbort?.abort();
     observer.disconnect();
     replayPanel.dispose();
+    diagnostics.dispose();
     customPresentation?.destroy?.();
     bridge.dispose?.();
     root.replaceChildren();

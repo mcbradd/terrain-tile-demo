@@ -23,6 +23,7 @@ import { createBackdropTexture } from './ui/display/backdrop-texture.js';
 import { createTerrainView } from './ui/scene/camera-bridge.js';
 import { ChunkScheduler } from './streaming.js';
 import { parseReplay } from './replay.js';
+import { loadSourceAnalysis } from './ui/scene/source-grid.js';
 
 const params = new URLSearchParams(location.search);
 export const legacyMode = ['probe', 'bench', 'present', 'tour', 'legacy'].some(key => params.get(key) === '1');
@@ -765,6 +766,8 @@ function announceFrame(timestampMs,cpuStart,mode) {
       display:display?.recipe?.id ?? viewer.look,
       actualSessionBlend:display?.source === 'runtime' ? display.treatment.blend : null},
     drawingBuffer:{width,height,dpr:r.getPixelRatio()},
+    viewport:{width:window.innerWidth,height:window.innerHeight},
+    ...(viewer.resourceCapture ? {resources:viewer.resourceObservation} : {}),
   };
   for (const report of frameObservers) {
     try {report(sample);} catch (error) {console.error('Frame observation failed',error);}
@@ -794,14 +797,21 @@ function frame(timestampMs,xrFrame) {
     return;
   }
   r.info.reset();
-  if (viewer.gpuTimer) viewer.gpuTimer.begin(); // bench mode only (D-27)
-  r.setRenderTarget(rt);
-  r.clear(true, true, false);
-  r.render(scene, cam);
-  viewer.sceneInfo = { triangles: r.info.render.triangles, calls: r.info.render.calls };
-  r.setRenderTarget(null);
-  r.render(compositeScene, compositeCam);
-  if (viewer.gpuTimer) viewer.gpuTimer.end();
+  const resourceCapture = viewer.resourceCapture;
+  resourceCapture?.beginFrame(rendererResources());
+  const timer = viewer.gpuTimer;
+  timer?.begin();
+  try {
+    r.setRenderTarget(rt);
+    r.clear(true,true,false);
+    r.render(scene,cam);
+    viewer.sceneInfo = {triangles:r.info.render.triangles,calls:r.info.render.calls};
+    r.setRenderTarget(null);
+    r.render(compositeScene,compositeCam);
+  } finally {
+    timer?.end();
+  }
+  finishResourceFrame(resourceCapture);
   // Hand the frame's commands to the GPU now, for every user. The bench's timer query did this as a side effect, so
   // without it the bench paced frames better than a user's page did (X7).
   r.getContext().flush();
@@ -1072,7 +1082,8 @@ function dissolveInstances(all) {
 async function stageScene({tile, sceneDoc, prof, aoi, batches, textures, includeEntities}, signal) {
   const root = `data/${aoi}/`;
   const options = {signal, track:false};
-  const staged = {geometries:[], entities:[], textures:{}, cpu:{}};
+  const staged = {geometries:[],entities:[],textures:{},cpu:{},
+    encodedBytes:[...batches,...textures].reduce((total,item) => total + item.bytes,0)};
   const results = await Promise.allSettled([
     ...batches.map(async (descriptor,index) => {
       staged.geometries[index] = await loadGeometry(root + descriptor.file, options, await matchedBytes(root, descriptor, options));
@@ -1083,7 +1094,11 @@ async function stageScene({tile, sceneDoc, prof, aoi, batches, textures, include
       staged.cpu[descriptor.id] = {data:bytes.subarray(0, descriptor.width * descriptor.height * BYTES_PER_TEXEL[descriptor.format]),
         width:descriptor.width, height:descriptor.height, cellM:tile.extent_m / descriptor.width};
     }),
-    ...(includeEntities ? [loadEntities(prof, tile, sceneDoc, options).then(value => {staged.entities = value;})] : []),
+    ...(includeEntities ? [loadEntities(prof,tile,sceneDoc,options).then(value => {
+      staged.entities = value;
+      const records = new Set(value.map(item => item.meta));
+      for (const descriptor of records) staged.encodedBytes += descriptor.lods.find(lod => lod.n === prof.entity_lod).bytes;
+    })] : []),
   ]);
   const failure = results.find(result => result.status === 'rejected');
   if (failure || signal.aborted) {
@@ -1108,7 +1123,9 @@ function attachWorkbenchScene(tile, sceneDoc, name, prof, stage, coverage) {
   replayMarker.visible = false;
   currentReplay = null;
   Object.assign(viewer, {tile, scene:sceneDoc, validation:null, cpu:stage.cpu, coverage,
-    textureBytesLoaded:Object.values(stage.textures).reduce((sum, tex) => sum + tex.mipmaps.reduce((bytes, level) => bytes + level.data.length, 0), 0)});
+    textureBytesLoaded:Object.values(stage.textures).reduce((sum,tex) =>
+      sum + tex.mipmaps.reduce((bytes,level) => bytes + level.data.length,0),0),
+    encodedProfileBytes:stage.encodedBytes});
   if (oldTile?.tile_id !== tile.tile_id) viewer.exaggeration = tile.table.exaggeration_default;
   U.u_height.value = stage.textures.height;
   U.u_nao.value = stage.textures.nao;
@@ -1141,14 +1158,59 @@ function makeReplayContext(tile) {
     bounds:{x:[0,tile.extent_m],y:[tile.height.min,tile.height.max],z:[0,tile.extent_m]}};
 }
 
+function rendererResources() {
+  const renderer = viewer.renderer;
+  return Object.freeze({renderer,scene,terrainGroup,wireGroup,entityGroup,scatterGroup:scatter.group,layersGroup:layers.group,
+    disc:discMesh,selectionMarker:featureMarker,replayMarker,xrGroup:viewer.immersive?.group ?? null,
+    sceneTarget:rt,overdrawTarget:countRT ?? null,compositeScene,heatScene,
+    backdrops:Object.freeze(compositeMat?.uniforms.u_bg.value ? [compositeMat.uniforms.u_bg.value] : []),
+    detailTextures:Object.freeze([]),xrLayer:renderer?.xr.isPresenting ? renderer.xr.getBaseLayer() : null,
+    committedSurface:viewer.committedSurface ?? null});
+}
+
+function finishResourceFrame(capture) {
+  if (!capture) return;
+  const {toggles} = viewer;
+  viewer.resourceObservation = capture.endFrame(rendererResources(),{
+    encodedProfileBytes:viewer.encodedProfileBytes ?? viewer.tile.profiles[viewer.profile].web_payload_bytes,
+    terrainSamples:2 + Number(toggles.classes && Boolean(scatter.classMaterial)) + Number(toggles.layers && layers.loaded),
+  });
+}
+
+async function loadWorkbenchAnalysis(reference,{signal}) {
+  const tile = viewer.tile;
+  if (!tile || viewer.coverage !== 'settled' || tile.tile_id !== reference.aoi ||
+      tile.terrain_geometry?.grid_sha256 !== reference.sha256) throw new Error('Source grid is not active');
+  const root = `data/${tile.tile_id}/`;
+  const analysis = await loadSourceAnalysis({tile,signal,
+    fetchDescriptor:() => fetchJson(root + 'source-grid.json',false,{signal,track:false}),
+    fetchPayload:descriptor => matchedBytes(root,descriptor,{signal,track:false}),
+  });
+  if (viewer.tile?.tile_id !== reference.aoi) throw new Error('Source grid was superseded');
+  return analysis;
+}
+
+function workbenchStation(item,context) {
+  if (!item || context?.activeSurfaceId !== viewer.activeSurfaceId || viewer.coverage !== 'settled') return null;
+  const instance = instances.find(row => row.selectionId === item.id || row.entry.entity === item.id);
+  return instance ? {x:instance.entry.x,z:instance.entry.z,label:item.details?.name ?? item.id} : null;
+}
+
 function describeContext(tile,aoi,activeSurfaceId,coverage,receivedBytes,selectionError) {
   const error = 'Overview approximation. Site measurements require settled terrain.';
   return {
     layers:{streams:tile.layers ? {state:'available'} : {state:'unavailable', reason:'Stream data unavailable for this place'},
       scatter:tile.scatter ? {state:'available'} : {state:'unavailable', reason:'Scatter data unavailable for this place'}},
-    provenance:{horizontalCrs:tile.crs?.epsg ? 'EPSG:' + tile.crs.epsg : 'UTM',
-      horizontalUnits:'Metres', verticalDatum:'NAVD88', verticalUnits:'Metres', cellSpacing:tile.cell_m + ' m',
+    provenance:{sourceDate:tile.source?.acquisition_utc?.slice(0,10),retrieved:tile.source?.retrieved_utc?.slice(0,10),
+      product:tile.source?.product,horizontalCrs:tile.crs?.epsg ? 'EPSG:' + tile.crs.epsg : 'UTM',
+      horizontalUnits:'Metres',verticalDatum:tile.crs.vertical_datum,verticalUnits:'Metres',cellSpacing:tile.cell_m + ' m',
+      noDataPolicy:'A missing source triangle makes the segment result indeterminate.',
+      transformHistory:'DEM reprojected into UTM by bilinear resampling; canonical grid uses cell centres and NE–SW triangles.',
+      sourceUncertainty:tile.source?.vertical_uncertainty_basis && Number.isFinite(tile.source?.vertical_uncertainty_m) ?
+        tile.source.vertical_uncertainty_m + ' m' : 'Unknown',
       meshApproximation:tile.terrain_geometry?.version},
+    analysisReference:coverage === 'settled' && tile.terrain_geometry ?
+      {aoi,sha256:tile.terrain_geometry.grid_sha256} : null,
     replayContext:makeReplayContext(tile),
     evidence:{activeSurfaceId,quality:{tone:coverage === 'settled' ? 'neutral' : 'warning',
       label:coverage === 'settled' ? 'Terrain settled' : 'Overview terrain', detail:coverage === 'settled' ? null : error},
@@ -1363,6 +1425,7 @@ async function loadWorkbenchContext(request, {signal,publish}) {
           throw error;
         }
         stage.geometries = chunks.geometries;
+        stage.encodedBytes += selected.reduce((size,item) => size + item.bytes,0);
         transferred = selected.reduce((size,item) => size + item.bytes,0) + tile.textures.reduce((size,item) => size+item.bytes,0);
         attachWorkbenchScene(tile,sceneDoc,contentProfile,prof,stage,'settled');
         viewer.activeSurfaceId = record.active_surface_id;
@@ -1457,9 +1520,12 @@ function renderImmersive(renderer, camera, frame, timestampMs, cpuStart) {
   const xrCamera = renderer.xr.getCamera();
   tableSpace.updateMatrixWorld(true);
   viewer.immersive.frame(frame,xrCamera);
+  const resourceCapture = viewer.resourceCapture;
+  resourceCapture?.beginFrame(rendererResources());
   renderer.clear(true,true,false);
   renderer.render(scene,camera);
   viewer.sceneInfo = {triangles:renderer.info.render.triangles,calls:renderer.info.render.calls};
+  finishResourceFrame(resourceCapture);
   renderer.getContext().flush();
   announceFrame(timestampMs,cpuStart,'xr');
   viewer.onFrame?.();
@@ -1587,6 +1653,7 @@ async function boot() {
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
       resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,retryChunk:retryWorkbenchChunk,
       setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,attachXr:attachWorkbenchXr,
+      loadAnalysis:loadWorkbenchAnalysis,getStation:workbenchStation,
     });
     await viewer.workbench.ready;
     return;
@@ -1633,7 +1700,7 @@ async function boot() {
 }
 
 Object.assign(viewer, { setProfile, setLook, setExaggeration, setToggles, setDebug, setGroundDisc, measureOverdraw,
-  terrainUniforms: U, observeFrames, setBenchmarkHero, scatter, scatterReady: Promise.resolve(false),
+  terrainUniforms: U, observeFrames, rendererResources, setBenchmarkHero, scatter, scatterReady: Promise.resolve(false),
   layers, layersReady: Promise.resolve(false),
   resetCamera: () => resetView(viewer.camera, viewer.controls) });
 window.tilepipe = viewer;

@@ -16,7 +16,7 @@ async function json(base, path, {signal} = {}) {
 }
 
 export function mountProductionWorkbench({canvas, config, profileInfo, loadContext, resize, fit, view, pick,
-  updateScene, setDisplay, retryChunk, updateReplay, attachXr}) {
+  updateScene, setDisplay, retryChunk, updateReplay, attachXr, loadAnalysis, getStation}) {
   const {aoi,aois,contexts} = config ?? {};
   if (!aoi || !aois || !Object.hasOwn(aois,aoi)) throw new Error('Hosted places unavailable');
   const base = new URL('.', document.baseURI);
@@ -35,7 +35,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
   const app = mountWorkbench(root, {
     canvas,routes,places:Object.entries(aois),address:location.href,history:window.history,
     name:'Terrain workbench',compactName:'Terrain',sourceLabel:'USGS terrain',
-    bridge:{resize,fit,view,pick,updateScene,retryChunk,updateReplay,async loadContext(request,{signal,publish}) {
+    bridge:{resize,fit,view,pick,updateScene,retryChunk,updateReplay,loadAnalysis,getStation,async loadContext(request,{signal,publish}) {
       try {
         if (xr?.getStatus().phase === 'active' || xr?.getStatus().phase === 'requesting') await xr.exit();
         if (signal.aborted) return;
