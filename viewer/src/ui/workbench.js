@@ -117,7 +117,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     notifyRenderer();
     replayPanel.updateContext(sceneData.replayContext, sceneData.syntheticReplay);
     diagnostics.update(state.renderedContext.aoi, sceneData);
-    if (state.contextRequest.generation === generation) changeHistory('replaceState');
+    if (state.contextRequest.generation === generation && snapshot.coverage === 'settled') changeHistory('replaceState');
     render();
     measure();
   }

@@ -13,12 +13,17 @@ export class ChunkScheduler {
   }
   begin({aoiId, contentId}) {
     if (this.closed || !id(aoiId) || !hash(contentId)) throw new Error('Invalid streaming context');
+    this.cancel();
     this.generation++;
     this.context = Object.freeze({aoiId, contentId, generation: this.generation});
+    return this.context;
+  }
+  cancel(context = this.context) {
+    if (context !== this.context) return;
+    this.context = null;
     for (const job of this.queue.splice(0)) this.finish(job, {status: 'canceled'});
     for (const job of this.active) job.controller.abort();
     this.requests.clear();
-    return this.context;
   }
   request(descriptor, {priority = 0} = {}) {
     const context = this.context;
@@ -82,8 +87,6 @@ export class ChunkScheduler {
   }
   close() {
     this.closed = true;
-    for (const job of this.queue.splice(0)) this.finish(job, {status: 'canceled'});
-    for (const job of this.active) job.controller.abort();
-    this.requests.clear();
+    this.cancel();
   }
 }

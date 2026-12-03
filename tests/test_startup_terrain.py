@@ -34,8 +34,9 @@ def _pack(site, aoi):
                   "batches": [{"file": "startup.glb", "bytes": 4, "sha256": hashlib.sha256(b"mesh").hexdigest()}],
                   "textures": [], "assets_bytes": 4}
     (base / "startup.json").write_text(json.dumps(descriptor), encoding="utf-8")
-    for path in ("index.html", "config.json", "app.js", "styles.css", "font.woff2",
+    for path in ("index.html", "config.json", "app.js", "styles.css", "workbench.css", "look/opaque.json", "look/additive.json", "font.woff2",
                  f"data/{aoi}/tile.json", f"data/{aoi}/scene.json"):
+        (site / path).parent.mkdir(parents=True, exist_ok=True)
         (site / path).write_bytes(b"123")
     return base
 
@@ -44,10 +45,10 @@ def test_first_frame_inventory_counts_shell_scene_and_explicit_dependencies(tmp_
     base = _pack(tmp_path, "test_aoi")
     inventory = startup.site_inventory(tmp_path, "test_aoi", ("font.woff2",))
     assert inventory["within_limit"]
-    assert set(inventory["files"]) == {"index.html", "config.json", "app.js", "styles.css", "font.woff2",
+    assert set(inventory["files"]) == {"index.html", "config.json", "app.js", "styles.css", "workbench.css", "look/opaque.json", "look/additive.json", "font.woff2",
                                       "data/test_aoi/tile.json", "data/test_aoi/scene.json",
                                       "data/test_aoi/startup.json", "data/test_aoi/startup.glb"}
-    assert inventory["bytes"] == 25 + (base / "startup.json").stat().st_size
+    assert inventory["bytes"] == 34 + (base / "startup.json").stat().st_size
     (tmp_path / "app.js").write_bytes(b"x" * startup.FIRST_FRAME_LIMIT_BYTES)
     assert not startup.site_inventory(tmp_path, "test_aoi")["within_limit"]
 

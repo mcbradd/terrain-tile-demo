@@ -18,7 +18,8 @@ _TEXTURES = (
     ("height", "startup_height.rg8.bin", "RG8_UNORM", 1, "bilinear"),
     ("nao", "startup_nao.rgba8.bin", "RGBA8_UNORM", _OVERVIEW_SIDE.bit_length(), "trilinear"),
 )
-_SHELL_ALLOWLIST = ("index.html", "config.json", "app.js", "styles.css")
+_SHELL_ALLOWLIST = ("index.html", "config.json", "app.js", "styles.css", "workbench.css",
+                    "look/opaque.json", "look/additive.json")
 
 
 def _load(path):

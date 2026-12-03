@@ -107,8 +107,7 @@ function newerVersion(value, previous) {
   return Number.isSafeInteger(value) && value > previous;
 }
 
-// 'version' orders rendered updates within one requested context. Initial commits include the
-// complete selectable inventory. Later refinements keep it until the inventory adapter replaces it.
+// A coarse surface can commit before its selectable entities are resident.
 function commitContext(state, action) {
   if (!matchesRequest(state.contextRequest, action) || state.contextRequest.status === 'failed') return state;
   const previous = state.renderedContext;
@@ -120,20 +119,25 @@ function commitContext(state, action) {
 
   const changedPlace = previous && previous.aoi !== aoi;
   const wanted = state.pendingSelection ? state.pendingSelection.item : state.selectedItem;
+  const canRestore = !changedPlace || wanted?.origin !== 'imported';
   const next = {
     ...state,
     contextRequest: { ...state.contextRequest, status: 'ready' },
     renderedContext: { aoi, contentProfile, generation, version, activeSurfaceId, coverage },
-    pendingSelection: null,
     replayState: changedPlace ? null : state.replayState,
     evidenceState: null,
   };
-  if (!newContext) return next;
+  if (!Array.isArray(items)) return {...next,pendingSelection:coverage === 'refining' ? state.pendingSelection : null};
 
   next.selectableItems = copyItems(items);
-  next.inventoryVersion = 0;
-  // A different place cannot inherit an imported entity through a coincident identifier.
-  return select(next, wanted, !changedPlace || wanted?.origin !== 'imported');
+  if (newContext) next.inventoryVersion = 0;
+  next.pendingSelection = null;
+  if (coverage === 'refining' && wanted && canRestore &&
+      !next.selectableItems.some(item => item.id === wanted.id && item.origin === wanted.origin)) {
+    return {...next,selectedItem:null,selectionNotice:null,pendingSelection:{item:wanted},
+      selectionEpoch:state.selectionEpoch + Number(state.selectedItem !== null)};
+  }
+  return select(next,wanted,canRestore);
 }
 
 function updateInventory(state, action) {

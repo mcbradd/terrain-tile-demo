@@ -238,3 +238,17 @@ test('independent axes do not change the content budget, measured evidence ident
   assert.strictEqual(reduce(initial, { type: 'replay/update', value: {} }), initial);
   assert.strictEqual(reduce(initial, { type: 'selection/inventory', version: 1, items: [] }), initial);
 });
+
+
+test('a verified coarse frame defers public selection until the canonical inventory commits', () => {
+  const {initial,reduce} = stateFixture(`?aoi=${ANZA}&profile=${LAPTOP}&item=${GENERATOR}`);
+  let state = reduce(initial,commitAction(initial,{coverage:'refining',activeSurfaceId:'coarse',items:[]}));
+  assert.equal(state.selectedItem,null);
+  assert.equal(state.selectionNotice,null);
+  assert.equal(state.pendingSelection.item.id,GENERATOR);
+  state = reduce(state,commitAction(state,{coverage:'refining',activeSurfaceId:'coarse',version:2,items:undefined}));
+  assert.equal(state.pendingSelection.item.id,GENERATOR);
+  state = reduce(state,commitAction(state,{coverage:'settled',activeSurfaceId:'settled',version:3,items:[publicItem()]}));
+  assert.equal(state.selectedItem.id,GENERATOR);
+  assert.equal(state.pendingSelection,null);
+});

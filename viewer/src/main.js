@@ -3,6 +3,7 @@
 // Every URL is relative and same-origin.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCamera, createControls, DEFAULT_VIEW, resetView } from './camera.js';
 import terrainVert from './shaders/terrain.vert.glsl';
 import terrainFrag from './shaders/terrain.frag.glsl';
@@ -19,6 +20,7 @@ import { createEntityLighting, disposeEntityMaterial, loadPbrEntity } from './en
 import { mountProductionWorkbench } from './ui/production.js';
 import { createBackdropTexture } from './ui/display/backdrop-texture.js';
 import { createTerrainView } from './ui/scene/camera-bridge.js';
+import { ChunkScheduler } from './streaming.js';
 
 const params = new URLSearchParams(location.search);
 export const legacyMode = ['probe', 'bench', 'present', 'tour', 'legacy'].some(key => params.get(key) === '1');
@@ -83,8 +85,17 @@ function showProgress() {
 
 // Fetch with byte counting for the progress bar (13.2 step 7).
 async function fetchBytes(url, {signal, track = legacyMode} = {}) {
-  const res = await fetch(url, {signal});
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  let res;
+  try { res = await fetch(url,{signal}); }
+  catch (error) {
+    if (!signal?.aborted && error instanceof TypeError) error.retryable = true;
+    throw error;
+  }
+  if (!res.ok) {
+    const error = new Error(`${url}: HTTP ${res.status}`);
+    error.retryable = res.status === 408 || res.status === 429 || res.status >= 500;
+    throw error;
+  }
   if (!track) return new Uint8Array(await res.arrayBuffer());
   const parts = [];
   let n = 0;
@@ -703,7 +714,40 @@ function resize(rect) {
   viewer.camera.updateProjectionMatrix();
 }
 
-function frame() {
+const frameObservers = new Set();
+
+export function observeFrames(listener) {
+  if (typeof listener !== 'function') throw new TypeError('Frame observer must be callable');
+  frameObservers.add(listener);
+  return () => frameObservers.delete(listener);
+}
+
+const drawingSize = new THREE.Vector2();
+function announceFrame(timestampMs,cpuStart,mode) {
+  if (!frameObservers.size) return;
+  const r = viewer.renderer;
+  const cpuSubmissionMs = performance.now() - cpuStart;
+  const {tile,profile,committedSurface,toggles,display} = viewer;
+  const {x:width,y:height} = r.getDrawingBufferSize(drawingSize);
+  const sample = {
+    frameId:viewer.frameId,timestampMs,cpuSubmissionMs,mode,activeSurfaceId:viewer.activeSurfaceId ?? null,
+    context:{aoi:tile.tile_id,profile,generation:committedSurface?.generation ?? null,coverage:viewer.coverage ?? null},
+    scene:{...viewer.sceneInfo},whole:{triangles:r.info.render.triangles,calls:r.info.render.calls},
+    entities:viewer.entitySubmissions.map(record => ({...record})),
+    effective:{baseMap:toggles.classes && scatter.loaded ? 'surface' : toggles.slope ? 'slope' : 'terrain',
+      overlays:{contours:toggles.contours, grid:toggles.grid, entities:toggles.entities,
+        streams:toggles.layers && layers.loaded && !toggles.classes, scatter:toggles.scatter && scatter.loaded},
+      display:display?.recipe?.id ?? viewer.look,
+      actualSessionBlend:display?.source === 'runtime' ? display.treatment.blend : null},
+    drawingBuffer:{width,height,dpr:r.getPixelRatio()},
+  };
+  for (const report of frameObservers) {
+    try {report(sample);} catch (error) {console.error('Frame observation failed',error);}
+  }
+}
+
+function frame(timestampMs) {
+  const cpuStart = frameObservers.size ? performance.now() : 0;
   const r = viewer.renderer;
   viewer.frameId++;
   viewer.entitySubmissions = [];
@@ -716,6 +760,7 @@ function frame() {
   layers.tick(performance.now()); // D-26 track replay
   if (viewer.debug === 'overdraw') {
     overdrawFrame();
+    announceFrame(timestampMs,cpuStart,'overdraw');
     if (viewer.onFrame) viewer.onFrame();
     return;
   }
@@ -731,6 +776,13 @@ function frame() {
   // Hand the frame's commands to the GPU now, for every user. The bench's timer query did this as a side effect, so
   // without it the bench paced frames better than a user's page did (X7).
   r.getContext().flush();
+  if (!legacyMode && viewer.activeSurfaceId !== viewer.frameSurface?.id) {
+    viewer.frameSurface = {id:viewer.activeSurfaceId,frameId:viewer.frameId,time:performance.now(),
+      coverage:viewer.coverage};
+    viewer.firstSurfaceFrame ??= viewer.frameSurface;
+    window.dispatchEvent(new Event('terrain-surface-presented'));
+  }
+  announceFrame(timestampMs,cpuStart,'scene');
   if (viewer.onFrame) viewer.onFrame();
 }
 
@@ -1001,13 +1053,18 @@ async function stageScene({tile, sceneDoc, prof, aoi, batches, textures, include
   ]);
   const failure = results.find(result => result.status === 'rejected');
   if (failure || signal.aborted) {
-    staged.geometries.forEach(geometry => geometry.dispose());
-    Object.values(staged.textures).forEach(texture => texture.dispose());
-    dissolveInstances(staged.entities);
+    disposeStagedScene(staged);
     if (failure) throw failure.reason;
     signal.throwIfAborted();
   }
   return staged;
+}
+
+function disposeStagedScene(staged) {
+  if (!staged) return;
+  staged.geometries.forEach(geometry => geometry.dispose());
+  Object.values(staged.textures).forEach(texture => texture.dispose());
+  dissolveInstances(staged.entities);
 }
 
 function attachWorkbenchScene(tile, sceneDoc, name, prof, stage, coverage) {
@@ -1043,7 +1100,7 @@ function sceneItems(tile, entities = instances) {
   return [...items.values()];
 }
 
-function describeContext(tile, aoi, activeSurfaceId, coverage, receivedBytes) {
+function describeContext(tile,aoi,activeSurfaceId,coverage,receivedBytes,selectionError) {
   const error = 'Overview approximation. Site measurements require settled terrain.';
   return {
     layers:{streams:tile.layers ? {state:'available'} : {state:'unavailable', reason:'Stream data unavailable for this place'},
@@ -1056,28 +1113,207 @@ function describeContext(tile, aoi, activeSurfaceId, coverage, receivedBytes) {
     evidence:{activeSurfaceId,quality:{tone:coverage === 'settled' ? 'neutral' : 'warning',
       label:coverage === 'settled' ? 'Terrain settled' : 'Overview terrain', detail:coverage === 'settled' ? null : error},
       device:{tone:'unavailable',label:'Device timing unmeasured'}},
-    streaming:{activeSurfaceId,coverage,boundary:'Published source extent',receivedBytes},
+    streaming:{activeSurfaceId,coverage,boundary:'Published source extent',receivedBytes,
+      selectionError:Number.isFinite(selectionError) ? selectionError.toFixed(2) + ' px · nominal overview bound' : undefined},
   };
 }
 
+const chunkScheduler = new ChunkScheduler({
+  async load(descriptor, {signal}) {
+    const root = `data/${descriptor.aoiId}/`;
+    const options = {signal,track:false};
+    const bytes = await matchedBytes(root,descriptor,options);
+    return loadGeometry(root + descriptor.file,options,bytes);
+  },
+  dispose:geometry => geometry.dispose(),
+});
+let retryRefinement;
+
+function identityRow({id,k,sha256,edge_sha256}) {
+  if (!/^c[0-3]_[0-3]$/.test(id) || !Number.isSafeInteger(k) || k < 0 || !/^[a-f0-9]{64}$/.test(sha256) ||
+      edge_sha256?.length !== 4 || edge_sha256.some(edge => !/^[a-f0-9]{64}$/.test(edge))) {
+    throw new Error('Invalid committed chunk manifest');
+  }
+  return {id,k,sha256,edge_sha256};
+}
+
+function matchEdges(entries) {
+  const rows = new Map(entries.map(entry => [entry.id,identityRow(entry)]));
+  if (rows.size !== 16 || entries.length !== 16) throw new Error('Terrain coverage inventory is incomplete');
+  for (const row of rows.values()) {
+    const [,x,z] = row.id.match(/^c([0-3])_([0-3])$/).map(Number);
+    const right = rows.get(`c${x+1}_${z}`);
+    const below = rows.get(`c${x}_${z+1}`);
+    if ((right && row.edge_sha256[1] !== right.edge_sha256[3]) ||
+        (below && row.edge_sha256[2] !== below.edge_sha256[0])) throw new Error('Committed chunk edge mismatch');
+  }
+  return [...rows.values()].sort((a,b) => a.id.localeCompare(b.id,'en-US'));
+}
+
+async function surfaceIdentity(request,coverage,chunks,textures) {
+  const record = {aoi:request.aoi,profile:request.contentProfile,generation:request.generation,
+    coverage,chunks:matchEdges(chunks),textures:textures.map(row => row.sha256)};
+  return {...record,active_surface_id:await payloadDigest(JSON.stringify(record))};
+}
+
+function afterSurfaceFrame(activeSurfaceId,signal) {
+  if (viewer.frameSurface?.id === activeSurfaceId || signal.aborted) return Promise.resolve();
+  return new Promise(resolve => {
+    const stop = new AbortController();
+    const unlock = () => { stop.abort(); signal.removeEventListener('abort',unlock); resolve(); };
+    signal.addEventListener('abort',unlock,{once:true});
+    window.addEventListener('terrain-surface-presented',() => {
+      if (viewer.frameSurface?.id === activeSurfaceId) unlock();
+    },{signal:stop.signal});
+  });
+}
+
+function chunkPriority(tile,chunk) {
+  const groupCenter = chunk.aabb.min.map((value,index) => (value + chunk.aabb.max[index])/2);
+  const world = new THREE.Vector3(...groupCenter).applyMatrix4(tableFromTL(viewer.exaggeration));
+  const point = world.clone().project(viewer.camera);
+  const onScreen = Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && point.z >= -1 && point.z <= 1;
+  return (onScreen ? 100 : 0) - world.distanceTo(viewer.controls.target);
+}
+
+async function stageChunks(request,tile,prof,selected,signal) {
+  const identity = await payloadDigest(JSON.stringify([request.aoi,request.contentProfile,selected.map(row => row.sha256)]));
+  signal.throwIfAborted();
+  const context = chunkScheduler.begin({aoiId:request.aoi,contentId:identity});
+  const cancel = () => chunkScheduler.cancel(context);
+  signal.addEventListener('abort',cancel,{once:true});
+  let jobs;
+  const geometries = [];
+  try {
+    const priorities = new Map(tile.chunks.map(chunk => [chunk.id,chunkPriority(tile,chunk)]));
+    const ordered = [...selected].sort((left,right) => priorities.get(right.id)-priorities.get(left.id));
+    jobs = await Promise.all(ordered.map(descriptor => chunkScheduler.request({
+      ...descriptor,...context,lod:descriptor.k,chunkId:descriptor.id,inBounds:true,
+    },{priority:priorities.get(descriptor.id)})));
+    signal.throwIfAborted();
+    const completed = new Map(jobs.filter(row => row.status === 'ready').map(row => [row.chunkId,row.payload]));
+    const unavailable = jobs.filter(row => row.status !== 'ready').map(row => ({
+      id:row.chunkId,label:row.chunkId,reason:'Canonical region unavailable. Overview remains visible.',retryable:true,
+    }));
+    if (unavailable.length) return {unavailable};
+    const mergedIds = prof.batches.flatMap(batch => batch.chunks);
+    if (mergedIds.length !== selected.length || new Set(mergedIds).size !== selected.length ||
+        mergedIds.some(id => !completed.has(id))) throw new Error('Render batches do not match the selected inventory');
+    for (const batch of prof.batches) {
+      const batchGeometry = mergeGeometries(batch.chunks.map(id => completed.get(id)));
+      if (!batchGeometry) throw new Error('Canonical render batch could not be assembled');
+      geometries.push(batchGeometry);
+    }
+    return {geometries,unavailable:[]};
+  } catch (error) {
+    geometries.forEach(geometry => geometry.dispose());
+    throw error;
+  } finally {
+    signal.removeEventListener('abort',cancel);
+    jobs?.forEach(row => row.payload?.dispose());
+  }
+}
+
 async function loadWorkbenchContext(request, {signal,publish}) {
-  const {aoi,contentProfile,generation} = request;
+  const {aoi,contentProfile} = request;
   const root = `data/${aoi}/`;
   const options = {signal,track:false};
-  const [tile,sceneDoc] = await Promise.all([fetchJson(root + 'tile.json', false, options),
-    fetchJson(root + 'scene.json', false, options)]);
+  const [tile,sceneDoc] = await Promise.all([fetchJson(root + 'tile.json',false,options),
+    fetchJson(root + 'scene.json',false,options)]);
   const prof = tile.profiles?.[contentProfile];
   if (tile.tile_id !== aoi || sceneDoc.aoi !== aoi || !prof || !tile.textures?.length) {
     throw new Error('The requested place or content budget has no matching scene');
   }
-  const batches = prof.batches;
-  const activeSurfaceId = await payloadDigest(JSON.stringify([aoi,contentProfile,generation,'batches',
-    batches.map(row => row.sha256),tile.textures.map(row => row.sha256)]));
-  const stage = await stageScene({tile,sceneDoc,prof,aoi,batches,textures:tile.textures,includeEntities:true},signal);
-  attachWorkbenchScene(tile,sceneDoc,contentProfile,prof,stage,'settled');
-  viewer.activeSurfaceId = activeSurfaceId;
-  publish({version:1,activeSurfaceId,coverage:'settled',items:sceneItems(tile),
-    ...describeContext(tile,aoi,activeSurfaceId,'settled',prof.web_payload_bytes)});
+
+  let version = 0;
+  let coarse;
+  if (tile.terrain_geometry && (viewer.tile?.tile_id !== aoi || viewer.coverage !== 'settled')) {
+    const startup = await fetchJson(root + 'startup.json',false,options);
+    if (startup?.schema !== 1 || startup.aoi !== aoi || startup.geometry_version !== tile.terrain_geometry.version ||
+        startup.source_grid?.sha256 !== tile.terrain_geometry.grid_sha256 || startup.state !== 'coarse') {
+      throw new Error('Startup package does not match this terrain');
+    }
+    const chunks = startup.batches.flatMap(row => row.chunks);
+    const record = await surfaceIdentity(request,'refining',chunks,startup.textures);
+    const activeSurfaceId = record.active_surface_id;
+    const overview = {...prof,selection:Object.fromEntries(chunks.map(row => [row.id,row.k]))};
+    const stage = await stageScene({tile,sceneDoc,prof:overview,aoi,batches:startup.batches,textures:startup.textures,
+      includeEntities:false},signal);
+    attachWorkbenchScene(tile,sceneDoc,contentProfile,overview,stage,'refining');
+    viewer.activeSurfaceId = activeSurfaceId;
+    viewer.committedSurface = record;
+    coarse = {activeSurfaceId,items:[],assetsBytes:startup.assets_bytes,nominalPixels:startup.projected_nominal_px?.[contentProfile]};
+    publish({version:++version,activeSurfaceId,coverage:'refining',items:[],
+      ...describeContext(tile,aoi,activeSurfaceId,'refining',coarse.assetsBytes,coarse.nominalPixels)});
+    await afterSurfaceFrame(activeSurfaceId,signal);
+    signal.throwIfAborted();
+  }
+
+  async function refine() {
+    if (signal.aborted) return;
+    let stage;
+    let chunks;
+    let transferred;
+    let adopted = false;
+    try {
+      if (tile.terrain_geometry) {
+        const selected = tile.chunks.map(chunk => ({...chunk.lods.find(level => level.k === prof.selection[chunk.id]),id:chunk.id}));
+        const record = await surfaceIdentity(request,'settled',selected,tile.textures);
+        const [content,geometry] = await Promise.allSettled([
+          stageScene({tile,sceneDoc,prof,aoi,batches:[],textures:tile.textures,includeEntities:true},signal),
+          stageChunks(request,tile,prof,selected,signal),
+        ]);
+        if (content.status === 'fulfilled') stage = content.value;
+        if (geometry.status === 'fulfilled') chunks = geometry.value;
+        signal.throwIfAborted();
+        if (content.status === 'rejected') throw content.reason;
+        if (geometry.status === 'rejected') throw geometry.reason;
+        if (chunks.unavailable.length) {
+          const error = new Error('Canonical terrain download incomplete');
+          error.unavailable = chunks.unavailable;
+          throw error;
+        }
+        stage.geometries = chunks.geometries;
+        transferred = selected.reduce((size,item) => size + item.bytes,0) + tile.textures.reduce((size,item) => size+item.bytes,0);
+        attachWorkbenchScene(tile,sceneDoc,contentProfile,prof,stage,'settled');
+        viewer.activeSurfaceId = record.active_surface_id;
+        viewer.committedSurface = record;
+      } else {
+        const batches = prof.batches;
+        const activeSurfaceId = await payloadDigest(JSON.stringify([aoi,contentProfile,request.generation,
+          batches.map(row => row.sha256),tile.textures.map(row => row.sha256)]));
+        stage = await stageScene({tile,sceneDoc,prof,aoi,batches,textures:tile.textures,includeEntities:true},signal);
+        attachWorkbenchScene(tile,sceneDoc,contentProfile,prof,stage,'settled');
+        viewer.activeSurfaceId = activeSurfaceId;
+        viewer.committedSurface = null;
+      }
+      adopted = true;
+      retryRefinement = null;
+      publish({version:++version,activeSurfaceId:viewer.activeSurfaceId,coverage:'settled',items:sceneItems(tile),
+        ...describeContext(tile,aoi,viewer.activeSurfaceId,'settled',transferred ?? prof.web_payload_bytes)});
+    } catch (error) {
+      if (adopted) throw error;
+      if (chunks?.geometries && stage?.geometries !== chunks.geometries) chunks.geometries.forEach(geometry => geometry.dispose());
+      disposeStagedScene(stage);
+      if (signal.aborted) return;
+      if (!coarse) throw error;
+      const unavailable = error.unavailable ?? [{id:'canonical',label:'canonical terrain',retryable:true,
+        reason:'Fine terrain could not be loaded. Overview remains visible.'}];
+      const {activeSurfaceId,assetsBytes,nominalPixels} = coarse;
+      const snapshot = describeContext(tile,aoi,activeSurfaceId,'refining',assetsBytes,nominalPixels);
+      snapshot.streaming.unavailable = unavailable;
+      retryRefinement = {activeSurfaceId,ids:new Set(unavailable.map(row => row.id)),run:refine,busy:false};
+      publish({version:++version,activeSurfaceId,coverage:'refining',...snapshot});
+    }
+  }
+  await refine();
+}
+
+function retryWorkbenchChunk(id,context) {
+  const retry = retryRefinement;
+  if (!retry || retry.busy || retry.activeSurfaceId !== context?.activeSurfaceId || !retry.ids.has(id)) return;
+  retry.busy = true;
+  return retry.run().finally(() => {retry.busy = false;});
 }
 
 function pickSceneItem({x,y,rect,rendered}) {
@@ -1164,7 +1400,7 @@ async function boot() {
     const camera = createTerrainView({viewer, canvas, resetView, defaultView:DEFAULT_VIEW});
     viewer.workbench = mountProductionWorkbench({
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
-      resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,
+      resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,retryChunk:retryWorkbenchChunk,
       setDisplay:applyDisplayTreatment,
     });
     await viewer.workbench.ready;
@@ -1212,7 +1448,7 @@ async function boot() {
 }
 
 Object.assign(viewer, { setProfile, setLook, setExaggeration, setToggles, setDebug, setGroundDisc, measureOverdraw,
-  terrainUniforms: U, scatter, scatterReady: Promise.resolve(false),
+  terrainUniforms: U, observeFrames, scatter, scatterReady: Promise.resolve(false),
   layers, layersReady: Promise.resolve(false),
   resetCamera: () => resetView(viewer.camera, viewer.controls) });
 window.tilepipe = viewer;
