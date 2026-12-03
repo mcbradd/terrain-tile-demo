@@ -274,6 +274,13 @@ def finalize_release(repo: Path, source_inputs: Path, frozen: Path, supplement: 
                 raise ReleaseError(f"evidence projection would overwrite runtime: {name}")
             target.parent.mkdir(parents=True, exist_ok=True)
             _json(target, value)
+        # Seal the fully assembled bytes before browser verification so the
+        # Evidence UI can authenticate this candidate. A seal is not deployment
+        # verification; mutable deployed/verified pointers are still absent.
+        manifest = build_release_manifest(page)
+        _json(page / "release-manifest.json", manifest)
+        (page / "release-manifest.sha256").write_text(digest_file(page / "release-manifest.json") + "\n", encoding="ascii")
+        verify_release_manifest(manifest, page)
         before_gate = tree_files(page)
         gate = check_candidate(page, witness)
         if gate != {f"G{n}": "pass" for n in range(7)}:
@@ -284,9 +291,6 @@ def finalize_release(repo: Path, source_inputs: Path, frozen: Path, supplement: 
         final_files = {entry["path"]: entry for entry in after_gate}
         if any(final_files.get(path) != row for path, row in runtime_inventory.items()):
             raise ReleaseError("candidate finalization changed frozen runtime bytes")
-        manifest = build_release_manifest(page)
-        _json(page / "release-manifest.json", manifest)
-        (page / "release-manifest.sha256").write_text(digest_file(page / "release-manifest.json") + "\n", encoding="ascii")
         verify_release_manifest(manifest, page)
         archive = output / "checked-pages-candidate.zip"
         candidate_files = pack_tree(page, archive)

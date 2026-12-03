@@ -1,6 +1,6 @@
 # Team practice
 
-Agent-drafted operating proposal for a team. Bradd directed the coding agents. The verification log records actual fixture results and the gate table describes proposed team responsibilities.
+Agent-drafted team proposal. Bradd directed the coding agents. The verification log records actual fixture results and the gate table describes proposed responsibilities.
 
 ## Asset intake
 

@@ -16,15 +16,8 @@ from tilepipe.release_archive import ReleaseError
 from tilepipe.release_build import finalize_release, freeze_runtime, stage_source
 from tilepipe.release_github import numeric_id
 from tilepipe.release_unity import AOIS, UNITY_PROJECT, verify_unity_draft
+from tilepipe.release_policy import REQUIRED_ROLES
 
-_PROFILES = ("workstation", "mobile_ar", "integrated_laptop")
-_MEASURED = {f"w04-{aoi}-{profile}-{case}" for aoi in AOIS for profile in _PROFILES
-             for case in ("b0", "b1", "b2", "b3", "b4", "sustained")}
-_MEASURED |= {"w04-switching-streaming", "w04-cold-warm", "w06-reference-web", *(f"w10-startup-{aoi}" for aoi in AOIS)}
-_DETERMINISTIC = {"w07-lifecycle", "w08-p4", "w10-candidate-tasks"}
-_VISUAL = {"w05-blender", "w11-media", "w12-privacy"}
-REQUIRED_ROLES = {**dict.fromkeys(_MEASURED, "measured"), **dict.fromkeys(_DETERMINISTIC, "deterministic_check"),
-                  **dict.fromkeys(_VISUAL, "agent_visual_review")}
 
 
 def _run(*args, timeout=180):
@@ -63,17 +56,18 @@ def _freeze(site: Path, intake: Path, output: Path, commit: str):
                               run_attempt=numeric_id(os.environ["GITHUB_RUN_ATTEMPT"]))
 
 
-def _checker(candidate: Path, receipt: dict) -> dict:
+def _checker(candidate: Path, receipt: dict, source_inputs: Path, commit: str) -> dict:
     checker = ROOT / "tools/release/check_candidate.py"
     if not checker.is_file():
         raise ReleaseError("G0–G6 integration verifier is unavailable")
-    with TemporaryDirectory(prefix="candidate-check-") as t:
-        work = Path(t)
-        binding, result = (work / name for name in ("freeze-receipt.json", "gates.json"))
-        binding.write_bytes(canonical_bytes(receipt))
-        _run(sys.executable, checker, "--candidate", candidate, "--freeze-receipt", binding, "--out", result,
-             "--project-base", "/terrain-tile-demo/", timeout=600)
-        return parse_json(result.read_bytes())
+    work = ROOT / "build/release/gate-diagnostics"
+    work.mkdir(parents=True)
+    binding, result = (work / name for name in ("freeze-receipt.json", "gates.json"))
+    binding.write_bytes(canonical_bytes(receipt))
+    _run(sys.executable, checker, "--candidate", candidate, "--freeze-receipt", binding, "--out", result,
+         "--source-inputs", source_inputs, "--source-commit", commit,
+         "--project-base", "/terrain-tile-demo/", timeout=2400)
+    return parse_json(result.read_bytes())
 
 
 def _finalize(intake: Path, output: Path, commit: str):
@@ -90,7 +84,7 @@ def _finalize(intake: Path, output: Path, commit: str):
         return finalize_release(ROOT, sources, intake / "frozen", intake / "supplement", output, commit=commit,
                                 runtime_manifest_sha=os.environ["INPUT_RUNTIME_SHA256"],
                                 evidence_manifest_sha=os.environ["INPUT_EVIDENCE_SHA256"], trusted_freeze=trusted,
-                                plan=plan, check_candidate=_checker,
+                                plan=plan, check_candidate=lambda candidate, receipt: _checker(candidate, receipt, sources, commit),
                                 run_id=numeric_id(os.environ["GITHUB_RUN_ID"]),
                                 run_attempt=numeric_id(os.environ["GITHUB_RUN_ATTEMPT"]))
 

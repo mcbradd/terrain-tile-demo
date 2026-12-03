@@ -45,9 +45,12 @@ def test_ci_workflow_pins_and_caches():
 
 def test_ci_collects_bounded_functional_evidence_without_reference_measurement():
     assert "npx --no-install playwright install chromium" in RUNS
-    assert "node --test tests/functional_matrix.test.mjs" in RUNS
+    assert "node --test tests/*.test.mjs" in RUNS
     assert "uv run pytest -q --junitxml build/verification/pytest.xml" in RUNS
     assert "TILEPIPE_VERIFICATION_DIR: build/verification/wp10" in TEXT
     assert "measurement_check.mjs" not in TEXT and "TILEPIPE_RUN_MEASUREMENTS" not in TEXT
     assert re.search(r"name: Retain verification results and diagnostics\s+if: always\(\)", TEXT)
     assert "dist/*/validation.json" in TEXT and "reference-measurement.json" in TEXT
+    assert "uv run python tools/release/check_ci_results.py build/verification/pytest.xml" in RUNS
+    assert TEXT.index("name: Record pipeline health after core checks") > TEXT.index("name: Reject undeclared test skips")
+    assert re.search(r"name: Record terminal core status\s+if: always\(\)", TEXT)

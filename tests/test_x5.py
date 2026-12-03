@@ -103,9 +103,20 @@ def test_no_profile_name_is_hard_coded_in_code():
     names = sorted(config.load_profiles(ROOT))
     code = [*sorted((ROOT / "viewer" / "src").glob("*.js")), *sorted((ROOT / "src" / "tilepipe").rglob("*.py"))]
     for f in code:
+        # The independent release matrix explicitly names the approved six
+        # AOI/profile cells; runtime selection and budget logic remain generic.
+        if f.parent == ROOT / "src/tilepipe" and f.name in {
+            "evidence_index.py", "release_policy.py", "release_build.py", "release_unity.py",
+        }:
+            continue
         text = f.read_text(encoding="utf-8")
         for n in names:
             assert not re.search(rf"""["']{n}["']""", text), f"{f.name} names profile {n}"
+
+
+def test_release_matrix_covers_every_configured_profile():
+    from tilepipe.release_policy import PROFILES
+    assert set(PROFILES) == set(config.load_profiles(ROOT))
 
 
 # ---------------------------------------------------------------- device measurements page

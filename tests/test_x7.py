@@ -18,9 +18,12 @@ def _body(src, head):
 
 
 def test_every_frame_flushes_whether_or_not_the_bench_timer_runs():
-    frame = _body(MAIN, "function frame() {")
+    signature = re.search(r"function frame\([^)]*\)\s*\{", MAIN)
+    assert signature is not None
+    frame = _body(MAIN, signature.group())
     flush = frame.find("r.getContext().flush();")
-    assert flush > frame.find("r.render(compositeScene, compositeCam);") > 0
+    composite = re.search(r"r\.render\(compositeScene,\s*compositeCam\);", frame)
+    assert composite is not None and flush > composite.start() > 0
     assert "if (viewer.gpuTimer)" not in frame[flush - 40:flush], "the flush must not depend on the bench timer"
 
 

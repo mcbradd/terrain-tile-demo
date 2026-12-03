@@ -65,6 +65,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -84,8 +85,23 @@ jobs:
       - run: uv sync --locked --no-build
       - run: npm ci
       - run: npx --no-install playwright install chromium firefox
+      - name: Install pinned native Firefox and require media decoders
+        run: |
+          $firefox = & tools/browser/install_firefox.ps1 -Out (Join-Path $env:RUNNER_TEMP 'terrain-firefox-161.0.1')
+          "TERRAIN_FIREFOX_BINARY=$firefox" >> $env:GITHUB_ENV
+          Get-Command ffprobe, ffmpeg -ErrorAction Stop
       - name: Assemble only outer evidence and check frozen bytes
         run: uv run --locked python tools/release/build.py finalize --intake build/release/intake --out build/release/candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Retain independent gate diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-gate-diagnostics
+          path: build/release/gate-diagnostics/
+          retention-days: 14
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: checked-pages-candidate

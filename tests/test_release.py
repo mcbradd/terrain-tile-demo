@@ -285,6 +285,19 @@ def test_wrong_frozen_run_or_source_and_verifier_mutation_fail(tmp_path, frozen_
 
     with pytest.raises(ReleaseError, match="wrote"):
         finalize(frozen_tree, tmp_path / "rewrite", checker=mutate)
+
+
+def test_browser_gate_can_authenticate_sealed_candidate_before_deployment(tmp_path, frozen_tree):
+    from tilepipe.evidence import verify_release_manifest
+
+    def inspect(page, witness):
+        manifest = parse_json((page / "release-manifest.json").read_bytes())
+        assert verify_release_manifest(manifest, page) == manifest["release_id"]
+        assert not (page / "status/deployed.json").exists()
+        assert not (page / "status/verified-release.json").exists()
+        return _GATES
+
+    finalize(frozen_tree, tmp_path / "sealed-first", checker=inspect)
     write(frozen_tree[1], "viewer/src/engine.js", b"Changed source")
     with pytest.raises(EvidenceError, match="differs"):
         finalize(frozen_tree, tmp_path / "wrong-source")

@@ -22,6 +22,7 @@ TERRAIN_UNIFORMS = {
     "u_debugLod",
     "u_slopeClasses",  # P1.5 slope-class overlay toggle (Deviation D-21)
 }
+CAMERA_UNIFORMS = {"projectionMatrix", "modelViewMatrix"}
 
 
 def fetch_count(src: str) -> int:
@@ -51,8 +52,12 @@ def test_shaders_are_standalone(path):
     assert lines[0] == "#version 300 es"
     assert "precision highp float;" in lines[:3]
     assert "#include" not in src
-    # three.js chunk and built-in names must not appear: the shaders are engine-free GLSL.
-    for word in ("modelViewMatrix", "projectionMatrix", "modelMatrix", "viewMatrix", "cameraPosition",
+    # Transform inputs are explicit GLSL uniforms, also supplied per eye by XR.
+    # No injected engine chunks or implicit built-ins may be required to compile.
+    for word in CAMERA_UNIFORMS:
+        if word in src:
+            assert re.search(rf"^uniform mat4 {word};$", src, re.M), f"{path.name}: undeclared {word}"
+    for word in ("modelMatrix", "viewMatrix", "cameraPosition",
                  "normalMatrix", "linearToOutputTexel", "sRGBTransferOETF", "<common>"):
         assert word not in src, f"{path.name}: {word}"
 
@@ -61,7 +66,7 @@ def test_terrain_uniforms_listed():
     for name in ("terrain.vert.glsl", "terrain.frag.glsl"):
         src = (SHADERS / name).read_text(encoding="utf-8")
         found = set(re.findall(r"^uniform\s+\w+\s+(\w+)", src, re.M))
-        assert found <= TERRAIN_UNIFORMS, f"{name}: {found - TERRAIN_UNIFORMS}"
+        assert found <= TERRAIN_UNIFORMS | CAMERA_UNIFORMS, f"{name}: {found - TERRAIN_UNIFORMS - CAMERA_UNIFORMS}"
     frag = (SHADERS / "terrain.frag.glsl").read_text(encoding="utf-8")
     assert set(re.findall(r"^uniform\s+\w+\s+(\w+)", frag, re.M)) == TERRAIN_UNIFORMS - {"u_viewProj",
                                                                                          "u_tableFromTL"}
