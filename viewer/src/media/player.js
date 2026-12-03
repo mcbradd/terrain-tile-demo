@@ -70,6 +70,16 @@ export async function mountMediaPlayer(root,{projectBase,returnTo,signal,fetchIm
     const track=el('track',null,{kind:'captions',srclang:'en',label:'English',default:'',
       src:new URL('media/captions.vtt',base)});
     video.append(track);
+    const captionToggle=el('button','Hide captions',{type:'button','aria-pressed':'true'});
+    let captionsEnabled=true;
+    function syncCaptions(){
+      for(const textTrack of video.textTracks)textTrack.mode=captionsEnabled?'showing':'disabled';
+      captionToggle.textContent=captionsEnabled?'Hide captions':'Show captions';
+      captionToggle.setAttribute('aria-pressed',String(captionsEnabled));
+    }
+    track.addEventListener('load',syncCaptions);
+    video.textTracks.addEventListener('addtrack',syncCaptions);
+    captionToggle.addEventListener('click',()=>{captionsEnabled=!captionsEnabled;syncCaptions();});
     const play=el('button','Play walkthrough',{type:'button'});
     let pendingSeek=0;
     function setSeek(){if(video.readyState>=1){video.currentTime=pendingSeek;pendingSeek=0;}}
@@ -93,7 +103,7 @@ export async function mountMediaPlayer(root,{projectBase,returnTo,signal,fetchIm
     nav.append(list);
     const links=el('p');links.append(el('a','Read transcript',{href:new URL('media/transcript.html',base)}),
       document.createTextNode(' · '),el('a','Download video',{href:new URL('media/walkthrough.mp4',base),download:'walkthrough.mp4'}));
-    root.append(play,video,nav,links,el('p','Release '+manifest.content_id,{class:'media-identity'}));
+    root.append(play,captionToggle,video,nav,links,el('p','Release '+manifest.content_id,{class:'media-identity'}));
     return {dispose,video};
   } catch(error) {
     if(!disposed)status.textContent='Current walkthrough unavailable. The terrain, assets and evidence remain available.';

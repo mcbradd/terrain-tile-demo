@@ -30,6 +30,10 @@ try{
   await page.waitForFunction(()=>document.querySelector('video').currentTime>0);
   assert.ok(mp4>0);
   assert.equal(await page.locator('track').getAttribute('kind'),'captions');
+  await page.getByRole('button',{name:'Hide captions'}).click();
+  assert.equal(await page.locator('video').evaluate(v=>v.textTracks[0].mode),'disabled');
+  await page.getByRole('button',{name:'Show captions'}).click();
+  assert.equal(await page.locator('video').evaluate(v=>v.textTracks[0].mode),'showing');
   assert.equal(await page.getByRole('link',{name:'Back to evidence'}).getAttribute('href'),new URL('report/',base).href);
   await page.evaluate(()=>window.player.dispose());
   assert.equal(await page.locator('video').getAttribute('src'),null);
