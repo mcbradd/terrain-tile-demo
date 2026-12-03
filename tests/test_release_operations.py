@@ -104,3 +104,26 @@ def test_unavailable_stale_checker_and_wrong_server_pins_fail(operation_proof):
     plan["w07-lifecycle"]["native_checker_sha256"] = "d" * 64
     with pytest.raises(ReleaseError, match="binding differs"):
         check(operation_proof)
+
+
+def test_dependent_identity_remains_bound_after_both_steps_are_rehashed(operation_proof):
+    candidate, observations, _, _ = operation_proof
+    workflow = read(candidate / WORKFLOWS)
+    for row in workflow["revisionHistory"][-2:]:
+        path = candidate / row["artifact"]
+        step = read(path)
+        step["impact"][0]["export_sha256"] = "e" * 64
+        write(path, step)
+        row["digest"] = digest_file(path)
+    write(candidate / WORKFLOWS, workflow)
+    for role, (name, _, _) in NATIVE.items():
+        path = candidate / name
+        native = read(path)
+        native["workflows_sha256"] = digest_file(candidate / WORKFLOWS)
+        for row in workflow["revisionHistory"][-2:]:
+            if row["artifact"] in native["records"]:
+                native["records"][row["artifact"]] = row["digest"]
+        write(path, native)
+        observations[role] = resign(candidate, observations[role], role)
+    with pytest.raises(ReleaseError, match="different export or validation identity"):
+        check(operation_proof)

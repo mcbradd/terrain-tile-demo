@@ -54,6 +54,21 @@ def _bound_revision(candidate, row, checker, proof):
     return actual
 
 
+def _dependency_closure(rows, prior):
+    children = {}
+    for revision, row in rows.items():
+        if row["current"] is True:
+            for parent in row.get("demonstration", {}).get("dependencies", ()):
+                children.setdefault(_reference(parent), set()).add(revision)
+    found, pending = set(), set(children.get(prior, ()))
+    while pending:
+        child = pending.pop()
+        found.add(child)
+        pending.update(children.get(child, set()) - found)
+    require(prior not in found, "demonstration asset dependency graph contains a cycle through the active revision")
+    return found
+
+
 def _lifecycle(candidate, steps, checker):
     rejected, blocked, corrected, promoted, restored = steps
     expected = [("register", "FAIL"), ("promote", "FAIL"), ("register", "PASS"), ("promote", "PASS"), ("rollback", "PASS")]
@@ -88,6 +103,14 @@ def _lifecycle(candidate, steps, checker):
             and all(row[1:3] == ("active", "broken") for row in impacts[0])
             and impacts[1] == [(ref, after, before, export, proof) for ref, before, after, export, proof in impacts[0]],
             "lifecycle impact does not show the same dependents invalidated and restored")
+    require({row[0] for row in impacts[0]} == _dependency_closure(rows, prior),
+            "lifecycle impact does not cover the actual direct and transitive dependency graph")
+    for dependent, _, _, export, proof in impacts[0]:
+        asset_row = rows[dependent]
+        descriptor = asset_row["descriptor"]
+        require(descriptor["sha256"] == export and asset_row["validation"]["id"] == proof,
+                "dependent impact refers to a different export or validation identity")
+        artifact(candidate, "data/entities/" + descriptor["file"], export)
     return {"events": events, "prior_revision": prior[1], "changed_revision": fixed[1], "dependents": len(impacts[0])}
 
 
