@@ -1,9 +1,11 @@
 // Exercise the actual Pages project routes and the delivered Unity player.
 import assert from 'node:assert/strict';
-import {realpath,stat,writeFile} from 'node:fs/promises';
+import {readFile,realpath,stat,writeFile} from 'node:fs/promises';
 import {basename,dirname,resolve,relative,isAbsolute,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
+import {chromium} from 'playwright';
+import {deviceEvidence,displayEvidence,qualifyReference} from '../capture/performance/reference_environment.mjs';
 import {inspectCandidate,projectBase,sha256} from './experience_identity.mjs';
 import {launchStableBrowser,STABLE_BROWSERS} from './stable_browser.mjs';
 
@@ -90,11 +92,35 @@ async function viewerRoutes(page,base,traffic,identity) {
   return {routes:routeProof,operations,portableRule:{failure:401,corrected:400},defaultUnityRequests:0,defaultVideoRequests:0};
 }
 
-async function unity(page,base,identity,name,transport) {
+export function verifyUnityHardware(reference,observed) {
+  const qualified=qualifyReference({device:observed.hardware,displays:observed.displays,observed},
+    {viewport:reference.viewport,drawingBuffer:{}});
+  assert.ok(qualified.hardware&&qualified.viewport&&qualified.foreground&&observed.renderer===reference.renderer,
+    'Live Unity requires the planned active reference GPU, viewport and foreground');
+}
+
+async function unityHardware(page,hardware,displays,reference) {
+  const observed=await page.evaluate(()=>{
+    const gl=document.querySelector('#unity')?.getContext('webgl2');
+    const info=gl?.getExtension('WEBGL_debug_renderer_info');
+    return {renderer:info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):null,
+      rendererSource:info?'unmasked-webgl':null,visibility:document.visibilityState,hasFocus:document.hasFocus(),
+      width:innerWidth,height:innerHeight,dpr:devicePixelRatio};
+  });
+  const result={...observed,hardware,displays};
+  verifyUnityHardware(reference,result);
+  return result;
+}
+
+async function unity(page,base,identity,name,transport,reference) {
   let cdp;
+  const browserResponses=new Map();
   if(name==='chrome') {
     cdp=await page.context().newCDPSession(page);
-    await cdp.send('Network.enable');
+    await cdp.send('Network.enable',reference?{maxTotalBufferSize:128*1024*1024,maxResourceBufferSize:64*1024*1024}:{});
+    if(reference) cdp.on('Network.responseReceived',({requestId,response})=>{
+      if(unityFile(new URL(response.url).pathname)) browserResponses.set(response.url,requestId);
+    });
     await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
     await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:100,downloadThroughput:2_500_000,uploadThroughput:2_500_000});
   }
@@ -107,14 +133,27 @@ async function unity(page,base,identity,name,transport) {
   address.searchParams.set('return','report/');
   const response=await page.goto(address.href);
   assert.equal(response.status(),200);
+  let entry;
+  if(reference) {
+    const digest=sha256(await response.body());
+    assert.equal(digest,sha256(await identity.runtime(PLAYER[0])));
+    const mime=(await response.allHeaders())['content-type']?.split(';',1)[0];
+    assert.equal(mime,'text/html');
+    entry={path:PLAYER[0],sha256:digest,mime,encodedBytes:(await response.request().sizes()).responseBodySize};
+    await page.bringToFront();
+  }
   assert.equal(Number(await page.locator('main').getAttribute('data-player-bytes')),fullBytes);
-  assert.equal(transport.requests.filter(req=>unityFile(new URL(req.url()).pathname)).length,0);
+  const defaultBuildRequests=transport.requests.filter(req=>unityFile(new URL(req.url()).pathname)).length;
+  assert.equal(defaultBuildRequests,0);
   const started=performance.now();
   await page.getByRole('button',{name:'Load Unity',exact:true}).click();
   await page.locator(`html[data-unity-state="interactive"][data-unity-aoi="${AOIS[0]}"]`).waitFor({timeout:60000});
   const firstInteractiveMs=Math.round(performance.now()-started);
   assert(firstInteractiveMs<=60000);
   await page.waitForFunction(()=>Boolean(window.terrainCompanion));
+  const hardware=reference?await deviceEvidence(page.context().browser()):null;
+  const displays=reference?await displayEvidence():null;
+  const startedOn=reference?await unityHardware(page,hardware,displays,reference):null;
   const parity=JSON.parse(await page.locator('html[data-unity-parity]').getAttribute('data-unity-parity'));
   assert(parity.passed&&parity.linearChannels===64&&parity.packedSamples===4&&parity.maxLinearError<=1/255);
   await page.evaluate(()=>window.terrainCompanion.SendMessage('TerrainCompanion','SelectMaterial','class'));
@@ -126,6 +165,13 @@ async function unity(page,base,identity,name,transport) {
   await page.locator('html[data-unity-material="class"]').waitFor();
   await page.evaluate(()=>window.terrainCompanion.SendMessage('TerrainCompanion','SelectMaterial','terrain'));
   await page.locator('html[data-unity-material="terrain"]').waitFor();
+  if(reference) {
+    for(const comparison of ['studio','workbench']) {
+      await page.evaluate(view=>window.terrainCompanion.SendMessage('TerrainCompanion','SelectComparison',view),comparison);
+      await page.locator(`html[data-unity-view="${comparison}"]`).waitFor();
+    }
+  }
+  const switchedOn=reference?await unityHardware(page,hardware,displays,reference):null;
   const builds=transport.requests.filter(req=>unityFile(new URL(req.url()).pathname));
   assert.deepEqual(builds.map(req=>new URL(req.url()).pathname.slice(base.pathname.length)).sort(),[...BOOT_FILES].sort());
   const files=await Promise.all(builds.map(async req=>{
@@ -137,8 +183,15 @@ async function unity(page,base,identity,name,transport) {
     // Browser devtools may evict the large data body. Read it independently from the
     // exact hosted path against the frozen bytes while retaining actual browser MIME/transfer.
     const observed=await identity.runtime(path);
-    return {path,encodedBytes:(await req.sizes()).responseBodySize,sha256:sha256(observed),mime:contentType,
-      identityScope:'independent exact same-origin response'};
+    const digest=sha256(observed);
+    if(reference) {
+      const requestId=browserResponses.get(req.url());
+      assert.ok(requestId,'No actual browser response for '+path);
+      const {body,base64Encoded}=await cdp.send('Network.getResponseBody',{requestId});
+      assert.equal(sha256(Buffer.from(body,base64Encoded?'base64':'utf8')),digest,'Different actual browser bytes for '+path);
+    }
+    return {path,encodedBytes:(await req.sizes()).responseBodySize,sha256:digest,mime:contentType,
+      identityScope:reference?'actual browser and independent exact same-origin response':'independent exact same-origin response'};
   }));
   const instrumentedEncodedBytes=files.reduce((sum,item)=>sum+item.encodedBytes,0)+(await response.request().sizes()).responseBodySize;
   assert(instrumentedEncodedBytes>0&&instrumentedEncodedBytes<=64*1024*1024);
@@ -155,7 +208,9 @@ async function unity(page,base,identity,name,transport) {
   await page.getByRole('heading',{name:'Evidence',exact:true}).waitFor();
   return {fullBytes,instrumentedEncodedBytes,startupEncodedBytes:instrumentedEncodedBytes,postSwitchEncodedBytes:0,
     firstInteractiveMs,shaping:name==='chrome'?{mbps:20,rttMs:100,cache:'disabled'}:null,
-    aois:AOIS,materials:['class','terrain'],files,parity,returnContext:true};
+    aois:AOIS,materials:['class','terrain'],files,parity,returnContext:true,
+    ...(reference?{entry,startedOn,switchedOn,defaultBuildRequests,postSwitchBuildRequests:builds.length-initialRequests,
+      comparisons:['studio','workbench']}:{})};
 }
 
 async function forcedFallback(browser,base) {
@@ -240,14 +295,60 @@ export async function checkLivePages({candidate,address,manifestSha}) {
     scope:'same-origin live functional smoke and browser-delivered Unity; reference GPU measurements remain separate',browsers:matrix};
 }
 
+const PAGES='https://mcbradd.github.io/terrain-tile-demo/';
+
+async function verifySelection(identity,base,selection) {
+  const manifest=await identity.served('release-manifest.json');
+  const releaseSha=sha256(manifest);
+  assert.equal((await identity.served('release-manifest.sha256')).toString().trim(),releaseSha);
+  assert.equal(releaseSha,selection.releaseManifestSha256);
+  assert.equal(JSON.parse(manifest).release_id,selection.releaseId);
+  assert.equal(identity.contentId,selection.contentId);
+  assert.equal(identity.sourceCommit,selection.sourceCommit);
+  const response=await fetch(new URL('status/deployed.json',base),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  assert.equal(response.status,200);
+  const deployment=await response.json();
+  assert.equal(deployment.version,1);
+  assert.equal(deployment.generation,selection.deploymentGeneration);
+  assert.equal(deployment.active?.transition,selection.deploymentTransition);
+  for(const key of ['contentId','releaseId','sourceCommit','candidateSha256','deploymentCommit'])
+    assert.equal(deployment.active[key],selection[key]);
+  return releaseSha;
+}
+
+export async function checkLiveUnityReference({candidate,address,manifestSha,plan}) {
+  const base=projectBase(address);
+  assert.equal(base.href,PAGES,'Live Unity hardware proof requires the public Pages origin');
+  const {selection,reference}=plan;
+  assert.equal(plan.schema,1);
+  assert.equal(selection.contentManifestSha256,manifestSha);
+  const identity=await inspectCandidate(candidate,base,{expectedManifestSha:manifestSha,requiredRuntime:PLAYER});
+  await verifySelection(identity,base,selection);
+  const browser=await chromium.launch({channel:'chrome',headless:false,timeout:20000,args:['--disable-software-rasterizer']});
+  let player;
+  try {
+    assert.equal(browser.version(),reference.browserVersion,'Live reference Chrome differs from the trusted browser policy');
+    const page=await browser.newPage({viewport:{width:reference.viewport.width,height:reference.viewport.height},deviceScaleFactor:1});
+    const traffic=captureTraffic(page,base);
+    player=await unity(page,base,identity,'chrome',traffic,reference);
+    assert.deepEqual(traffic.errors,[]);
+  } finally {await browser.close();}
+  await verifySelection(identity,base,selection);
+  return {schema:1,status:'pass',phase:'live',baseUrl:base.href,selection,
+    reference:{device:reference.device,browser:'Chrome',version:reference.browserVersion},player};
+}
+
 async function main() {
-  const {values}=parseArgs({options:{candidate:{type:'string'},'base-url':{type:'string'},'content-manifest-sha256':{type:'string'},out:{type:'string'}}});
+  const {values}=parseArgs({options:{candidate:{type:'string'},'base-url':{type:'string'},'content-manifest-sha256':{type:'string'},
+    'reference-plan':{type:'string'},out:{type:'string'}}});
   if(!values.candidate||!values['base-url']||!values.out||!/^[a-f0-9]{64}$/.test(values['content-manifest-sha256']??''))
     throw new Error('Supply --candidate, --base-url, --content-manifest-sha256 and --out');
   const requested=resolve(values.out),output=resolve(await realpath(dirname(requested)),basename(requested));
   const inside=relative(await realpath(values.candidate),output);
   if(!inside||!isAbsolute(inside)&&inside!=='..'&&!inside.startsWith('..'+sep))throw new Error('Live proof must remain outside the candidate');
-  const proof=await checkLivePages({candidate:values.candidate,address:values['base-url'],manifestSha:values['content-manifest-sha256']});
+  const input={candidate:values.candidate,address:values['base-url'],manifestSha:values['content-manifest-sha256']};
+  const plan=values['reference-plan']?await readFile(values['reference-plan']):null;
+  const proof=plan ? {...await checkLiveUnityReference({...input,plan:JSON.parse(plan)}),planSha256:sha256(plan)} : await checkLivePages(input);
   await writeFile(output,JSON.stringify(proof,null,2)+'\n',{flag:'wx'});
 }
 
