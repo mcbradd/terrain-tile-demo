@@ -9,6 +9,25 @@ Shader "Terrain Companion/Relief"
         _ExtentM("Source extent metres", Float) = 10240
         _HeightMin("Min source altitude", Float) = 0
         _HeightMax("Max source altitude", Float) = 1
+        _Exaggeration("Vertical exaggeration", Float) = 1.5
+        _RampT("Ramp positions", Vector) = (0,.35,.7,1)
+        _Ramp0("Low terrain", Vector) = (0,0,0,0)
+        _Ramp1("Low middle terrain", Vector) = (0,0,0,0)
+        _Ramp2("High middle terrain", Vector) = (0,0,0,0)
+        _Ramp3("High terrain", Vector) = (1,1,1,1)
+        _Class0("Source class 0", Vector) = (0,0,0,0)
+        _Class1("Source class 1", Vector) = (0,0,0,0)
+        _Class2("Source class 2", Vector) = (0,0,0,0)
+        _Class3("Source class 3", Vector) = (0,0,0,0)
+        _Class4("Source class 4", Vector) = (0,0,0,0)
+        _Class5("Source class 5", Vector) = (0,0,0,0)
+        _Class6("Source class 6", Vector) = (0,0,0,0)
+        _Class7("Source class 7", Vector) = (0,0,0,0)
+        _LineColor("Contour colour", Vector) = (0,0,0,0)
+        _PlinthColor("Terrain wall colour", Vector) = (0,0,0,0)
+        _Shading("Base, gain, limit and AO floor", Vector) = (.25,.75,1.3,.35)
+        _LineAlpha("Minor and index opacity", Vector) = (.45,.8,0,0)
+        _Contours("Show contours", Float) = 1
     }
     SubShader
     {
@@ -18,57 +37,78 @@ Shader "Terrain Companion/Relief"
             Tags { "LightMode"="UniversalForward" }
             Cull Back
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "PortableChannels.hlsl"
             TEXTURE2D(_Height); SAMPLER(sampler_Height);
             TEXTURE2D(_NormalsAO); SAMPLER(sampler_NormalsAO);
             TEXTURE2D(_Classes); SAMPLER(sampler_Classes);
             CBUFFER_START(UnityPerMaterial)
-                float _ShowClass;
-                float _ExtentM;
-                float _HeightMin;
-                float _HeightMax;
+                float _ShowClass, _ExtentM, _HeightMin, _HeightMax, _Exaggeration, _Contours;
+                float4 _RampT, _Ramp0, _Ramp1, _Ramp2, _Ramp3;
+                float4 _Class0, _Class1, _Class2, _Class3, _Class4, _Class5, _Class6, _Class7;
+                float4 _LineColor, _PlinthColor, _Shading, _LineAlpha;
             CBUFFER_END
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 normal : TEXCOORD1; };
-            Varyings vert(Attributes v)
+
+            struct Attributes { float4 positionOS : POSITION; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 tl : TEXCOORD0; };
+
+            Varyings vert(Attributes vertex)
             {
-                Varyings o;
-                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
-                // glTFast stored -x (east), +z (south). Rows retain source north-to-south order.
-                o.uv = float2(-v.positionOS.x, v.positionOS.z) / _ExtentM;
-                o.normal = v.normalOS;
-                return o;
+                Varyings result;
+                result.positionCS = TransformObjectToHClip(vertex.positionOS.xyz);
+                result.tl = vertex.positionOS.xyz * float3(-1,1,1);
+                return result;
             }
-            float3 classColor(uint index)
+
+            float3 Ramp(float height)
             {
-                if (index == 0u) return float3(0.43,0.34,0.23);
-                if (index == 1u) return float3(0.23,0.23,0.21);
-                if (index == 2u) return float3(0.35,0.29,0.21);
-                if (index == 3u) return float3(0.21,0.26,0.17);
-                if (index == 4u) return float3(0.25,0.3,0.17);
-                return float3(0.57,0.45,0.29);
+                if (height < _RampT.y) return lerp(_Ramp0.rgb, _Ramp1.rgb, saturate((height-_RampT.x)/(_RampT.y-_RampT.x)));
+                if (height < _RampT.z) return lerp(_Ramp1.rgb, _Ramp2.rgb, saturate((height-_RampT.y)/(_RampT.z-_RampT.y)));
+                return lerp(_Ramp2.rgb, _Ramp3.rgb, saturate((height-_RampT.z)/(_RampT.w-_RampT.z)));
             }
-            half4 frag(Varyings i) : SV_Target
+
+            float3 ClassColor(uint index)
             {
-                if (abs(normalize(i.normal).y) < 0.1) return half4(0.20,0.17,0.14,1);
-                float2 code = SAMPLE_TEXTURE2D(_Height, sampler_Height, i.uv).rg;
-                float normalizedHeight = dot(code, float2(65280,255)) / 65535;
-                float h = lerp(_HeightMin, _HeightMax, normalizedHeight);
-                float3 nao = SAMPLE_TEXTURE2D(_NormalsAO, sampler_NormalsAO, i.uv).rgb;
-                float2 normalXZ = (2 * nao.rg - 1) * float2(-1,1);
-                float3 normal = normalize(float3(normalXZ.x, sqrt(saturate(1-dot(normalXZ,normalXZ))), normalXZ.y));
-                float light = 0.58 + 0.42 * saturate(dot(normal, normalize(float3(-0.7,1,-0.5))));
-                float3 color = lerp(float3(0.25,0.19,0.12),float3(0.58,0.51,0.40), normalizedHeight);
-                if (_ShowClass > 0.5)
-                {
-                    uint index = (uint)round(SAMPLE_TEXTURE2D(_Classes, sampler_Classes, i.uv).r * 255);
-                    color = classColor(index);
-                }
-                float level = h / 100;
-                float contour = 1 - smoothstep(0, max(fwidth(level),0.005), abs(frac(level + 0.5) - 0.5));
-                return half4(color * light * lerp(0.65,1.0,nao.b) * (1-0.1*contour),1);
+                if (index == 0u) return _Class0.rgb;
+                if (index == 1u) return _Class1.rgb;
+                if (index == 2u) return _Class2.rgb;
+                if (index == 3u) return _Class3.rgb;
+                if (index == 4u) return _Class4.rgb;
+                if (index == 5u) return _Class5.rgb;
+                if (index == 6u) return _Class6.rgb;
+                return _Class7.rgb;
+            }
+
+            float Line(float level, float width)
+            {
+                float spread = fwidth(level);
+                float distance = abs(frac(level - 0.5) - 0.5) / max(spread, 1e-6);
+                return (1 - smoothstep(width - 0.5, width + 0.5, distance)) *
+                    (1 - smoothstep(0.25, 0.5, spread));
+            }
+
+            half4 frag(Varyings input) : SV_Target
+            {
+                const float3 geometric = normalize(cross(ddx(input.tl), ddy(input.tl)));
+                if (abs(geometric.y) < 0.02) return half4(_PlinthColor.rgb, 1);
+                const float2 uv = clamp(input.tl.xz / _ExtentM, 0.5 / 1024, 1 - 0.5 / 1024);
+                const float2 packed = SAMPLE_TEXTURE2D_LOD(_Height, sampler_Height, uv, 0).rg;
+                const float height = NormalizedHeight(packed);
+                const float metres = lerp(_HeightMin, _HeightMax, height);
+                const float3 nao = SAMPLE_TEXTURE2D(_NormalsAO, sampler_NormalsAO, uv).rgb;
+                const float3 normal = SourceNormal(nao.rg, _Exaggeration);
+                const float shade = max(dot(normal, float3(-.5,.70710678,-.5)),0) / .70710678;
+                const float3 baseColor = _ShowClass > .5 ?
+                    ClassColor(SourceClass(SAMPLE_TEXTURE2D_LOD(_Classes, sampler_Classes, uv, 0).r)) : Ramp(height);
+                const float3 lit = baseColor * lerp(_Shading.w,1,nao.b) * clamp(_Shading.x + _Shading.y * shade, 0, _Shading.z);
+                const float minor = Line(metres / 20, .75);
+                const float index = Line(metres / 100, 1.25);
+                float3 color = lerp(lit, _LineColor.rgb, _Contours * _LineAlpha.x * minor * (1-index));
+                color = lerp(color, _LineColor.rgb, _Contours * _LineAlpha.y * index);
+                return half4(saturate(color), 1);
             }
             ENDHLSL
         }

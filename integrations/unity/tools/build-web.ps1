@@ -4,9 +4,11 @@ param(
     [Parameter(Mandatory = $true)][string] $Out,
     [string] $ExpectedInputSha,
     [string] $ExpectedLockSha,
-    [switch] $VerifyOnly
+    [switch] $VerifyOnly,
+    [switch] $StripParityFixture
 )
 $ErrorActionPreference = 'Stop'
+if ($VerifyOnly -and $StripParityFixture) { throw 'The stripped variant fixture requires a Web build' }
 . (Join-Path $PSScriptRoot 'project-identity.ps1')
 $terrainProject = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $terrainInputFile = (Resolve-Path -LiteralPath $InputManifest).Path
@@ -30,6 +32,7 @@ $terrainArguments = @(
     '-terrainOutput', ('"' + (Join-Path $terrainOutput 'web') + '"'),
     '-terrainEvidence', ('"' + $terrainEvidence + '"'), '-logFile', ('"' + $terrainLog + '"')
 )
+if ($StripParityFixture) { $terrainArguments += '-terrainStripParity' }
 $terrainProcess = Start-Process -FilePath $UnityExe -ArgumentList $terrainArguments -WindowStyle Hidden -Wait -PassThru
 if ($terrainProcess.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $terrainEvidence)) {
     Get-Content -LiteralPath $terrainLog -Tail 30 -ErrorAction SilentlyContinue

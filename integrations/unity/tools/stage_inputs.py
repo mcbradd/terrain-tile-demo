@@ -28,6 +28,25 @@ def glb_document(data):
     return json.loads(data[20:20 + length])
 
 
+def landmarks(data, gltf, accessor):
+    """Read separated GLB source positions independently of Unity's importer."""
+    view = gltf["bufferViews"][accessor["bufferView"]]
+    json_length = struct.unpack_from("<I", data, 12)[0]
+    binary_start = 20 + json_length
+    length, kind = struct.unpack_from("<II", data, binary_start)
+    if (kind != 0x004E4942 or view["buffer"] != 0 or accessor["componentType"] != 5126 or
+            accessor["type"] != "VEC3" or not 0 < accessor["count"] or "sparse" in accessor):
+        raise ValueError("Expected uncompressed portable vertex positions")
+    offset = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+    stride = view.get("byteStride", 12)
+    count = accessor["count"]
+    if stride < 12 or offset < 0 or offset + (count - 1) * stride + 12 > length:
+        raise ValueError("Invalid portable position accessor bounds")
+    picks = sorted({0, count // 5, count // 2, count - 1})
+    return [{"source_m": struct.unpack_from("<3f", data, binary_start + 8 + offset + index * stride)}
+            for index in picks]
+
+
 def fixture_bytes():
     # Analytically asymmetric points, normal and winding, independent of tilepipe's writer.
     positions = (1., 2., 3., 4., 2., 4., 1., 4., 5.)
@@ -105,7 +124,8 @@ class Stage:
                                            (material, "normalTexture"), (material, "occlusionTexture"))
                  if name in owner]
         return {**record, "min": pos["min"], "max": pos["max"], "textures": slots,
-                "triangles": gltf["accessors"][primitive["indices"]]["count"] // 3}
+                "triangles": gltf["accessors"][primitive["indices"]]["count"] // 3,
+                "landmarks": landmarks(data, gltf, pos)}
 
 
 def stage_aoi(writer, root, aoi, profile):
@@ -144,7 +164,7 @@ def stage_aoi(writer, root, aoi, profile):
         "exaggeration": tile["table"]["exaggeration_default"],
         "height_min_m": tile["height"]["min"], "height_max_m": tile["height"]["max"],
         "grid_sha256": tile["terrain_geometry"]["grid_sha256"],
-        "batches": batches, "textures": textures,
+        "batches": batches, "textures": textures, "surface_classes": tile["scatter"]["classes"],
     }
 
 
@@ -176,6 +196,7 @@ def main():
     hero = stage_entity(writer, args.root, HERO)
     scan = stage_entity(writer, args.root, SCAN)
     writer.write(fixture_bytes(), "fixture/asymmetric.glb")
+    writer.copy(args.root / "look/opaque.json", "look/opaque.json")
     src = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=args.root, text=True).strip()
     manifest = {"schema": 1, "source_sha": src, "profile": args.profile, "aois": aois,
                 "hero": hero, "scan": scan, "files": [writer.files[path] for path in sorted(writer.files)]}

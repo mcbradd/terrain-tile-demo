@@ -7,17 +7,27 @@ import { createServer } from 'node:http';
 import { extname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
+import { matchedViews } from './matched-views.mjs';
 
 const { values } = parseArgs({ options: {
   directory: { type: 'string' }, receipt: { type: 'string' }, out: { type: 'string' },
+  'viewer-base': { type: 'string' }, input: { type: 'string' }, 'expect-stripped-parity': { type: 'boolean' },
 } });
 const receipt = JSON.parse(await readFile(values.receipt, 'utf8'));
 const directory = resolve(values.directory);
 const out = resolve(values.out);
 await mkdir(out, { recursive: true });
 assert.equal(receipt.web_built, true);
+const negative = values['expect-stripped-parity'] === true;
+assert.equal(receipt.parity_variant_stripped, negative);
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const prefix = '/terrain-tile-demo/unity/';
+let comparisonInput;
+if (values['viewer-base']) {
+  const staged = await readFile(values.input);
+  assert.equal(digest(staged), receipt.input_manifest_sha256);
+  comparisonInput = JSON.parse(staged);
+}
 const assets = new Map();
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm',
   '.data': 'application/octet-stream', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png' };
@@ -83,17 +93,32 @@ try {
   await canvas.screenshot({ path: join(out, 'anza-terrain.png') });
   const firstInteractiveMs = Math.round(performance.now() - started);
   assert(firstInteractiveMs <= 60000, 'full player must produce the first captured frame within 60 seconds');
+  const parityNode = page.locator('html[data-unity-parity]');
+  await parityNode.waitFor();
+  const parity = JSON.parse(await parityNode.getAttribute('data-unity-parity'));
+  assert.equal(parity.contract, 'portable-linear-swatches-v1');
+  assert.equal(parity.variant, 'PARITY_SWATCH');
+  assert.equal(parity.passed, !negative, JSON.stringify(parity));
+  if (!negative) {
+    assert.equal(parity.packedSamples, 4);
+    assert.equal(parity.linearChannels, 64);
+    assert.equal(parity.rgba.length, 80);
+    assert(parity.maxLinearError <= 1 / 255);
+  }
   await page.evaluate(() => window.terrainCompanion.SendMessage('TerrainCompanion', 'SelectMaterial', 'class'));
   await page.locator('html[data-unity-material=class]').waitFor();
   await canvas.screenshot({ path: join(out, 'anza-class.png') });
   await page.evaluate(() => window.terrainCompanion.SendMessage('TerrainCompanion', 'SelectAoi', 'st_helens_01'));
   await page.locator('html[data-unity-aoi=st_helens_01]').waitFor();
+  await canvas.screenshot({ path: join(out, 'st-helens-class.png') });
   await page.evaluate(() => window.terrainCompanion.SendMessage('TerrainCompanion', 'SelectMaterial', 'terrain'));
   await page.locator('html[data-unity-material=terrain]').waitFor();
   await canvas.screenshot({ path: join(out, 'st-helens-terrain.png') });
   assert.equal(mime.wasm, 'application/wasm');
   assert(requests.every(url => url.startsWith(base + prefix)));
-  assert.deepEqual([...errors], []);
+  const matched = comparisonInput && !negative ?
+    await matchedViews(browser, page, values['viewer-base'], comparisonInput, out) : undefined;
+  if (!negative) assert.deepEqual([...errors], []);
   const uniqueRequested = new Set(requests.map(url => url.slice((base + prefix).length) || 'index.html'));
   const uniqueRequestedBytes = receipt.web_files.reduce((sum, entry) =>
     sum + (uniqueRequested.has(entry.path) ? entry.bytes : 0), 0);
@@ -103,6 +128,8 @@ try {
     shaping: { downloadBitsPerSecond: 20_000_000, latencyMs: 100, cache: 'disabled' },
     aois: receipt.aois, materials: ['terrain', 'class'], wasmMime: mime.wasm,
     inputManifestSha256: receipt.input_manifest_sha256, webInventorySha256, checkedWebFiles: assets.size,
+    parity, matched, negativeVariantFixture: negative,
+    fixtureErrors: negative ? [...errors] : undefined,
   };
   await writeFile(join(out, 'web-smoke.json'), JSON.stringify(observation, null, 2) + '\n');
   console.log(JSON.stringify(observation));

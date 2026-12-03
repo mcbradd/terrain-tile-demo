@@ -57,6 +57,11 @@ def run(args):
     require(test["passed"] > 0 and test["failed"] == test["skipped"] == 0, "EditMode results are incomplete")
     require(browser["firstInteractiveMs"] <= 60000 and browser["wasmMime"] == "application/wasm",
             "Web player loading checks failed")
+    parity = browser["parity"]
+    require(build["parity_variant_stripped"] is False and browser["negativeVariantFixture"] is False and
+            parity["passed"] is True and parity["contract"] == "portable-linear-swatches-v1" and
+            parity["packedSamples"] == 4 and parity["linearChannels"] == 64 and 0 <= parity["maxLinearError"] <= 1 / 255,
+            "Built player did not pass the portable shader swatches")
     files = list(player_files(args.web, build["web_files"]))
     total = sum(len(data) for _, data in files)
     require(total == build["web_download_bytes"] == browser["fullWebBytes"] and

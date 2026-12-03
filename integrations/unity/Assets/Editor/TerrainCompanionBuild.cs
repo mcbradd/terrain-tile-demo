@@ -23,8 +23,24 @@ namespace TerrainCompanion.Editor
         private static int checks;
 
         [Serializable] public class Entry { public string path, sha256; public int bytes; }
-        [Serializable] public class MeshEntry : Entry { public float[] min, max; public string[] textures; public int triangles; }
+        [Serializable] public class Landmark { public float[] source_m; }
+        [Serializable] public class MeshEntry : Entry
+        {
+            public float[] min, max;
+            public string[] textures;
+            public int triangles;
+            public Landmark[] landmarks;
+        }
         [Serializable] public class TextureEntry : Entry { public string id, format, filter, wrap; public int width, height, mip_levels; }
+        [Serializable] public class SurfaceClass { public int index; public string color_srgb; }
+        [Serializable] private class RampStop { public float t; public string srgb; }
+        [Serializable] private class Look
+        {
+            public int schema;
+            public string mode, clear_srgb, line_srgb, plinth_srgb;
+            public RampStop[] ramp;
+            public float shade_base, shade_gain, shade_max, ao_floor, alpha_index, alpha_minor;
+        }
         [Serializable] public class Aoi
         {
             public string id, name, datum, grid_sha256;
@@ -33,6 +49,7 @@ namespace TerrainCompanion.Editor
             public float east_origin_m, north_origin_m;
             public MeshEntry[] batches;
             public TextureEntry[] textures;
+            public SurfaceClass[] surface_classes;
         }
         [Serializable] public class Input
         {
@@ -47,6 +64,7 @@ namespace TerrainCompanion.Editor
             public string editor, source_sha, input_manifest_sha256, package_lock_sha256;
             public int checks;
             public bool web_built;
+            public bool parity_variant_stripped;
             public string[] aois;
             public long web_download_bytes;
             public Entry[] web_files;
@@ -144,6 +162,8 @@ namespace TerrainCompanion.Editor
             PlayerSettings.WebGL.threadsSupport = false;
             PlayerSettings.WebGL.dataCaching = false;
             PlayerSettings.WebGL.template = "PROJECT:TerrainCompanion";
+            PlayerSettings.defaultWebScreenWidth = 1600;
+            PlayerSettings.defaultWebScreenHeight = 885;
             AssetDatabase.SaveAssets();
         }
 
@@ -180,8 +200,16 @@ namespace TerrainCompanion.Editor
             var maximum = new Vector3(-expected.min[0], expected.max[1], expected.max[2]);
             Check(Vector3.Distance(actual.min, minimum) <= tolerance &&
                 Vector3.Distance(actual.max, maximum) <= tolerance, "independent handedness, bounds and metres " + expected.path);
-            var mesh = result.GetComponentInChildren<MeshFilter>().sharedMesh;
+            var filter = result.GetComponentInChildren<MeshFilter>();
+            var mesh = filter.sharedMesh;
             Check(mesh.GetIndexCount(0) == expected.triangles * 3L, "source primitive triangle count " + expected.path);
+            var vertices = mesh.vertices.Select(filter.transform.TransformPoint).ToArray();
+            Check(expected.landmarks.Length >= 3 && expected.landmarks.All(landmark =>
+            {
+                var point = landmark.source_m;
+                var destination = new Vector3(-point[0], point[1], point[2]);
+                return vertices.Any(vertex => (vertex - destination).sqrMagnitude <= tolerance * tolerance);
+            }), "independent source landmarks " + expected.path);
             return actual;
         }
 
@@ -248,7 +276,13 @@ namespace TerrainCompanion.Editor
             AssetDatabase.CreateAsset(value, path);
         }
 
-        private static CompanionView.Place MakeTerrain(Aoi aoi)
+        private static Color Linear(string srgb)
+        {
+            Check(ColorUtility.TryParseHtmlString(srgb, out var color), "reference sRGB colour " + srgb);
+            return color.linear;
+        }
+
+        private static CompanionView.Place MakeTerrain(Aoi aoi, Look look)
         {
             Check(aoi.datum == "NAVD88" && Digest(aoi.grid_sha256) &&
                 aoi.table_scale == 8000 && aoi.extent_m == 10240 && aoi.batches.Length >= 1,
@@ -266,6 +300,20 @@ namespace TerrainCompanion.Editor
             material.SetFloat("_ExtentM", aoi.extent_m);
             material.SetFloat("_HeightMin", aoi.height_min_m);
             material.SetFloat("_HeightMax", aoi.height_max_m);
+            material.SetFloat("_Exaggeration", aoi.exaggeration);
+            material.SetVector("_RampT", new Vector4(look.ramp[0].t, look.ramp[1].t, look.ramp[2].t, look.ramp[3].t));
+            for (var i = 0; i < look.ramp.Length; i++)
+                material.SetVector("_Ramp" + i, Linear(look.ramp[i].srgb));
+            Check(aoi.surface_classes.Length is >= 1 and <= 8 &&
+                aoi.surface_classes.Select(entry => entry.index).SequenceEqual(Enumerable.Range(0, aoi.surface_classes.Length)),
+                "source surface palette order " + aoi.id);
+            var palette = aoi.surface_classes.Select(entry => (Vector4)Linear(entry.color_srgb)).ToList();
+            while (palette.Count < 8) palette.Add(palette[^1]);
+            for (var i = 0; i < palette.Count; i++) material.SetVector("_Class" + i, palette[i]);
+            material.SetVector("_LineColor", Linear(look.line_srgb));
+            material.SetVector("_PlinthColor", Linear(look.plinth_srgb));
+            material.SetVector("_Shading", new Vector4(look.shade_base, look.shade_gain, look.shade_max, look.ao_floor));
+            material.SetVector("_LineAlpha", new Vector4(look.alpha_minor, look.alpha_index, 0, 0));
             SaveObject(material, Generated + "/" + aoi.id + "_relief.mat");
 
             foreach (var batch in aoi.batches)
@@ -336,8 +384,16 @@ namespace TerrainCompanion.Editor
             CheckFixture();
             Check(input.aois.Select(aoi => aoi.id).SequenceEqual(new[] { "anza_borrego_01", "st_helens_01" }),
                   "both required AOI identities");
+            var look = JsonUtility.FromJson<Look>(File.ReadAllText(AssetPath("look/opaque.json")));
+            Check(look.schema == 1 && look.mode == "opaque" && look.ramp.Length == 4, "opaque viewer reference look");
             var behaviour = new GameObject("TerrainCompanion").AddComponent<CompanionView>();
-            behaviour.places = input.aois.Select(MakeTerrain).ToArray();
+            behaviour.places = input.aois.Select(aoi => MakeTerrain(aoi, look)).ToArray();
+            var fixtureShader = Shader.Find("Hidden/Terrain Companion/Parity Swatches");
+            Check(fixtureShader != null, "strict parity swatch shader compiled");
+            var fixtureMaterial = new Material(fixtureShader);
+            fixtureMaterial.EnableKeyword("PARITY_SWATCH");
+            SaveObject(fixtureMaterial, Generated + "/ParitySwatches.mat");
+            behaviour.parityFixture = fixtureMaterial;
             var (hero, bounds) = ImportMaterialAsset(input.hero);
             var (scan, _) = ImportMaterialAsset(input.scan);
             UnityEngine.Object.DestroyImmediate(scan); // Verified inspection asset, kept off the terrain.
@@ -345,6 +401,8 @@ namespace TerrainCompanion.Editor
             var heroVariants = new ShaderVariantCollection();
             var variant = new ShaderVariantCollection.ShaderVariant(material.shader, PassType.ScriptableRenderPipeline);
             Check(heroVariants.Add(variant), "pinned URP hero shader variant");
+            Check(heroVariants.Add(new ShaderVariantCollection.ShaderVariant(
+                fixtureShader, PassType.Normal, "PARITY_SWATCH")), "pinned parity fixture shader variant");
             SaveObject(heroVariants, Generated + "/HeroVariants.shadervariants");
             behaviour.heroVariants = heroVariants;
             var scale = .38f / Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
@@ -352,18 +410,21 @@ namespace TerrainCompanion.Editor
             hero.transform.position = new Vector3(-.81f, .02f, -.28f) - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z) * scale;
             hero.transform.rotation = TerrainSpace.Heading(255);
             behaviour.studio = hero;
+            behaviour.studioBounds = bounds;
             var camera = new GameObject("Camera").AddComponent<Camera>();
             camera.transform.position = new Vector3(.24f, 1.24f, -1.85f);
             camera.transform.LookAt(new Vector3(-.12f, .09f, 0));
             camera.fieldOfView = 48;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(.10f,.13f,.15f);
+            camera.backgroundColor = Linear(look.clear_srgb);
             behaviour.viewCamera = camera;
             var light = new GameObject("Sun").AddComponent<Light>();
             light.type = LightType.Directional;
             light.shadows = LightShadows.None;
-            light.intensity = 2.0f;
-            light.transform.rotation = Quaternion.Euler(42, -37, 0);
+            light.intensity = 1.8f;
+            Check(ColorUtility.TryParseHtmlString("#FFEAD1", out var keyColor), "generator studio key light colour");
+            light.color = keyColor;
+            light.transform.rotation = Quaternion.LookRotation(new Vector3(-1.5f, -2, .8f));
             RenderSettings.ambientLight = new Color(.6f,.6f,.6f);
             Check(EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), Scene), "portable Web scene saved");
             AssetDatabase.SaveAssets();
@@ -408,7 +469,9 @@ namespace TerrainCompanion.Editor
                 {
                     editor = Application.unityVersion, source_sha = input.source_sha,
                     input_manifest_sha256 = digest, package_lock_sha256 = Hash("Packages/packages-lock.json"),
-                    checks = checks, web_built = build, aois = input.aois.Select(aoi => aoi.id).ToArray(),
+                    checks = checks, web_built = build,
+                    parity_variant_stripped = ParityVariantFixture.Enabled,
+                    aois = input.aois.Select(aoi => aoi.id).ToArray(),
                     web_download_bytes = files.Sum(file => (long)file.bytes), web_files = files
                 };
                 File.WriteAllText(Argument("-terrainEvidence"), JsonUtility.ToJson(receipt, true) + "\n");

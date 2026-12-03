@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
@@ -6,6 +7,14 @@ namespace TerrainCompanion
 {
     public sealed class CompanionView : MonoBehaviour
     {
+        [Serializable]
+        private sealed class CameraRecord
+        {
+            public Vector3 position;
+            public Vector3 target;
+            public float verticalFov, near, far;
+        }
+
         [Serializable]
         public sealed class Place
         {
@@ -21,26 +30,40 @@ namespace TerrainCompanion
         public Place[] places;
         public Camera viewCamera;
         public GameObject studio;
+        public Bounds studioBounds;
         public ShaderVariantCollection heroVariants;
+        public Material parityFixture;
         private int active = -1;
         private bool showClassMap;
+        private string comparison = "workbench";
+        private Vector3 heroPosition, heroScale;
+        private Quaternion heroRotation;
+        private Color terrainBackground;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
-        [DllImport("__Internal")] private static extern void CompanionState(string id, string material);
+        [DllImport("__Internal")] private static extern void CompanionState(string id, string material, string grid);
+        [DllImport("__Internal")] private static extern void CompanionCamera(string view, string camera);
 #endif
 
-        private void Start()
+        private IEnumerator Start()
         {
+            heroPosition = studio.transform.localPosition;
+            heroScale = studio.transform.localScale;
+            heroRotation = studio.transform.localRotation;
+            terrainBackground = viewCamera.backgroundColor;
             heroVariants.WarmUp();
             SelectAoi(places[0].id);
+            SelectComparison("workbench");
+            yield return new WaitForEndOfFrame();
+            ParitySwatches.Publish(parityFixture);
         }
 
         public void SelectAoi(string id)
         {
             var next = Array.FindIndex(places, place => place.id == id);
             if (next < 0) return;
-            for (var i = 0; i < places.Length; i++) places[i].terrain.SetActive(i == next);
             active = next;
+            SetTerrainVisibility();
             Apply();
         }
 
@@ -51,18 +74,67 @@ namespace TerrainCompanion
             if (active >= 0) Apply();
         }
 
+        public void SelectComparison(string name)
+        {
+            if (name != "terrain" && name != "workbench" && name != "studio") return;
+            comparison = name;
+            SetTerrainVisibility();
+            studio.SetActive(name != "terrain");
+            Vector3 target;
+            if (name == "studio")
+            {
+                studio.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                studio.transform.localScale = Vector3.one;
+                target = studioBounds.center;
+                var radius = studioBounds.size.magnitude * .5f;
+                var distance = radius / Mathf.Sin(18.5f * Mathf.Deg2Rad) * 1.12f;
+                var horizontal = distance * Mathf.Cos(.32f);
+                viewCamera.transform.position = target + new Vector3(
+                    -horizontal * Mathf.Sin(.68f), distance * Mathf.Sin(.32f), horizontal * Mathf.Cos(.68f));
+                viewCamera.fieldOfView = 37;
+                viewCamera.nearClipPlane = radius / 30;
+                viewCamera.farClipPlane = radius * 80;
+                viewCamera.backgroundColor = ((Color)new Color32(230,233,227,255)).linear;
+            }
+            else
+            {
+                studio.transform.SetLocalPositionAndRotation(heroPosition, heroRotation);
+                studio.transform.localScale = heroScale;
+                target = new Vector3(-.12f, .09f, 0);
+                viewCamera.transform.position = new Vector3(.24f, 1.24f, -1.85f);
+                viewCamera.fieldOfView = 48;
+                viewCamera.nearClipPlane = .02f;
+                viewCamera.farClipPlane = 80;
+                viewCamera.backgroundColor = terrainBackground;
+            }
+            viewCamera.transform.LookAt(target);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            CompanionCamera(comparison, JsonUtility.ToJson(new CameraRecord {
+                position = TerrainSpace.IntoSource(viewCamera.transform.position), target = TerrainSpace.IntoSource(target),
+                verticalFov = viewCamera.fieldOfView, near = viewCamera.nearClipPlane, far = viewCamera.farClipPlane,
+            }));
+#endif
+        }
+
+        private void SetTerrainVisibility()
+        {
+            for (var i = 0; i < places.Length; i++)
+                places[i].terrain.SetActive(i == active && comparison != "studio");
+        }
+
         private void Apply()
         {
             places[active].terrainMaterial.SetFloat("_ShowClass", showClassMap ? 1 : 0);
 #if UNITY_WEBGL && !UNITY_EDITOR
-            CompanionState(places[active].id, showClassMap ? "class" : "terrain");
+            CompanionState(places[active].id, showClassMap ? "class" : "terrain", places[active].gridHash);
 #endif
         }
 
         private void OnGUI()
         {
             if (active < 0) return;
-            GUILayout.BeginArea(new Rect(20, 20, 350, 155), GUI.skin.box);
+            if (comparison == "terrain") return; // Keep matched terrain views clear of the controls.
+            GUILayout.BeginArea(new Rect(20, 20, 350, 172), GUI.skin.box);
             GUILayout.Label(places[active].label);
             GUILayout.Label($"EPSG:{places[active].epsg} · {places[active].datum} · source metres");
             GUILayout.BeginHorizontal();
@@ -71,7 +143,9 @@ namespace TerrainCompanion
             GUILayout.EndHorizontal();
             if (GUILayout.Button(showClassMap ? "Show relief" : "Show surface classes"))
                 SelectMaterial(showClassMap ? "terrain" : "class");
-            GUILayout.Label("Generator shown at inspection scale");
+            if (GUILayout.Button(comparison == "studio" ? "Back to terrain workbench" : "Generator studio"))
+                SelectComparison(comparison == "studio" ? "workbench" : "studio");
+            GUILayout.Label(comparison == "studio" ? "Source-scale generator · metres" : "Generator shown at inspection scale");
             GUILayout.EndArea();
         }
     }

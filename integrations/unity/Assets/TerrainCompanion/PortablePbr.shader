@@ -24,6 +24,7 @@ Shader "Terrain Companion/Portable PBR"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "PortableChannels.hlsl"
 
             TEXTURE2D(baseColorTexture); SAMPLER(sampler_baseColorTexture);
             TEXTURE2D(metallicRoughnessTexture); SAMPLER(sampler_metallicRoughnessTexture);
@@ -72,18 +73,20 @@ Shader "Terrain Companion/Portable PBR"
                 const float3 normal = normalize(input.normalWS);
                 const float3 tangent = normalize(input.tangentWS.xyz);
                 const float3 bitangent = cross(normal, tangent) * input.tangentWS.w;
-                float3 mapped = 2 * SAMPLE_TEXTURE2D(normalTexture, sampler_normalTexture, input.uv).rgb - 1;
-                mapped.xy *= normalTexture_scale;
+                const float3 mapped = TangentNormal(
+                    SAMPLE_TEXTURE2D(normalTexture, sampler_normalTexture, input.uv).rgb, normalTexture_scale);
                 const float3 normalWS = normalize(mul(mapped, float3x3(tangent, bitangent, normal)));
-                const float2 channels = SAMPLE_TEXTURE2D(metallicRoughnessTexture, sampler_metallicRoughnessTexture, input.uv).gb;
+                const float2 channels = MetallicSmoothness(
+                    SAMPLE_TEXTURE2D(metallicRoughnessTexture, sampler_metallicRoughnessTexture, input.uv).gb,
+                    roughnessFactor, metallicFactor);
 
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = SAMPLE_TEXTURE2D(baseColorTexture, sampler_baseColorTexture, input.uv).rgb * baseColorFactor.rgb;
-                surface.metallic = channels.y * metallicFactor;
-                surface.smoothness = 1 - channels.x * roughnessFactor;
+                surface.metallic = channels.x;
+                surface.smoothness = channels.y;
                 surface.normalTS = mapped;
-                surface.occlusion = lerp(1, SAMPLE_TEXTURE2D(occlusionTexture, sampler_occlusionTexture, input.uv).r,
-                                         occlusionTexture_strength);
+                surface.occlusion = Occlusion(SAMPLE_TEXTURE2D(occlusionTexture, sampler_occlusionTexture, input.uv).r,
+                                              occlusionTexture_strength);
                 surface.alpha = 1;
                 InputData lighting = (InputData)0;
                 lighting.positionWS = input.positionWS;
