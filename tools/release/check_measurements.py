@@ -1,0 +1,187 @@
+"""Recheck exact-candidate measurement artifacts for G6."""
+
+import math
+from pathlib import Path
+import re
+import subprocess
+import tomllib
+
+from tilepipe.evidence import canonical_bytes, parse_json
+from tilepipe.release_archive import ReleaseError, digest_file, require_digest
+from tilepipe.release_unity import AOIS
+
+from check_iteration import verify_iteration
+
+ROOT = Path(__file__).resolve().parents[2]
+PROFILES = ("workstation", "mobile_ar", "integrated_laptop")
+WORKLOADS = ("B0", "B1", "B2", "B3", "B4")
+CELLS = tuple(f"{aoi}/{profile}" for aoi in AOIS for profile in PROFILES)
+CASES = {f"{cell}/{workload}" for cell in CELLS for workload in WORKLOADS}
+_OBSERVATION_PATH = re.compile(r"evidence/observations/[a-z0-9][a-z0-9_-]*\.json")
+
+
+def _check(test, message):
+    if not test:
+        raise ReleaseError(message)
+
+
+def _raw(candidate, observations, role, filename):
+    location = observations.get(role, "")
+    _check(isinstance(location, str) and _OBSERVATION_PATH.fullmatch(location) is not None,
+           f"G6 has no approved observation for {role}")
+    record = parse_json((candidate / location).read_bytes())["record"]
+    relative = f"evidence/samples/{role}/{filename}"
+    path = candidate / relative
+    matches = [entry for entry in record["raw_samples"] if entry["path"] == relative]
+    _check(record["kind"] == "measured" and record["status"] == "pass" and len(matches) == 1 and
+           path.is_file() and digest_file(path) == matches[0]["sha256"],
+           f"G6 observation does not bind the required raw bytes for {role}")
+    return path, record
+
+
+def _run_node(script, arguments, output):
+    result = subprocess.run(["node", str(ROOT / "tools/release" / script), *map(str, arguments),
+                             "--out", str(output)], cwd=ROOT, capture_output=True, text=True, timeout=100)
+    if output.exists():
+        document = parse_json(output.read_bytes())
+    else:
+        document = {}
+    _check(result.returncode == 0 and document.get("status") == "pass",
+           f"G6 raw checker {output.stem} failed: {document.get('errors', ['missing_or_invalid_proof'])}")
+    return document
+
+
+def _invoke_perf(scratch, role, raw, plan):
+    path = scratch / f"{role}-plan.json"
+    path.write_bytes(canonical_bytes(plan))
+    return _run_node("check_performance.mjs", ["--raw", raw, "--plan", path], scratch / f"{role}.json")
+
+
+def _context(record, plan):
+    env, expected = record["environment"], plan["reference"]
+    _check(
+        record["content_id"] == plan["contentId"] and record["checker_hash"] == plan["checkerHash"] and
+        record["workload_hash"] == plan["workloadHash"] and record["workload_id"] == plan["workloadId"] and
+        record["aoi"] == plan["aoi"] and record["profile"] == plan["profile"] and
+        record["measurement_scope"]["active_surface_id"] == plan["activeSurfaceId"] and
+        env["device"] == expected["device"] and env["renderer"] == expected["renderer"] and
+        env["browser"] == {"name": expected["browser"], "version": expected["browserVersion"]} and
+        env["viewport"] == {"width_px": 1920, "height_px": 1080, "dpr": 1} and env["visibility"] == "visible" and
+        env["refresh_hz"] == 60 and env["gpu_timing"] == "supported",
+        "G6 timed observation context does not identify the planned surface and reference device",
+    )
+
+
+def _reported_timing(record, metrics):
+    limits = {"p95": 20, "p99": 33.333, "slowFraction": .02, "gpuP95": 12}
+    for key, limit in limits.items():
+        value = record["values"][key]
+        _check(type(value) in (int, float) and math.isclose(value, metrics[key], rel_tol=0, abs_tol=1e-9) and
+               record["thresholds"][key] == {"op": "<=", "limit": limit},
+               f"G6 published {key} differs from recomputed timing or the specified limit")
+
+
+def _plans(performance):
+    require_digest(performance["contentId"], "G6 content ID")
+    require_digest(performance["checkerHash"], "G6 renderer checker hash")
+    rows = performance["cases"]
+    _check(len(rows) == len(CASES), "G6 trusted plan does not declare 30 short workloads")
+    plans = {row["caseId"]: row for row in rows}
+    _check(plans.keys() == CASES, "G6 trusted plan has missing, duplicate or unexpected workload IDs")
+    reference = rows[0]["reference"]
+    for key, plan in plans.items():
+        aoi, profile, workload = key.split("/")
+        _check((plan["aoi"], plan["profile"], plan["workloadId"], plan["duration"]) == (aoi, profile, workload, "short") and
+               plan["reference"] == reference and plan["contentId"] == performance["contentId"] and
+               plan["checkerHash"] == performance["checkerHash"],
+               "G6 trusted plan does not bind all workloads to one frozen reference context")
+    return plans
+
+
+def _timed(candidate, observations, performance, scratch):
+    plans = _plans(performance)
+    expected_roles = {f"w04-{case.replace('/', '-').lower()}" for case in CASES}
+    expected_roles |= {f"w04-{case.replace('/', '-')}-sustained" for case in CELLS}
+    expected_roles |= {"w04-cold-warm", "w04-switching-streaming"}
+    _check({role for role in observations if role.startswith("w04-")} == expected_roles,
+           "G6 has missing, duplicate or unexpected W04 observations")
+    short = {}
+    ranking_inputs = {}
+    for key in CELLS:
+        ranking_inputs[key] = []
+        for workload in WORKLOADS:
+            case = f"{key}/{workload}"
+            role = f"w04-{case.replace('/', '-').lower()}"
+            raw, record = _raw(candidate, observations, role, "capture.json")
+            plan = plans[case]
+            _context(record, plan)
+            result = _invoke_perf(scratch, role, raw, plan)
+            _reported_timing(record, result["timing"]["metrics"])
+            short[case] = result
+            if workload != "B0":
+                ranking_inputs[key].append({"id": workload, "observation": result["timing"]})
+    rank_path = scratch / "short-ranking-input.json"
+    rank_path.write_bytes(canonical_bytes(ranking_inputs))
+    rankings = _run_node("check_performance.mjs", ["--rank", rank_path], scratch / "rankings.json")["rankings"]
+    sustained = {}
+    for key in CELLS:
+        rank = rankings[key]
+        _check(rank["shortSuitePassed"], f"G6 a short workload failed for {key}")
+        role = f"w04-{key.replace('/', '-')}-sustained"
+        raw, record = _raw(candidate, observations, role, "capture.json")
+        plan = {**plans[f"{key}/{rank['selected']}"], "duration": "sustained"}
+        _context(record, plan)
+        result = _invoke_perf(scratch, role, raw, plan)
+        timing = result["timing"]
+        _check(len(timing["windows"]) == 10 and timing["durationMs"] >= 300_000 and
+               all(window["status"] == "pass" for window in timing["windows"]),
+               f"G6 sustained observation lacks all ten passing windows for {key}")
+        _reported_timing(record, timing["complete"]["metrics"])
+        sustained[key] = {**rank, **result}
+    return short, sustained
+
+
+def _disposal_plan(candidate, performance):
+    plan = {**performance["disposal"], "contentId": performance["contentId"]}
+    require_digest(plan["checkerHash"], "G6 disposal checker hash")
+    first, second = plan["first"], plan["second"]
+    _check(first["aoi"] != second["aoi"] and first["profile"] != second["profile"],
+           "G6 disposal probe must switch both AOI and profile")
+    plan["contexts"] = {}
+    for context in (first, second):
+        aoi, profile = context["aoi"], context["profile"]
+        _check(aoi in AOIS and profile in PROFILES, "G6 disposal plan has an unexpected context")
+        root = candidate / "data" / aoi
+        tile = parse_json((root / "tile.json").read_bytes())
+        overview = parse_json((root / "startup.json").read_bytes())
+        selection = tile["profiles"][profile]["selection"]
+        settled = [{"id": chunk["id"], **next(row for row in chunk["lods"] if row["k"] == selection[chunk["id"]])}
+                   for chunk in tile["chunks"]]
+        refining = [chunk for batch in overview["batches"] for chunk in batch["chunks"]]
+        budget = tomllib.loads((ROOT / "profiles" / f"{profile}.toml").read_text(encoding="utf-8"))["budget"]
+        plan["contexts"][f"{aoi}/{profile}"] = {"budget": budget, "settled": sorted(settled, key=lambda row: row["id"]),
+                                                "refining": sorted(refining, key=lambda row: row["id"])}
+    return plan
+
+
+def check_measurements(candidate: Path, observations: dict, performance_plan: dict, scratch: Path) -> dict:
+    """Consume approved C01 observation paths and a trusted plan from the verifier."""
+    try:
+        short, sustained = _timed(candidate, observations, performance_plan, scratch)
+        role = "w04-cold-warm"
+        raw, observation = _raw(candidate, observations, role, "pipeline-iteration.json")
+        plan = performance_plan["iteration"]
+        _check(observation["content_id"] == performance_plan["contentId"] and
+               observation["source_commit"] == plan["sourceSha"] and observation["checker_hash"] == plan["checkerHash"] and
+               observation["aoi"] == plan["aoi"], "G6 iteration observation is stale")
+        iteration = verify_iteration(parse_json(raw.read_bytes()), plan, candidate)
+        raw, observation = _raw(candidate, observations, "w04-switching-streaming", "resource-disposal.json")
+        plan = _disposal_plan(candidate, performance_plan)
+        _check(observation["content_id"] == plan["contentId"] and observation["checker_hash"] == plan["checkerHash"],
+               "G6 renderer disposal observation is stale")
+        path = scratch / "disposal-plan.json"
+        path.write_bytes(canonical_bytes(plan))
+        disposal = _run_node("check_disposal.mjs", ["--raw", raw, "--plan", path], scratch / "disposal.json")
+        return {"status": "pass", "short": short, "sustained": sustained, "iteration": iteration, "disposal": disposal}
+    except (KeyError, TypeError, AttributeError, OSError, StopIteration, subprocess.TimeoutExpired) as exc:
+        raise ReleaseError("G6 data is missing, malformed or failed its bounded checker") from exc

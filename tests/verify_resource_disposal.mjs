@@ -11,6 +11,7 @@ import {launchBrowser} from './verification_browser.mjs';
 
 const {values} = parseArgs({options:{
   site:{type:'string'},base:{type:'string'},out:{type:'string'},width:{type:'string'},height:{type:'string'},
+  'checker-hash':{type:'string'},
 }});
 if (Boolean(values.site) === Boolean(values.base) || !values.out)
   throw new Error('Use exactly one of --site or --base, and provide --out.');
@@ -52,6 +53,14 @@ try {
   await page.route(probeUrl,route => route.fulfill({contentType:'text/javascript',body:source.outputFiles[0].text}));
   base.searchParams.set('profile','workstation');
   await page.goto(base.href);
+  let contentId = null;
+  if (values['checker-hash']) {
+    assert.match(values['checker-hash'], /^[a-f0-9]{64}$/);
+    const manifest = await page.request.get(new URL('content-manifest.json',base));
+    assert.equal(manifest.status(),200,'A release resource probe requires a frozen runtime');
+    contentId = (await manifest.json()).content_id;
+    assert.match(contentId,/^[a-f0-9]{64}$/);
+  }
   await page.waitForFunction(() => window.tilepipe?.rendererResources && window.tilepipe?.workbench);
   await page.addScriptTag({url:probeUrl});
   await page.evaluate(() => {
@@ -60,9 +69,13 @@ try {
     viewer.resourceCapture = createResourceInventory();
     window.resourceFrames = new Map();
     window.resourcePeaks = new Map();
+    window.resourceHistory = [];
     window.unsubscribeResource = viewer.observeFrames(frame => {
       if (!frame.resources) return;
       const context = frame.context;
+      if (window.resourceHistory.length < 20_000) {
+        window.resourceHistory.push({...frame,surface:viewer.committedSurface});
+      }
       const key = [context.aoi,context.profile,context.generation,context.coverage].join('/');
       window.resourceFrames.set(key,frame);
       const peak = window.resourcePeaks.get(key);
@@ -116,6 +129,7 @@ try {
     const returned = await switchTo(first);
     cycles.push({cycleId:'switch-return-' + n,disposed:returned.resources.status === 'current' &&
       returned.context.coverage === 'settled',...returned.resources.counts,
+      awayFrameId:away.frameId,returnedFrameId:returned.frameId,
       awayCounts:away.resources.counts,awayBytes:bytes(away),returnedBytes:bytes(returned),
       awaySurface:away.activeSurfaceId,returnedSurface:returned.activeSurfaceId});
   }
@@ -132,8 +146,12 @@ try {
     return retained;
   });
   const verified = evaluateDisposal(warmed.resources.counts,cycles);
+  const transcript = await page.evaluate(({first,last}) => window.resourceHistory
+    .filter(frame => frame.frameId >= first && frame.frameId <= last),
+    {first:warmed.frameId,last:cycles.at(-1).returnedFrameId});
   const report = {
     kind:'integrated-headless-functional-resource-capture',softwareWebGL:true,browser:browser.version(),
+    schema:2,contentId,checkerHash:values['checker-hash'] ?? null,baselineFrameId:warmed.frameId,transcript,
     viewport:{width,height,dpr:1},baseline:warmed.resources,first,second,
     cycles,disposal:verified,frames,
     browserErrors:errors,

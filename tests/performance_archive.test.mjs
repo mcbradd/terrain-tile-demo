@@ -19,6 +19,9 @@ test('unknown dictionary formats and out-of-range references are rejected', () =
   const archive = compactCapture(raw);
   archive.samples.records[0].resources = 1;
   assert.throws(() => restoreCapture(archive), /dictionary index/);
+  archive.samples.records[0].resources = 0;
+  archive.samples.records[0].frameId = 1000;
+  assert.throws(() => restoreCapture(archive), /capture digest/);
   archive.samples.format = 'unknown';
   assert.throws(() => restoreCapture(archive), /archive format/);
 });

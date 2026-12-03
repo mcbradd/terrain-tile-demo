@@ -13,6 +13,7 @@ import re
 import shutil
 import statistics
 import subprocess
+import sys
 import sysconfig
 import tarfile
 from tempfile import TemporaryDirectory
@@ -100,6 +101,12 @@ def setup_toolchain(root, installed_root):
     if installed_validator != lock["packages"][f"node_modules/{name}"]["version"]:
         raise ValueError("Installed glTF validator does not match the pinned Node lock")
     shutil.copytree(package, root / "node_modules" / name)
+    location = subprocess.check_output([
+        sys.executable, "-c",
+        "from pathlib import Path; import tilepipe; print(Path(tilepipe.__file__).resolve().relative_to(Path.cwd()).as_posix())",
+    ], cwd=root, env={**os.environ, "PYTHONPATH": str(root / "src"), "PYTHONDONTWRITEBYTECODE": "1"}, text=True).strip()
+    if location != "src/tilepipe/__init__.py":
+        raise RuntimeError("The measured runtime did not resolve the staged Python source")
     return {
         "python": platform.python_version(),
         "python_packages": installed,
@@ -108,6 +115,7 @@ def setup_toolchain(root, installed_root):
         "gltf_validator_files": inventory(root / "node_modules" / name),
         "uv_lock_sha256": sha256(root / "uv.lock"),
         "package_lock_sha256": sha256(root / "package-lock.json"),
+        "tilepipe_package": location,
     }
 
 
@@ -115,6 +123,7 @@ def invoke(workspace, output, label, *args, expected_exit=0):
     launcher = Path(sysconfig.get_path("scripts")) / ("tilepipe.exe" if os.name == "nt" else "tilepipe")
     environment = {name: value for name, value in os.environ.items()
                    if name not in {"PYTHONPATH", "TILEPIPE_OFFLINE"}}
+    environment["PYTHONPATH"] = str(workspace / "src")
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
     if args[0] != "validate":
         environment["TILEPIPE_OFFLINE"] = "1"
@@ -212,11 +221,13 @@ def mutation_replay(workspace, output, aoi, entities, baseline):
             or tile["terrain_geometry"]["grid_sha256"] != grid or grid == old_grid):
         raise ValueError("The rebuilt terrain provenance does not identify the mutated source")
     result = {**mutation, "stale_validation": stale, "stale_failure_rules": failures,
+              "stale_validation_sha256": sha256(output / "stale-validation.json"),
               "prep_before_regen": preparation, "scene_regen": scene, "rebuild": built, "repeat": repeat,
               "grid_before_sha256": old_grid, "grid_after_sha256": grid,
               "published_source_sha256": tile["source"]["crop_sha256"],
               "changed_output_paths": sorted(name for name in baseline.keys() | after.keys()
                                              if baseline.get(name) != after.get(name))}
+    shutil.copyfile(durable / "tile.json", output / "mutated-tile.json")
     write_json(output / "mutation.json", result)
     return result
 
