@@ -155,8 +155,11 @@ def _browser_smoke(checked, base, state, diagnostics):
             or routes["release_id"] != checked.identity["releaseId"]
             or any({row["name"]: row["version"] for row in result["browsers"]} != versions for result in (player, routes))):
         raise ReleaseError("independent live browser reports refer to different immutable bytes")
+    from tools.release.live_unity_reference import observe_live_unity_reference
+    unity_reference = observe_live_unity_reference(checked, base, run / "unity-reference", binding, versions["chrome"], _run_node)
     report = {"status": "pass", "content_id": routes["content_id"], "release_id": routes["release_id"],
-              "functional": core, "playback": player, "experience": routes, "experienceMatrix": experience}
+              "functional": core, "playback": player, "experience": routes, "experienceMatrix": experience,
+              "unityReference": unity_reference}
     (run / "browser-result.json").write_bytes(canonical_bytes(report))
     return report
 
