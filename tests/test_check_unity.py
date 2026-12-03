@@ -11,7 +11,10 @@ from tilepipe.evidence import canonical_bytes
 from tilepipe.release_archive import ReleaseError
 from tilepipe.release_images import MATCHED_UNITY_IMAGE_PATHS
 from tilepipe.release_unity import AOIS
-from tools.release.check_unity import TERRAIN_POSE, _binding, _images, _portable, _reference, _studio_pose
+from tools.release.check_unity import (
+    TERRAIN_POSE, UNITY_REFERENCE_CHECKER_FILES, _binding, _images, _portable, _reference,
+    _reference_checker, _studio_pose, unity_reference_checker_hash,
+)
 
 CONTENTS = "a" * 64
 CHECKER = "b" * 64
@@ -160,3 +163,24 @@ def test_unbound_or_relabelled_playback_evidence_fails(playback, problem, reason
     with pytest.raises(ReleaseError, match=reason):
         _binding(raw, witness, CHECKER)
         _reference(raw, record)
+
+
+@pytest.mark.parametrize("helper", [
+    "tools/capture/performance/reference_environment.mjs",
+    "tools/capture/performance/content_binding.mjs",
+])
+def test_reference_checker_rejects_helper_only_change(tmp_path, helper):
+    assert helper in UNITY_REFERENCE_CHECKER_FILES
+    for relative in UNITY_REFERENCE_CHECKER_FILES:
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(relative.encode("ascii"))
+
+    original = unity_reference_checker_hash(tmp_path)
+    assert _reference_checker(original, tmp_path) == original
+    (tmp_path / helper).write_bytes(b"changed qualification or binding bytes")
+    with pytest.raises(ReleaseError, match="fingerprint"):
+        _reference_checker(original, tmp_path)
+    updated = unity_reference_checker_hash(tmp_path)
+    assert updated != original
+    assert _reference_checker(updated, tmp_path) == updated

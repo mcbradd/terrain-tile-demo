@@ -15,6 +15,15 @@ from tilepipe.release_unity import AOIS, FULL_UNITY_BYTES, UNITY_FILES, verify_b
 ROOT = Path(__file__).resolve().parents[2]
 ROLE = "w06-reference-web"
 RAW_PATH = f"evidence/samples/{ROLE}/web-smoke.json"
+UNITY_REFERENCE_CHECKER_FILES = (
+    "integrations/unity/tools/verify-web.mjs",
+    "integrations/unity/tools/matched-views.mjs",
+    "tools/capture/performance/reference_environment.mjs",
+    "tools/capture/performance/content_binding.mjs",
+    "tools/release/check_unity.py",
+    "src/tilepipe/release_unity.py",
+    "src/tilepipe/release_images.py",
+)
 TERRAIN_POSE = {"position": {"x": -.24, "y": 1.24, "z": -1.85}, "target": {"x": .12, "y": .09, "z": 0},
                 "verticalFov": 48, "near": .02, "far": 80}
 _OBSERVATION = re.compile(r"evidence/observations/[a-z0-9][a-z0-9_-]*\.json")
@@ -24,6 +33,19 @@ _SOFTWARE = re.compile(r"swiftshader|llvmpipe|software|warp|microsoft basic rend
 def _check(value, message):
     if not value:
         raise ReleaseError(message)
+
+
+def unity_reference_checker_hash(source: Path) -> str:
+    """Identify the qualification, capture binding and independent replay code."""
+    files = {path: digest_file(source / path) for path in UNITY_REFERENCE_CHECKER_FILES}
+    return sha256(canonical_bytes(files)).hexdigest()
+
+
+def _reference_checker(checker_hash, source):
+    checker_hash = require_digest(checker_hash, "Unity reference checker")
+    _check(checker_hash == unity_reference_checker_hash(source),
+           "Unity reference checker fingerprint does not match the reviewed source")
+    return checker_hash
 
 
 def _json(path):
@@ -204,7 +226,7 @@ def check_unity(candidate: Path, witness: dict, observations: dict, plan: dict, 
         _check(role["kind"] == record["kind"] == "measured" and record["status"] == "pass" and
                observation_state(observation, expected, candidate) == "current",
                "The Unity reference observation does not identify this frozen content")
-        checker_hash = require_digest(expected["checker_hash"], "Unity reference checker")
+        checker_hash = _reference_checker(expected["checker_hash"], ROOT)
         raw_paths = {row["path"] for row in record["raw_samples"]}
         artifacts = {row["path"]: row["sha256"] for row in record["artifacts"]}
         _check(RAW_PATH in raw_paths and MATCHED_UNITY_IMAGE_PATHS <= artifacts.keys(),
