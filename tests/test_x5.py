@@ -1,7 +1,6 @@
 """X5 (D-27): the third profile and the claim that a profile file is all a new profile needs, the device measurements
 page, and the browser check of the bench additions and presenter mode (tests/device_check.mjs)."""
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -196,14 +195,13 @@ def test_measurements_cli_stores_and_renders(tmp_path, capsys):
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node not found")
 @NEEDS_DIST
-def test_device_check_bench_additions_and_presenter_mode():
+def test_device_check_presenter_mode():
     site.build(ROOT, AOI)
     server = site.make_server(ROOT, 0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        r = subprocess.run(["node", str(ROOT / "tests" / "device_check.mjs"), f"http://127.0.0.1:{server.server_address[1]}",
-                            *(["--skip-bench"] if os.environ.get("GITHUB_ACTIONS") else [])],
-                           cwd=ROOT, capture_output=True, text=True, timeout=1500)
+        r = subprocess.run(["node", str(ROOT / "tests" / "device_check.mjs"), f"http://127.0.0.1:{server.server_address[1]}", "--skip-bench"],
+                           cwd=ROOT, capture_output=True, text=True, timeout=120)
     finally:
         server.shutdown()
         server.server_close()

@@ -36,18 +36,41 @@ jobs:
       # Network is allowed here (3.3 rule 8). The source crop is committed under data/source, so no step fetches data.
       - run: uv sync --no-build
       - run: npm ci
+      - name: Install pinned functional browser
+        run: npx --no-install playwright install chromium
+      - name: Record verification environment
+        run: |
+          New-Item -ItemType Directory -Force -Path build/verification | Out-Null
+          uv --version
+          uv run python --version
+          node --version
+          npx --no-install playwright --version
+          @{
+            schema = 1
+            kind = 'reference-measurement'
+            status = 'unavailable'
+            reason = 'Hosted core CI runs software browser checks. Reference-device timing runs independently.'
+          } | ConvertTo-Json | Set-Content build/verification/reference-measurement.json
 
       # The pipeline commands run offline, as the spec requires of every command outside the three network ones.
-      - name: Build
-        run: uv run tilepipe build
+      - name: Build Anza-Borrego
+        run: uv run tilepipe build --aoi anza_borrego_01
+        env:
+          TILEPIPE_OFFLINE: "1"
+      - name: Build St. Helens
+        run: uv run tilepipe build --aoi st_helens_01
         env:
           TILEPIPE_OFFLINE: "1"
       - name: Entity deliverable gate from the committed exports
         run: uv run tilepipe entities --no-blender
         env:
           TILEPIPE_OFFLINE: "1"
-      - name: Validate
-        run: uv run tilepipe validate
+      - name: Validate Anza-Borrego
+        run: uv run tilepipe validate --aoi anza_borrego_01
+        env:
+          TILEPIPE_OFFLINE: "1"
+      - name: Validate St. Helens
+        run: uv run tilepipe validate --aoi st_helens_01
         env:
           TILEPIPE_OFFLINE: "1"
       # Appends this run to docs/health_history.json (not committed from CI; the file is an artifact of the run).
@@ -57,8 +80,20 @@ jobs:
         with:
           name: health-history
           path: docs/health_history.json
-      # Not under TILEPIPE_OFFLINE: the offline tests set it themselves, and the viewer tests serve and browse
-      # 127.0.0.1, which the guard blocks. Those browser tests use the Chrome or Edge on the runner and skip when
-      # no browser is found. Blender tests skip because Blender is absent.
-      - name: Test
-        run: uv run pytest -q
+      # Browser tests serve loopback, which the offline guard blocks. Desktop measurement is opt-in and is
+      # never part of this hosted software-rendered functional matrix.
+      - name: Test verification harness
+        run: node --test tests/functional_matrix.test.mjs
+      - name: Test pipeline and functional browser cases
+        run: uv run pytest -q --junitxml build/verification/pytest.xml
+        env:
+          TILEPIPE_VERIFICATION_DIR: build/verification/wp10
+      - name: Retain verification results and diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: core-verification
+          path: |
+            build/verification/
+            dist/*/validation.json
+            build/*/validation.junit.xml

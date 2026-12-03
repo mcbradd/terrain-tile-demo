@@ -1,7 +1,6 @@
-"""WP10: site assembly, serve, the G4 probe, every control of 13.5, the tour, and bench mode (SPEC 13.5, 13.7 to 13.9)."""
+"""Site assembly, bounded functional browser cases, and opt-in measurement."""
 import os
 import json
-import shutil
 import subprocess
 import threading
 import urllib.request
@@ -14,14 +13,18 @@ from tilepipe import config, site
 ROOT = Path(__file__).resolve().parents[1]
 AOI = config.default_aoi(ROOT)
 NEEDS_DIST = pytest.mark.skipif(not (ROOT / "dist" / AOI / "tile.json").exists(), reason="run `tilepipe build` first")
-# Hosted CI runners have no GPU: WebGL2 renders in software and bench mode never finishes there.
-NEEDS_GPU = pytest.mark.skipif(bool(os.environ.get("GITHUB_ACTIONS")), reason="bench needs a GPU; hosted CI has none")
+AOIS = tuple(config.load_aois(ROOT))
+PROFILES = tuple(sorted(path.stem for path in (ROOT / "profiles").glob("*.toml")))
 ROOM = (ROOT / "assets" / "room.jpg").exists()
-NEEDS_NODE = pytest.mark.skipif(not shutil.which("node"), reason="node not found")
 
 
 @pytest.fixture(scope="module")
 def served():
+    missing = [aoi for aoi in AOIS if not (ROOT / "dist" / aoi / "tile.json").is_file()]
+    if missing and os.environ.get("GITHUB_ACTIONS"):
+        pytest.fail("Required AOI builds are missing: " + ", ".join(missing))
+    if missing:
+        pytest.skip("Build both configured AOIs before site/browser verification: " + ", ".join(missing))
     site.build(ROOT, AOI)
     server = site.make_server(ROOT, 0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -80,54 +83,82 @@ def test_serve_mime_types(served):
             assert r.headers.get_content_type() == mime, path
 
 
+def node_check(*args, timeout=130):
+    return subprocess.run(["node", *args], cwd=ROOT, capture_output=True, encoding="utf-8",
+                          errors="replace", timeout=timeout)
+
+
 @pytest.fixture(scope="module")
-def browser_run(served, tmp_path_factory):
-    out = tmp_path_factory.mktemp("bench") / "bench.json"
-    # On hosted CI the bench never finishes (no GPU, see NEEDS_GPU), so skip it there instead of timing out the
-    # controls and probe checks that share this run.
-    bench = ["--skip-bench"] if os.environ.get("GITHUB_ACTIONS") else ["--bench-out", str(out)]
-    r = subprocess.run(["node", str(ROOT / "tests" / "wp10_check.mjs"), served, *bench], cwd=ROOT,
-                       capture_output=True, text=True, timeout=900)
-    if r.returncode == 77:
-        pytest.skip(r.stdout.strip())
-    return r, out
+def functional_cases(served, tmp_path_factory, request):
+    directory = Path(os.environ["TILEPIPE_VERIFICATION_DIR"]) if "TILEPIPE_VERIFICATION_DIR" in os.environ else (
+        tmp_path_factory.mktemp("wp10-functional")
+    )
+    matrix = directory / "expected.json"
+    listed = node_check("tests/functional_matrix.mjs", "--phase", "candidate", "--list", "--out", str(matrix), timeout=10)
+    assert listed.returncode == 0, listed.stderr
+    cases = json.loads(matrix.read_text(encoding="utf-8"))["cases"]
+    required = {(aoi, profile, "probe") for aoi in AOIS for profile in PROFILES}
+    required.update((aoi, "workstation", case) for aoi in AOIS for case in ("controls", "tour"))
+    assert {(item["aoi"], item["profile"], item["scenario"]) for item in cases} == required
+    yield served, matrix, directory
+
+    # Partial pytest invocations are useful while debugging; only a full selected matrix can pass aggregation.
+    selected = {(item.callspec.params["aoi"], item.callspec.params["profile"], item.callspec.params["scenario"])
+                for item in request.session.items if item.name.startswith("test_wp10_functional_case[")}
+    if selected == required:
+        result = node_check("tests/functional_matrix.mjs", "--expected", str(matrix), "--aggregate", str(directory), timeout=10)
+        assert result.returncode == 0, result.stdout + result.stderr
 
 
-@NEEDS_DIST
-@NEEDS_NODE
-def test_G4_probe(browser_run):
-    r, _ = browser_run
-    for line in ("probe line logged", "probe easting is E0 + 5120", "probe northing is N_top - 5120",
-                 "probe elevation equals the height texture", "probe MGRS equals tile.mgrs.center"):
-        assert f"PASS {line}" in r.stdout, r.stdout
-    assert "FAIL" not in r.stdout, r.stdout
+FUNCTIONAL_CASES = [
+    pytest.param(aoi, profile, "probe", marks=pytest.mark.correctness)
+    for aoi in AOIS for profile in PROFILES
+] + [
+    pytest.param(aoi, "workstation", case, marks=pytest.mark.functional)
+    for aoi in AOIS for case in ("controls", "tour")
+]
 
 
-@NEEDS_DIST
-@NEEDS_NODE
-def test_controls_keys_and_tour(browser_run):
-    r, _ = browser_run
-    assert r.returncode == 0, r.stdout + r.stderr
-    for line in ("key W toggles wireframe", "key H hides the HUD", "pointer input cancels the tour",
-                 "tour ends with the initial profile and look", "same-origin requests only"):
-        assert f"PASS {line}" in r.stdout, r.stdout
+@pytest.mark.parametrize("aoi,profile,scenario", FUNCTIONAL_CASES)
+def test_wp10_functional_case(functional_cases, aoi, profile, scenario):
+    served, matrix, directory = functional_cases
+    identity = "__".join(("chromium", scenario, "desktop", "fine", aoi, profile))
+    result = node_check("tests/functional_matrix.mjs", "--expected", str(matrix), "--base-url", served,
+                        "--case-shard", identity, "--out", str(directory))
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
-@NEEDS_DIST
-@NEEDS_NODE
-@NEEDS_GPU
-def test_bench_writes_valid_bench_json(browser_run):
-    _, out = browser_run
-    bench = json.loads(out.read_text(encoding="utf-8"))
+@pytest.mark.functional
+def test_broken_control_fails_with_software_rendering(served, tmp_path):
+    result = node_check("tests/wp10_check.mjs", served, "--case", "controls", "--skip-bench", "--software",
+                        "--break-control", "--diagnostics", str(tmp_path / "broken-control"))
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "PASS software WebGL renderer" in result.stdout, result.stdout
+    assert "FAIL key W toggles wireframe" in result.stdout, result.stdout
+    assert "PASS functional checks never enter bench mode" in result.stdout, result.stdout
+
+
+@pytest.mark.measurement
+@pytest.mark.skipif(os.environ.get("TILEPIPE_RUN_MEASUREMENTS") != "1",
+                    reason="set TILEPIPE_RUN_MEASUREMENTS=1 to opt into desktop GPU timing")
+@pytest.mark.parametrize("aoi", AOIS)
+def test_bench_writes_valid_bench_json(served, tmp_path, aoi):
+    result = node_check("tests/measurement_check.mjs", served, "--aoi", aoi, "--out", str(tmp_path))
+    receipt = json.loads((tmp_path / "measurement.json").read_text(encoding="utf-8"))
+    if result.returncode == 77:
+        assert receipt["status"] == "unavailable" and receipt["reason"]
+        pytest.skip(receipt["reason"])
+    assert result.returncode == 0 and receipt["status"] == "passed", result.stdout + result.stderr
+    bench = json.loads((tmp_path / "bench.json").read_text(encoding="utf-8"))
     assert {"user_agent", "gpu", "canvas", "pixel_ratio", "profiles"} <= bench.keys()
-    tile = json.loads((ROOT / "dist" / AOI / "tile.json").read_text(encoding="utf-8"))
-    assert set(bench["profiles"]) == set(tile["profiles"]) >= {"workstation", "mobile_ar"}  # every profile file (D-27)
-    for name, p in bench["profiles"].items():
-        assert {"live_tris", "live_draws", "frame_ms_p50", "frame_ms_p95", "frac_longer_than_1p5_median"} <= p.keys()
-        assert p["frames"] == 600 and p["frame_ms_p95"] >= p["frame_ms_p50"] > 0
-        assert 0 <= p["frac_longer_than_1p5_median"] <= 1
-        assert p["live_tris"] >= tile["profiles"][name]["terrain_tris"]
-        assert p["live_draws"] >= tile["profiles"][name]["terrain_draws"]
+    tile = json.loads((ROOT / "dist" / aoi / "tile.json").read_text(encoding="utf-8"))
+    assert set(bench["profiles"]) == set(tile["profiles"]) == set(PROFILES)
+    for name, profile in bench["profiles"].items():
+        assert {"live_tris", "live_draws", "frame_ms_p50", "frame_ms_p95", "frac_longer_than_1p5_median"} <= profile.keys()
+        assert profile["frames"] == 600 and profile["frame_ms_p95"] >= profile["frame_ms_p50"] > 0
+        assert 0 <= profile["frac_longer_than_1p5_median"] <= 1
+        assert profile["live_tris"] >= tile["profiles"][name]["terrain_tris"]
+        assert profile["live_draws"] >= tile["profiles"][name]["terrain_draws"]
 
 
 @NEEDS_DIST
