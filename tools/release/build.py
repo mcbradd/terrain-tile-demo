@@ -44,6 +44,12 @@ def _freeze(site: Path, intake: Path, output: Path, commit: str):
         draft = intake / "unity-input"
         unity = verify_unity_draft(draft, expected, project, site / "unity",
                                    commit=commit, manifest_sha=os.environ["INPUT_UNITY_SHA256"])
+        # These entries become immutable with the runtime. Evidence is attached
+        # after measurement; until then the UI reports it as unavailable.
+        config_path = site / "config.json"
+        config = parse_json(config_path.read_bytes())
+        config.update(unity_path="unity/", evidence=True)
+        config_path.write_bytes(canonical_bytes(config))
         hosted = scratch / "hosted-browser"
         _run("node", project / "tools/verify-web.mjs", "--directory", site / "unity",
              "--receipt", draft / "unity-editor-evidence.json", "--out", hosted)
