@@ -22,7 +22,8 @@ test('outage and older responses preserve visibly stale cached status, conflicts
    const state=releaseStatus({viewed:b,latest,cachedLatest:attempt,nowMs});
    assert.equal(state.latestAttempt.state,'cached_stale');assert.equal(state.latestAttempt.sequence,2);
  }
- const ambiguous=releaseStatus({viewed:b,latest:attempt,cachedLatest:{...attempt,outcome:'succeeded'},nowMs});
+ const ambiguous=releaseStatus({viewed:b,latest:attempt,cachedLatest:{...attempt,outcome:'succeeded',
+   stages:[{name:'tests',outcome:'succeeded'}]},nowMs});
  assert.equal(ambiguous.latestAttempt.state,'ambiguous');assert.equal(ambiguous.latestAttempt.outcome,undefined);
 });
 test('malformed, future and wrong origin records remain unavailable',()=>{
