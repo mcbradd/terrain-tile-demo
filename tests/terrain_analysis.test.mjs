@@ -28,3 +28,9 @@ test('diagonal interpolation matches piecewise linear triangles, not bilinear sa
  const result=analyze(saddle,{x:5,y:9,z:5},{x:7,y:9,z:7});
  assert.equal(result.samples[0].terrainY,0);assert.ok(Math.abs(result.minimumClearanceM-5)<1e-10);
 });
+
+test('valid closed triangle owns its NoData boundary without hiding a crossed hole',()=>{
+ const edge={...grid([null,0,0,0]),width:2,height:2};
+ assert.equal(analyze(edge,{x:7.5,y:5,z:7.5},{x:5,y:5,z:5}).status,'clear');
+ assert.equal(analyze(edge,{x:2,y:5,z:2},{x:8,y:5,z:8}).reason,'nodata');
+});

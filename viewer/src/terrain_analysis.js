@@ -10,15 +10,19 @@ function validateGrid(grid) {
 }
 function heightAt(grid, x, z) {
   const fx=(x-grid.originX)/grid.cellM, fz=(z-grid.originZ)/grid.cellM;
-  const c=Math.min(Math.max(Math.floor(fx),0),grid.width-2);
-  const r=Math.min(Math.max(Math.floor(fz),0),grid.height-2);
-  const u=fx-c,v=fz-r;
-  const a=grid.values[r*grid.width+c],b=grid.values[r*grid.width+c+1];
-  const c0=grid.values[(r+1)*grid.width+c],d=grid.values[(r+1)*grid.width+c+1];
-  // Reject crossed NoData triangles even where an interpolation weight is zero.
-  const vertices=u+v<=1?[a,b,c0]:[b,c0,d];
-  if (!vertices.every(Number.isFinite)) return null;
-  return u+v<=1 ? a+u*(b-a)+v*(c0-a) : d+(1-u)*(c0-d)+(1-v)*(b-d);
+  const epsilon=1e-10;
+  // A point on a shared edge belongs to either closed triangle. Accept a valid
+  // containing triangle; traversal midpoints still detect crossing a NoData area.
+  for(const r of [Math.floor(fz),Math.floor(fz)-1])for(const c of [Math.floor(fx),Math.floor(fx)-1]) {
+    if(r<0||c<0||r>=grid.height-1||c>=grid.width-1)continue;
+    const u=fx-c,v=fz-r;
+    if(u < -epsilon||v < -epsilon||u>1+epsilon||v>1+epsilon)continue;
+    const a=grid.values[r*grid.width+c],b=grid.values[r*grid.width+c+1];
+    const c0=grid.values[(r+1)*grid.width+c],d=grid.values[(r+1)*grid.width+c+1];
+    if(u+v<=1+epsilon && [a,b,c0].every(Number.isFinite))return a+u*(b-a)+v*(c0-a);
+    if(u+v>=1-epsilon && [b,c0,d].every(Number.isFinite))return d+(1-u)*(c0-d)+(1-v)*(b-d);
+  }
+  return null;
 }
 export function analyzeTerrainSegment(grid, start, end, {uncertaintyM=null, approximationM=0, clearanceM=0}={}) {
   validateGrid(grid);
