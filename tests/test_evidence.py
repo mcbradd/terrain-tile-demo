@@ -243,6 +243,19 @@ def test_route_context_rejects_mismatched_evidence(key, value, vector):
     assert evidence.observation_state(observation, dict(vector["expected_context"], **{key: value})) == "mismatched"
 
 
+@pytest.mark.parametrize(("key", "value"), [
+    ("aoi", None), ("profile", None), ("checker_hash", None), ("environment", None),
+    ("content_id", "partial-digest"), ("environment", {}), ("measurement_scope", {"other": "scope"}),
+])
+def test_incomplete_or_invalid_expected_context_is_unavailable(key, value, vector):
+    expected = dict(vector["expected_context"])
+    if value is None:
+        expected.pop(key)
+    else:
+        expected[key] = value
+    assert evidence.observation_state(measured(vector), expected) == "unavailable"
+
+
 def test_environment_and_scope_are_checked_even_when_payload_matches(vector):
     record = measured(vector)["record"]
     updated_display = dict(record["environment"], refresh_hz=144)
@@ -260,7 +273,8 @@ def test_commit_is_record_metadata_not_runtime_applicability(vector, trees):
     assert evidence.observation_state(updated, vector["expected_context"]) == "current"
 
 
-def test_clean_source_rejects_wrong_commit_untracked_and_modified_files(tmp_path):
+@pytest.fixture
+def source_repo(tmp_path):
     def git(*args):
         return subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
 
@@ -269,14 +283,28 @@ def test_clean_source_rejects_wrong_commit_untracked_and_modified_files(tmp_path
     git("add", "source.txt")
     git("-c", "user.name=Evidence Fixture", "-c", "user.email=fixture@example.invalid",
         "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "source fixture")
-    head = git("rev-parse", "HEAD")
-    evidence.require_clean_source(tmp_path, head)
+    return tmp_path, git, git("rev-parse", "HEAD")
+
+
+def test_clean_source_rejects_wrong_commit_untracked_and_modified_files(source_repo):
+    root, _, head = source_repo
+    evidence.require_clean_source(root, head)
     with pytest.raises(EvidenceError, match="does not match"):
-        evidence.require_clean_source(tmp_path, "0" * 40)
-    write_file(tmp_path, "untracked.txt", "new bytes")
+        evidence.require_clean_source(root, "0" * 40)
+    write_file(root, "untracked.txt", "new bytes")
     with pytest.raises(EvidenceError, match="unrecorded changes"):
-        evidence.require_clean_source(tmp_path, head)
-    (tmp_path / "untracked.txt").unlink()
-    write_file(tmp_path, "source.txt", "local edit")
+        evidence.require_clean_source(root, head)
+    (root / "untracked.txt").unlink()
+    write_file(root, "source.txt", "local edit")
     with pytest.raises(EvidenceError, match="unrecorded changes"):
-        evidence.require_clean_source(tmp_path, head)
+        evidence.require_clean_source(root, head)
+
+
+@pytest.mark.parametrize("flag", ["--assume-unchanged", "--skip-worktree"])
+def test_clean_source_rejects_edits_hidden_by_git_index_flags(flag, source_repo):
+    root, git, head = source_repo
+    git("update-index", flag, "--", "source.txt")
+    write_file(root, "source.txt", "hidden edit")
+    assert git("status", "--porcelain=v1") == ""
+    with pytest.raises(EvidenceError, match="suppress"):
+        evidence.require_clean_source(root, head)

@@ -283,12 +283,20 @@ def require_clean_source(root: Path, source_commit: str) -> None:
 
     if git("rev-parse", "--verify", "HEAD").strip() != source_commit.encode("ascii"):
         raise EvidenceError("source commit does not match Git HEAD")
+    # ls-files -v marks assume-unchanged entries lowercase and skip-worktree entries S (or s).
+    index_entries = git("ls-files", "-v", "-z", "--", ":/").split(b"\0")
+    if any(entry[:1] == b"S" or entry[:1].islower() for entry in index_entries):
+        raise EvidenceError("source index flags suppress tracked file checks")
     if git("status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none"):
         raise EvidenceError("source worktree contains unrecorded changes")
 
 
-def _normalized_record(record: dict) -> dict:
+def _validate_record(record: dict) -> None:
     _validate("evidence/observation", {"observation_id": "0" * 64, "record": record})
+
+
+def _normalized_record(record: dict) -> dict:
+    _validate_record(record)
     if not _COMMIT.fullmatch(record["source_commit"]):
         raise EvidenceError("expected an exact lowercase source commit hash")
     normalized = deepcopy(record)
@@ -348,7 +356,7 @@ def verify_observation(observation: dict, artifact_root: Path | None = None) -> 
 def observation_state(
     observation: dict | None, expected: Mapping[str, object], artifact_root: Path | None = None,
 ) -> str:
-    """Classify applicability independently of the record's measured/check outcome."""
+    """Classify applicability. Missing or malformed expected context is unavailable."""
     if observation is None:
         return "missing"
     try:
@@ -356,11 +364,18 @@ def observation_state(
     except EvidenceError:
         return "invalid"
     record = observation["record"]
-    if any(record[key] != expected[key] for key in _CONTEXT_FIELDS):
+    if not isinstance(expected, Mapping):
+        return "unavailable"
+    try:
+        context = {key: expected[key] for key in (*_CONTEXT_FIELDS, *_MATCH_FIELDS)}
+        _validate_record({**record, **context})
+    except (KeyError, EvidenceError):
+        return "unavailable"
+    if any(record[key] != context[key] for key in _CONTEXT_FIELDS):
         return "mismatched"
     if record["kind"] == "historical":
         return "historical"
-    if any(canonical_bytes(record[key]) != canonical_bytes(expected[key]) for key in _MATCH_FIELDS):
+    if any(canonical_bytes(record[key]) != canonical_bytes(context[key]) for key in _MATCH_FIELDS):
         return "stale"
     if record["status"] in {"unavailable", "skipped"}:
         return "unavailable"
