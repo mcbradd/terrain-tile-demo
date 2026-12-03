@@ -8,7 +8,7 @@ test('texture allocation uses actual format, rectangular mip chain, layer and sa
   const texture = new THREE.Texture({width:256,height:128});
   texture.colorSpace = THREE.SRGBColorSpace;
   const [base] = describeTexture(texture,{id:'base-color',scope:'entities'});
-  assert.equal(base.format,'rgba8');
+  assert.equal(base.format,'srgb8_alpha8');
   assert.equal(base.levels,9);
   assert.equal(textureResidency(base),174764);
   const overlay = new THREE.DataTexture(new Uint8Array(64*16*2),64,16,THREE.RGFormat);
@@ -36,6 +36,10 @@ test('multisample scene target includes both resolves and multisample color plus
   assert.equal(describeTarget(target,{id:'scene',maxSamples:2,textureId})[1].samples,2);
   const diagnostic = new THREE.WebGLRenderTarget(640,360,{depthBuffer:false});
   assert.equal(describeTarget(diagnostic,{id:'diagnostic',maxSamples:4,textureId}).length,1);
+  diagnostic.texture.colorSpace = THREE.SRGBColorSpace;
+  const mobile = describeTarget(diagnostic,{id:'mobile',maxSamples:4,textureId})[0];
+  assert.equal(mobile.format,'srgb8_alpha8');
+  assert.equal(textureResidency(mobile),640*360*4);
 });
 
 function fixture() {
@@ -121,6 +125,21 @@ test('unseen renderer draw/texture and inaccessible XR target fail closed', () =
   assert.deepEqual(result.errors,[
     'external-xr-framebuffer-allocation-unavailable','unreconciled-texture-handles','unreconciled-render-passes',
   ]);
+  ledger.dispose();
+});
+
+test('renderer-owned compiled PBR lookup is counted as exact RG16F overhead', () => {
+  const {handles,entity} = fixture();
+  const lookup = new THREE.DataTexture(new Uint16Array(16*16*2),16,16,THREE.RGFormat,THREE.HalfFloatType);
+  handles.renderer.properties.set(entity.material,{uniforms:{dfgLUT:{value:lookup}}});
+  handles.renderer.properties.set(lookup,{__webglTexture:{}});
+  handles.renderer.info.memory.textures++;
+  const ledger = createResourceInventory();
+  const sample = ledger.snapshot(handles);
+  assert.equal(sample.status,'current');
+  const allocation = sample.textures.find(item => item.format === 'rg16f');
+  assert.equal(allocation.scope,'overhead');
+  assert.equal(textureResidency(allocation),1024);
   ledger.dispose();
 });
 

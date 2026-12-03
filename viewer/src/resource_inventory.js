@@ -4,7 +4,8 @@ import * as THREE from 'three';
 const FORMATS = new Map([
   [THREE.RedFormat, new Map([[THREE.UnsignedByteType,'r8'],[THREE.UnsignedShortType,'r16'],[THREE.FloatType,'r32f']])],
   [THREE.RedIntegerFormat, new Map([[THREE.UnsignedByteType,'r8'],[THREE.UnsignedShortType,'r16']])],
-  [THREE.RGFormat, new Map([[THREE.UnsignedByteType,'rg8'],[THREE.UnsignedShortType,'rg16'],[THREE.FloatType,'rg32f']])],
+  [THREE.RGFormat, new Map([[THREE.UnsignedByteType,'rg8'],[THREE.UnsignedShortType,'rg16'],
+    [THREE.HalfFloatType,'rg16f'],[THREE.FloatType,'rg32f']])],
   [THREE.RGIntegerFormat, new Map([[THREE.UnsignedByteType,'rg8'],[THREE.UnsignedShortType,'rg16']])],
   [THREE.RGBAFormat, new Map([[THREE.UnsignedByteType,'rgba8'],[THREE.HalfFloatType,'rgba16f'],[THREE.FloatType,'rgba32f']])],
   [THREE.RGBAIntegerFormat, new Map([[THREE.UnsignedByteType,'rgba8']])],
@@ -13,8 +14,8 @@ const FORMATS = new Map([
 ]);
 const INTERNAL = new Map([
   ['R8','r8'],['R8UI','r8'],['RG8','rg8'],['RG8UI','rg8'],['RGBA8','rgba8'],['RGBA8UI','rgba8'],
-  ['SRGB8_ALPHA8','rgba8'],['R16','r16'],['R16UI','r16'],['RG16','rg16'],['RG16UI','rg16'],
-  ['RGBA16F','rgba16f'],['R32F','r32f'],['RG32F','rg32f'],['RGBA32F','rgba32f'],
+  ['SRGB8_ALPHA8','srgb8_alpha8'],['R16','r16'],['R16UI','r16'],['RG16','rg16'],['RG16UI','rg16'],
+  ['RG16F','rg16f'],['RGBA16F','rgba16f'],['R32F','r32f'],['RG32F','rg32f'],['RGBA32F','rgba32f'],
   ['DEPTH_COMPONENT16','depth16'],['DEPTH_COMPONENT24','depth24stencil8'],['DEPTH_COMPONENT32F','r32f'],
   ['DEPTH24_STENCIL8','depth24stencil8'],
 ]);
@@ -36,20 +37,23 @@ function dimensions(width,height) {
   return {width,height};
 }
 
-function formatOf(texture) {
+function formatOf(texture, forceLinear=false) {
+  if (!texture.internalFormat && !texture.isVideoTexture && !forceLinear &&
+      texture.format === THREE.RGBAFormat && texture.type === THREE.UnsignedByteType &&
+      texture.colorSpace === THREE.SRGBColorSpace) return 'srgb8_alpha8';
   const format = texture.internalFormat
     ? INTERNAL.get(texture.internalFormat) : FORMATS.get(texture.format)?.get(texture.type);
   if (!format || texture.isCompressedTexture) throw new Error('Unsupported resident texture format');
   return format;
 }
 
-export function describeTexture(texture,{id,scope='overhead',width,height,layers,samples=1}={}) {
+export function describeTexture(texture,{id,scope='overhead',width,height,layers,samples=1,forceLinear=false}={}) {
   const base = texture.mipmaps?.[0] ?? texture.image;
   const image = Array.isArray(base) ? base[0]?.image ?? base[0] : base;
   const size = dimensions(width ?? image?.width,height ?? image?.height);
   const levels = texture.mipmaps?.length || (texture.generateMipmaps ? mipCount(size.width,size.height) : 1);
   const layerCount = layers ?? (texture.isCubeTexture ? 6 : image?.depth ?? 1);
-  const format = formatOf(texture);
+  const format = formatOf(texture,forceLinear);
   if (!positive(layerCount) || !positive(samples) || levels > mipCount(size.width,size.height))
     throw new Error('Unsupported texture layers, samples or mip count');
   if (texture.isData3DTexture && levels > 1) {
@@ -74,13 +78,14 @@ export function describeTarget(target,{id,maxSamples,textureId}) {
   const layers = target.isWebGLCubeRenderTarget ? 6 : target.depth ?? 1;
   const attachments = target.textures ?? [target.texture];
   const samples = Math.min(target.samples ?? 0,maxSamples ?? target.samples ?? 0);
+  const forceLinear = target.isXRRenderTarget === true;
   if (!Array.isArray(attachments) || !attachments.length || !Number.isSafeInteger(samples) || samples < 0)
     throw new Error('Unsupported render-target attachments');
   const allocation = [];
   for (const [i,texture] of attachments.entries()) {
-    allocation.push(...describeTexture(texture,{id:textureId(texture),...size,layers}));
+    allocation.push(...describeTexture(texture,{id:textureId(texture),...size,layers,forceLinear}));
     if (samples > 0) allocation.push(attachment({
-      id:id + '-msaa-color-' + i,format:formatOf(texture),samples,...size,layers,
+      id:id + '-msaa-color-' + i,format:formatOf(texture,forceLinear),samples,...size,layers,
     }));
   }
   if (target.depthBuffer) {
@@ -102,14 +107,13 @@ function drawObjects(handles) {
   return result;
 }
 
-function materialTextures(material) {
+function texturesIn(values) {
   const result = new Set();
   function discover(value) {
     if (value?.isTexture) result.add(value);
     else if (Array.isArray(value)) value.forEach(discover);
   }
-  for (const value of Object.values(material)) discover(value);
-  for (const uniform of Object.values(material.uniforms ?? {})) discover(uniform.value);
+  for (const value of values) discover(value);
   return result;
 }
 
@@ -164,9 +168,15 @@ export function createResourceInventory() {
   }
 
   function discover(handles,current) {
-    for (const [object,{scope}] of current)
-      for (const material of [].concat(object.material))
-        for (const texture of materialTextures(material)) track(textures,texture,scope);
+    for (const [object,{scope}] of current) {
+      for (const material of [].concat(object.material)) {
+        const uniforms = Object.values(material.uniforms ?? {}).map(uniform => uniform.value);
+        for (const texture of texturesIn([...Object.values(material),...uniforms])) track(textures,texture,scope);
+        const compiled = allocated(handles.renderer,material,'uniforms');
+        for (const texture of texturesIn(Object.values(compiled ?? {}).map(uniform => uniform.value)))
+          track(textures,texture,'overhead');
+      }
+    }
     for (const texture of handles.detailTextures ?? []) track(textures,texture,'terrain');
     for (const texture of handles.backdrops ?? []) track(textures,texture,'overhead');
     for (const target of [handles.sceneTarget,handles.overdrawTarget,...(handles.extraTargets ?? [])])
@@ -222,12 +232,13 @@ export function createResourceInventory() {
     ENGINE_TEXTURES.forEach(add);
     const memory = renderer.info.memory;
     if (memory.textures !== activeTextureHandles.size) errors.push('unreconciled-texture-handles');
-    const pending = handles.pending ?? {};
+    const pending = handles.pending;
     return {
       status:errors.length ? 'unavailable' : 'current',errors,
       textures:[...allocations.values()].sort((a,b) => a.id.localeCompare(b.id)),
       counts:{geometries:memory.geometries,textures:memory.textures,renderTargets:activeTargets.size},
-      pendingCpu:{geometries:pending.geometries?.length ?? 0,textures:pending.textures?.length ?? 0},
+      reconciledTextureHandles:activeTextureHandles.size,
+      pendingCpu:pending ? {geometries:pending.geometries?.length ?? 0,textures:pending.textures?.length ?? 0} : null,
       allocationKind:'format_dimensions_mips_estimate',
       hiddenDriverAllocations:'unobservable',
     };

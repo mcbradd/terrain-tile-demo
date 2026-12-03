@@ -1,7 +1,7 @@
 // C08 resource estimates, deliberately separate from encoded transfer size.
 import {denseArray, identifier} from './validation.mjs';
 
-const BYTES_PER_TEXEL = Object.freeze({r8: 1, rg8: 2, rgba8: 4, r16: 2, rg16: 4,
+const BYTES_PER_TEXEL = Object.freeze({r8: 1, rg8: 2, rgba8: 4, srgb8_alpha8: 4, r16: 2, rg16: 4, rg16f: 4,
   rgba16f: 8, r32f: 4, rg32f: 8, rgba32f: 16, depth16: 2, depth24stencil8: 4});
 const natural = n => Number.isSafeInteger(n) && n >= 0;
 export function textureResidency({width, height, format, levels = 1, layers = 1, samples = 1}) {
