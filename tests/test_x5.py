@@ -191,9 +191,25 @@ def test_measurements_cli_stores_and_renders(tmp_path, capsys):
     assert "stored" in capsys.readouterr().out
 
 
-# ---------------------------------------------------------------- browser: bench additions and presenter mode
+# ---------------------------------------------------------------- required presenter behavior
 
-@pytest.mark.skipif(not shutil.which("node"), reason="node not found")
+def assert_presenter_result(result):
+    details = result.stdout + result.stderr
+    if result.returncode == 77:
+        pytest.fail("Required presenter browser could not launch:\n" + details)
+    assert result.returncode == 0 and "FAIL" not in result.stdout, details
+    for outcome in ("default page is not in presenter mode", "HUD offers every profile of tile.json",
+                    "a right arrow past the last step ends the tour and restores profile and look"):
+        assert f"PASS {outcome}" in result.stdout, details
+
+
+def test_presenter_requires_a_working_browser():
+    missing = subprocess.CompletedProcess(["device_check.mjs"], 77, "", "Browser setup failed")
+    with pytest.raises(pytest.fail.Exception, match="Required presenter browser could not launch"):
+        assert_presenter_result(missing)
+
+
+@pytest.mark.functional
 @NEEDS_DIST
 def test_device_check_presenter_mode():
     site.build(ROOT, AOI)
@@ -205,6 +221,4 @@ def test_device_check_presenter_mode():
     finally:
         server.shutdown()
         server.server_close()
-    if r.returncode == 77:
-        pytest.skip(r.stdout.strip())
-    assert r.returncode == 0 and "FAIL" not in r.stdout, r.stdout + r.stderr
+    assert_presenter_result(r)
