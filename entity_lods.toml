@@ -45,7 +45,7 @@ version = 4
 
 [library.ent_scan_avocado_a]
 name = "3D Avocado 001"
-version = 1
+version = 2
 
 [library.ent_fence_segment_a]
 name = "Fence segment"

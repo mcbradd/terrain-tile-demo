@@ -97,7 +97,9 @@ def run(out: Path) -> dict:
         prior = record(assets / GENERATOR, GENERATOR, "Portable generator", prior_revision)
         dependency = record(assets / DEPENDENT, DEPENDENT, "Communications mast", 1, [prior])
         parent = record(assets / TRANSITIVE, TRANSITIVE, "Quadrotor", 1, [dependency])
-        scan = record(assets / "ent_scan_avocado_a", "ent_scan_avocado_a", "3D Avocado 001", 1, license="CC0-1.0")
+        scan_source = assets / "ent_scan_avocado_a"
+        scan_revision = json.loads((scan_source / "asset.json").read_text(encoding="utf-8"))["revision"]
+        scan = record(scan_source, "ent_scan_avocado_a", "3D Avocado 001", scan_revision, license="CC0-1.0")
         changed = prepare_revision(scratch, blender)
         revision = changed[0]["revision"]
 
@@ -109,7 +111,7 @@ def run(out: Path) -> dict:
 
         require(register("prior", parent, dependency, prior))
         require(register("scan", scan))
-        require(store.promote(scan[0]["id"], 1, None, usage_domain="inspection_only"))
+        require(store.promote(scan[0]["id"], scan_revision, None, usage_domain="inspection_only"))
         for key, number in ((GENERATOR, prior_revision), (DEPENDENT, 1), (TRANSITIVE, 1)):
             require(store.promote(key, number, None))
         original = store.revision_bytes(GENERATOR, prior_revision)

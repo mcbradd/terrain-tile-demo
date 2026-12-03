@@ -52,6 +52,8 @@ def scan_images(source: Path, output: Path) -> list:
         image.colorspace_settings.name = space
         image.pack()
         image.filepath = "//" + path.name
+        for packed in image.packed_files:
+            packed.filepath = image.filepath
         images.append(image)
     return images
 
@@ -128,7 +130,7 @@ def main() -> None:
     reference.hide_viewport = reference.hide_render = True
     bpy.context.view_layer.objects.active = bpy.data.objects[f"{ENTITY}_LOD0"]
     bpy.data.objects[f"{ENTITY}_LOD0"].select_set(True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(args.out.resolve()), check_existing=False)
+    bpy.ops.wm.save_as_mainfile(filepath=str(args.out.resolve()), check_existing=False, compress=False)
 
 
 if __name__ == "__main__":
