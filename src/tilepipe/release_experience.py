@@ -88,9 +88,10 @@ def check_experience(candidate: Path, viewer_base: str, scratch: Path, *, conten
     require_digest(content_manifest_sha256)
     _check(isinstance(source_sha, str) and re.fullmatch(r"[a-f0-9]{40}", source_sha), "G5 source SHA is invalid")
     _check(not scratch.resolve().is_relative_to(candidate.resolve()), "Experience scratch belongs outside the candidate")
-    scratch.mkdir(parents=True)
+    scratch.mkdir(parents=True,exist_ok=True)
     version_path = scratch / "browser-versions.json"
-    version_path.write_bytes(canonical_bytes(browser_versions))
+    with version_path.open("xb") as version_file:
+        version_file.write(canonical_bytes(browser_versions))
     listing = subprocess.run(["node", str(MATRIX), "--list"], cwd=ROOT, capture_output=True, check=True, timeout=30)
     plan = parse_json(listing.stdout)
     output = scratch / "matrix"
