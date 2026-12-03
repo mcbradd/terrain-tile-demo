@@ -1,12 +1,14 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 import sys
 
 import pytest
 
+from tilepipe import asset_checks
 from tilepipe.asset_checks import AssetGate
 from tilepipe.asset_lifecycle import AssetStore
 from tilepipe.asset_stage import StagedAsset, digest_bytes, revision_digest, write_staged_tree
@@ -46,6 +48,27 @@ class FixtureGate:
 
     def __call__(self, revision):
         return fixture_gate(revision)
+
+
+def test_changed_library_dependency_rebinds_the_native_checker(tmp_path, monkeypatch):
+    source = tmp_path / "tilepipe"
+    shutil.copytree(ROOT / "src/tilepipe", source, ignore=shutil.ignore_patterns("__pycache__"))
+    monkeypatch.setattr(asset_checks, "_CHECKER_MODULE_ROOT", source)
+    monkeypatch.setattr(asset_checks, "_LOADED_PYTHON_CHECKS", asset_checks._python_checks())
+    blender = tmp_path / "fixture-blender"
+    blender.write_bytes(b"fixture executable identity")
+    gate = AssetGate(ROOT, blender)
+    original = gate.checker_identity()
+
+    dependency = source / "library.py"
+    with dependency.open("ab") as stream:
+        stream.write(b"\n# Change one ENTD-07 checker dependency.\n")
+    with pytest.raises(RuntimeError, match="Loaded asset checker code changed on disk"):
+        gate.checker_identity()
+
+    # Fresh imports snapshot their current installed dependency hashes.
+    monkeypatch.setattr(asset_checks, "_LOADED_PYTHON_CHECKS", asset_checks._python_checks())
+    assert gate.checker_identity() != original
 
 
 def test_changed_checker_requires_new_proof_for_promotion_and_rollback(tmp_path):
