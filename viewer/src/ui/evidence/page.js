@@ -233,6 +233,9 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
     const perforce = workflow(projectBase,'Perforce workflow','perforce-workflow',
       workflows?.perforceWorkflow ?? source?.perforceWorkflow);
     if (workflows?.scope && typeof workflows.scope === 'string') perforce.prepend(element('p',{class:'wb-muted'},workflows.scope));
+    if (Array.isArray(workflows?.perforceWorkflow) && workflows.perforceWorkflow.length) {
+      perforce.append(element('p',{class:'wb-muted'},'Recorded Perforce actions with synthetic demo clients.'));
+    }
     perforce.append(workflowDiagram(projectBase,workflows?.perforceDiagram,workflows?.perforceWorkflow));
     const project = source?.projectObservations;
     const projectWide = Array.isArray(project) && project.length ? element('section',
@@ -291,7 +294,8 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
         ['Transform history',source.transformHistory],['Source uncertainty',source.sourceUncertainty],['Coordinate check',source.coordinateCheck],
         ['Mesh approximation',source.meshApproximation]] : [];
       provenance.replaceChildren(element('h2',{},'Source and provenance'),...(fields.length ?
-        [element('dl',{},...fields.flatMap(([label,value]) => [element('dt',{},label),element('dd',{},value ?? 'Unavailable')]))] :
+        [element('dl',{},...fields.flatMap(([label,value]) => [element('dt',{},label),element('dd',{},value ?? 'Unavailable')])),
+          link(projectBase,source.sourceGrid,'Source grid descriptor')] :
         [status('unavailable','Context source details unavailable')]));
     }
     const contextSummary = `${aoi} · ${profile}${requested ? ' · showing the rendered context while the requested context loads' : ''}`;

@@ -110,6 +110,8 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
       if (signal.aborted || !await frame.load(bytes, lod, signal) || signal.aborted) return;
       mounted = lod;
       current.replaceChildren(status('neutral', `Showing LOD ${lod.n}`, `${lod.tris} triangles`));
+      const view = frame.captureView?.();
+      if (view) canvas.dataset.lodView = JSON.stringify(view);
       canvas.dataset.lod = String(lod.n);
     } catch {
       if (signal.aborted) return;

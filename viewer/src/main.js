@@ -1258,10 +1258,10 @@ function sceneItems(tile, entities = instances) {
     if (Number.isInteger(lod)) technicalFacts.push(['Scene mesh','LOD '+lod]);
     if (Number.isInteger(variant?.tris)) technicalFacts.push(['Scene mesh triangles',variant.tris.toLocaleString('en-US')]);
     const source = [meta.provenance?.creator,meta.provenance?.license ?? meta.authoring?.license ?? meta.license].filter(Boolean).join(' · ');
-    const details = {name,assetId:entry.entity,
+    const listLabel = counts.get(name) > 1 ? `${name} ${ordinal} of ${counts.get(name)}` : name;
+    const details = {name:listLabel,assetName:name,assetId:entry.entity,
       type:meta.class ?? 'Scene entity', coordinates:`E ${(tile.origin.E0 + entry.x).toFixed(1)} m · N ${(tile.origin.N_top - entry.z).toFixed(1)} m · ${yTL.toFixed(1)} m NAVD88`,
       source:source || 'Tile-local placement',technicalFacts};
-    const listLabel = counts.get(name) > 1 ? `${name} ${ordinal} of ${counts.get(name)}` : name;
     const placed = {id:selectionId,origin:'public',revision:meta.revision,details,listLabel};
     items.set(selectionId,placed);
     if (!items.has(entry.entity)) items.set(entry.entity,{...placed,id:entry.entity,aliasOf:selectionId});
@@ -1327,7 +1327,7 @@ function contentTextureEstimate() {
   }
 }
 
-function describeContext(tile,aoi,activeSurfaceId,coverage,{transfers,encoded,selectionError,residentBytes}={}) {
+function describeContext(tile,aoi,activeSurfaceId,coverage,{generation,transfers,encoded,selectionError,residentBytes}={}) {
   const error = 'Overview approximation. Site measurements require settled terrain.';
   const received = transfers?.();
   const bytes = value => value.toLocaleString('en-US') + ' B';
@@ -1343,7 +1343,9 @@ function describeContext(tile,aoi,activeSurfaceId,coverage,{transfers,encoded,se
         tile.source.vertical_uncertainty_m + ' m' : 'Unknown',
       coordinateCheck:tile.crs.epsg === 32600 + tile.crs.zone && [10,11].includes(tile.crs.zone) ?
         'Independent zone and MGRS fixtures check horizontal conversion within 2 m of the decoded 1 m cell centre.' : undefined,
-      meshApproximation:tile.terrain_geometry?.version},
+      meshApproximation:tile.terrain_geometry?.version,
+      sourceGrid:tile.terrain_geometry ? `data/${aoi}/source-grid.json` : null},
+    comparisonContext:{aoi,generation,activeSurfaceId},
     comparisons:Object.entries(tile.profiles).map(([profile,item]) => {
       const {budget,projection} = PROFILE_INFO[profile] ?? {};
       return {profile,triangles:item.terrain_tris,encodedBytes:item.web_payload_bytes,
@@ -1568,7 +1570,7 @@ async function loadWorkbenchContext(request, {signal,publish}) {
     viewer.committedSurface = record;
     coarse = {activeSurfaceId,items:[],assetsBytes:startup.assets_bytes,nominalPixels:startup.projected_nominal_px?.[contentProfile]};
     const overviewReceipt = () => describeContext(tile,aoi,activeSurfaceId,'refining',{
-      transfers,encoded:coarse.assetsBytes,selectionError:coarse.nominalPixels,residentBytes:coarse.residentBytes,
+      generation:request.generation,transfers,encoded:coarse.assetsBytes,selectionError:coarse.nominalPixels,residentBytes:coarse.residentBytes,
     });
     publish({version:++version,activeSurfaceId,coverage:'refining',items:[],...overviewReceipt()});
     await afterSurfaceFrame(activeSurfaceId,signal);
@@ -1623,7 +1625,7 @@ async function loadWorkbenchContext(request, {signal,publish}) {
       if (signal.aborted || viewer.activeSurfaceId !== activeSurfaceId) return;
       const snapshot = {activeSurfaceId,coverage:'settled',items:sceneItems(tile),
         ...describeContext(tile,aoi,activeSurfaceId,'settled',{
-          transfers,encoded:encoded ?? prof.web_payload_bytes,selectionError:prof.error_px_nominal,
+          generation:request.generation,transfers,encoded:encoded ?? prof.web_payload_bytes,selectionError:prof.error_px_nominal,
           residentBytes:contentTextureEstimate(),
         })};
       publish({version:++version,...snapshot});
@@ -1641,7 +1643,7 @@ async function loadWorkbenchContext(request, {signal,publish}) {
         reason:'Fine terrain could not be loaded. Overview remains visible.'}];
       const {activeSurfaceId,assetsBytes,nominalPixels,residentBytes} = coarse;
       const snapshot = describeContext(tile,aoi,activeSurfaceId,'refining',{
-        transfers,encoded:assetsBytes,selectionError:nominalPixels,residentBytes,
+        generation:request.generation,transfers,encoded:assetsBytes,selectionError:nominalPixels,residentBytes,
       });
       snapshot.streaming.unavailable = unavailable;
       retryRefinement = {activeSurfaceId,ids:new Set(unavailable.map(row => row.id)),run:refine,busy:false};

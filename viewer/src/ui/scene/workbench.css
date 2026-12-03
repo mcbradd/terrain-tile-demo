@@ -26,6 +26,7 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
   display:flex; align-items:center; padding-inline:6px; border-radius:var(--wb-control-radius); color:var(--wb-text); }
 .wb-help > summary:is(:hover,:focus-visible),.wb-touch-tools > summary:is(:hover,:focus-visible) { background:var(--wb-raised); }
 .wb-help-card,.wb-touch-card { position:absolute; z-index:5; inline-size:min(320px, calc(100vw - 24px)); font-weight:400; }
+.wb-help:not([open]) > .wb-help-card,.wb-touch-tools:not([open]) > .wb-touch-card { display:none; }
 .wb-help-card { inset-block-start:100%; inset-inline-start:0; }
 .wb-touch-card { inset-block-end:100%; inset-inline-start:0; }
 .wb-shell[data-layout='phone'] :is(.wb-help,.wb-touch-tools) { position:static; }
@@ -236,9 +237,6 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 #workbench[hidden],.wb-startup[hidden] { display:none; }
 
 
-.wb-budget-comparison ul { display:grid; gap:8px; list-style:none; padding:0; margin:8px 0 0; }
-.wb-budget-comparison li { display:grid; gap:5px; padding:8px; border:1px solid var(--wb-separator); border-radius:var(--wb-radius); }
-.wb-budget-comparison .wb-facts { margin:0; font-variant-numeric:tabular-nums; }
 .wb-status-bar .wb-status-detail { display:none; }
 .wb-status-cluster .wb-status { white-space:nowrap; }
 .wb-shell[data-layout='phone'] .wb-status-resources { display:none; }

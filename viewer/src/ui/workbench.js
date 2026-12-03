@@ -1,5 +1,6 @@
 import {button, checkRow, choices, element, selectField} from './components/controls.js';
 import {createUiReducer, createUiState} from './state.js';
+import {createBudgetComparison} from './scene/budget-comparison.js';
 import {createSceneDiagnostics} from './scene/diagnostics.js';
 import {createEvidenceStatus, createSelectionInspector} from './scene/inspector.js';
 import {createSelectionAnnotation} from './scene/selection-annotation.js';
@@ -50,7 +51,6 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   let initialFitPending = true;
   let tracksOverview = true;
   let rendererEvidence;
-  let comparisonReference;
   let rectBefore;
   let fitLayoutBefore;
   let pointerStart;
@@ -350,53 +350,14 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const budget = selectField('Content budget', CONTENT_BUDGETS, state.contentProfile, profile => requestContext(state.aoi, profile));
   const customPresentation = presentation?.({dispatch, getState:() => state});
   const preview = selectField('Display preview', PREVIEWS, state.displayPreview, value => dispatch({type: 'display/preview', value}));
-  const comparisons = element('details',{class:'wb-disclosure wb-detail-tool',hidden:true},
-    element('summary',{},'Compare budgets'),element('div',{class:'wb-budget-comparison'}));
-  const comparisonScope = element('p',{class:'wb-muted'});
-  let comparisonChoices = [];
-  function compareBudgets() {
-    if (sceneData.comparisons !== comparisonReference) {
-      comparisonReference = sceneData.comparisons;
-      comparisonChoices = (comparisonReference ?? []).map(row => {
-        const aoi = state.renderedContext.aoi;
-        const label = budgets.get(row.profile) ?? row.profile;
-        const facts = [['Terrain triangles',row.triangles,''],['Encoded content',row.encodedBytes,' B'],
-          ['Nominal projection bound',row.error,' px'],['Configured projection target',row.target,' px'],
-          ['Draw limit',row.drawLimit,''],['Texture limit',row.textureLimit,' B']];
-        const numbers = facts.filter(([,value]) => Number.isFinite(value)).flatMap(([key,value,unit]) =>
-          [element('dt',{},key),element('dd',{},value.toLocaleString('en-US',{maximumFractionDigits:2})+unit)]);
-        const scope = element('p',{class:'wb-muted'});
-        const choose = button('Use '+label,() => requestContext(aoi,row.profile));
-        const evidence = button('Evidence for '+label,() => {
-          if (state.contentProfile !== row.profile) requestContext(aoi,row.profile);
-          navigate('evidence');
-        });
-        return {aoi,profile:row.profile,scope,choose,evidence,item:element('li',{},element('strong',{},label),scope,
-          element('dl',{class:'wb-facts'},...numbers),element('div',{class:'wb-tool-group'},choose,evidence))};
-      });
-      comparisons.hidden = comparisonChoices.length === 0;
-      comparisons.lastChild.replaceChildren(comparisonScope,element('p',{class:'wb-muted'},
-        'Prepared reference at the same nominal distance and view. Projection warning boundary: 4 px.'),
-      element('ul',{},...comparisonChoices.map(({item})=>item)));
-    }
-    const contextPlace = state.renderedContext?.aoi;
-    const samePlace = contextPlace === state.aoi;
-    if (comparisonChoices.length) {
-      const scope = samePlace ? `Reference for ${names.get(contextPlace)}.` :
-        `Showing numbers for ${names.get(contextPlace)}. Wait for ${names.get(state.aoi)} to change this comparison.`;
-      if (comparisonScope.textContent !== scope) comparisonScope.textContent = scope;
-    }
-    for (const row of comparisonChoices) {
-      const requested = row.aoi === state.aoi && row.profile === state.contentProfile;
-      const rendered = row.aoi === contextPlace && row.profile === state.renderedContext?.contentProfile;
-      const scope = requested && state.contextRequest.status === 'failed' ? 'Requested · unable to load' :
-        rendered ? 'Active profile · ' + state.renderedContext.coverage :
-        requested && state.contextRequest.status === 'loading' ? 'Requested · loading' : 'Reference comparison';
-      if (row.scope.textContent !== scope) row.scope.textContent = scope;
-      if (row.choose.disabled === samePlace) row.choose.disabled = row.evidence.disabled = !samePlace;
-      if (row.choose.getAttribute('aria-pressed') !== String(requested)) row.choose.setAttribute('aria-pressed',String(requested));
-    }
-  }
+  const comparisons = createBudgetComparison({
+    placeLabels:names,
+    onUse:requestContext,
+    onEvidence(aoi,profile) {
+      if (state.contentProfile !== profile) requestContext(aoi,profile);
+      navigate('evidence');
+    },
+  });
   const theme = selectField('Theme', [['dark', 'Dark studio'], ['light', 'Light mineral']], 'dark', value => {
     document.documentElement.dataset.theme = value;
   });
@@ -419,7 +380,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet, baseMap.element,
       element('section', {class: 'wb-layer-list'}, element('h2', {}, 'Layers'),
         ...[...layerRows.values()].flatMap(row => [row.element, row.note])),
-      element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'}, budget.element,comparisons,
+      element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'}, budget.element,comparisons.element,
         customPresentation?.element ?? element('div', {class:'wb-views'}, preview.element,
           element('p', {class: 'wb-muted'}, displayHint)), theme.element, density.element), inspector.element,
       replayPanel.element, diagnostics.element));
@@ -583,7 +544,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       fallbackQuality.update(sceneEvidence?.quality);
       fallbackDevice.update(sceneEvidence?.device);
     }
-    compareBudgets();
+    comparisons.update(sceneData,state);
     north.setAttribute('aria-pressed', String(northUp));
     layers.setAttribute('aria-expanded', String(visible));
     back.textContent = focused ? 'Back' : 'Close';

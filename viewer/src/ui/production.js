@@ -59,7 +59,8 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
     const row = previewRows.find(entry => entry.id === item.details.assetId &&
       (item.revision == null || entry.version === item.revision));
     if (!row?.thumbnail) return null;
-    return {url:assetUrl(assetBase,row.thumbnail).href,alt:`${item.details.name} from the asset library`,caption:'Published asset preview'};
+    return {url:assetUrl(assetBase,row.thumbnail).href,alt:`${item.details.assetName ?? item.details.name} from the asset library`,
+      caption:'Published asset preview'};
   }
   const release = config.evidence === true ? createReleaseTransport(base,{sourceCommit:config.sourceCommit ?? null}) : null;
   const profiles = Object.keys(profileInfo);
