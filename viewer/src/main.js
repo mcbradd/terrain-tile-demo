@@ -939,15 +939,18 @@ async function loadRoom() {
 
 function configureSceneTarget(profile) {
   const ok = viewer.renderer.getDrawingBufferSize(new THREE.Vector2());
-  // Keep the mobile whole-renderer cap viable at the reference viewport. The
-  // precision of linear color remains half-float; only multisampling changes.
   const cap = PROFILE_INFO[profile]?.budget?.texture_bytes_max ?? 33554432;
-  const samples = cap <= 33554432 ? 0 : 4;
-  if (rt?.samples === samples) return;
+  const compact = cap <= 33554432;
+  const samples = compact ? 0 : 4;
+  // WebGL encodes the mobile color attachment as sRGB and decodes it on
+  // sampling. The composite still operates in linear light with 8-bit alpha.
+  const storage = compact && !legacyMode ? 'srgb8_alpha8' : 'rgba16f';
+  if (rt?.samples === samples && viewer.renderTargetRecipe?.colorFormat === storage) return;
   const previous = rt;
   rt = new THREE.WebGLRenderTarget(ok.x, ok.y, {
-    type: THREE.HalfFloatType,
-    format: THREE.RGBAFormat,
+    type:storage === 'srgb8_alpha8' ? THREE.UnsignedByteType : THREE.HalfFloatType,
+    colorSpace:storage === 'srgb8_alpha8' ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace,
+    format:THREE.RGBAFormat,
     samples,
     depthBuffer: true,
     depthTexture: new THREE.DepthTexture(ok.x, ok.y, THREE.UnsignedShortType),
@@ -956,10 +959,9 @@ function configureSceneTarget(profile) {
     magFilter: THREE.NearestFilter,
     generateMipmaps: false,
   });
-  rt.texture.colorSpace = THREE.LinearSRGBColorSpace;
   if (compositeMat) compositeMat.uniforms.u_scene.value = rt.texture;
   previous?.dispose();
-  viewer.renderTargetRecipe = {colorFormat: 'rgba16f', depthFormat: 'depth16', samples};
+  viewer.renderTargetRecipe = {colorFormat:storage,depthFormat:'depth16',samples};
 }
 
 function ensureCountTarget() {
