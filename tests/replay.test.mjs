@@ -1,11 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {parseReplay, replaceReplay, replayAt, utcMillis, advanceReplayClock, MAX_REPLAY_BYTES} from '../viewer/src/replay.js';
 const context = {aoiId:'anza_borrego_01', crs:'EPSG:32611', verticalDatum:'NAVD88', bounds:{x:[0,100],y:[-10,100],z:[0,100]}};
 const event = (sequence, second = sequence) => ({sourceId:'demo', sequence, entityId:'van',
   timestamp:`2026-12-03T00:00:${String(second).padStart(2,'0')}Z`, payload:{x:sequence,y:0,z:0,label:'<b>literal text</b>'}});
 const document = events => ({version:1,aoiId:context.aoiId,crs:context.crs,verticalDatum:context.verticalDatum,units:'m',events});
 const parse = events => parseReplay(JSON.stringify(document(events)),context);
+
+test('published C06 fixture is consumable without a renderer or generated terrain',()=>{
+ const fixture=JSON.parse(readFileSync(new URL('./fixtures/scene_state/v1/contract.json',import.meta.url)));
+ const data=parseReplay(JSON.stringify(fixture.replay),fixture.context);
+ assert.equal(data.events[1].late,true);
+ assert.equal(replayAt(data,utcMillis('2026-12-03T00:00:33Z'))[0].freshness,'stale');
+});
 
 test('unavailable terrain context rejects even an empty replacement atomically',()=>{
  const prior=parse([event(0)]);

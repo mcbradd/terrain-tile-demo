@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "kind": "synthetic_fixture",
+  "description": "Consumer contract examples, not measurements of either real AOI.",
+  "context": {
+    "aoiId": "anza_borrego_01",
+    "crs": "EPSG:32611",
+    "verticalDatum": "NAVD88",
+    "bounds": {"x": [0, 100], "y": [-10, 100], "z": [0, 100]}
+  },
+  "replay": {
+    "version": 1,
+    "aoiId": "anza_borrego_01",
+    "crs": "EPSG:32611",
+    "verticalDatum": "NAVD88",
+    "units": "m",
+    "events": [
+      {"sourceId": "civilian-fixture", "sequence": 2, "entityId": "delivery-van", "timestamp": "2026-12-03T00:00:02Z", "payload": {"x": 20, "y": 0, "z": 10, "label": "Local delivery van"}},
+      {"sourceId": "civilian-fixture", "sequence": 1, "entityId": "delivery-van", "timestamp": "2026-12-03T00:00:01Z", "payload": {"x": 10, "y": 0, "z": 10, "label": "Local delivery van"}}
+    ]
+  },
+  "analysis": {
+    "grid": {
+      "version": 1, "diagonal": "ne-sw",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "width": 3, "height": 3, "cellM": 10, "originX": 0, "originZ": 0,
+      "values": [0, 8, 0, 0, 8, 0, 0, 8, 0]
+    },
+    "start": {"x": 1, "y": 7.99, "z": 2},
+    "end": {"x": 19, "y": 7.99, "z": 2},
+    "expected": {"status": "blocked", "minimumClearanceM": -0.01, "confidence": "unknown"}
+  }
+}
