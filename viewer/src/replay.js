@@ -23,6 +23,13 @@ export function utcMillis(value, field = 'timestamp') {
 }
 
 export function parseReplay(text, context) {
+  object(context, 'context', ['aoiId', 'crs', 'verticalDatum', 'bounds']);
+  for (const key of ['aoiId', 'crs', 'verticalDatum']) identifier(context[key], `context.${key}`);
+  for (const axis of ['x', 'y', 'z']) {
+    const range = context.bounds?.[axis];
+    requireValue(Array.isArray(range) && range.length === 2 && Number.isFinite(range[0]) &&
+      Number.isFinite(range[1]) && range[0] <= range[1], `context.bounds.${axis}`, 'invalid terrain bounds');
+  }
   requireValue(typeof text === 'string', 'file', 'expected JSON text');
   requireValue(new TextEncoder().encode(text).byteLength <= MAX_REPLAY_BYTES, 'file', 'exceeds 1 MiB');
   let doc;
@@ -42,7 +49,6 @@ export function parseReplay(text, context) {
     object(row.payload, `${field}.payload`, ['x', 'y', 'z', 'label']);
     for (const axis of ['x', 'y', 'z']) {
       const value = row.payload[axis]; const range = context.bounds?.[axis];
-      requireValue(Array.isArray(range) && range.length === 2 && range.every(Number.isFinite) && range[0] <= range[1], 'context.bounds', 'invalid terrain bounds');
       requireValue(Number.isFinite(value) && value >= range[0] && value <= range[1], `${field}.payload.${axis}`, 'outside terrain bounds or nonfinite');
     }
     requireValue(row.payload.label === undefined || (typeof row.payload.label === 'string' && row.payload.label.length <= 256), `${field}.payload.label`, 'label too long or invalid');

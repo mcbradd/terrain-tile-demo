@@ -6,6 +6,15 @@ const event = (sequence, second = sequence) => ({sourceId:'demo', sequence, enti
   timestamp:`2026-12-03T00:00:${String(second).padStart(2,'0')}Z`, payload:{x:sequence,y:0,z:0,label:'<b>literal text</b>'}});
 const document = events => ({version:1,aoiId:context.aoiId,crs:context.crs,verticalDatum:context.verticalDatum,units:'m',events});
 const parse = events => parseReplay(JSON.stringify(document(events)),context);
+
+test('unavailable terrain context rejects even an empty replacement atomically',()=>{
+ const prior=parse([event(0)]);
+ for(const bad of [undefined,{}, {...context,crs:undefined}, {...context,bounds:{}},
+   {...context,bounds:{...context.bounds,x:Array(2)}}]) {
+   const result=replaceReplay(prior,JSON.stringify(document([])),bad);
+   assert.equal(result.dataset,prior);assert.match(result.error.field,/context/);
+ }
+});
 test('duplicates are idempotent, conflicts reject and late arrival cannot overwrite newer state',()=>{
  const data=parse([event(2),event(1),event(2)]); assert.equal(data.events.length,2);assert.equal(data.events[1].late,true);
  assert.equal(replayAt(data,utcMillis(event(3).timestamp))[0].sequence,2);
