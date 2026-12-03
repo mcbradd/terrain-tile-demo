@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { presentedCanvasProof, selectUnityFrame } from './presentation.mjs';
+import { captureUnityCanvas, selectUnityFrame } from './presentation.mjs';
 
 const terrainCamera = {
   position: { x: -.24, y: 1.24, z: -1.85 }, target: { x: .12, y: .09, z: 0 },
@@ -17,10 +17,12 @@ const camerasAgree = (actual, expected) => {
 };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 async function capture(element, out, file, presented) {
-  const pixels = await element.screenshot({ path: join(out, file) });
+  const options={path:join(out,file)};
+  const {pixels,proof} = presented ? await captureUnityCanvas(element.page(),presented,options) :
+    {pixels:await element.screenshot(options)};
   // PNG dimensions are integer device pixels. Element bounds can be fractional CSS pixels.
   return { file, sha256: hash(pixels), bytes: pixels.length, width: pixels.readUInt32BE(16), height: pixels.readUInt32BE(20),
-    ...(presented && {presented:await presentedCanvasProof(element.page(),pixels,presented)}) };
+    ...(proof && {presented:proof}) };
 }
 
 export async function matchedViews(browser, unity, base, input, out) {

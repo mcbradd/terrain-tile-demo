@@ -5,7 +5,8 @@ export async function waitForUnityFrame(page, expected, {after = 0, timeout = 60
   const result = await page.waitForFunction(({expected, after}) => {
     const {unityState, unityFrame, unityAoi, unityMaterial, unityView, unityGrid} = document.documentElement.dataset;
     const frame = {revision:Number(unityFrame),aoi:unityAoi,material:unityMaterial,view:unityView,grid:unityGrid};
-    return unityState === 'interactive' && Number.isSafeInteger(frame.revision) && frame.revision > after &&
+    const pending = document.getElementById('unity')?.terrainFrameRevision;
+    return unityState === 'interactive' && Number.isSafeInteger(frame.revision) && frame.revision > after && pending === frame.revision &&
       Object.entries(expected).every(([key, value]) => frame[key] === value) && frame;
   }, {expected, after}, {timeout});
   try {
@@ -57,4 +58,22 @@ export async function presentedCanvasProof(page, pixels, frame) {
   const dimensions={width:measured.width,height:measured.height};
   assertVisibleRelief({...dimensions,regions});
   return {...frame,...dimensions,regions,imageSha256:createHash('sha256').update(pixels).digest('hex')};
+}
+
+async function verifyCaptureState(page, frame, stage) {
+  const current = await page.evaluate(() => {
+    const {unityState,unityFrame,unityAoi,unityMaterial,unityView,unityGrid} = document.documentElement.dataset;
+    const revision=Number(unityFrame);
+    return unityState === 'interactive' && document.getElementById('unity')?.terrainFrameRevision === revision &&
+      {revision,aoi:unityAoi,material:unityMaterial,view:unityView,grid:unityGrid};
+  });
+  assert.deepEqual(current,frame,`Unity presentation changed ${stage} the canvas capture`);
+}
+
+export async function captureUnityCanvas(page, frame, options) {
+  await verifyCaptureState(page,frame,'before');
+  const pixels=await page.locator('#unity').screenshot(options);
+  const capturedAt=performance.now();
+  await verifyCaptureState(page,frame,'during');
+  return {pixels,capturedAt,proof:await presentedCanvasProof(page,pixels,frame)};
 }

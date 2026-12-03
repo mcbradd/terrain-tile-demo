@@ -8,7 +8,7 @@ import { extname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { matchedViews } from './matched-views.mjs';
-import { presentedCanvasProof, selectUnityFrame, waitForUnityFrame } from './presentation.mjs';
+import { captureUnityCanvas, selectUnityFrame, waitForUnityFrame } from './presentation.mjs';
 import { deviceEvidence } from '../../../tools/capture/performance/reference_environment.mjs';
 import { validateBinding, verifyServedRuntime } from '../../../tools/capture/performance/content_binding.mjs';
 
@@ -257,10 +257,8 @@ try {
   await page.locator('#start').click();
   const firstFrame = await waitForUnityFrame(page, {aoi:'anza_borrego_01',material:'terrain',view:'workbench'});
   const canvas = page.locator('#unity');
-  const firstPixels = await canvas.screenshot({ path: join(out, 'anza-terrain.png') });
-  const interactive = performance.now();
+  const {capturedAt:interactive,proof:firstFrameProof} = await captureUnityCanvas(page,firstFrame,{path:join(out,'anza-terrain.png')});
   const firstInteractiveMs = Math.round(interactive - started);
-  const firstFrameProof = await presentedCanvasProof(page, firstPixels, firstFrame);
   const referenceDevice = reference ? {
     device: values.device,
     hardware: await deviceEvidence(browser),
@@ -303,7 +301,7 @@ try {
     {method:'SelectMaterial',value:'terrain',aoi:'st_helens_01',material:'terrain',file:'st-helens-terrain.png'},
   ]) {
     const frame = await selectUnityFrame(page, method, value, {aoi,material,view:'workbench'});
-    switchFrames.push(await presentedCanvasProof(page, await canvas.screenshot({path:join(out,file)}), frame));
+    switchFrames.push((await captureUnityCanvas(page,frame,{path:join(out,file)})).proof);
   }
   assert.equal(mime.wasm, 'application/wasm');
   const switchedRequests = [...requests];
