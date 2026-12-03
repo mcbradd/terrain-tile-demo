@@ -167,6 +167,7 @@ export function createSceneDiagnostics(onRetryChunk,{loadAnalysis} = {}) {
         ['Coordinate check',source.coordinateCheck],['Mesh approximation',source.meshApproximation]]);
       const stream = data.streaming ?? {};
       records(coverage,[['Coverage',stream.coverage],['Source boundary',stream.boundary],['Received bytes',stream.receivedBytes],
+        ['Encoded terrain selection',stream.encodedSelectionBytes],
         ['Resident content',stream.residentBytes],['Selection error',stream.selectionError]]);
       missing.replaceChildren(...(stream.unavailable ?? []).map(region => element('div',{class:'wb-tool-group'},
         status('unavailable',region.label || region.id,region.reason),
