@@ -277,8 +277,8 @@ None recorded.
 ### D-21 (P1) Slope uniform and overdraw input
 
 - Spec section: 10.1, 10.2, 14.1.
-- Change: `u_slopeClasses` controls slope tint. Report overdraw now reads unavailable, superseding local-file import.
-- Why: `overdraw.json` lacks source/content binding; viewer diagnostics remain available.
+- Change: `u_slopeClasses` controls slope tint. Report overdraw: unavailable, superseding local-file import.
+- Why: `overdraw.json` lacks source/content binding; viewer diagnostics remain.
 
 ### D-22 (P1.1) AOI picker
 
