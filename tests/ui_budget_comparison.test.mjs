@@ -26,6 +26,7 @@ test('compact comparison keeps all presets visible and fences retained AOI actio
  const points=page.getByRole('group',{name:'Reference budget presets'});
  assert.equal(await points.getByRole('button').count(),3);
  assert.deepEqual(await points.getByRole('button').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label'))),['Workstation reference','Laptop reference','Mobile AR reference']);
+ assert.match(await page.locator('.wb-budget-place').innerText(),/Warning boundary: 4 px/);
  const rects=await points.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
  assert.ok(rects.every(r=>r.width>=44 && r.height>=44 && r.left>=0 && r.right<=320));
  assert.ok(Math.max(...rects.map(r=>r.top))-Math.min(...rects.map(r=>r.top))<1);
@@ -68,6 +69,6 @@ test('compact comparison keeps all presets visible and fences retained AOI actio
   assert.equal(await page.getByRole('button',{name:'Use Mobile AR',exact:true}).isDisabled(),true);
  }
  await page.evaluate(()=>comparison.update({comparisons:rows},state));
- assert.equal(await page.locator('.wb-budget-place').innerText(),'Reference origin unavailable.');
+ assert.equal(await page.locator('.wb-budget-place').innerText(),'Reference origin unavailable. Warning boundary: 4 px.');
  assert.equal(await page.getByRole('button',{name:'Use Mobile AR',exact:true}).isDisabled(),true);
 });

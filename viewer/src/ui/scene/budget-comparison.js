@@ -10,7 +10,7 @@ const compact = value => Number.isFinite(value)
 export function createBudgetComparison({onUse,onEvidence,profileLabels=DEFAULT_LABELS,placeLabels={}}) {
   const points = element('div',{class:'wb-budget-points',role:'group','aria-label':'Reference budget presets'});
   const place = element('p',{class:'wb-muted wb-budget-place'});
-  const condition = element('p',{class:'wb-muted'},"Prepared reference using each profile's nominal projection. Warning boundary: 4 px.");
+  const condition = element('p',{class:'wb-muted'},"Prepared reference using each profile's nominal projection.");
   const heading = element('h3',{});
   const scope = element('p',{class:'wb-muted'});
   const facts = element('dl',{class:'wb-budget-facts'});
@@ -59,7 +59,8 @@ export function createBudgetComparison({onUse,onEvidence,profileLabels=DEFAULT_L
       'Retained reference for '+placeLabel(sourceAoi)+'. Current scene: '+placeLabel(state.renderedContext?.aoi ?? 'unavailable')+'.' :
       samePlace() ? 'Reference for '+placeLabel(sourceAoi)+'.' :
       'Retained reference for '+placeLabel(sourceAoi)+'. Waiting for '+placeLabel(state.aoi)+'.';
-    if (place.textContent!==location) place.textContent=location;
+    const caption=location+' Warning boundary: 4 px.';
+    if (place.textContent!==caption) place.textContent=caption;
     const hideStepper=!(state.inputCapabilities?.touch || state.inputCapabilities?.coarsePointer);
     if (stepper.hidden!==hideStepper) stepper.hidden=hideStepper;
     if (previous.disabled!==(index===0)) previous.disabled=index===0;
