@@ -334,9 +334,10 @@ def test_rule_TER_05_pass(built):
 def test_rule_TER_05_fail(clone):
     f = terrain_file(clone)
     pos, idx = glb.read_mesh(f)
-    q = 16
+    metadata = json.loads((dist(clone) / "tile.json").read_text())
+    level = metadata["chunks"][0]["lods"][4]
     f.unlink()
-    glb.write_glb(f, pos, swap_winding(idx, 6 * q * q, len(idx)))   # T-SKIRT: reversed skirt winding
+    glb.write_glb(f, pos, swap_winding(idx, 3 * level["tris_surface"], len(idx)))  # reversed wall winding
     bad("TER-05", make_ctx(clone), TILE)
 
 
@@ -400,7 +401,10 @@ def test_rule_TER_11_fail(clone):
     f = terrain_file(clone, "c0_0", 0)
     pos, idx = glb.read_mesh(f)
     pos = pos.copy()
-    pos[256, 1] += 0.5   # node (i=256, j=0) of the east edge
+    metadata = json.loads((dist(clone) / "tile.json").read_text())
+    level = metadata["chunks"][0]["lods"][0]
+    east = np.flatnonzero(pos[:level.get("surface_vertices", 257**2), 0] == 2560)
+    pos[east[len(east) // 2], 1] += 0.5  # actual exported east edge
     f.unlink()
     glb.write_glb(f, pos, idx)
     bad("TER-11", make_ctx(clone), TILE)

@@ -3,6 +3,9 @@ import json
 
 import numpy as np
 
+from tilepipe import lod
+from tilepipe.terrain_surface import mesh_height_at
+
 from tilepipe import scene
 from tilepipe.config import GuardError, RuleFailure
 from tilepipe.validate import common
@@ -145,6 +148,7 @@ def scn05(ctx, scope):
     name = _name(scope)
     entry = common.tile(ctx)["profiles"][name]
     h = common.h_full(ctx)
+    modern = lod.adaptive(common.lod_stats(ctx))
     limit = SCN05_TABLE_M * 8000 / SCN05_V
     worst = 0.0
     for inst in common.scene_doc(ctx)["instances"]:
@@ -152,8 +156,9 @@ def scn05(ctx, scope):
         cx, cz = min(int(x // (CHUNK_CELLS * 10)), 3), min(int(z // (CHUNK_CELLS * 10)), 3)
         cid = f"c{cx}_{cz}"
         k = entry["selection"][cid]
-        pos = common.mesh(ctx, common.dist(ctx) / f"terrain_{cid}_lod{k}.glb")[0]
-        drawn = mesh_height(pos, k, x - cx * CHUNK_CELLS * 10, z - cz * CHUNK_CELLS * 10)
+        pos, idx, _ = common.mesh(ctx, common.dist(ctx) / f"terrain_{cid}_lod{k}.glb")
+        drawn = (mesh_height_at(pos, idx, x, z) if modern
+                 else mesh_height(pos, k, x - cx * CHUNK_CELLS * 10, z - cz * CHUNK_CELLS * 10))
         true = float(common.bilinear(h.astype(np.float64), np.array([64 + x / 10 - 0.5]), np.array([64 + z / 10 - 0.5]))[0])
         worst = max(worst, abs(drawn - true))
     return check_result("SCN-05", scope, worst <= limit, round(worst, 4), round(limit, 4), "m of ground", "<=",

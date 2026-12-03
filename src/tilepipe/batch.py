@@ -10,7 +10,7 @@ import numpy as np
 
 from tilepipe import config, glb
 from tilepipe.config import RuleFailure
-from tilepipe.lod import CHUNKS, LODS, chunk_ids, lod_counts
+from tilepipe.lod import CHUNKS, LODS, adaptive, chunk_ids, lod_counts
 
 REPORT_EXAGGERATION = 3.0  # 8.3: the report also states the error in pixels at V = 3.0
 
@@ -28,8 +28,34 @@ def error_px(e_m: float, profile: dict, exaggeration: float) -> float:
     return math.degrees(math.atan(e_m * exaggeration / 8000 / lod["view_distance_m"])) * lod["ppd"]
 
 
+def select_adaptive(stats: dict, tau_m: float, terrain_tris_max: int) -> dict:
+    """Minimize the worst feasible chunk error when the requested tolerance is out of budget."""
+    levels = stats["chunks"]
+    thresholds = [tau_m, *sorted({e for c in levels.values() for e in c["e_max_m"] if e > tau_m})]
+    minimum = sum(min(level["tris"] for level in c["lods"]) for c in levels.values())
+    if minimum > terrain_tris_max:
+        raise RuleFailure(f"terrain budget unreachable: minimum adaptive selection {minimum} tris > {terrain_tris_max}")
+    for threshold in thresholds:
+        selected = {}
+        for cid, c in levels.items():
+            candidates = [(m["tris"], err, -k) for k, (m, err) in enumerate(zip(c["lods"], c["e_max_m"]))
+                          if err <= threshold]
+            if candidates:
+                selected[cid] = min(candidates)
+        if len(selected) != len(levels):
+            continue
+        total = sum(choice[0] for choice in selected.values())
+        if total <= terrain_tris_max:
+            e_star = max(choice[1] for choice in selected.values())
+            return {"selection": {cid: -choice[2] for cid, choice in selected.items()},
+                    "e_star_m": e_star, "budget_forced": e_star > tau_m, "terrain_tris": total}
+    raise RuleFailure("No feasible adaptive terrain selection")
+
+
 def select(lod_stats: dict, tau_m: float, terrain_tris_max: int) -> dict:
     """LOD per chunk (7.6). Raises RuleFailure when even LOD 4 everywhere exceeds the budget."""
+    if adaptive(lod_stats):
+        return select_adaptive(lod_stats, tau_m, terrain_tris_max)
     tris = [lod_counts(k)[2] for k in range(LODS)]
     e = {cid: lod_stats["chunks"][cid]["e_max_m"] for _, _, cid in chunk_ids()}
     order = {cid: (cz, cx) for cx, cz, cid in chunk_ids()}
