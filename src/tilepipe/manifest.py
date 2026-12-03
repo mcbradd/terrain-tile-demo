@@ -136,4 +136,7 @@ def run(root: Path, aoi: str) -> None:
         raise config.RuleFailure("tile.json size did not converge")
     config.check_schema(doc, "tile", "tile.json")
     config.write_json(d / "tile.json", doc)
+    if "geometry" in stats:
+        from tilepipe import terrain_startup
+        terrain_startup.run(root, aoi)
     hashing.write_outputs_sha256(d)

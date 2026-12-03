@@ -15,6 +15,7 @@ import overdrawCountFrag from './shaders/overdraw_count.frag.glsl';
 import overdrawHeatFrag from './shaders/overdraw_heat.frag.glsl';
 import { createScatter } from './scatter.js';
 import { createLayers } from './layers.js';
+import { createEntityLighting, disposeEntityMaterial, loadPbrEntity } from './entity_materials.js';
 
 const FALLBACK_TEXT = 'This demo needs WebGL2 with float render targets. Watch the 3-minute walkthrough instead.';
 const LIGHT_DIR = [-0.5, 0.70710678, -0.5]; // TL: light from the northwest, 45 degrees up (10.2)
@@ -209,6 +210,8 @@ export const viewer = {
   groundDisc: { tris: 96, draws: 1 }, // drawn in the opaque look; no rule counts it, the HUD says so (X6)
   cpu: { height: null, nao: null }, // level 0 copies for the cursor readout
   sceneInfo: { triangles: 0, calls: 0 }, // counts after the scene pass, before the composite
+  frameId: 0,
+  entitySubmissions: [], // actual callbacks for the current scene pass, not catalog membership
   renderer: null,
   camera: null,
   controls: null,
@@ -261,6 +264,7 @@ const terrainGroup = new THREE.Group();
 const wireGroup = new THREE.Group();
 const entityGroup = new THREE.Group();
 scene.add(terrainGroup, wireGroup, entityGroup);
+scene.add(createEntityLighting());
 terrainGroup.matrixAutoUpdate = false;
 wireGroup.matrixAutoUpdate = false;
 
@@ -379,6 +383,7 @@ export function setToggles(t) {
 
 export function setDebug(mode) {
   viewer.debug = mode;
+  if (mode !== 'overdraw') releaseCountTarget();
   applyUniformsFromLook();
 }
 
@@ -460,7 +465,7 @@ function disposeProfile() {
     if (o === discMesh) continue;
     entityGroup.remove(o);
     o.geometry.dispose();
-    if (o.material !== stemMat) o.material.dispose();
+    if (o.material !== stemMat) disposeEntityMaterial(o.material);
     o.dispose();
   }
   instances = [];
@@ -479,6 +484,11 @@ async function loadEntities(prof) {
     try {
       const meta = await fetchJson(`data/entities/${id}/entity.json`);
       const lod = meta.lods.find((l) => l.n === n);
+      if (meta.schema === 2) {
+        const bytes = await fetchBytes(`data/entities/${id}/${lod.file}`);
+        const {geometry, material} = await loadPbrEntity(gltf, bytes, meta, lod, {scenePlacement: true});
+        return {id, meta, geom: geometry, material};
+      }
       const geom = await loadGeometry(`data/entities/${id}/${lod.file}`);
       if (!geom.attributes.normal) geom.computeVertexNormals();
       return { id, meta, geom };
@@ -493,10 +503,17 @@ async function loadEntities(prof) {
     const entries = byEntity.get(item.id) || [];
     if (!entries.length) {
       item.geom.dispose();
+      if (item.material) disposeEntityMaterial(item.material);
       continue;
     }
-    const mesh = new THREE.InstancedMesh(item.geom, entityMaterial(item.meta.base_color_srgb), entries.length);
+    const mesh = new THREE.InstancedMesh(item.geom, item.material ?? entityMaterial(item.meta.base_color_srgb), entries.length);
     mesh.name = item.id;
+    mesh.onBeforeRender = (_renderer, _scene, _camera, geometry, material) => {
+      viewer.entitySubmissions.push({frameId: viewer.frameId, id: item.id, count: mesh.count,
+        lod: n, revision: item.meta.revision, payloadHash: item.meta.lods.find(lod => lod.n === n).sha256,
+        materialPath: material.isMeshStandardMaterial ? 'pbr' : 'raw',
+        triangles: (geometry.index?.count ?? geometry.attributes.position.count) / 3 * mesh.count});
+    };
     const b = item.meta.bbox_m;
     const dim = Math.max(...b.max.map((v, i) => v - b.min[i]));
     const scale = item.meta.display.table_size_m / dim; // 0.025 / max(bbox dimensions)
@@ -581,7 +598,7 @@ export async function setProfile(name) {
   const meshes = new Set(ents.map((it) => it.mesh));
   if (token !== loadToken) { // a newer switch started: drop this one
     geoms.forEach((g) => g.dispose());
-    meshes.forEach((m) => { m.geometry.dispose(); m.material.dispose(); m.dispose(); });
+    meshes.forEach((m) => { m.geometry.dispose(); disposeEntityMaterial(m.material); m.dispose(); });
     return;
   }
   disposeProfile();
@@ -608,6 +625,7 @@ export async function setProfile(name) {
     nao.needsUpdate = true;
   }
   viewer.profile = name;
+  configureSceneTarget(name);
   scatter.setProfile(prof);
   setExaggeration(viewer.exaggeration);
   findGroundHeights();
@@ -624,9 +642,11 @@ export async function setProfile(name) {
 export const PROFILE_INFO = typeof __TILEPIPE_PROFILES__ !== 'undefined' ? __TILEPIPE_PROFILES__ : {};
 export const PROFILE_LOOK = Object.fromEntries(Object.entries(PROFILE_INFO).map(([n, i]) => [n, i.look]));
 
-// Profile names by selected terrain triangles, most first, then by name. Boot and the tour use the two ends.
+// Selected triangles, then declared capacity, then name. Equal adaptive selections
+// must not make a laptop class masquerade as the highest-capacity profile.
 export function profilesBySize(tile = viewer.tile) {
   return Object.keys(tile.profiles).sort((a, b) => tile.profiles[b].terrain_tris - tile.profiles[a].terrain_tris
+    || (PROFILE_INFO[b]?.budget?.terrain_tris_max ?? 0) - (PROFILE_INFO[a]?.budget?.terrain_tris_max ?? 0)
     || (a < b ? -1 : 1));
 }
 
@@ -650,7 +670,7 @@ function resize() {
   r.setSize(window.innerWidth, window.innerHeight);
   const size = r.getDrawingBufferSize(new THREE.Vector2());
   rt.setSize(size.x, size.y);
-  countRT.setSize(size.x, size.y);
+  countRT?.setSize(size.x, size.y);
   compositeMat.uniforms.u_viewSize.value.copy(size);
   viewer.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
   viewer.camera.updateProjectionMatrix();
@@ -658,6 +678,8 @@ function resize() {
 
 function frame() {
   const r = viewer.renderer;
+  viewer.frameId++;
+  viewer.entitySubmissions = [];
   const cam = viewer.camera;
   viewer.controls.update();
   cam.updateMatrixWorld();
@@ -754,12 +776,18 @@ function readOverdraw() {
 
 // Mean overdraw at the current camera: fragments shaded per covered pixel.
 export function measureOverdraw() {
-  countPass(countRT);
-  return readOverdraw();
+  ensureCountTarget();
+  try {
+    countPass(countRT);
+    return readOverdraw();
+  } finally {
+    if (viewer.debug !== 'overdraw') releaseCountTarget();
+  }
 }
 
 function overdrawFrame() {
   const r = viewer.renderer;
+  ensureCountTarget();
   r.info.reset();
   countPass(countRT);
   viewer.sceneInfo = { triangles: r.info.render.triangles, calls: r.info.render.calls };
@@ -787,19 +815,34 @@ async function loadRoom() {
   }
 }
 
-function buildPasses() {
+function configureSceneTarget(profile) {
   const ok = viewer.renderer.getDrawingBufferSize(new THREE.Vector2());
+  // Keep the mobile whole-renderer cap viable at the reference viewport. The
+  // precision of linear color remains half-float; only multisampling changes.
+  const cap = PROFILE_INFO[profile]?.budget?.texture_bytes_max ?? 33554432;
+  const samples = cap <= 33554432 ? 0 : 4;
+  if (rt?.samples === samples) return;
+  const previous = rt;
   rt = new THREE.WebGLRenderTarget(ok.x, ok.y, {
     type: THREE.HalfFloatType,
     format: THREE.RGBAFormat,
-    samples: 4,
+    samples,
     depthBuffer: true,
+    depthTexture: new THREE.DepthTexture(ok.x, ok.y, THREE.UnsignedShortType),
     stencilBuffer: false,
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
     generateMipmaps: false,
   });
   rt.texture.colorSpace = THREE.LinearSRGBColorSpace;
+  if (compositeMat) compositeMat.uniforms.u_scene.value = rt.texture;
+  previous?.dispose();
+  viewer.renderTargetRecipe = {colorFormat: 'rgba16f', depthFormat: 'depth16', samples};
+}
+
+function ensureCountTarget() {
+  if (countRT) return;
+  const ok = viewer.renderer.getDrawingBufferSize(new THREE.Vector2());
   countRT = new THREE.WebGLRenderTarget(ok.x, ok.y, {
     type: THREE.UnsignedByteType,
     format: THREE.RGBAFormat,
@@ -809,6 +852,19 @@ function buildPasses() {
     magFilter: THREE.NearestFilter,
     generateMipmaps: false,
   });
+  heatScene.children[0].material.uniforms.u_count.value = countRT.texture;
+}
+
+function releaseCountTarget() {
+  if (!countRT) return;
+  viewer.renderer.setRenderTarget(null);
+  countRT.dispose();
+  countRT = null;
+  heatScene.children[0].material.uniforms.u_count.value = null;
+}
+
+function buildPasses() {
+  configureSceneTarget(null);
 
   const tri = new THREE.BufferGeometry();
   tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -838,7 +894,7 @@ function buildPasses() {
   odEntityMat = rawMaterial(entityVert, overdrawCountFrag, { u_viewProj: U.u_viewProj }, count);
   odStemMat = rawMaterial(entityVert, overdrawCountFrag, { u_viewProj: U.u_viewProj },
     { ...count, side: THREE.DoubleSide });
-  const heat = new THREE.Mesh(tri, rawMaterial(compositeVert, overdrawHeatFrag, { u_count: { value: countRT.texture } },
+  const heat = new THREE.Mesh(tri, rawMaterial(compositeVert, overdrawHeatFrag, { u_count: { value: null } },
     { depthTest: false, depthWrite: false }));
   heat.frustumCulled = false;
   heatScene = new THREE.Scene();
@@ -880,7 +936,7 @@ async function boot() {
   const canvas = document.getElementById('view') || document.body.appendChild(document.createElement('canvas'));
   canvas.id = 'view';
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block';
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false,
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false,
     powerPreference: 'high-performance' });
   if (!supportsFloatTarget(gl)) {
     await showFallback(canvas);

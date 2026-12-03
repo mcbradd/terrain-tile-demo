@@ -44,14 +44,19 @@ def test_site_tree_matches_13_9(served):
     assert {"tile.json", "scene.json", "terrain_height.rg8.bin", "terrain_nao.rgba8.bin"} <= names
     for prof in tile["profiles"].values():
         assert {b["file"] for b in prof["batches"]} <= names
-    assert not any("_lod" in n for n in names), "the 80 per-chunk LOD files are not hosted"
+    if tile.get("terrain_geometry"):
+        assert {lod["file"] for chunk in tile["chunks"] for lod in chunk["lods"]} <= names
+        startup = json.loads((out / "data" / AOI / "startup.json").read_text())
+        assert {item["file"] for item in [*startup["batches"], *startup["textures"]]} <= names
+    else:
+        assert not any("_lod" in n for n in names), "legacy batch-only publication"
     cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
     assert cfg.keys() == {"aoi", "aois", "video_url", "repo_url", "room"}
     assert cfg["aois"][AOI] == tile["name"]
     hosted = sorted(d.name for d in (out / "data").iterdir() if d.name != "entities")
     assert sorted(cfg["aois"]) == hosted, "every hosted AOI is offered in the HUD switch (D-22)"
     html = (out / "index.html").read_text(encoding="utf-8")
-    assert "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'" in html
+    assert "default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'" in html
     assert "__TILEPIPE_PROFILES__" not in (out / "app.js").read_text(encoding="utf-8")
 
 
@@ -87,6 +92,13 @@ def test_serve_mime_types(served):
 def test_published_component_gallery(served):
     result = subprocess.run(["node", "tests/gallery_published_check.mjs", served + "/"], cwd=ROOT,
                             capture_output=True, text=True, timeout=45)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.functional
+def test_integrated_pbr_scene_and_target_lifetime(served):
+    result = subprocess.run(["node", "tests/scene_material_check.mjs", served + "/"], cwd=ROOT,
+                            capture_output=True, text=True, timeout=120)
     assert result.returncode == 0, result.stdout + result.stderr
 
 

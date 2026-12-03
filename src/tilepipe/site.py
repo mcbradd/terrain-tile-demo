@@ -87,6 +87,14 @@ def _complete(dist: Path) -> list[str] | None:
     tile = json.loads(tile_json.read_text(encoding="utf-8"))
     files = ["tile.json", "scene.json", *(t["file"] for t in tile["textures"]),
              *(b["file"] for p in tile["profiles"].values() for b in p["batches"])]
+    if tile.get("terrain_geometry"):
+        startup_path = dist / "startup.json"
+        if not startup_path.is_file():
+            return None
+        startup = json.loads(startup_path.read_text(encoding="utf-8"))
+        files += ["startup.json", *(b["file"] for b in startup["batches"]),
+                  *(t["file"] for t in startup["textures"]),
+                  *(level["file"] for chunk in tile["chunks"] for level in chunk["lods"])]
     sc = tile.get("scatter")   # extension stage scatter (Deviation D-23)
     if sc:
         files += [sc["mask"]["file"], *(f for m in sc["meshes"] for f in (m["file"], m["instances_file"]))]
@@ -146,7 +154,8 @@ def build(root: Path, aoi: str) -> None:
     ents = dist / "entities"
     if ents.is_dir():
         for f in sorted(ents.glob("*/entity.json")):
-            for g in [f, *sorted(f.parent.glob("*.glb")), *sorted(f.parent.glob("*_thumb.png"))]:
+            for g in [f, *sorted(f.parent.glob("*.glb")), *sorted(f.parent.glob("*_thumb.png")),
+                      *sorted(f.parent.glob("brief.md"))]:
                 _copy(g, out / "data" / "entities" / f.parent.name / g.name)
         if (ents / "library.json").exists():   # entity library catalog (D-25)
             from tilepipe import library
