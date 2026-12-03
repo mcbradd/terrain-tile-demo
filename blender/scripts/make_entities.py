@@ -47,12 +47,6 @@ ENTITIES = {
         ("cyl", "Z", (0, 0, 3.05), 0.4, 0.1, "lid"),
         ("cyl", "Y", (0, -1.15, 0.5), 0.08, 0.3, "pipe"),
     ],
-    "ent_generator_portable_a": [
-        ("box", (0, 0, 0.4), (0.6, 0.9, 0.56)),
-        ("box", (0, 0.05, 0.73), (0.5, 0.6, 0.1)),
-        ("box", (0, 0.4, 0.81), (0.5, 0.03, 0.1)),
-    ] + [("box", (sx * 0.22, -0.35, 0.06), (0.06, 0.06, 0.12)) for sx in (1, -1)]
-      + [("cyl", "X", (sx * 0.33, 0.3, 0.12), 0.12, 0.06, "wheels") for sx in (1, -1)],
     "ent_fence_segment_a": [
         ("box", (0, 0, 0.4), (3.0, 0.04, 0.08)),
         ("box", (0, 0, 0.9), (3.0, 0.04, 0.08)),
@@ -70,7 +64,6 @@ SEGMENTS = {
     "ent_uas_quad_a": [{"rotors": 48}, {"rotors": 16}, {"rotors": 4}],
     # LOD 0 only: lodgen.generate builds LOD 1 and LOD 2.
     "ent_tank_water_a": [{"tank": 96, "lid": 32, "pipe": 16}],
-    "ent_generator_portable_a": [{"wheels": 64}],
     "ent_fence_segment_a": [{"posts": 48}],
     "ent_canopy_shade_a": [{"legs": 32}],
 }
@@ -79,7 +72,6 @@ TRIS = {
     "ent_mast_comms_a": [536, 200, 72],
     "ent_uas_quad_a": [828, 316, 124],
     "ent_tank_water_a": [588, 294, 146],
-    "ent_generator_portable_a": [572, 286, 142],
     "ent_fence_segment_a": [408, 204, 102],
     "ent_canopy_shade_a": [536, 268, 134],
 }
@@ -164,6 +156,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--regen", action="store_true")
     a = ap.parse_args(argv)
     out = Path(a.out_dir)
+    generator = out / "ent_generator_portable_a" / "ent_generator_portable_a.blend"
+    if a.regen or not generator.exists():
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from make_portable_generator import build_generator
+
+        build_generator(generator)
     paths = {e: out / e / f"{e}.blend" for e in ENTITIES}
     todo = {e: p for e, p in paths.items() if a.regen or not p.exists()}   # never rewrite an existing file
     if not todo:

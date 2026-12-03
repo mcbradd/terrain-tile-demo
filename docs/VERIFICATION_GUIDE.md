@@ -100,7 +100,7 @@ This runs four steps in order: build the terrain, copy the already-exported enti
 uv run tilepipe all
 ```
 
-This also runs Blender in the background to check and re-export the seven entities. Use this one when the video needs the real "one command" timing.
+This also runs Blender in the background to check and re-export the eight entities, including the PBR generator and the inspection-only scan.
 
 What good looks like, near the end of the output:
 
@@ -568,17 +568,15 @@ Gate G5 also needs you to use the Blender panel once by hand. Do it now, it take
 
 There is no separate log line for this. You can mention it in the front-direction result, for example "panel validate and export done".
 
-#### Feeder task: review the generated tokens
+#### Review the portable entities
 
-**What it is.** You decide whether the seven placeholder models are good enough to tell apart.
+**What it is.** Inspect the six legacy tokens, the authored generator and the processed scan at their intended scales.
 
 **Steps.**
 
-1. In Blender, open each of the seven `.blend` files and press "Validate Asset". All must pass.
-2. Run `uv run tilepipe entities` (needs Blender, about half a minute). Good: `7 entities, 57 deliverable checks, 0 errors` near the end.
-3. Do the distance test in 4.5.
-
-**If a token is hard to recognize,** do not edit the model by hand. The fix is to change the part sizes in the spec's entity table and in `blender/scripts/make_entities.py`, then regenerate. Ask an agent.
+1. In Blender, open each asset's `.blend` file and run **Validate Asset**. Inspect rule findings with the matching object selected.
+2. Run `uv run tilepipe entities` and inspect the source and deliverable results. The two textured assets carry separate usage and authoring provenance alongside their GLB hashes.
+3. Compare the generator's silhouette in the scene and in the studio and inspect the scan at its source scale.
 
 There is no separate log line. It feeds the art lock.
 

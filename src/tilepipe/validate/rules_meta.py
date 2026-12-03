@@ -11,7 +11,7 @@ import tomllib
 from fractions import Fraction
 from pathlib import Path
 
-from tilepipe import config
+from tilepipe import asset_contract, config
 from tilepipe.validate import common
 from tilepipe.validate.registry import RULES, check_result, implements, result, skip
 
@@ -78,8 +78,13 @@ def meta03(ctx, scope):
         if doc.get("mode") != f.stem:
             bad.append(f"look/{f.name} mode does not equal the file name")
     check("tile", common.tile(ctx), f"dist/{ctx.aoi}/tile.json")
+    texture_dim = min(profile["budget"]["max_texture_dim"] for profile in ctx.profiles.values())
     for f in sorted((ctx.root / "dist" / "entities").glob("*/entity.json")):
-        check("entity", json.loads(f.read_text(encoding="utf-8")), common.rel(ctx, f))
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        try:
+            asset_contract.validate_descriptor(doc, ctx.entity_lods, max_texture_dim=texture_dim)
+        except config.UsageError as exc:
+            bad.append(f"{common.rel(ctx, f)} {exc}")
     return common.violations("META-03", scope, bad, "schema errors", "Fix the file against its schema.")
 
 

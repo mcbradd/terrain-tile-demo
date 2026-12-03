@@ -3,20 +3,18 @@ import json
 
 import numpy as np
 
-from tilepipe import lod
+from tilepipe import asset_contract, lod, scene
 from tilepipe.terrain_surface import mesh_height_at
-
-from tilepipe import scene
-from tilepipe.config import GuardError, RuleFailure
+from tilepipe.config import GuardError, RuleFailure, UsageError
 from tilepipe.validate import common
 from tilepipe.validate.common import CHUNK_CELLS, TILE_M, lod_counts
 from tilepipe.validate.registry import check_result, implements, skip
 
-STEM_TRIS, ENTITY_DRAWS, STEM_DRAWS = 16, 3, 1
+STEM_TRIS, ENTITY_DRAWS, STEM_DRAWS = 16, len(scene.ENTITIES), 1
 MAX_SLOPE_DEG, MAX_T, MIN_SPACING_M, EDGE_CELLS = 8.0, 0.45, 400.0, 30
 SCN05_TABLE_M, SCN05_V = 0.002, 1.5
 PERF_LONG_FRACTION_MAX = 0.02
-PER_ENTITY, UAS_HOVER_M = 8, 0.020   # 7.7
+UAS_HOVER_M = 0.020
 # bench.json (13.8) field names are not fixed by the spec; these are the names this validator reads. See D-07.
 BENCH_PROFILE_KEYS = ("profiles",)
 BENCH_FRACTION_KEY = "frac_longer_than_1p5_median"
@@ -70,9 +68,19 @@ def placement_problems(ctx) -> list[str]:
     dhdz = (h[65:1089, 64:1088] - h[63:1087, 64:1088]) / 20
     slope = np.degrees(np.arccos(1 / np.sqrt(1 + dhdx ** 2 + dhdz ** 2)))
     bad, xz = [], []
-    order = [e for e in common.tile(ctx)["entities"] for _ in range(PER_ENTITY)]
+    order = [entity for entity, count in scene.PLACEMENT_COUNTS.items() for _ in range(count)]
     if [i["entity"] for i in doc["instances"]] != order:
-        bad.append("instances are not 8 each of vehicle, mast, UAS in order")
+        bad.append("expected eight of each legacy scene entity followed by one generator")
+    if tuple(common.tile(ctx)["entities"]) != scene.ENTITIES:
+        bad.append("manifest entity list differs from the declared scene asset order")
+    max_dim = min(profile["budget"]["max_texture_dim"] for profile in ctx.profiles.values())
+    for entity in sorted(set(i["entity"] for i in doc["instances"]) & set(scene.ENTITIES)):
+        path = common.entity_dir(ctx, entity) / "entity.json"
+        if path.is_file():
+            try:
+                asset_contract.require_scene_asset(common.jload(ctx, path), ctx.entity_lods, max_texture_dim=max_dim)
+            except UsageError as exc:
+                bad.append(str(exc))
     for n, i in enumerate(doc["instances"]):
         r, c = i["cell"]
         t = (cells[r, c] - g["h_min"]) / (g["h_max"] - g["h_min"])

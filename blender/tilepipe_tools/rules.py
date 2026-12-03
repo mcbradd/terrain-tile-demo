@@ -103,6 +103,7 @@ class Asset:
     depsgraph: object
     tris_max: list[int]
     scope: str
+    settings: dict | None = None
     _counts: dict = field(default_factory=dict)
 
     @property
@@ -204,14 +205,20 @@ def ent05(a: Asset) -> dict:
 
 def ent06(a: Asset) -> dict:
     items = []
+    minimum, maximum = SIZE_MIN_M, SIZE_MAX_M
+    if a.settings and a.settings["usage_domain"] == "inspection_only":
+        provenance = a.settings["provenance"]
+        if provenance["kind"] == "processed_scan":
+            scale = provenance["source"]["scale"]
+            minimum, maximum = scale["min_largest_m"], scale["max_largest_m"]
     for o in a.lods.values():
         d = _dims(o)
         size = 0.0 if d is None else float(d.max())
         hint = f"Model {o.name} at real-world scale in meters."
-        if size < SIZE_MIN_M:
-            items.append((False, size, SIZE_MIN_M, ">=", o.name, hint))
+        if size < minimum:
+            items.append((False, size, minimum, ">=", o.name, hint))
         else:
-            items.append((size <= SIZE_MAX_M, size, SIZE_MAX_M, "<=", o.name, hint))
+            items.append((size <= maximum, size, maximum, "<=", o.name, hint))
     return _first_failing("ENT-06", a, items, "m")
 
 
@@ -278,6 +285,33 @@ def _nodes(tree):
             yield from _nodes(n.node_tree)
 
 
+def _linked(socket, node_type):
+    return next((link for link in socket.links if link.from_node.bl_idname == node_type), None)
+
+
+def _pbr_images(material, principled) -> list[str]:
+    """Validate the authored graph the exporter can preserve."""
+    base = _linked(principled.inputs["Base Color"], "ShaderNodeTexImage")
+    normal_map = _linked(principled.inputs["Normal"], "ShaderNodeNormalMap")
+    normal = _linked(normal_map.from_node.inputs["Color"], "ShaderNodeTexImage") if normal_map else None
+    rough = _linked(principled.inputs["Roughness"], "ShaderNodeSeparateColor")
+    metal = _linked(principled.inputs["Metallic"], "ShaderNodeSeparateColor")
+    packed = _linked(rough.from_node.inputs["Color"], "ShaderNodeTexImage") if rough else None
+    if not all((base, normal, normal_map, rough, metal, packed)):
+        return [f"{material.name} needs linked base color, tangent normal and packed roughness/metallic maps"]
+    if (normal_map.from_node.space != "TANGENT" or rough.from_node != metal.from_node or
+            rough.from_socket.name != "Green" or metal.from_socket.name != "Blue"):
+        return [f"{material.name} needs tangent normals, roughness in green and metalness in blue"]
+    images = [link.from_node.image for link in (base, normal, packed)]
+    if any(image is None or not image.packed_file for image in images):
+        return [f"{material.name} needs three packed source maps"]
+    if [image.colorspace_settings.name for image in images] != ["sRGB", "Non-Color", "Non-Color"]:
+        return [f"{material.name} needs sRGB color and non-color normal/roughness/metallic data"]
+    if len({tuple(image.size) for image in images}) != 1:
+        return [f"{material.name} needs one UV atlas layout across all maps"]
+    return []
+
+
 def ent10(a: Asset) -> dict:
     probs, mats = [], []
     for o in a.lods.values():
@@ -286,6 +320,8 @@ def ent10(a: Asset) -> dict:
         for s in o.material_slots:
             if s.material not in mats:
                 mats.append(s.material)
+        if a.settings and len(o.data.uv_layers) != 1:
+            probs.append((o.name, f"{o.name} needs exactly one atlas UV set"))
     if len(mats) != 1:
         probs.append(("", f"the LODs use {len(mats)} materials"))
     for m in mats:
@@ -293,9 +329,12 @@ def ent10(a: Asset) -> dict:
             probs.append(("", "an empty material slot"))
             continue
         nodes = list(_nodes(m.node_tree)) if m.node_tree else []
-        if not any(n.bl_idname == "ShaderNodeBsdfPrincipled" for n in nodes):
+        bsdf = next((n for n in nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"), None)
+        if bsdf is None:
             probs.append(("", f"{m.name} has no Principled BSDF"))
-        if any(n.bl_idname == "ShaderNodeTexImage" for n in nodes):
+        elif a.settings:
+            probs.extend(("", issue) for issue in _pbr_images(m, bsdf))
+        elif any(n.bl_idname == "ShaderNodeTexImage" for n in nodes):
             probs.append(("", f"{m.name} has an image texture node"))
     if not a.lods:
         return check("ENT-10", a.scope, False, 0, 3, "", "==", NO_LODS)

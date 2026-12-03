@@ -4,6 +4,7 @@ import math
 import re
 
 from tilepipe import config
+from tilepipe.portable_pbr import atlas_residency
 
 SCENE = "scene"
 INSPECTION = "inspection_only"
@@ -21,18 +22,6 @@ def _schema(record: dict) -> str:
 def usage_domain(record: dict) -> str:
     """Read the usage of a validated v1 or v2 descriptor."""
     return SCENE if _schema(record) == "entity" else record["usage_domain"]
-
-
-def atlas_residency(material: dict) -> int:
-    """Estimated RGBA8 storage for this atlas and all generated levels."""
-    width, height = (material["atlas"][dimension] for dimension in ("width", "height"))
-    pixels = width * height
-    while width > 1 or height > 1:
-        width, height = max(1, width // 2), max(1, height // 2)
-        pixels += width * height
-    # Color and data interpretation are separate allocations even if encoded bytes match.
-    maps = {(image["sha256"], image["color_space"]) for image in material["maps"].values()}
-    return pixels * 4 * len(maps)
 
 
 def _problems(record: dict, entity_lods: dict, max_texture_dim: int) -> list[str]:

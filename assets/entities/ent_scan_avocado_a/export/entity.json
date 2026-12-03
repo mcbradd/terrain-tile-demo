@@ -1,0 +1,127 @@
+{
+  "base_color_srgb": "#DEDED6",
+  "bbox_m": {
+    "max": [
+      0.043206,
+      0.087181,
+      0.059062
+    ],
+    "min": [
+      -0.043206,
+      0.0,
+      -0.059062
+    ]
+  },
+  "blender_version": "5.2.0 LTS",
+  "brief": {
+    "file": "brief.md",
+    "sha256": "d69697cca2e9af66d88a669ba53c7524aadbb56d3fe00067243929c78594dd53"
+  },
+  "class": "scan",
+  "display": {
+    "mode": "inspection"
+  },
+  "front": "+Z",
+  "id": "ent_scan_avocado_a",
+  "lods": [
+    {
+      "bytes": 524300,
+      "file": "ent_scan_avocado_a_LOD0.glb",
+      "materials": 1,
+      "n": 0,
+      "primitives": 1,
+      "sha256": "c3a35bb3f451dea8b5714069c766f1a4e46a7bfe9855924491b77781671cd547",
+      "texture_bytes": 1048572,
+      "tris": 7000,
+      "vertices": 3765
+    },
+    {
+      "bytes": 353528,
+      "file": "ent_scan_avocado_a_LOD1.glb",
+      "materials": 1,
+      "n": 1,
+      "primitives": 1,
+      "sha256": "1297df09d5d1b2051f8ed193ff5aa17cc3dc319999eba17d9f7ef3a187363dbd",
+      "texture_bytes": 1048572,
+      "tris": 1500,
+      "vertices": 895
+    },
+    {
+      "bytes": 317116,
+      "file": "ent_scan_avocado_a_LOD2.glb",
+      "materials": 1,
+      "n": 2,
+      "primitives": 1,
+      "sha256": "fb657eebff6189361a94c321828ed05658616f86294b0738a271ea329916c29e",
+      "texture_bytes": 1048572,
+      "tris": 400,
+      "vertices": 274
+    }
+  ],
+  "material": {
+    "atlas": {
+      "height": 256,
+      "uv_set": 0,
+      "width": 256
+    },
+    "maps": {
+      "base_color": {
+        "channels": "rgba",
+        "color_space": "srgb",
+        "mime": "image/png",
+        "sha256": "ed08604382323d600a7cb104a271524b62940772099625d61ecb04033364ceab"
+      },
+      "metallic_roughness": {
+        "channels": "g_roughness_b_metallic",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "bbc9c35fbba50ae9e48ce291e31ea3e0e8101a4db42b6514d7734c7f278f1564"
+      },
+      "normal": {
+        "channels": "rgb_tangent_xyz",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "3ec87d4d7d2946536aff68286c44f603412fce405a81816c56596ffef00dece8"
+      }
+    },
+    "model": "gltf_metallic_roughness",
+    "sampler": {
+      "mag": 9729,
+      "min": 9987,
+      "wrap_s": 10497,
+      "wrap_t": 10497
+    }
+  },
+  "origin": "ground footprint center",
+  "preview": {
+    "file": "ent_scan_avocado_a_thumb.png",
+    "sha256": "2e3eb2c919f09503375a6cdf34abb4f055476bdc6cfe44b7c6f91292f567ef04"
+  },
+  "provenance": {
+    "creator": "ambientCG",
+    "kind": "processed_scan",
+    "license": "CC0-1.0",
+    "processor": "Terrain Tile Demo, processed with Codex",
+    "source": {
+      "archive": "3DAvocado001_HQ-1K-PNG.zip",
+      "asset_id": "3DAvocado001",
+      "bytes": 22616678,
+      "license_url": "https://docs.ambientcg.com/license/",
+      "scale": {
+        "audit": "Publisher Blender scene uses metric units with scale 1.0 and a 0.118123 m largest dimension. Independent OBJ extrema match after the Y-up to Blender Z-up axis conversion.",
+        "basis": "publisher_units",
+        "max_largest_m": 0.119,
+        "min_largest_m": 0.117
+      },
+      "sha256": "57af725b17346ae501ce4448591b9b553d9fa35f7f1a1c4528da3ea0984b74ea",
+      "source_url": "https://ambientcg.com/view?id=3DAvocado001",
+      "technique": "3d_photogrammetry"
+    }
+  },
+  "revision": 1,
+  "schema": 2,
+  "source_blend_sha256": "32a625f1e7d242b7c264b36e730ca1591ddc79b91740b7f58a73a476f8850fa8",
+  "units": "m",
+  "up": "+Y",
+  "usage_domain": "inspection_only"
+}

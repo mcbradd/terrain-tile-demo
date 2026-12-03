@@ -21,7 +21,11 @@ of a real trip, vehicle, or person, and it is covered by the repository's [MIT l
 
 ## Entity tokens
 
-The files in `assets/entities/` are placeholder tokens generated from primitives by `blender/scripts/make_entities.py`. They are covered by the repository's [MIT license](LICENSE).
+The six legacy tokens and the authored portable-generator model and maps are covered by the repository's [MIT license](LICENSE).
+
+## Photogrammetry scan
+
+The inspection-only 3D Avocado 001 is processed from an ambientCG archive. The source assets and the processed example are distributed under CC0 1.0. The asset descriptor records the original creator, the processing credit and the exact source archive. [Publisher asset](https://ambientcg.com/view?id=3DAvocado001), [ambientCG license](https://docs.ambientcg.com/license/).
 
 ## Generated outputs
 

@@ -13,8 +13,9 @@ import sys
 from pathlib import Path
 
 ENTITIES = ("ent_vehicle_wheeled_a", "ent_mast_comms_a", "ent_uas_quad_a",
-            # library entities (D-25), not placed in the demo scene
-            "ent_tank_water_a", "ent_generator_portable_a", "ent_fence_segment_a", "ent_canopy_shade_a")
+            "ent_generator_portable_a",
+            # Library-only entities and the inspection-only processed scan.
+            "ent_tank_water_a", "ent_fence_segment_a", "ent_canopy_shade_a", "ent_scan_avocado_a")
 GOLDEN = "ent_vehicle_wheeled_a"
 
 

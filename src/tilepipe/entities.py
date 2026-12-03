@@ -10,7 +10,7 @@ import json
 import shutil
 from pathlib import Path
 
-from tilepipe import config, glb, library
+from tilepipe import asset_contract, config, glb, library, portable_pbr
 from tilepipe.hashing import sha256_file
 from tilepipe.validate import common
 from tilepipe.validate.registry import RULES, Context
@@ -29,10 +29,15 @@ def _source_gate(root: Path) -> list[str]:
     return summary["errors"]
 
 
-def complete(export: Path, dist: Path) -> dict:
+def complete(export: Path, dist: Path, *, entity_lods: dict | None = None, max_texture_dim: int | None = None) -> dict:
     """Copy one entity's GLBs to `dist` and return its entity.json with per-LOD tris, vertices, bytes, sha256."""
     doc = json.loads((export / "entity.json").read_text(encoding="utf-8"))
     doc.pop("blender_version", None)   # export metadata for build_info.json (contracts.md 2), not part of 9.2
+    if doc.get("schema") == 2:
+        if entity_lods is None or max_texture_dim is None:
+            raise config.UsageError("portable PBR exports require entity and texture limits")
+        asset_contract.validate_descriptor(doc, entity_lods, max_texture_dim=max_texture_dim)
+        _checked_textured_export(export, doc)
     if dist.exists():
         shutil.rmtree(dist)
     dist.mkdir(parents=True)
@@ -48,9 +53,33 @@ def complete(export: Path, dist: Path) -> dict:
     thumb = export / f"{doc['id']}_thumb.png"   # library catalog thumbnail (D-25), not part of entity.json
     if thumb.exists():
         shutil.copyfile(thumb, dist / thumb.name)
-    config.check_schema(doc, "entity", f"{doc['id']}/entity.json")
+    if doc.get("schema") == 2:
+        shutil.copyfile(export / doc["brief"]["file"], dist / doc["brief"]["file"])
+    else:
+        config.check_schema(doc, "entity", f"{doc['id']}/entity.json")
     config.write_json(dist / "entity.json", doc)
     return doc
+
+
+def _checked_textured_export(export: Path, doc: dict) -> None:
+    """Verify the producer's immutable identities before replacing an existing staged asset."""
+    for reference in [*doc["lods"], doc["brief"], doc["preview"]]:
+        path = export / reference["file"]
+        if not path.is_file() or sha256_file(path) != reference["sha256"]:
+            raise config.RuleFailure(f"{doc['id']}: missing or changed {path.name}; re-export the asset")
+    for lod in doc["lods"]:
+        path = export / lod["file"]
+        try:
+            layout, binary = glb.parse_glb(path.read_bytes())
+            material = portable_pbr.extract_material(layout, binary)
+        except ValueError as exc:
+            raise config.RuleFailure(f"{path.name}: {exc}; re-export the asset") from exc
+        prim = layout["meshes"][0]["primitives"][0]
+        positions = layout["accessors"][prim["attributes"]["POSITION"]]["count"]
+        indices = layout["accessors"][prim["indices"]]["count"] if "indices" in prim else positions
+        if (material != doc["material"] or lod["bytes"] != path.stat().st_size or
+                (lod["vertices"], lod["tris"]) != (positions, indices // 3)):
+            raise config.RuleFailure(f"{path.name}: GLB differs from portable descriptor; re-export the asset")
 
 
 def _ctx(root: Path) -> Context:
@@ -92,8 +121,11 @@ def run(root: Path, no_blender: bool = False) -> int:
     ids = sorted(p.parent.parent.name for p in src.glob("ent_*/export/entity.json"))
     if not ids:
         errors.append("no exported entities under assets/entities/*/export/")
+    max_texture_dim = min(p["budget"]["max_texture_dim"] for p in config.load_profiles(root).values())
+    entity_lods = config.load_entity_lods(root)
     for e in ids:
-        complete(src / e / "export", root / "dist" / "entities" / e)
+        complete(src / e / "export", root / "dist" / "entities" / e,
+                 entity_lods=entity_lods, max_texture_dim=max_texture_dim)
     records = deliverable_gate(root, ids) if ids else []
     if ids:   # library manifest (D-25), then ENTD-08 on it
         res = root / "build" / "entities" / "ent_results.json"

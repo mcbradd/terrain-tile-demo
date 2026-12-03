@@ -1,6 +1,8 @@
 """Source gate and export (SPEC 11.4, 11.5). Shared by the panel operators and the headless scripts."""
 import hashlib
 import json
+import shutil
+import sys
 from pathlib import Path
 
 import bpy
@@ -17,7 +19,8 @@ def entity_collections(scene) -> list:
 def gate(scene, coll, repo_root: Path, scope: str) -> list[dict]:
     """Run ENT-01 to ENT-15 on one collection. Records keep the `object` key for the panel."""
     limits = rules.tris_limits(rules.load_entity_lods(repo_root))
-    asset = rules.Asset(coll, scene, bpy.context.evaluated_depsgraph_get(), limits, scope)
+    asset = rules.Asset(coll, scene, bpy.context.evaluated_depsgraph_get(), limits, scope,
+                        source_settings(repo_root, coll.name))
     return rules.run_gate(asset)
 
 
@@ -25,22 +28,32 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def _export_glb(obj, path: Path) -> None:
+def source_settings(repo_root: Path, entity: str) -> dict | None:
+    path = repo_root / "assets" / "entities" / entity / "asset.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def _export_glb(obj, path: Path, *, textured: bool = False) -> None:
     """SPEC 11.5: deselect all, select the object, make it active, then the exact export call."""
     for o in bpy.context.view_layer.objects:
         o.select_set(False)
+    hidden = obj.hide_get()
+    obj.hide_set(False)
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    bpy.ops.export_scene.gltf(
-        filepath=str(path), check_existing=False, export_format='GLB',
-        use_selection=True, export_apply=True, export_yup=True,
-        export_texcoords=False, export_normals=True, export_tangents=False,
-        export_materials='EXPORT', export_vertex_color='NONE',
-        export_cameras=False, export_lights=False, export_animations=False,
-        export_skins=False, export_morph=False, export_extras=False,
-        export_draco_mesh_compression_enable=False,
-        export_meshopt_compression_enable=False,
-        export_use_gltfpack=False, will_save_settings=False)
+    try:
+        bpy.ops.export_scene.gltf(
+            filepath=str(path), check_existing=False, export_format='GLB',
+            use_selection=True, export_apply=True, export_yup=True,
+            export_texcoords=textured, export_normals=True, export_tangents=textured,
+            export_materials='EXPORT', export_vertex_color='NONE',
+            export_cameras=False, export_lights=False, export_animations=False,
+            export_skins=False, export_morph=False, export_extras=False,
+            export_draco_mesh_compression_enable=False,
+            export_meshopt_compression_enable=False,
+            export_use_gltfpack=False, will_save_settings=False)
+    finally:
+        obj.hide_set(hidden)
 
 
 def _base_color_srgb(mat) -> str:
@@ -53,7 +66,7 @@ def _base_color_srgb(mat) -> str:
 THUMB_PX = 256
 
 
-def render_thumbnail(coll, path: Path) -> Path:
+def render_thumbnail(coll, path: Path, *, textured: bool = False) -> Path:
     """Render LOD 0 of `coll` to a PNG with Workbench (Deviation D-25). The scene is changed and not saved.
 
     Fixed camera, lighting, and sampling, and no metadata stamps, so the same mesh gives the same bytes.
@@ -81,7 +94,7 @@ def render_thumbnail(coll, path: Path) -> Path:
             setattr(r, name, False)
     r.image_settings.file_format, r.image_settings.color_mode, r.image_settings.compression = "PNG", "RGBA", 100
     scene.display.render_aa = "8"
-    scene.display.shading.light, scene.display.shading.color_type = "STUDIO", "MATERIAL"
+    scene.display.shading.light, scene.display.shading.color_type = "STUDIO", "TEXTURE" if textured else "MATERIAL"
     scene.display_settings.display_device = "sRGB"
     scene.view_settings.view_transform, scene.view_settings.look = "Standard", "None"
     r.filepath = str(Path(path).resolve())
@@ -100,10 +113,11 @@ def export_asset(coll, out_dir: Path, repo_root: Path, blend_path: Path) -> Path
     out_dir.mkdir(parents=True, exist_ok=True)
     lod0 = bpy.data.objects[f"{entity}_LOD0"]
     lo, hi = rules.bounds(lod0.data)
+    settings = source_settings(repo_root, entity)
     lods = []
     for n in range(3):
         name = f"{entity}_LOD{n}"
-        _export_glb(bpy.data.objects[name], out_dir / f"{name}.glb")
+        _export_glb(bpy.data.objects[name], out_dir / f"{name}.glb", textured=settings is not None)
         lods.append({"n": n, "file": f"{name}.glb", "primitives": 1, "materials": 1, "texture_bytes": 0})
     table = rules.load_entity_lods(repo_root)[TABLE_SIZE_M_KEY]
     # Blender Z up (x, y, z) to glTF Y up (x, z, -y), SPEC 6.5.
@@ -120,6 +134,32 @@ def export_asset(coll, out_dir: Path, repo_root: Path, blend_path: Path) -> Path
         "source_blend_sha256": _sha256(blend_path),
         "blender_version": bpy.app.version_string,   # read into build_info.json; dropped from dist (9.2)
     }
+    if settings is not None:
+        sys.path.insert(0, str(repo_root / "src"))
+        from tilepipe import glb, portable_pbr
+
+        materials = []
+        for lod in lods:
+            data = (out_dir / lod["file"]).read_bytes()
+            layout, binary = glb.parse_glb(data)
+            material = portable_pbr.extract_material(layout, binary)
+            materials.append(material)
+            primitive = layout["meshes"][0]["primitives"][0]
+            vertices = layout["accessors"][primitive["attributes"]["POSITION"]]["count"]
+            indices = layout["accessors"][primitive["indices"]]["count"] if "indices" in primitive else vertices
+            lod.update(vertices=vertices, tris=indices // 3, bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
+                       texture_bytes=portable_pbr.atlas_residency(material))
+        if any(item != materials[0] for item in materials[1:]):
+            raise ValueError("PBR LODs must share identical embedded maps")
+        brief = out_dir / "brief.md"
+        shutil.copyfile(repo_root / "assets" / "entities" / entity / brief.name, brief)
+        preview = render_thumbnail(coll, out_dir / f"{entity}_thumb.png", textured=True)
+        doc.update(schema=2, units="m", revision=settings["revision"], usage_domain=settings["usage_domain"],
+                   material=materials[0], provenance=settings["provenance"],
+                   brief={"file": brief.name, "sha256": _sha256(brief)},
+                   preview={"file": preview.name, "sha256": _sha256(preview)})
+        if doc["usage_domain"] == "inspection_only":
+            doc["display"] = {"mode": "inspection"}
     path = out_dir / "entity.json"
     path.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     return path

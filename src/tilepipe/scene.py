@@ -7,8 +7,12 @@ import numpy as np
 from tilepipe import bake, config
 from tilepipe.config import GuardError, RuleFailure
 
-ENTITIES = ("ent_vehicle_wheeled_a", "ent_mast_comms_a", "ent_uas_quad_a")  # order of 7.7 step 2
-PER_ENTITY, MIN_SPACING_M, MAX_DRAWS, EDGE_CELLS = 8, 400.0, 10_000, 30
+PLACEMENT_COUNTS = {
+    "ent_vehicle_wheeled_a": 8, "ent_mast_comms_a": 8, "ent_uas_quad_a": 8,
+    "ent_generator_portable_a": 1,
+}
+ENTITIES = tuple(PLACEMENT_COUNTS)
+MIN_SPACING_M, MAX_DRAWS, EDGE_CELLS = 400.0, 10_000, 30
 MAX_SLOPE_DEG, MAX_T, SEED, UAS_HOVER_M = 8.0, 0.45, 20261113, 0.020
 
 
@@ -35,11 +39,11 @@ def place(h_full: np.ndarray, h_min: float, h_max: float, aoi: str) -> dict:
     xz = np.stack([10.0 * cand[:, 1] + 5, 10.0 * cand[:, 0] + 5], axis=1)
     accepted: list[np.ndarray] = []
     out, draws = [], 0
-    for ent in ENTITIES:
+    for ent, count in PLACEMENT_COUNTS.items():
         placed = 0
-        while placed < PER_ENTITY:
+        while placed < count:
             if draws >= MAX_DRAWS:
-                raise GuardError("SCN-PLACE draws", f"{len(out)} placed", f"{PER_ENTITY * len(ENTITIES)} placed")
+                raise GuardError("SCN-PLACE draws", f"{len(out)} placed", f"{sum(PLACEMENT_COUNTS.values())} placed")
             draws += 1
             i = int(rng.integers(0, len(cand)))
             if accepted and np.min(np.hypot(*(np.array(accepted) - xz[i]).T)) < MIN_SPACING_M:

@@ -25,7 +25,7 @@ def targets(lod0_tris: int, tris_max: list[int]) -> list[int]:
     return out
 
 
-def _decimated(src, name: str, target: int, coll):
+def decimate(src, name: str, target: int, coll):
     """A new object `name` in `coll` whose mesh is `src` decimated to at most `target` triangles."""
     have = tris(src.data)
     ratio = target / have
@@ -63,7 +63,7 @@ def generate(coll, tris_max: list[int]) -> list[int]:
                 bpy.data.meshes.remove(me)
     want = targets(tris(src.data), tris_max)
     for n in (1, 2):
-        _decimated(src, f"{entity}_LOD{n}", want[n], coll)
+        decimate(src, f"{entity}_LOD{n}", want[n], coll)
     return [tris(bpy.data.objects[f"{entity}_LOD{n}"].data) for n in range(3)]
 
 

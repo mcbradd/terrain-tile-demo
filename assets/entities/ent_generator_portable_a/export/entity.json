@@ -1,5 +1,5 @@
 {
-  "base_color_srgb": "#F2F0EA",
+  "base_color_srgb": "#DEDED6",
   "bbox_m": {
     "max": [
       0.36,
@@ -13,6 +13,10 @@
     ]
   },
   "blender_version": "5.2.0 LTS",
+  "brief": {
+    "file": "brief.md",
+    "sha256": "e1e97a4a43b73607e5565cc853665a3f22e3d51714d8805821cbe45c5053863a"
+  },
   "class": "generator",
   "display": {
     "mode": "token",
@@ -22,29 +26,87 @@
   "id": "ent_generator_portable_a",
   "lods": [
     {
+      "bytes": 243116,
       "file": "ent_generator_portable_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "texture_bytes": 0
+      "sha256": "0e6e4775bb2c2397cc56dbfbc8dce5268fd33ff44f5d510e991ae5162bfc0a7c",
+      "texture_bytes": 1048572,
+      "tris": 2684,
+      "vertices": 3996
     },
     {
+      "bytes": 102300,
       "file": "ent_generator_portable_a_LOD1.glb",
       "materials": 1,
       "n": 1,
       "primitives": 1,
-      "texture_bytes": 0
+      "sha256": "c8e07857c7afc94a253f51cb3c8fea375a89bef6ec4bdace62faefa4e5cf8e3d",
+      "texture_bytes": 1048572,
+      "tris": 912,
+      "vertices": 1284
     },
     {
+      "bytes": 67156,
       "file": "ent_generator_portable_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "texture_bytes": 0
+      "sha256": "94f242aaa3c0996c33153574d5b5df25a0b41e05b989f68aa0fff9fe7e847975",
+      "texture_bytes": 1048572,
+      "tris": 400,
+      "vertices": 616
     }
   ],
+  "material": {
+    "atlas": {
+      "height": 256,
+      "uv_set": 0,
+      "width": 256
+    },
+    "maps": {
+      "base_color": {
+        "channels": "rgba",
+        "color_space": "srgb",
+        "mime": "image/png",
+        "sha256": "041ac499ab126c7a395009f568e2368b13e04ee0f0324c671be8d3ae22f59f24"
+      },
+      "metallic_roughness": {
+        "channels": "g_roughness_b_metallic",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "5402e8b397695e2ee780779758cb494ba6c791daf0cecee4e1955fd9899b06f4"
+      },
+      "normal": {
+        "channels": "rgb_tangent_xyz",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "7a03986a290110a0af571bc8549cc334f0bab9287d3684361b246d66458cfcfb"
+      }
+    },
+    "model": "gltf_metallic_roughness",
+    "sampler": {
+      "mag": 9729,
+      "min": 9987,
+      "wrap_s": 10497,
+      "wrap_t": 10497
+    }
+  },
   "origin": "ground footprint center",
-  "schema": 1,
-  "source_blend_sha256": "7cfa140ce9814b0b1258acbe3e7a9fdbc126185166cb3ba6a9c4cb3369834b95",
-  "up": "+Y"
+  "preview": {
+    "file": "ent_generator_portable_a_thumb.png",
+    "sha256": "8821ea769c9e352f8a88a1188ceab5d07388aaf13ffeb322d7259cf0f80e1fd6"
+  },
+  "provenance": {
+    "creator": "Terrain Tile Demo, authored procedurally with Codex",
+    "kind": "authored",
+    "license": "MIT"
+  },
+  "revision": 2,
+  "schema": 2,
+  "source_blend_sha256": "1bd5d6d82ca31709ab738392965ea2c20c05a27c941fed7b23bc166a3d2a9419",
+  "units": "m",
+  "up": "+Y",
+  "usage_domain": "scene"
 }

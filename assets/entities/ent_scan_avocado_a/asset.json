@@ -1,0 +1,25 @@
+{
+  "revision": 1,
+  "usage_domain": "inspection_only",
+  "provenance": {
+    "kind": "processed_scan",
+    "creator": "ambientCG",
+    "license": "CC0-1.0",
+    "processor": "Terrain Tile Demo, processed with Codex",
+    "source": {
+      "asset_id": "3DAvocado001",
+      "technique": "3d_photogrammetry",
+      "source_url": "https://ambientcg.com/view?id=3DAvocado001",
+      "license_url": "https://docs.ambientcg.com/license/",
+      "archive": "3DAvocado001_HQ-1K-PNG.zip",
+      "bytes": 22616678,
+      "sha256": "57af725b17346ae501ce4448591b9b553d9fa35f7f1a1c4528da3ea0984b74ea",
+      "scale": {
+        "basis": "publisher_units",
+        "audit": "Publisher Blender scene uses metric units with scale 1.0 and a 0.118123 m largest dimension. Independent OBJ extrema match after the Y-up to Blender Z-up axis conversion.",
+        "min_largest_m": 0.117,
+        "max_largest_m": 0.119
+      }
+    }
+  }
+}

@@ -37,7 +37,8 @@ def _glb(root: Path, f: Path) -> list[str]:
     ent = re.sub(r"_LOD\d+$", "", f.stem)
     ctx = Context(root=root, aoi=config.default_aoi(root), profiles=config.load_profiles(root),
                   looks=config.load_looks(root), entity_lods=config.load_entity_lods(root),
-                  options={"skip_entities": False, "determinism": False, "no_blender": True}, cache={})
+                  options={"skip_entities": False, "determinism": False, "no_blender": True,
+                           "source_export": True}, cache={})
     with mock.patch.object(common, "entity_dir", lambda c, e: f.parent):
         recs = [RULES[r].check(ctx, f"entity:{ent}").to_dict() for r in ENTD]
     return [f"{f}: {r['rule']} FAIL {r['message']}" for r in recs if r["status"] == "FAIL"]
