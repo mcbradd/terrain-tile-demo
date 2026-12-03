@@ -26,7 +26,7 @@ export function createSelectionInspector(onSelect,onInspect,{loadPreview}={}) {
     previewAbort = new AbortController();
     const signal = previewAbort.signal;
     const active = () => !disposed && !signal.aborted && generation === token;
-    container.replaceChildren(element('p', {class:'wb-muted'}, 'Loading preview…'));
+    container.replaceChildren(element('p', {class:'wb-muted'}, 'Loading preview...'));
     Promise.resolve().then(() => active() ? (selected.details?.preview ??
       (selected.origin === 'public' && loadPreview ? loadPreview(selected,{signal}) : null)) : null)
       .then(preview => {
