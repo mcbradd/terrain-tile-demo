@@ -55,6 +55,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
   let inspection;
   let studio;
   let lastSelectedId;
+  let requestedInspection;
   let active = false;
   const name = element('h1', {id: 'assets-heading', tabindex: -1}, 'Assets');
   const result = element('div', {role: 'status'});
@@ -169,7 +170,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
     }
   }
 
-  async function inspect(row, {focus = false} = {}) {
+  async function inspect(row,{focus = false,section = null,selectScene = true} = {}) {
     inspection?.abort();
     fetchRevision?.abort();
     studio?.dispose();
@@ -183,7 +184,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
     name.textContent = row.title;
     detail.replaceChildren(status('loading', 'Loading asset details'));
     if (focus) name.focus();
-    selectItem({id: row.id, origin: 'public'});
+    if (selectScene) selectItem({id:row.id,origin:'public'});
     try {
       if (!row.descriptorUrl || !/^[a-f0-9]{64}$/.test(row.descriptorDigest ?? '')) throw new Error('Missing asset identity');
       const descriptor = parseAssetJson(await fetchAsset(row.descriptorUrl, {signal, expectedDigest: row.descriptorDigest,
@@ -194,6 +195,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
         studio = createAssetStudio({descriptor, descriptorUrl: row.descriptorUrl, row});
         detail.replaceChildren(studio.element);
         studio.start();
+        if (section) studio.show(section);
       } else if (descriptor.schema === 1) {
         detail.replaceChildren(element('article', {class: 'wb-card'}, element('h2', {}, 'Legacy asset'),
           element('p', {class: 'wb-muted'}, 'Preview and portable descriptor.'),
@@ -207,7 +209,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
       }
     } catch {
       if (!signal.aborted) detail.replaceChildren(status('failure', 'Asset details unavailable'),
-        button('Retry asset download', () => inspect(row, {focus: true})));
+        button('Retry asset download', () => inspect(row,{focus:true,section,selectScene})));
     }
   }
 
@@ -224,13 +226,25 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
   }
 
   function openRequested() {
-    if (!active || selected || !lastSelectedId || !rows) return;
-    const row = mergedRows().find(row => row.id === lastSelectedId);
-    if (row) inspect(row);
-    else result.replaceChildren(status('unavailable', 'Selected asset is unavailable in this catalog'));
+    if (!active || !rows) return;
+    const request = requestedInspection;
+    if (!request && (selected || !lastSelectedId)) return;
+    const row = mergedRows().find(item => item.id === (request?.id ?? lastSelectedId));
+    requestedInspection = null;
+    if (row) {
+      if (request && selected?.id === row.id && studio) studio.show(request.section);
+      else void inspect(row,{focus:!!request,section:request?.section,selectScene:false});
+    } else {
+      if (selected) returnToBrowse();
+      result.replaceChildren(status('unavailable','Selected asset is unavailable in this catalog'));
+    }
   }
 
-  return {element: page, update(state) {
+  return {element:page,open(id,section) {
+    if (!isStableId(id)) return;
+    requestedInspection = {id,section};
+    openRequested();
+  }, update(state) {
     if (state.taskRoute !== 'assets') {
       if (!active) return;
       active = false;
@@ -239,7 +253,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
       fetchIndex = null;
       return;
     }
-    const requestedId = state.selectedItem?.origin === 'public' ? state.selectedItem.id : null;
+    const requestedId = state.selectedItem?.origin === 'public' ? state.selectedItem.details?.assetId ?? state.selectedItem.id : null;
     if (active) {
       if (requestedId && !selected && requestedId !== lastSelectedId) {
         lastSelectedId = requestedId;

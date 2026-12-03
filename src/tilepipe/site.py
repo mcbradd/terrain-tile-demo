@@ -93,6 +93,20 @@ def _gallery(root: Path, out: Path) -> None:
         raise EnvError(f"gallery esbuild failed:\n{result.stdout}{result.stderr}")
 
 
+def _walkthrough(root: Path, out: Path) -> None:
+    source = root / "viewer" / "src" / "media"
+    target = out / "walkthrough"
+    _copy(source / "index.html", target / "index.html")
+    _copy(source / "player.css", target / "player.css")
+    opts = {"entryPoints": [str(source / "entry.js")], "outfile": str(target / "player.js")}
+    result = subprocess.run([shutil.which("node"), "--input-type=module", "-e", _BUNDLE_JS], cwd=root,
+                            input=json.dumps(opts), capture_output=True, text=True)
+    (root / "build" / "logs" / "walkthrough-esbuild.log").write_text(
+        f"exit {result.returncode}\n{result.stdout}{result.stderr}", encoding="utf-8")
+    if result.returncode:
+        raise EnvError(f"walkthrough esbuild failed:\n{result.stdout}{result.stderr}")
+
+
 def _complete(dist: Path) -> list[str] | None:
     """Files of one AOI that the site hosts, or None if dist/<aoi>/ is not complete (13.9)."""
     tile_json = dist / "tile.json"
@@ -129,6 +143,7 @@ def build(root: Path, aoi: str) -> None:
             shutil.rmtree(p) if p.is_dir() else p.unlink()
     _bundle(root, out)
     _gallery(root, out)
+    _walkthrough(root, out)
     for name in ("index.html", "styles.css"):
         _copy(root / "viewer" / name, out / name)
     (out / ".nojekyll").write_bytes(b"")
@@ -141,7 +156,7 @@ def build(root: Path, aoi: str) -> None:
     hosted = {a: tile["name"] for a, tile in hosted_tiles.items()}
     contexts = {a: sorted(tile["profiles"]) for a, tile in hosted_tiles.items()}
     reports = {a: f"report/technical-{a}.html" for a in hosted if (dist / a / "validation.json").is_file()}
-    config.write_json(cfg_path, {**cfg, "aoi": aoi, "aois": hosted, "contexts": contexts, "reports": reports,
+    config.write_json(cfg_path, {**cfg, "aoi": aoi, "aois": hosted, "contexts": contexts, "reports": reports,"walkthrough_path":"walkthrough/",
                                  "room": (root / "assets" / "room.jpg").exists()})
     for name in ("room.jpg", "fallback.jpg"):  # [HUMAN] files; copied only when present
         if (root / "assets" / name).exists():

@@ -7,12 +7,37 @@ import {createRouteCodec} from './routes.js';
 import {mountWorkbench} from './workbench.js';
 
 const hash = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const GENERATOR = 'ent_generator_portable_a';
 const pathname = (path, base) => new URL(path, base);
 
 async function json(base, path, {signal} = {}) {
   const res = await fetch(pathname(path,base), {signal,mode:'same-origin'});
   if (!res.ok) throw new Error('Data unavailable');
   return res.json();
+}
+
+function guideActions(action,config,base,state) {
+  if (action === 'provenance') return [{label:'Show source and provenance'}];
+  if (action === 'generator') return [{label:'Open portable generator',value:GENERATOR}];
+  if (action === 'validation') return [{label:'Open portable validation',value:GENERATOR}];
+  if (action === 'evidence') return [{label:'Open Evidence'}];
+  if (action === 'replay') return [{label:'Open replay'}];
+  if (action === 'revision') return [{label:'Asset revision history',value:'asset-revision-history'},
+    {label:'Perforce workflow',value:'perforce-workflow'}];
+  const path = action === 'unity' ? config.unity_path : config.walkthrough_path;
+  const label = action === 'unity' ? 'Open Unity companion' : 'Watch walkthrough and read transcript';
+  if (path) {
+    const url = new URL(path,base);
+    if (url.origin === base.origin && url.pathname.startsWith(base.pathname)) {
+      url.searchParams.set('aoi',state.aoi);
+      url.searchParams.set('profile',state.contentProfile);
+      if (state.selectedItem?.origin === 'public' && state.renderedContext?.aoi === state.aoi) {
+        url.searchParams.set('item',state.selectedItem.id);
+      }
+      return [{href:url.href,label}];
+    }
+  }
+  return [{unavailable:action === 'unity' ? 'Unity companion unavailable for this release.' : 'Walkthrough unavailable for this release.'}];
 }
 
 export function mountProductionWorkbench({canvas, config, profileInfo, loadContext, resize, fit, view, pick,
@@ -35,6 +60,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
   const app = mountWorkbench(root, {
     canvas,routes,places:Object.entries(aois),address:location.href,history:window.history,
     name:'Terrain workbench',compactName:'Terrain',sourceLabel:'USGS terrain',
+    guideOptions:{actions:(action,state) => guideActions(action,config,base,state)},
     bridge:{resize,fit,view,pick,updateScene,retryChunk,updateReplay,loadAnalysis,getStation,async loadContext(request,{signal,publish}) {
       try {
         if (xr?.getStatus().phase === 'active' || xr?.getStatus().phase === 'requesting') await xr.exit();
@@ -71,8 +97,13 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
         destroy() {entry.destroy(); void xr.destroy().finally(() => overlay.root.remove());},
       };
     },
-    extraPages({selectItem}) {
-      const assets = createAssetsPage({projectBase:base,selectItem,
+    extraPages({selectItem,getState}) {
+      const assets = createAssetsPage({projectBase:base,selectItem(item) {
+        const state = getState();
+        if (state.selectedItem?.details?.assetId === item.id ||
+            !state.selectableItems.some(entry => entry.id === item.id && entry.origin === item.origin)) return;
+        selectItem(item);
+      },
         loadRevisions:config.asset_revisions === true ? ({signal} = {}) => json(base,'data/entities/revisions.json',{signal}) : undefined});
       const evidence = createEvidencePage({projectBase:base,
         reportPath:id => config.reports?.[id],
@@ -82,11 +113,11 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
           const result = projection.contexts?.[context.aoi]?.[context.profile];
           return hash(result?.contentId) ? result : null;
         } : undefined});
-      return {assets:assets.element,evidence:evidence.element,update(state) {
+      return {assets:assets.element,evidence:evidence.element,openAsset:assets.open,revealEvidence:evidence.reveal,update(state) {
         assets.update(state);
         evidence.update(state);
       }};
     },
   });
-  return {...app,ready:first};
+  return {...app,ready:first,exitImmersive:()=>xr?.exit()};
 }

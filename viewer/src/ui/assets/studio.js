@@ -39,7 +39,13 @@ function tabs(id, panels) {
     });
   }
   select(0);
-  return element('section', {class: 'wb-studio-inspection'}, list, ...entries.map(([, panel]) => panel));
+  return {
+    element:element('section',{class:'wb-studio-inspection'},list,...entries.map(([,panel]) => panel)),
+    show(title) {
+      const index = entries.findIndex(entry => entry[0] === title);
+      if (index >= 0) {select(index);controls[index].focus();}
+    },
+  };
 }
 
 function httpsLink(value, label) {
@@ -140,10 +146,10 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
     element('div', {class: 'wb-studio-controls'}, range.element, background.element,
       element('div', {class: 'wb-tool-group'}, left, right, rotate, reset)), scale, floor,
     element('div', {class: 'wb-tool-group'}, current, retry));
-  const studio = element('div', {class: 'wb-studio'}, view, tabs(descriptor.id,
-    [['Material', materials], ['Geometry', geometry], ['Evidence', evidence]]));
+  const inspection = tabs(descriptor.id,[['Material',materials],['Geometry',geometry],['Evidence',evidence]]);
+  const studio = element('div',{class:'wb-studio'},view,inspection.element);
 
-  return {element: studio, start() {
+  return {element:studio,show:inspection.show,start() {
     if (frame || life.signal.aborted) return;
     try {
       frame = inspectRenderer(canvas, descriptor);

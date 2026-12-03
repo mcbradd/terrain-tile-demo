@@ -28,7 +28,7 @@ export function createReplayPanel(onFrame) {
   const description = element('p', {class: 'wb-muted'});
   const freshness = element('p', {class: 'wb-muted'});
   const result = element('div', {role: 'status'});
-  const panel = element('details', {class: 'wb-disclosure wb-detail-tool'}, element('summary', {}, 'Replay'),
+  const panel = element('details',{class:'wb-disclosure wb-detail-tool','data-wb-replay':true}, element('summary', {}, 'Replay'),
     element('div', {class: 'wb-tool-content'}, description,
       element('label', {class: 'wb-field'}, element('span', {}, 'Import local replay'), file), result,
       element('div', {class: 'wb-tool-group'}, play, speed.element),

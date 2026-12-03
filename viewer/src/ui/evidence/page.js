@@ -124,12 +124,33 @@ export function createEvidencePage({projectBase, loadEvidence, reportPath = () =
   unityPath, videoPath, localBenchmarkPath} = {}) {
   let currentKey;
   let pending;
+  let requestedSection;
   const heading = element('h1', {id: 'evidence-heading', tabindex: -1}, 'Evidence');
   const summary = element('p', {class: 'wb-muted'});
   const shortcuts = element('nav', {class: 'wb-tool-group', 'aria-label': 'Evidence routes'});
   const content = element('div', {class: 'wb-evidence-sections'});
   const page = element('section', {class: 'wb-route-page wb-evidence-page', 'aria-labelledby': heading.id},
     element('header', {}, heading, summary, shortcuts), content);
+
+  function reveal(sectionId) {
+    if (!['asset-revision-history','perforce-workflow'].includes(sectionId)) return;
+    requestedSection = sectionId;
+    const section = document.getElementById(sectionId);
+    if (!section || !content.contains(section) || page.hidden) return;
+    const title = section.querySelector('h2');
+    title.tabIndex = -1;
+    title.focus({preventScroll:true});
+    section.scrollIntoView({block:'start'});
+    requestedSection = null;
+  }
+
+  function sectionLink(id,label) {
+    const url = new URL(location.href);
+    url.hash = id;
+    const control = element('a',{href:url.href},label);
+    control.addEventListener('click',event => {event.preventDefault();reveal(id);});
+    return control;
+  }
 
   function render(context, envelope) {
     const matches = envelope?.schema === 1 && envelope.aoi === context.aoi && envelope.profile === context.profile &&
@@ -142,6 +163,7 @@ export function createEvidencePage({projectBase, loadEvidence, reportPath = () =
     content.replaceChildren(observations, releaseCard(source?.release),
       workflow(projectBase, 'Asset revision history', 'asset-revision-history', source?.revisionHistory),
       workflow(projectBase, 'Perforce workflow', 'perforce-workflow', source?.perforceWorkflow));
+    if (requestedSection) reveal(requestedSection);
   }
 
   async function load(context) {
@@ -159,7 +181,7 @@ export function createEvidencePage({projectBase, loadEvidence, reportPath = () =
     }
   }
 
-  return {element: page, update(state) {
+  return {element:page,reveal,update(state) {
     if (state.taskRoute !== 'evidence') {
       pending?.abort();
       currentKey = null;
@@ -180,7 +202,7 @@ export function createEvidencePage({projectBase, loadEvidence, reportPath = () =
       unityPath ? contextLink(projectBase, unityPath, context, 'Unity companion') : '',
       videoPath ? contextLink(projectBase, videoPath, context, 'Walkthrough and transcript') : '',
       contextLink(projectBase, localBenchmarkPath, context, 'Run and export a local benchmark'),
-      element('a', {href: '#asset-revision-history'}, 'Asset revision history'), element('a', {href: '#perforce-workflow'}, 'Perforce workflow'));
+      sectionLink('asset-revision-history','Asset revision history'),sectionLink('perforce-workflow','Perforce workflow'));
     load(context);
   }};
 }

@@ -135,6 +135,14 @@ def test_production_canonical_cross_sections(served):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+@pytest.mark.functional
+@pytest.mark.parametrize("scenario", ("guide", "recovery", "targets"))
+def test_remaining_workbench_entries(served, scenario):
+    result = subprocess.run(["node", f"tests/production_{scenario}_check.mjs", served + "/"], cwd=ROOT,
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def node_check(*args, timeout=130):
     return subprocess.run(["node", *args], cwd=ROOT, capture_output=True, encoding="utf-8",
                           errors="replace", timeout=timeout)

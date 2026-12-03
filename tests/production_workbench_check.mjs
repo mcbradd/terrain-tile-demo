@@ -50,13 +50,13 @@ try {
   const selection = new URL(page.url()).searchParams.get('item');
   assert.ok(selection);
   await route('Assets').click();
-  await page.getByRole('heading',{name:'Assets',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Back to assets',exact:true}).waitFor();
   const assets = new URL(page.url());
   assert.equal(assets.pathname,new URL('library/',base).pathname);
   assert.equal(assets.searchParams.get('item'),selection);
   await page.reload();
   await settled();
-  await page.getByRole('heading',{name:'Assets',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Back to assets',exact:true}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get('item'),selection);
   await route('Evidence').click();
   await page.getByRole('heading',{name:'Evidence',exact:true}).waitFor();
@@ -64,7 +64,7 @@ try {
   const report = page.getByRole('link',{name:'Full report',exact:true});
   assert.equal(new URL(await report.getAttribute('href')).pathname,new URL(config.reports[alternate],base).pathname);
   await page.goBack();
-  await page.getByRole('heading',{name:'Assets',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Back to assets',exact:true}).waitFor();
   assert.equal((await rendered()).aoi,alternate);
   assert.equal(new URL(page.url()).searchParams.get('item'),selection);
 

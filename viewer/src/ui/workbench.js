@@ -4,6 +4,7 @@ import {createSceneDiagnostics} from './scene/diagnostics.js';
 import {createSelectionInspector, evidenceStatus} from './scene/inspector.js';
 import {sceneLayout, unobscuredSceneRect} from './scene/layout.js';
 import {createReplayPanel} from './scene/replay-panel.js';
+import {createGuide} from './guide.js';
 
 export const CONTENT_BUDGETS = [
   ['workstation', 'Workstation content budget'], ['integrated_laptop', 'Laptop content budget'],
@@ -29,7 +30,7 @@ function defaultPage(task, label, body) {
  */
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
   name = 'Terrain workbench', compactName = name, sceneDescription = '', sourceLabel = '', extraPages = () => ({}),
-  presentation, displayHint = 'Preview · physical readability unmeasured'} = {}) {
+  presentation, guideOptions, displayHint = 'Preview · physical readability unmeasured'} = {}) {
   const reduce = createUiReducer(routes);
   const names = new Map(places);
   const budgets = new Map(CONTENT_BUDGETS);
@@ -139,16 +140,54 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   }
 
   const requestContext = (aoi, contentProfile) => dispatch({type: 'content/request', aoi, contentProfile});
-  const navigate = taskRoute => dispatch({type: 'navigation/route', taskRoute});
+  const navigate = (taskRoute,transient = false) => dispatch({type:'navigation/route',taskRoute,transient});
   const routeButtons = new Map(NAV_LABELS.map(([id, label]) => [id, button(label, () => navigate(id))]));
   const navigation = element('nav', {class: 'wb-nav', 'aria-label': 'Workbench'}, ...routeButtons.values());
   const picker = selectField('Place', places, state.aoi, aoi => requestContext(aoi, state.contentProfile));
   picker.element.classList.add('wb-place-select');
   picker.select.setAttribute('aria-label', 'Place');
+  const guide = guideOptions ? createGuide({getContext:()=>state,
+    capture:()=>({aoi:state.aoi,profile:state.contentProfile,taskRoute:state.taskRoute,selectedItem:state.selectedItem,focused:document.activeElement,panelPreference,
+      provenanceOpen:panel.querySelector('[data-wb-provenance]').open,replayOpen:panel.querySelector('[data-wb-replay]').open}),
+    restore(snapshot) {
+      panelPreference = snapshot.panelPreference;
+      panel.querySelector('[data-wb-provenance]').open = snapshot.provenanceOpen;
+      panel.querySelector('[data-wb-replay]').open = snapshot.replayOpen;
+      navigate(snapshot.taskRoute,true);
+      if (snapshot.focused?.isConnected && !snapshot.focused.closest('[hidden]')) snapshot.focused.focus();
+    },
+    actions:guideOptions.actions,
+    runChapter(action,value) {
+      if (action === 'provenance' || action === 'replay') {
+        const moved = state.taskRoute !== 'scene';
+        if (moved) navigate('scene',true);
+        setPanel(true);
+        const details = panel.querySelector(action === 'provenance' ? '[data-wb-provenance]' : '[data-wb-replay]');
+        if (details) {
+          details.open = true;
+          details.querySelector('summary').focus();
+        }
+        return true;
+      }
+      if (action === 'generator' || action === 'validation') {
+        const moved = state.taskRoute !== 'assets';
+        if (moved) navigate('assets',true);
+        extras.openAsset?.(value,action === 'validation' ? 'Evidence' : 'Material');
+        return moved;
+      }
+      if (action === 'evidence' || action === 'revision') {
+        const moved = state.taskRoute !== 'evidence';
+        if (moved) navigate('evidence',true);
+        if (value) extras.revealEvidence?.(value);
+        return moved;
+      }
+      return false;
+    },
+  }) : null;
   const header = element('header', {class: 'wb-context'},
     element('span', {class: 'wb-context-brand'}, element('span', {class: 'wb-context-mark', 'aria-hidden': 'true'}),
       element('span', {class: 'wb-brand-wide'}, name), element('span', {class: 'wb-brand-compact'}, compactName)),
-    navigation, element('div', {class: 'wb-context-actions'}, picker.element));
+    navigation, element('div',{class:'wb-context-actions'},guide?.entry ?? '',picker.element));
 
   const heading = element('h1', {id: 'workbench-place-heading', tabindex: -1});
   const loadStatus = element('div', {class: 'wb-loading', role: 'status'});
@@ -197,7 +236,10 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const density = selectField('Density', [['auto', 'Automatic'], ['compact', 'Compact'], ['comfortable', 'Comfortable']],
     state.densityPreference, value => { dispatch({type: 'density/change', value}); updateLayout(); });
   const selectItem = item => dispatch({type: 'selection/change', item});
-  const inspector = createSelectionInspector(selectItem);
+  const inspector = createSelectionInspector(selectItem,item => {
+    navigate('assets');
+    extras.openAsset?.(item.details.assetId,'Material');
+  });
   const replayPanel = createReplayPanel(frame => {
     const rendered = state.renderedContext;
     if (!rendered) return;
@@ -215,7 +257,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
           element('p', {class: 'wb-muted'}, displayHint)), theme.element, density.element), inspector.element,
       replayPanel.element, diagnostics.element));
 
-  const extras = extraPages({selectItem});
+  const extras = extraPages({selectItem,getState:()=>state});
   const evidenceBody = element('div', {class: 'wb-card'});
   const assets = extras.assets ?? defaultPage('assets', 'Assets', element('p', {class: 'wb-muted'}, 'Select a feature in Scene to inspect it.'));
   const evidence = extras.evidence ?? defaultPage('evidence', 'Evidence', evidenceBody);
@@ -225,7 +267,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     element('span', {class: 'wb-status-source wb-muted'}, sourceLabel));
   const workspace = element('main', {class: 'wb-workspace'}, scene, panel, assets, evidence);
   root.classList.add('wb-shell');
-  root.replaceChildren(header, workspace, statusBar);
+  root.replaceChildren(header,workspace,statusBar,guide?.region ?? '',guide?.live ?? '');
 
   function setPanel(open) {
     panelPreference = open;
@@ -312,6 +354,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     evidence.hidden = state.taskRoute !== 'evidence';
     statusBar.hidden = state.taskRoute !== 'scene';
     extras.update?.(state);
+    guide?.update();
     if (state.focusRequest) {
       if (state.focusRequest.target === 'xr-entry') customPresentation?.focusEntry?.();
       const target = state.focusRequest.target === 'xr-entry' && customPresentation?.focusEntry ? null :
@@ -363,7 +406,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     }
   });
   listen(root, 'keydown', event => {
-    if (event.key === 'Escape' && wantsPanel() && event.target.tagName !== 'SELECT') setPanel(false);
+    if (event.key !== 'Escape' || event.target.tagName === 'SELECT') return;
+    if (guide?.close()) {event.preventDefault();return;}
+    if (wantsPanel()) setPanel(false);
   });
   listen(window, 'resize', updateLayout);
   listen(window.visualViewport, 'resize', updateLayout);
@@ -380,6 +425,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     requestAbort?.abort();
     observer.disconnect();
     replayPanel.dispose();
+    guide?.dispose();
     diagnostics.dispose();
     customPresentation?.destroy?.();
     bridge.dispose?.();

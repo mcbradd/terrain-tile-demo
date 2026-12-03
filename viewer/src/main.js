@@ -24,6 +24,7 @@ import { createTerrainView } from './ui/scene/camera-bridge.js';
 import { ChunkScheduler } from './streaming.js';
 import { parseReplay } from './replay.js';
 import { loadSourceAnalysis } from './ui/scene/source-grid.js';
+import { showWorkbenchRecovery } from './ui/recovery.js';
 
 const params = new URLSearchParams(location.search);
 export const legacyMode = ['probe', 'bench', 'present', 'tour', 'legacy'].some(key => params.get(key) === '1');
@@ -170,6 +171,43 @@ export function supportsFloatTarget(gl) {
   gl.deleteRenderbuffer(rb);
   gl.deleteTexture(tex);
   return ok;
+}
+
+function startupMessage(message) {
+  const banner = document.querySelector('#startup [role="status"]');
+  if (banner) banner.textContent = message;
+}
+
+function attachGraphicsRecovery(canvas,config) {
+  let fallback;
+  let focus;
+  const root = document.getElementById('workbench');
+  const loseContext = viewer.renderer.getContext().getExtension('WEBGL_lose_context');
+  canvas.addEventListener('webglcontextlost',event => {
+    event.preventDefault();
+    if (fallback) return;
+    focus = document.activeElement;
+    viewer.renderer.setAnimationLoop(null);
+    void viewer.workbench.exitImmersive?.();
+    root.hidden = true;
+    fallback = showWorkbenchRecovery({config,title:'Graphics interrupted',
+      note:'You can keep the current task while graphics recover or open the static evidence.',
+      retry() {
+        fallback.update('Retrying graphics…');
+        loseContext?.restoreContext();
+      },
+      back:() => location.reload(),
+    });
+  });
+  canvas.addEventListener('webglcontextrestored',() => {
+    if (!fallback) return;
+    fallback.close();
+    fallback = null;
+    root.hidden = false;
+    viewer.renderer.setAnimationLoop(frame);
+    const target = focus?.isConnected && !focus.closest('[hidden]') ? focus : canvas;
+    target.focus();
+  });
 }
 
 async function showFallback(canvas) {
@@ -1146,7 +1184,7 @@ function sceneItems(tile, entities = instances) {
   const items = new Map();
   for (const item of entities) {
     const {selectionId, meta, entry, yTL} = item;
-    const details = {name:meta.title ?? meta.name ?? entry.entity,
+    const details = {name:meta.title ?? meta.name ?? entry.entity,assetId:entry.entity,
       type:meta.class ?? 'Scene entity', coordinates:`E ${(tile.origin.E0 + entry.x).toFixed(1)} m · N ${(tile.origin.N_top - entry.z).toFixed(1)} m · ${yTL.toFixed(1)} m NAVD88`,
       source:meta.authoring?.license ?? meta.license ?? 'Tile-local placement'};
     items.set(selectionId, {id:selectionId, origin:'public', revision:meta.revision, details});
@@ -1626,7 +1664,14 @@ async function boot() {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: !legacyMode, depth: !legacyMode, stencil: false,
     powerPreference: 'high-performance' });
   if (!supportsFloatTarget(gl)) {
-    await showFallback(canvas);
+    if (legacyMode) await showFallback(canvas);
+    else {
+      startupMessage('Graphics unavailable. Loading recovery options…');
+      const config = await fetchJson('config.json',true);
+      canvas.remove();
+      showWorkbenchRecovery({config,title:'Interactive terrain unavailable',note:FALLBACK_TEXT,back:() => location.reload()});
+      viewer.fallback = true;
+    }
     return;
   }
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl });
@@ -1640,6 +1685,7 @@ async function boot() {
   viewer.controls = createControls(viewer.camera, canvas);
   buildPasses();
   if (legacyMode) {
+    document.getElementById('startup')?.setAttribute('hidden','');
     resize();
     window.addEventListener('resize', () => resize());
   }
@@ -1647,6 +1693,7 @@ async function boot() {
   // The AOI comes from data only (17.14): `?aoi=`, else the `aoi` key of the site's config.json.
   const cfg = await fetchJson('config.json', true);
   if (!legacyMode) {
+    startupMessage('Loading terrain workbench…');
     const [opaque, additive] = await Promise.all([fetchJson('look/opaque.json'), fetchJson('look/additive.json')]);
     Object.assign(viewer, {looks:{opaque, additive}, look:'opaque'});
     renderer.setAnimationLoop(frame);
@@ -1657,6 +1704,8 @@ async function boot() {
       setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,attachXr:attachWorkbenchXr,
       loadAnalysis:loadWorkbenchAnalysis,getStation:workbenchStation,
     });
+    document.getElementById('startup')?.setAttribute('hidden','');
+    attachGraphicsRecovery(canvas,cfg);
     await viewer.workbench.ready;
     return;
   }
@@ -1706,7 +1755,15 @@ Object.assign(viewer, { setProfile, setLook, setExaggeration, setToggles, setDeb
   layers, layersReady: Promise.resolve(false),
   resetCamera: () => resetView(viewer.camera, viewer.controls) });
 window.tilepipe = viewer;
-viewer.ready = boot().catch((e) => {
+viewer.ready = boot().catch(async (e) => {
+  if (!legacyMode) {
+    const config = await fetchJson('config.json',true);
+    document.getElementById('view')?.remove();
+    showWorkbenchRecovery({config,title:'Terrain workbench unavailable',
+      note:'The workbench could not load. Try again or open the technical evidence.',back:() => location.reload()});
+    viewer.fallback = true;
+    return;
+  }
   console.error(e);
   const p = document.body.appendChild(document.createElement('p'));
   p.id = 'load-error';

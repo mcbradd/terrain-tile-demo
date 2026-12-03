@@ -1,6 +1,6 @@
 import {button, element, status} from '../components/controls.js';
 
-export function createSelectionInspector(onSelect) {
+export function createSelectionInspector(onSelect,onInspect) {
   const selection = element('div', {class: 'wb-selection', role: 'status'});
   const list = element('ul', {class: 'wb-item-list', 'aria-label': 'Selectable features', tabindex: -1});
   const section = element('section', {class: 'wb-layer-list'}, element('h2', {}, 'Features'), list, selection);
@@ -33,8 +33,9 @@ export function createSelectionInspector(onSelect) {
     const facts = [['Type', details.type], ['Coordinates', details.coordinates], ['Source', details.source], ['Age', details.age]];
     const rows = facts.filter(([, value]) => typeof value === 'string' && value.length > 0)
       .flatMap(([label, value]) => [element('dt', {}, label), element('dd', {}, value)]);
-    selection.replaceChildren(element('h3', {}, details.name ?? selected.id),
-      rows.length > 0 ? element('dl', {}, ...rows) : element('p', {class: 'wb-muted'}, 'Feature details are unavailable.'));
+    selection.replaceChildren(element('h3',{},details.name ?? selected.id),
+      rows.length > 0 ? element('dl',{},...rows) : element('p',{class:'wb-muted'},'Feature details are unavailable.'),
+      details.assetId && onInspect ? button('Inspect asset',()=>onInspect(selected)) : '');
   }
   return {element: section, update};
 }
