@@ -102,6 +102,13 @@ async function replayPanel(page) {
 
 async function switchProfiles(page,{onStage = () => {}} = {}) {
   await panel(page);
+  const renderedEvidence = () => page.waitForFunction(() => {
+    const state = window.tilepipe.workbench.getState();
+    return state.evidenceState?.activeSurfaceId === state.renderedContext?.activeSurfaceId &&
+      /\btriangles$/.test(state.evidenceState?.resources?.label ?? '') &&
+      /Calculated focal-depth bound/.test(state.evidenceState?.quality?.detail ?? '');
+  });
+  await renderedEvidence();
   const original = await app(page);
   const initialCamera = await framing(page);
   const budgets = page.getByLabel('Content budget');
@@ -115,7 +122,8 @@ async function switchProfiles(page,{onStage = () => {}} = {}) {
     assert.deepEqual(await framing(page),initialCamera);
     assert.equal(state.displayPreview,original.displayPreview);
     assert.equal(state.actualSessionBlend,original.actualSessionBlend);
-    if (state.evidenceState) assert.equal(state.evidenceState.activeSurfaceId,state.renderedContext.activeSurfaceId);
+    assert.equal(state.evidenceState?.activeSurfaceId,state.renderedContext.activeSurfaceId);
+    assert.ok(state.evidenceState.resources);
   }
   const block = async request => {
     seen.release();
@@ -139,6 +147,7 @@ async function switchProfiles(page,{onStage = () => {}} = {}) {
     await sameSurface(original);
     gate.release();
     await settled(page);
+    await renderedEvidence();
     const committed = await app(page);
     assert.equal(committed.renderedContext.contentProfile,'workstation');
     assert.notEqual(committed.renderedContext.activeSurfaceId,original.renderedContext.activeSurfaceId);
@@ -165,6 +174,7 @@ async function switchProfiles(page,{onStage = () => {}} = {}) {
   }
   await retry(page).click();
   await settled(page);
+  await renderedEvidence();
   const recovered = await app(page);
   assert.equal(recovered.renderedContext.contentProfile,'integrated_laptop');
   await sameSurface(recovered);
@@ -355,6 +365,8 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
       }
       await page.goBack();
       const item = await pick(page);
+      await page.getByRole('complementary',{name:'Scene controls'}).getByRole('button',{name:'Close',exact:true}).click();
+      assert.equal(await page.locator('#workbench').getAttribute('data-detail-visible'),'false');
       await makeWarning(page);
       const camera = await pose(page);
       await page.getByRole('button',{name:/Quality warning/}).click();
@@ -363,8 +375,9 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
       await shown(page.getByRole('button',{name:/Quality warning/}));
       assert.equal((await app(page)).selectedItem.id,item.id);
       assert.deepEqual(await pose(page),camera);
+      assert.equal(await page.locator('#workbench').getAttribute('data-detail-visible'),'false');
       return {counts:{openDefaultEvidence:1,openWarningEvidence:1},
-        steps:['identify place and open Evidence','Back','select feature','zoom deliberately','open warning Evidence',
+        steps:['identify place and open Evidence','Back','select feature and close inspector','zoom deliberately','open warning Evidence',
           'Back restores exact warning and selection']};
     },
     async T02() {
