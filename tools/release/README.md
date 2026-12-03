@@ -22,6 +22,21 @@ The producer prepares `tools/release/candidate-gates.json` on trusted main using
 
 Prepare `tools/release/candidate-policy.json` independently on trusted main as well. It contains `schema:1`, the authenticated freeze's `content_id` and `source_sha`, the complete G6 `performance` plan, and `experience.browser_versions` with exact stable Chrome, Edge and Firefox versions. The performance plan covers all 30 short cases, six derived worst-case sustained runs, exact-source iteration and 20 disposal cycles. Runtime inventory and manifest bindings come from the authenticated freeze, not from a submitted observation. Missing policy remains a release blocker; do not fill missing measurements with fixture values.
 
+Generate the policy from the independently authenticated freeze and a separate setup file.
+
+```powershell
+uv run --locked python tools/release/prepare_policy.py --frozen <downloaded-freeze> --source-inputs <staged-source> --trusted-freeze <authenticated-run.json> --runtime-manifest-sha256 <manifest-digest> --setup <independent-reference-setup.json> --out <new-candidate-policy.json>
+```
+
+The setup file supplies schema 1 and these fields before measurement:
+
+- `reference` contains the named desktop `device`, Chromium `browser`, exact `browserVersion` and hardware `renderer`.
+- `cases` contains every `caseId` in the form `aoi/profile/B0` through `B4`. Each entry supplies the planned settled `generation`, `camera` vectors `position`, `quaternion`, `projection` and `target`, and `resourceInventory` with the expected `passes` and `textureIds`.
+- `iteration` selects the `aoi` for the five cold/warm pairs. `disposal` supplies the two distinct AOI/profile contexts `first` and `second` and a fixed `cacheAllowance` for `geometries`, `textures` and `renderTargets`.
+- `experience.browser_versions` pins the independent stable `chrome`, `edge` and `firefox` checks.
+
+The command derives the workload hashes, budgets, selected surfaces, required asset paths and checker fingerprints. It does not launch a browser or qualify a device. Select each sustained case from independently evaluated short traces using the fixed timing ranking. Build the six sustained observation contexts from those choices.
+
 `tools/release/check_candidate.py` runs the browser and full-artifact gates against the assembled candidate. Its CLI accepts `--candidate`, `--source-inputs`, `--source-commit`, `--freeze-receipt`, `--project-base`, and `--out`. It authenticates terminal core CI, rechecks source/runtime/evidence joins, geometry and art, native Blender, Unity replay, lifecycle and Perforce, the complete experience matrix, raw reference measurements, encoded media, and privacy. It emits exactly G0 through G6 only after every check passes. Outputs and diagnostic traces remain outside the publication tree.
 
 The finalizer seals the candidate before browser verification, so Evidence can check its identity during tests. It verifies that the gates leave every byte unchanged. This seal does not imply deployment or live verification: mutable attempt, deployed and verified pointers remain separate. The finalization workflow retains failure diagnostics and provisions a hash-pinned native Firefox for stable-browser checks.

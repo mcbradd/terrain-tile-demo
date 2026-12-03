@@ -1,5 +1,6 @@
 """Recheck exact-candidate measurement artifacts for G6."""
 
+from hashlib import sha256
 import math
 from pathlib import Path
 import re
@@ -19,11 +20,29 @@ CELLS = tuple(f"{aoi}/{profile}" for aoi in AOIS for profile in PROFILES)
 CASES = {f"{cell}/{workload}" for cell in CELLS for workload in WORKLOADS}
 _OBSERVATION_PATH = re.compile(r"evidence/observations/[a-z0-9][a-z0-9_-]*\.json")
 _HERO = "ent_generator_portable_a"
+REFERENCE_CHECKER_FILES = (
+    "tools/capture/capture.mjs", "tools/capture/reference.mjs",
+    *(f"tools/capture/performance/{name}.mjs" for name in (
+        "archive", "content_binding", "queries", "raw_acceptance", "reference_environment",
+        "resources", "session", "timing", "validation", "workloads",
+    )),
+    "tools/release/check_measurements.py", "tools/release/check_performance.mjs",
+    "tools/release/check_performance_surface.mjs", "viewer/src/resource_inventory.js",
+)
+DISPOSAL_CHECKER_FILES = (
+    "tests/verify_resource_disposal.mjs", "tools/capture/performance/content_binding.mjs",
+    "tools/capture/performance/resources.mjs", "tools/capture/performance/validation.mjs",
+    "tools/release/check_disposal.mjs", "viewer/src/resource_inventory.js",
+)
 
 
 def _check(test, message):
     if not test:
         raise ReleaseError(message)
+
+
+def checker_identity(paths):
+    return sha256(canonical_bytes({path: digest_file(ROOT / path) for path in paths})).hexdigest()
 
 
 def _raw(candidate, observations, role, filename):
@@ -114,20 +133,25 @@ def _asset_path(directory, descriptor, runtime):
     return relative
 
 
-def _bind_capture_plans(candidate, performance):
+def frozen_capture_inputs(candidate, content_id):
     manifest_path = candidate / "content-manifest.json"
     manifest = parse_json(manifest_path.read_bytes())
-    _check(manifest["kind"] == "content" and manifest_id(manifest) == performance["contentId"],
+    _check(manifest["kind"] == "content" and manifest_id(manifest) == content_id,
            "G6 independent plan identifies different frozen content")
     runtime = {row["path"]: row["sha256"] for row in manifest["files"] if row["scope"] == "runtime"}
+    frozen_source = {row["path"]: row["sha256"] for row in manifest["files"] if row["scope"] == "source"}
     bindings = {"runtimeFiles": runtime, "verifiedRuntimeFiles": len(runtime),
                 "contentManifestSha256": digest_file(manifest_path)}
     hero_dir = f"data/entities/{_HERO}"
     hero = _manifest_asset(candidate, runtime, f"{hero_dir}/entity.json")
     _check(hero["id"] == _HERO and type(hero["revision"]) is int and hero["revision"] > 0,
            "G6 frozen benchmark hero identity differs")
-    profiles = {profile: tomllib.loads((ROOT / "profiles" / f"{profile}.toml").read_text(encoding="utf-8"))["budget"]
-                for profile in PROFILES}
+    profiles = {}
+    for profile in PROFILES:
+        relative = f"profiles/{profile}.toml"
+        _check(digest_file(ROOT / relative) == frozen_source.get(relative),
+               f"G6 profile caps are stale for {profile}")
+        profiles[profile] = tomllib.loads((ROOT / relative).read_text(encoding="utf-8"))["budget"]
     source = {}
     for aoi in AOIS:
         directory = f"data/{aoi}"
@@ -158,6 +182,13 @@ def _bind_capture_plans(candidate, performance):
                 {"chunks": approved_chunks, "textures": [row["sha256"] for row in textures], "requiredFiles": required},
                 hero_file, hero_asset,
             )
+    return bindings, profiles, source
+
+
+def _bind_capture_plans(candidate, performance):
+    bindings, profiles, source = frozen_capture_inputs(candidate, performance["contentId"])
+    _check(performance["checkerHash"] == checker_identity(REFERENCE_CHECKER_FILES),
+           "G6 trusted reference plan checker differs from this verifier")
     cases = []
     for case in _plans(performance).values():
         surface, hero_path, hero_asset = source[(case["aoi"], case["profile"])]
@@ -166,6 +197,7 @@ def _bind_capture_plans(candidate, performance):
         if case["workloadId"] != "B0":
             _check(case["heroAsset"] == hero_asset, "G6 planned hero does not match the frozen profile LOD")
             surface = {**surface, "requiredFiles": {**surface["requiredFiles"], hero_path: hero_asset["payloadHash"]}}
+        _check(case.get("selectedSurface", surface) == surface, "G6 trusted case selected surface differs from the freeze")
         cases.append({**case, **bindings, "selectedSurface": surface})
     return {**performance, "cases": cases}
 
@@ -215,7 +247,8 @@ def _timed(candidate, observations, performance, scratch):
 
 def _disposal_plan(candidate, performance):
     plan = {**performance["disposal"], "contentId": performance["contentId"]}
-    require_digest(plan["checkerHash"], "G6 disposal checker hash")
+    _check(plan["checkerHash"] == checker_identity(DISPOSAL_CHECKER_FILES),
+           "G6 trusted disposal checker differs from this verifier")
     manifest = parse_json((candidate / "content-manifest.json").read_bytes())
     _check(manifest["kind"] == "content" and manifest["content_id"] == plan["contentId"],
            "G6 disposal plan does not identify the verified frozen content")
