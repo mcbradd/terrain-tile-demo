@@ -32,7 +32,7 @@ def build_evidence_index(root: Path, observations: dict, plan: dict, *, content_
         if (record["kind"] != requirement["kind"] or record["status"] != "pass"
                 or observation_state(observation, {**requirement["context"], "content_id": content_id}, root) != "current"):
             raise ReleaseError("evidence index observation is failed or stale")
-        item = {"label": requirement.get("label", role), "record": record,
+        item = {"role": role, "label": requirement.get("label", role), "record": record,
                 "observationId": identity, "applicability": "current", "path": path}
         if record["aoi"] in AOIS and record["profile"] in PROFILES:
             output["contexts"][record["aoi"]][record["profile"]]["observations"].append(item)

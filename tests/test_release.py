@@ -223,6 +223,25 @@ def test_public_workflow_inputs_invalidate_frozen_runtime(tmp_path, frozen_tree)
         finalize((repo, source, archive, proof, original), tmp_path / "stale", commit=current)
 
 
+@pytest.mark.parametrize("change", ["source", "runtime", "information"])
+def test_gate_rechecks_frozen_inputs_and_visible_identity(tmp_path, frozen_tree, change):
+    from tilepipe.release_gate_inputs import verify_frozen_candidate
+    finalize(frozen_tree, tmp_path / "sealed")
+    candidate = tmp_path / "restored"
+    verify_candidate_archive(tmp_path / "sealed/candidate", candidate,
+                             trusted_finalize={"id": 72, "attempt": 1, "source_sha": frozen_tree[-1]})
+    source, witness = frozen_tree[1], frozen_tree[3]
+    verify_frozen_candidate(candidate, source, witness)
+    if change == "source":
+        write(source, "viewer/src/engine.js", b"changed")
+    elif change == "runtime":
+        write(candidate, "index.html", b"changed")
+    else:
+        doc(candidate, "release-info.json", {"schema": 1, "contentId": "0" * 64})
+    with pytest.raises(ReleaseError):
+        verify_frozen_candidate(candidate, source, witness)
+
+
 def test_matched_images_are_sealed_only_with_the_checked_release(tmp_path, frozen_tree):
     first = finalize(frozen_tree, tmp_path / "plain")
     with_images = finalize(frozen_tree, tmp_path / "images", images=MATCHED_UNITY_IMAGE_PATHS)
