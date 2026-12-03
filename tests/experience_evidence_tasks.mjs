@@ -59,7 +59,7 @@ async function navigateScene(page,base,aoi) {
 
 async function fields(locator) {
   await show(locator.locator('dt').first());
-  return locator.locator('dt').evaluateAll(nodes => Object.fromEntries(nodes.map(node =>
+  return locator.evaluate(source => Object.fromEntries([...source.querySelectorAll('dt')].map(node =>
     [node.textContent.trim(),node.nextElementSibling.textContent.trim()])));
 }
 
