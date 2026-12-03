@@ -1,0 +1,655 @@
+{
+  "fixture_version": 1,
+  "source": {
+    "viewer/terrain.glsl": "void main() {}\n",
+    "data/alpha.elev": "0,1,2\n",
+    "profiles/desktop.toml": "limit = 5\n",
+    "data/beta.elev": "2,1,0\n",
+    "package-lock.json": "{}\n",
+    "docs/README.md": "Fixture procedure.\n"
+  },
+  "runtime": {
+    "index.html": "<main>Fixture</main>\n",
+    "data/beta/tile.json": "{\"aoi\":\"beta\"}\n",
+    "media/walkthrough.vtt": "WEBVTT\n",
+    "evidence/raw/frames.json": "[16.667,17]\n",
+    "reports/alpha/index.html": "<p>Fixture report</p>\n",
+    "data/alpha/tile.json": "{\"aoi\":\"alpha\"}\n"
+  },
+  "policy": {
+    "source": {
+      "docs/README.md": "documentation"
+    },
+    "runtime": {
+      "media/walkthrough.vtt": "caption",
+      "evidence/raw/frames.json": "observation",
+      "reports/alpha/index.html": "report"
+    }
+  },
+  "content": {
+    "schema": 1,
+    "kind": "content",
+    "content_id": "37710497f1d8b0d2cd8650035a74d0cf63fe7da1acbb71ca58a39a70e7d863ec",
+    "files": [
+      {
+        "scope": "runtime",
+        "path": "data/alpha/tile.json",
+        "sha256": "42b31a1cac9586aa54c7018bd2f92406e842887efb089336b3ed7a3f41195215"
+      },
+      {
+        "scope": "runtime",
+        "path": "data/beta/tile.json",
+        "sha256": "d495bc7f33b789a42cf1e2b883e39df6320df8ba3f2892b4cdf1bf7e1c75b533"
+      },
+      {
+        "scope": "runtime",
+        "path": "index.html",
+        "sha256": "7f0b844d21b2c506e0956dde6685b6164d465dd9491e12b442d7a42a248b9e01"
+      },
+      {
+        "scope": "source",
+        "path": "data/alpha.elev",
+        "sha256": "2d30387d8a2c5a42f321afe163cc445eab042b9a05f5984ec751706bda77d1e5"
+      },
+      {
+        "scope": "source",
+        "path": "data/beta.elev",
+        "sha256": "0d9487e0dd048529919f1341351a0f5018f5ba1bed64336e047e6da251abc004"
+      },
+      {
+        "scope": "source",
+        "path": "package-lock.json",
+        "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+      },
+      {
+        "scope": "source",
+        "path": "profiles/desktop.toml",
+        "sha256": "bf95605199045f4d8ed8ada8b89082b8e99fa46911832adedac5311cc7ecae11"
+      },
+      {
+        "scope": "source",
+        "path": "viewer/terrain.glsl",
+        "sha256": "12e3f0ab9f3e6b936c95dcfe87f4f506f6b2e3108281ea220ce1e0360cfe739a"
+      }
+    ],
+    "exclusions": [
+      {
+        "scope": "runtime",
+        "path": "content-manifest.json",
+        "reason": "detached-content-manifest"
+      },
+      {
+        "scope": "runtime",
+        "path": "content-manifest.sha256",
+        "reason": "detached-content-digest"
+      },
+      {
+        "scope": "runtime",
+        "path": "evidence/raw/frames.json",
+        "reason": "observation"
+      },
+      {
+        "scope": "runtime",
+        "path": "media/walkthrough.vtt",
+        "reason": "caption"
+      },
+      {
+        "scope": "runtime",
+        "path": "release-manifest.json",
+        "reason": "detached-release-manifest"
+      },
+      {
+        "scope": "runtime",
+        "path": "release-manifest.sha256",
+        "reason": "detached-release-digest"
+      },
+      {
+        "scope": "runtime",
+        "path": "reports/alpha/index.html",
+        "reason": "report"
+      },
+      {
+        "scope": "source",
+        "path": "docs/README.md",
+        "reason": "documentation"
+      }
+    ]
+  },
+  "release": {
+    "schema": 1,
+    "kind": "release",
+    "release_id": "2d1ca92cce32d32d9a84c8b307bbab3ca5801df92988d0cab8ea6aec8e33cefb",
+    "files": [
+      {
+        "scope": "publication",
+        "path": "content-manifest.json",
+        "sha256": "6b95ab6fc7610fa31b0f2c94e8e92ba38ba5c0157792dca82207384a6ccf0d63"
+      },
+      {
+        "scope": "publication",
+        "path": "data/alpha/tile.json",
+        "sha256": "42b31a1cac9586aa54c7018bd2f92406e842887efb089336b3ed7a3f41195215"
+      },
+      {
+        "scope": "publication",
+        "path": "data/beta/tile.json",
+        "sha256": "d495bc7f33b789a42cf1e2b883e39df6320df8ba3f2892b4cdf1bf7e1c75b533"
+      },
+      {
+        "scope": "publication",
+        "path": "evidence/raw/frames.json",
+        "sha256": "e6e29e1c350dd49c62f80ed2e7abe96d58150e4251c885edc646322f17447874"
+      },
+      {
+        "scope": "publication",
+        "path": "index.html",
+        "sha256": "7f0b844d21b2c506e0956dde6685b6164d465dd9491e12b442d7a42a248b9e01"
+      },
+      {
+        "scope": "publication",
+        "path": "media/walkthrough.vtt",
+        "sha256": "73420fdc06730575e08b8a09b5b3824e0f2a9d2dd742640613490ef3abac2bd0"
+      },
+      {
+        "scope": "publication",
+        "path": "reports/alpha/index.html",
+        "sha256": "04273a7cbaaf10f7c17019640badb3b851e91f3ee77ae0b0c599350dfe515046"
+      }
+    ],
+    "exclusions": [
+      {
+        "scope": "publication",
+        "path": "release-manifest.json",
+        "reason": "detached-release-manifest"
+      },
+      {
+        "scope": "publication",
+        "path": "release-manifest.sha256",
+        "reason": "detached-release-digest"
+      }
+    ]
+  },
+  "detached_content": "{\"content_id\":\"37710497f1d8b0d2cd8650035a74d0cf63fe7da1acbb71ca58a39a70e7d863ec\",\"exclusions\":[{\"path\":\"content-manifest.json\",\"reason\":\"detached-content-manifest\",\"scope\":\"runtime\"},{\"path\":\"content-manifest.sha256\",\"reason\":\"detached-content-digest\",\"scope\":\"runtime\"},{\"path\":\"evidence/raw/frames.json\",\"reason\":\"observation\",\"scope\":\"runtime\"},{\"path\":\"media/walkthrough.vtt\",\"reason\":\"caption\",\"scope\":\"runtime\"},{\"path\":\"release-manifest.json\",\"reason\":\"detached-release-manifest\",\"scope\":\"runtime\"},{\"path\":\"release-manifest.sha256\",\"reason\":\"detached-release-digest\",\"scope\":\"runtime\"},{\"path\":\"reports/alpha/index.html\",\"reason\":\"report\",\"scope\":\"runtime\"},{\"path\":\"docs/README.md\",\"reason\":\"documentation\",\"scope\":\"source\"}],\"files\":[{\"path\":\"data/alpha/tile.json\",\"scope\":\"runtime\",\"sha256\":\"42b31a1cac9586aa54c7018bd2f92406e842887efb089336b3ed7a3f41195215\"},{\"path\":\"data/beta/tile.json\",\"scope\":\"runtime\",\"sha256\":\"d495bc7f33b789a42cf1e2b883e39df6320df8ba3f2892b4cdf1bf7e1c75b533\"},{\"path\":\"index.html\",\"scope\":\"runtime\",\"sha256\":\"7f0b844d21b2c506e0956dde6685b6164d465dd9491e12b442d7a42a248b9e01\"},{\"path\":\"data/alpha.elev\",\"scope\":\"source\",\"sha256\":\"2d30387d8a2c5a42f321afe163cc445eab042b9a05f5984ec751706bda77d1e5\"},{\"path\":\"data/beta.elev\",\"scope\":\"source\",\"sha256\":\"0d9487e0dd048529919f1341351a0f5018f5ba1bed64336e047e6da251abc004\"},{\"path\":\"package-lock.json\",\"scope\":\"source\",\"sha256\":\"ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356\"},{\"path\":\"profiles/desktop.toml\",\"scope\":\"source\",\"sha256\":\"bf95605199045f4d8ed8ada8b89082b8e99fa46911832adedac5311cc7ecae11\"},{\"path\":\"viewer/terrain.glsl\",\"scope\":\"source\",\"sha256\":\"12e3f0ab9f3e6b936c95dcfe87f4f506f6b2e3108281ea220ce1e0360cfe739a\"}],\"kind\":\"content\",\"schema\":1}\n",
+  "expected_context": {
+    "aoi": "alpha",
+    "profile": "desktop",
+    "workload_id": "B1",
+    "content_id": "37710497f1d8b0d2cd8650035a74d0cf63fe7da1acbb71ca58a39a70e7d863ec",
+    "checker_hash": "91a430a6887b35375667591566f5d93c997d1a34c48bedf9232dc56e6ba7c1d2",
+    "workload_hash": "6c61ac8c4948502de155e1e73274efafa611ede305b617272d0bfd1d9f064b4f",
+    "environment": {
+      "renderer": "fixture",
+      "device": "reference fixture",
+      "browser": {
+        "name": "test",
+        "version": "1"
+      },
+      "viewport": {
+        "width_px": 1920,
+        "height_px": 1080,
+        "dpr": 1
+      },
+      "visibility": "visible",
+      "refresh_hz": 60,
+      "power_state": null,
+      "gpu_timing": "unavailable"
+    },
+    "measurement_scope": {
+      "boundary": "whole-renderer",
+      "active_surface_id": "8b96d2812c144c100705146e0086d990879816e2e393231020b29a461718f3da",
+      "view_assumptions": {
+        "distance_m": 0.75,
+        "exaggeration": 1.5,
+        "description": "Vue β"
+      }
+    }
+  },
+  "observations": [
+    {
+      "expected_state": "current",
+      "observation_id": "dbd5b5a1b3f09fb446c49b3e8a355fe24c5aaee153342a68cab948871b117c5b",
+      "record": {
+        "aoi": "alpha",
+        "profile": "desktop",
+        "workload_id": "B1",
+        "content_id": "37710497f1d8b0d2cd8650035a74d0cf63fe7da1acbb71ca58a39a70e7d863ec",
+        "checker_hash": "91a430a6887b35375667591566f5d93c997d1a34c48bedf9232dc56e6ba7c1d2",
+        "workload_hash": "6c61ac8c4948502de155e1e73274efafa611ede305b617272d0bfd1d9f064b4f",
+        "environment": {
+          "renderer": "fixture",
+          "device": "reference fixture",
+          "browser": {
+            "name": "test",
+            "version": "1"
+          },
+          "viewport": {
+            "width_px": 1920,
+            "height_px": 1080,
+            "dpr": 1
+          },
+          "visibility": "visible",
+          "refresh_hz": 60,
+          "power_state": null,
+          "gpu_timing": "unavailable"
+        },
+        "measurement_scope": {
+          "boundary": "whole-renderer",
+          "active_surface_id": "8b96d2812c144c100705146e0086d990879816e2e393231020b29a461718f3da",
+          "view_assumptions": {
+            "distance_m": 0.75,
+            "exaggeration": 1.5,
+            "description": "Vue β"
+          }
+        },
+        "schema": 1,
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "checker_version": "fixture/1",
+        "captured_utc": "2026-12-02T22:00:00Z",
+        "units": {
+          "p95": "ms"
+        },
+        "thresholds": {
+          "p95": {
+            "op": "<=",
+            "limit": 20
+          }
+        },
+        "values": {
+          "p95": 16.667
+        },
+        "artifacts": [
+          {
+            "path": "reports/alpha/index.html",
+            "sha256": "04273a7cbaaf10f7c17019640badb3b851e91f3ee77ae0b0c599350dfe515046"
+          }
+        ],
+        "raw_samples": [
+          {
+            "path": "evidence/raw/frames.json",
+            "sha256": "e6e29e1c350dd49c62f80ed2e7abe96d58150e4251c885edc646322f17447874"
+          }
+        ],
+        "kind": "measured",
+        "status": "pass"
+      }
+    },
+    {
+      "expected_state": "current",
+      "observation_id": "20f8e748160134c485693db0f9c1359552964311825ecc09319f5e285c4fff59",
+      "record": {
+        "aoi": "alpha",
+        "profile": "desktop",
+        "workload_id": "B1",
+        "content_id": "37710497f1d8b0d2cd8650035a74d0cf63fe7da1acbb71ca58a39a70e7d863ec",
+        "checker_hash": "91a430a6887b35375667591566f5d93c997d1a34c48bedf9232dc56e6ba7c1d2",
+        "workload_hash": "6c61ac8c4948502de155e1e73274efafa611ede305b617272d0bfd1d9f064b4f",
+        "environment": {
+          "renderer": "fixture",
+          "device": "reference fixture",
+          "browser": {
+            "name": "test",
+            "version": "1"
+          },
+          "viewport": {
+            "width_px": 1920,
+            "height_px": 1080,
+            "dpr": 1
+          },
+          "visibility": "visible",
+          "refresh_hz": 60,
+          "power_state": null,
+          "gpu_timing": "unavailable"
+        },
+        "measurement_scope": {
+          "boundary": "whole-renderer",
+          "active_surface_id": "8b96d2812c144c100705146e0086d990879816e2e393231020b29a461718f3da",
+          "view_assumptions": {
+            "distance_m": 0.75,
+            "exaggeration": 1.5,
+            "description": "Vue β"
+          }
+        },
+        "schema": 1,
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "checker_version": "fixture/1",
+        "captured_utc": "2026-12-02T22:00:00Z",
+        "units": {
+          "p95": "ms"
+        },
+        "thresholds": {
+          "p95": {
+            "op": "<=",
+            "limit": 20
+          }
+        },
+        "values": {
+          "p95": 16.667
+        },
+        "artifacts": [
+          {
+            "path": "reports/alpha/index.html",
+            "sha256": "04273a7cbaaf10f7c17019640badb3b851e91f3ee77ae0b0c599350dfe515046"
+          }
+        ],
+        "raw_samples": [],
+        "kind": "deterministic_check",
+        "status": "fail"
+      }
+    },
+    {
+      "expected_state": "current",
+      "observation_id": "a1dc363655509c47d634e15327c08ff2a2fab373aec8d72b3dc03a3c1d0f11a8",
+      "record": {
+        "aoi": "alpha",
+        "profile": "desktop",
+        "workload_id": "B1",
+        "content_id": "37710497f1d8b0d2cd8650035a74d0cf63fe7da1acbb71ca58a39a70e7d863ec",
+        "checker_hash": "91a430a6887b35375667591566f5d93c997d1a34c48bedf9232dc56e6ba7c1d2",
+        "workload_hash": "6c61ac8c4948502de155e1e73274efafa611ede305b617272d0bfd1d9f064b4f",
+        "environment": {
+          "renderer": "fixture",
+          "device": "reference fixture",
+          "browser": {
+            "name": "test",
+            "version": "1"
+          },
+          "viewport": {
+            "width_px": 1920,
+            "height_px": 1080,
+            "dpr": 1
+          },
+          "visibility": "visible",
+          "refresh_hz": 60,
+          "power_state": null,
+          "gpu_timing": "unavailable"
+        },
+        "measurement_scope": {
+          "boundary": "whole-renderer",
+          "active_surface_id": "8b96d2812c144c100705146e0086d990879816e2e393231020b29a461718f3da",
+          "view_assumptions": {
+            "distance_m": 0.75,
+            "exaggeration": 1.5,
+            "description": "Vue β"
+          }
+        },
+        "schema": 1,
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "checker_version": "fixture/1",
+        "captured_utc": "2026-12-02T22:00:00Z",
+        "units": {
+          "p95": "ms"
+        },
+        "thresholds": {
+          "p95": {
+            "op": "<=",
+            "limit": 20
+          }
+        },
+        "values": {
+          "p95": 16.667
+        },
+        "artifacts": [
+          {
+            "path": "reports/alpha/index.html",
+            "sha256": "04273a7cbaaf10f7c17019640badb3b851e91f3ee77ae0b0c599350dfe515046"
+          }
+        ],
+        "raw_samples": [],
+        "kind": "agent_visual_review",
+        "status": "warn"
+      }
+    },
+    {
+      "expected_state": "current",
+      "observation_id": "10e8dc29e12276919974aaff579a259c1f111cf9b767fbcde8e3a64448a63cc4",
+      "record": {
+        "aoi": "alpha",
+        "profile": "desktop",
+        "workload_id": "B1",
+        "content_id": "37710497f1d8b0d2cd8650035a74d0cf63fe7da1acbb71ca58a39a70e7d863ec",
+        "checker_hash": "91a430a6887b35375667591566f5d93c997d1a34c48bedf9232dc56e6ba7c1d2",
+        "workload_hash": "6c61ac8c4948502de155e1e73274efafa611ede305b617272d0bfd1d9f064b4f",
+        "environment": {
+          "renderer": "fixture",
+          "device": "reference fixture",
+          "browser": {
+            "name": "test",
+            "version": "1"
+          },
+          "viewport": {
+            "width_px": 1920,
+            "height_px": 1080,
+            "dpr": 1
+          },
+          "visibility": "visible",
+          "refresh_hz": 60,
+          "power_state": null,
+          "gpu_timing": "unavailable"
+        },
+        "measurement_scope": {
+          "boundary": "whole-renderer",
+          "active_surface_id": "8b96d2812c144c100705146e0086d990879816e2e393231020b29a461718f3da",
+          "view_assumptions": {
+            "distance_m": 0.75,
+            "exaggeration": 1.5,
+            "description": "Vue β"
+          }
+        },
+        "schema": 1,
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "checker_version": "fixture/1",
+        "captured_utc": "2026-12-02T22:00:00Z",
+        "units": {
+          "p95": "ms"
+        },
+        "thresholds": {
+          "p95": {
+            "op": "<=",
+            "limit": 20
+          }
+        },
+        "values": {
+          "p95": 16.667
+        },
+        "artifacts": [
+          {
+            "path": "reports/alpha/index.html",
+            "sha256": "04273a7cbaaf10f7c17019640badb3b851e91f3ee77ae0b0c599350dfe515046"
+          }
+        ],
+        "raw_samples": [],
+        "kind": "synthetic_fixture",
+        "status": "pass"
+      }
+    },
+    {
+      "expected_state": "current",
+      "observation_id": "dbec8768fbb2c74e2b5106f7f5c110d1dabd3ff5ad1824fcf69c94ea0b3d1b4d",
+      "record": {
+        "aoi": "alpha",
+        "profile": "desktop",
+        "workload_id": "B1",
+        "content_id": "37710497f1d8b0d2cd8650035a74d0cf63fe7da1acbb71ca58a39a70e7d863ec",
+        "checker_hash": "91a430a6887b35375667591566f5d93c997d1a34c48bedf9232dc56e6ba7c1d2",
+        "workload_hash": "6c61ac8c4948502de155e1e73274efafa611ede305b617272d0bfd1d9f064b4f",
+        "environment": {
+          "renderer": "fixture",
+          "device": "reference fixture",
+          "browser": {
+            "name": "test",
+            "version": "1"
+          },
+          "viewport": {
+            "width_px": 1920,
+            "height_px": 1080,
+            "dpr": 1
+          },
+          "visibility": "visible",
+          "refresh_hz": 60,
+          "power_state": null,
+          "gpu_timing": "unavailable"
+        },
+        "measurement_scope": {
+          "boundary": "whole-renderer",
+          "active_surface_id": "8b96d2812c144c100705146e0086d990879816e2e393231020b29a461718f3da",
+          "view_assumptions": {
+            "distance_m": 0.75,
+            "exaggeration": 1.5,
+            "description": "Vue β"
+          }
+        },
+        "schema": 1,
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "checker_version": "fixture/1",
+        "captured_utc": "2026-12-02T22:00:00Z",
+        "units": {
+          "p95": "ms"
+        },
+        "thresholds": {
+          "p95": {
+            "op": "<=",
+            "limit": 20
+          }
+        },
+        "values": {
+          "p95": 16.667
+        },
+        "artifacts": [
+          {
+            "path": "reports/alpha/index.html",
+            "sha256": "04273a7cbaaf10f7c17019640badb3b851e91f3ee77ae0b0c599350dfe515046"
+          }
+        ],
+        "raw_samples": [],
+        "kind": "assumption",
+        "status": "informational"
+      }
+    },
+    {
+      "expected_state": "historical",
+      "observation_id": "9984802f348d28efbf8d58c1da5f1c27a6ae0d8fd33ee82214506b230e6d8eaf",
+      "record": {
+        "aoi": "alpha",
+        "profile": "desktop",
+        "workload_id": "B1",
+        "content_id": "37710497f1d8b0d2cd8650035a74d0cf63fe7da1acbb71ca58a39a70e7d863ec",
+        "checker_hash": "91a430a6887b35375667591566f5d93c997d1a34c48bedf9232dc56e6ba7c1d2",
+        "workload_hash": "6c61ac8c4948502de155e1e73274efafa611ede305b617272d0bfd1d9f064b4f",
+        "environment": {
+          "renderer": "fixture",
+          "device": "reference fixture",
+          "browser": {
+            "name": "test",
+            "version": "1"
+          },
+          "viewport": {
+            "width_px": 1920,
+            "height_px": 1080,
+            "dpr": 1
+          },
+          "visibility": "visible",
+          "refresh_hz": 60,
+          "power_state": null,
+          "gpu_timing": "unavailable"
+        },
+        "measurement_scope": {
+          "boundary": "whole-renderer",
+          "active_surface_id": "8b96d2812c144c100705146e0086d990879816e2e393231020b29a461718f3da",
+          "view_assumptions": {
+            "distance_m": 0.75,
+            "exaggeration": 1.5,
+            "description": "Vue β"
+          }
+        },
+        "schema": 1,
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "checker_version": "fixture/1",
+        "captured_utc": "2026-12-02T22:00:00Z",
+        "units": {
+          "p95": "ms"
+        },
+        "thresholds": {
+          "p95": {
+            "op": "<=",
+            "limit": 20
+          }
+        },
+        "values": {
+          "p95": 16.667
+        },
+        "artifacts": [
+          {
+            "path": "reports/alpha/index.html",
+            "sha256": "04273a7cbaaf10f7c17019640badb3b851e91f3ee77ae0b0c599350dfe515046"
+          }
+        ],
+        "raw_samples": [],
+        "kind": "historical",
+        "status": "pass"
+      }
+    },
+    {
+      "expected_state": "unavailable",
+      "observation_id": "28014f2528aad52134422b8299bcad9df2c77b0e46c21d7d1f1fc75b1c937022",
+      "record": {
+        "aoi": "alpha",
+        "profile": "desktop",
+        "workload_id": "B1",
+        "content_id": "37710497f1d8b0d2cd8650035a74d0cf63fe7da1acbb71ca58a39a70e7d863ec",
+        "checker_hash": "91a430a6887b35375667591566f5d93c997d1a34c48bedf9232dc56e6ba7c1d2",
+        "workload_hash": "6c61ac8c4948502de155e1e73274efafa611ede305b617272d0bfd1d9f064b4f",
+        "environment": {
+          "renderer": "fixture",
+          "device": "reference fixture",
+          "browser": {
+            "name": "test",
+            "version": "1"
+          },
+          "viewport": {
+            "width_px": 1920,
+            "height_px": 1080,
+            "dpr": 1
+          },
+          "visibility": "visible",
+          "refresh_hz": 60,
+          "power_state": null,
+          "gpu_timing": "unavailable"
+        },
+        "measurement_scope": {
+          "boundary": "whole-renderer",
+          "active_surface_id": "8b96d2812c144c100705146e0086d990879816e2e393231020b29a461718f3da",
+          "view_assumptions": {
+            "distance_m": 0.75,
+            "exaggeration": 1.5,
+            "description": "Vue β"
+          }
+        },
+        "schema": 1,
+        "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "checker_version": "fixture/1",
+        "captured_utc": "2026-12-02T22:00:00Z",
+        "units": {
+          "p95": "ms"
+        },
+        "thresholds": {
+          "p95": {
+            "op": "<=",
+            "limit": 20
+          }
+        },
+        "values": {
+          "p95": null
+        },
+        "artifacts": [
+          {
+            "path": "reports/alpha/index.html",
+            "sha256": "04273a7cbaaf10f7c17019640badb3b851e91f3ee77ae0b0c599350dfe515046"
+          }
+        ],
+        "raw_samples": [],
+        "kind": "unavailable",
+        "status": "unavailable"
+      }
+    }
+  ]
+}
