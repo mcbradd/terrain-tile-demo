@@ -54,10 +54,14 @@ test('gallery applies the responsive workbench rules and keeps detail recovery r
   const canvas = page.locator('canvas');
   const layers = page.getByRole('button', {name: 'Layers'});
   const panel = page.getByRole('complementary', {name: 'Scene controls'});
+  await page.getByRole('button',{name:'Quality warning'}).waitFor();
   for (const [width, height, type] of [[1440, 900, 'wide'], [2048, 993, 'wide'], [1280, 720, 'wide'],
     [1024, 768, 'medium'], [768, 1024, 'medium'], [390, 844, 'phone'], [320, 568, 'phone'], [844, 390, 'medium']]) {
     await page.setViewportSize({width, height});
-    await page.waitForFunction(expected => document.getElementById('component-gallery').dataset.layout === expected, type);
+    await page.waitForFunction(({type,height}) => {
+      const shell = document.getElementById('component-gallery');
+      return shell.dataset.layout === type && shell.style.getPropertyValue('--wb-viewport-height') === height+'px';
+    },{type,height});
     await canvas.waitFor();
     const rect = await canvas.boundingBox();
     if (type === 'wide') assert.ok(rect.width >= width * .65);
@@ -69,7 +73,8 @@ test('gallery applies the responsive workbench rules and keeps detail recovery r
     }
     if (type === 'medium') {
       const workspace = await page.locator('.wb-workspace').boundingBox();
-      assert.ok(rect.width * rect.height >= workspace.width * workspace.height * .60);
+      assert.ok(rect.width * rect.height >= workspace.width * workspace.height * .60,
+        width + ' x ' + height + ': canvas ' + JSON.stringify(rect) + ' in ' + JSON.stringify(workspace));
     }
     assert.equal(await shell.evaluate(node => node.scrollWidth <= node.clientWidth), true);
   }
@@ -181,6 +186,7 @@ test('workbench bridge preserves rendered evidence during supersession and fits 
     const sample = {id: 'generator', origin: 'public', details: {name: 'Foundation asset', coordinates: '−10 m, 4 m'}};
     const bridge = {
       loadContext(request, context) { pending.set(request.contentProfile, context); },
+      resize(rect) { operations.push(['resize', rect]); },
       fit(rect, options) { operations.push(['fit', rect, options]); },
       view(action) { operations.push(['view', action]); },
     };
@@ -198,6 +204,13 @@ test('workbench bridge preserves rendered evidence during supersession and fits 
   await control.selectOption('workstation');
   await page.getByText(/Loading Test place · Workstation content budget.*Showing Test place · Laptop/).waitFor();
   await page.getByRole('button', {name: 'Active surface warning A'}).waitFor();
+  await page.waitForFunction(() => {
+    const {operations} = window.fixture;
+    const initial = operations.find(([kind]) => kind === 'fit');
+    const lastResize = operations.findLast(([kind]) => kind === 'resize');
+    return initial && lastResize && lastResize[1].height < initial[1].height;
+  });
+  assert.equal(await page.evaluate(() => window.fixture.operations.filter(([kind]) => kind === 'fit').length), 1);
   await control.selectOption('mobile_ar');
   await page.waitForFunction(() => window.fixture.pending.has('mobile_ar'));
   await page.evaluate(() => {

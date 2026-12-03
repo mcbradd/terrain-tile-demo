@@ -38,6 +38,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const events = new AbortController();
   let state = createUiState(routes, address);
   let layout;
+  let viewport;
   let compactToolbar = false;
   let panelPreference = null;
   let pointerActive = false;
@@ -49,6 +50,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   let rendererEvidence;
   let comparisonReference;
   let rectBefore;
+  let fitLayoutBefore;
   let pointerStart;
   let pickEpoch = 0;
   let selectedView = 'perspective';
@@ -76,7 +78,12 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       rectBefore = rect;
       bridge.resize?.(rect);
     }
-    if ((initialFitPending || resized && tracksOverview) && state.renderedContext?.coverage !== 'unavailable' && state.renderedContext) {
+    const fitLayout = [viewport.width,viewport.height,layout.detail === 'dock' && wantsPanel()].join(':');
+    const layoutChanged = fitLayout !== fitLayoutBefore;
+    fitLayoutBefore = fitLayout;
+    // Loading notices can resize the canvas without asking to reframe the terrain.
+    if ((initialFitPending || resized && layoutChanged && tracksOverview) &&
+        state.renderedContext && state.renderedContext.coverage !== 'unavailable') {
       initialFitPending = false;
       fit();
     }
@@ -294,9 +301,10 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   function updateLayout() {
     if (pointerActive) { layoutPending = true; return; }
     layoutPending = false;
-    const viewport = window.visualViewport;
-    const width = viewport?.width ?? window.innerWidth;
-    const height = viewport?.height ?? window.innerHeight;
+    const visualViewport = window.visualViewport;
+    const width = visualViewport?.width ?? window.innerWidth;
+    const height = visualViewport?.height ?? window.innerHeight;
+    viewport = {width,height};
     const focusWithinInspector = wantsPanel() && panel.contains(document.activeElement);
     if (focusWithinInspector) panelPreference = true;
     layout = sceneLayout({width,height,actualSessionBlend:state.actualSessionBlend,

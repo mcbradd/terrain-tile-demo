@@ -69,7 +69,7 @@ async function setup(t) {
               items:rows.map(row=>({id:row.id,origin:'public'}))});
           }},extraPages({selectItem}){
             const a=createAssetsPage({projectBase:base,selectItem,loadRevisions:async()=>[{
-              id:'${generator}',title:'Portable generator',class:'generator',revision:2,current:true,status:'current',
+              id:'${generator}',title:'Portable generator',class:'generator',revision:rows[0].version,current:true,status:'active',
               descriptor:{file:'${generator}/entity.json',sha256:rows[0].content_sha256},direct_uses:[{type:'scene',id:'anza_borrego_01'}]}]});
             const e=createEvidencePage({projectBase:base,loadEvidence:async()=>(${JSON.stringify(evidence)}),reportPath:()=> 'reports/alpha/index.html'});
             return {assets:a.element,evidence:e.element,update:state=>{a.update(state);e.update(state);}};
