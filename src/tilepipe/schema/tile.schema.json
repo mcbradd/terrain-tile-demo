@@ -370,12 +370,15 @@
         "overlay": {
           "type": "object",
           "properties": {
-            "format": {"const": "RGBA8_UNORM"},
+            "format": {"enum": ["RG8_UNORM", "RGBA8_UNORM"]},
             "width": {"const": 1024},
             "height": {"const": 1024},
-            "bytes": {"const": 4194304},
+            "bytes": {"enum": [2097152, 4194304]},
             "tex_samples": {"const": 1}
           },
+          "if": {"properties": {"format": {"const": "RG8_UNORM"}}},
+          "then": {"properties": {"bytes": {"const": 2097152}}},
+          "else": {"properties": {"bytes": {"const": 4194304}}},
           "required": ["format", "width", "height", "bytes", "tex_samples"],
           "additionalProperties": false
         },

@@ -27,12 +27,12 @@ async function getBuffer(url, signal) {
 }
 
 // Mark every texel a TL polyline passes through, stepping half a texel along each segment.
-function rasterize(px, n, extent, pts, channel) {
+function rasterize(px, n, extent, pts, channel, channels) {
   const k = n / extent;
   const put = (x, z) => {
     const c = Math.min(n - 1, Math.max(0, Math.floor(x * k)));
     const r = Math.min(n - 1, Math.max(0, Math.floor(z * k)));
-    px[(r * n + c) * 4 + channel] = 255;
+    px[(r * n + c) * channels + channel] = 255;
   };
   for (let i = 0; i + 1 < pts.length; i++) {
     const [x0, z0] = pts[i];
@@ -87,14 +87,17 @@ export function createLayers(deps) {
     signal.throwIfAborted();
     const n = L.overlay.width;
     const extent = tile.extent_m;
-    const px = new Uint8Array(n * n * 4);
-    for (const line of decodeStreams(new Uint16Array(sb), extent)) rasterize(px, n, extent, line, 0);
+    // The shader only reads the stream and route channels. Keep RGBA for older tile manifests.
+    const packed = L.overlay.format === 'RG8_UNORM';
+    const channels = packed ? 2 : 4;
+    const px = new Uint8Array(n * n * channels);
+    for (const line of decodeStreams(new Uint16Array(sb), extent)) rasterize(px, n, extent, line, 0, channels);
     state.rows = new Float32Array(tb);
     if (state.rows.length !== 3 * L.track.points) throw new Error(`${L.track.file}: ${state.rows.length} floats`);
     const route = [];
     for (let i = 0; i < state.rows.length; i += 3) route.push([state.rows[i + 1], state.rows[i + 2]]);
-    rasterize(px, n, extent, route, 1);
-    const tex = new THREE.DataTexture(px, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);
+    rasterize(px, n, extent, route, 1, channels);
+    const tex = new THREE.DataTexture(px, n, n, packed ? THREE.RGFormat : THREE.RGBAFormat, THREE.UnsignedByteType);
     Object.assign(tex, { colorSpace: THREE.NoColorSpace, flipY: false, generateMipmaps: false,
       minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true });
     const lin = (hex) => new THREE.Vector3(...deps.srgbHexToLinear(hex));

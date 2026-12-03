@@ -78,6 +78,19 @@ def dist(root: Path) -> Path:
 
 # ---------------------------------------------------------------- rules
 
+def test_overlay_schema_binds_each_format_to_its_storage(built):
+    tile = json.loads((dist(built) / "tile.json").read_text(encoding="utf-8"))
+    overlay = tile["layers"]["overlay"]
+    assert overlay == {"format": "RG8_UNORM", "width": 1024, "height": 1024, "bytes": 2097152, "tex_samples": 1}
+    assert not config.schema_errors(tile, "tile")
+    overlay["format"] = "RGBA8_UNORM"
+    assert config.schema_errors(tile, "tile")
+    overlay["bytes"] = 4194304
+    assert not config.schema_errors(tile, "tile")
+    overlay["format"] = "RG8_UNORM"
+    assert config.schema_errors(tile, "tile")
+
+
 def test_rule_LAY_01_pass(built):
     r = run_rule("LAY-01", ctx_of(built), TILE, "PASS")
     assert r.measured <= 20.0
