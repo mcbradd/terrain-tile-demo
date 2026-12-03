@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "observation.schema.json",
+  "title": "Detached evidence observation",
+  "type": "object",
+  "required": ["observation_id", "record"],
+  "additionalProperties": false,
+  "properties": {
+    "observation_id": {"$ref": "#/$defs/digest"},
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema", "kind", "status", "content_id", "source_commit", "aoi", "profile", "workload_id",
+        "workload_hash", "checker_hash", "checker_version", "environment", "measurement_scope",
+        "captured_utc", "units", "thresholds", "values", "artifacts", "raw_samples"
+      ],
+      "properties": {
+        "schema": {"const": 1},
+        "kind": {"enum": ["measured", "deterministic_check", "agent_visual_review", "synthetic_fixture",
+                            "assumption", "historical", "unavailable"]},
+        "status": {"enum": ["pass", "warn", "fail", "unavailable", "skipped", "informational"]},
+        "content_id": {"$ref": "#/$defs/digest"},
+        "source_commit": {"pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$", "type": "string"},
+        "aoi": {"$ref": "#/$defs/label"},
+        "profile": {"$ref": "#/$defs/label"},
+        "workload_id": {"$ref": "#/$defs/label"},
+        "workload_hash": {"$ref": "#/$defs/digest"},
+        "checker_hash": {"$ref": "#/$defs/digest"},
+        "checker_version": {"$ref": "#/$defs/label"},
+        "captured_utc": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"},
+        "environment": {"$ref": "#/$defs/environment"},
+        "measurement_scope": {
+          "type": "object",
+          "required": ["boundary"],
+          "additionalProperties": false,
+          "properties": {
+            "boundary": {"$ref": "#/$defs/label"},
+            "active_surface_id": {"$ref": "#/$defs/digest"},
+            "view_assumptions": {"type": "object", "additionalProperties": {"$ref": "#/$defs/scalar"}}
+          }
+        },
+        "units": {"type": "object", "additionalProperties": {"$ref": "#/$defs/label"}},
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["op", "limit"],
+            "additionalProperties": false,
+            "properties": {"op": {"enum": ["<", "<=", "==", ">=", ">"]}, "limit": {"type": "number"}}
+          }
+        },
+        "values": {"type": "object", "additionalProperties": {"$ref": "#/$defs/scalar"}},
+        "artifacts": {"$ref": "#/$defs/artifacts"},
+        "raw_samples": {"$ref": "#/$defs/artifacts"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"const": "measured"}}},
+          "then": {"properties": {
+            "status": {"enum": ["pass", "warn", "fail", "informational"]},
+            "environment": {"properties": {"device": {"$ref": "#/$defs/label"}}},
+            "raw_samples": {"minItems": 1}
+          }}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "unavailable"}}},
+          "then": {"properties": {"status": {"const": "unavailable"}}}
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$"},
+    "label": {"type": "string", "minLength": 1},
+    "scalar": {"type": ["string", "number", "boolean", "null"]},
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256"],
+        "additionalProperties": false,
+        "properties": {"path": {"$ref": "#/$defs/label"}, "sha256": {"$ref": "#/$defs/digest"}}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": ["renderer", "device", "browser", "viewport", "visibility", "refresh_hz", "power_state", "gpu_timing"],
+      "additionalProperties": false,
+      "properties": {
+        "renderer": {"$ref": "#/$defs/label"},
+        "device": {"type": ["string", "null"], "minLength": 1},
+        "browser": {
+          "type": ["object", "null"],
+          "required": ["name", "version"],
+          "additionalProperties": false,
+          "properties": {"name": {"$ref": "#/$defs/label"}, "version": {"$ref": "#/$defs/label"}}
+        },
+        "viewport": {
+          "type": ["object", "null"],
+          "required": ["width_px", "height_px", "dpr"],
+          "additionalProperties": false,
+          "properties": {
+            "width_px": {"type": "integer", "minimum": 1},
+            "height_px": {"type": "integer", "minimum": 1},
+            "dpr": {"type": "number", "exclusiveMinimum": 0}
+          }
+        },
+        "visibility": {"enum": ["visible", "hidden", null]},
+        "refresh_hz": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "power_state": {"type": ["string", "null"], "minLength": 1},
+        "gpu_timing": {"enum": ["supported", "unavailable", "disjoint", null]}
+      }
+    }
+  }
+}

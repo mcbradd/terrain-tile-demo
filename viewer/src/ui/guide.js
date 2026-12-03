@@ -1,0 +1,181 @@
+import {button, element} from './components/controls.js';
+
+const terrain = ['Terrain and provenance','The table uses public USGS elevation. The source disclosure identifies the grid, datum and units.', 'provenance'];
+const generator = ['Portable generator','Inspect the authored prop, compare its LODs and see the same materials used in the scene.', 'generator'];
+const validation = ['Validation and correction','Run the 401-triangle fixture, then use the authored 400-triangle LOD to verify the correction.', 'validation'];
+const evidence = ['Evidence and limits','Read what the current artifact verifies and which device and display properties remain unmeasured.', 'evidence'];
+const unity = ['Unity companion','Open the companion independently to compare the same terrain and portable assets.', 'unity'];
+const revisions = ['Revision and checkout','Follow asset revision history alongside Perforce checkout, validation and merge evidence.', 'revision'];
+const temporal = ['Replay and local state','Play the synthetic track or inspect a local replay using the simulated clock.', 'replay'];
+const walkthrough = ['Walkthrough and transcript','Use the recording and transcript to revisit the workflow at your own pace.', 'video'];
+const chapters = (entries, durations) => Object.freeze(entries.map(([name,detail,action],i) =>
+  Object.freeze({name,detail,action,durationMs:durations[i]*1000})));
+
+export const GUIDE_TRACKS = Object.freeze({
+  overview:chapters([terrain,generator,validation,evidence],[8,7,8,7]),
+  workflow:chapters([terrain,generator,validation,unity,revisions,temporal,evidence,walkthrough],[24,22,24,22,25,24,20,19]),
+});
+
+export function createGuideTimeline({
+  now = () => performance.now(), schedule = (callback,delay) => setTimeout(callback,delay),
+  clear = timer => clearTimeout(timer), change = () => {}, finish = () => {},
+} = {}) {
+  let track;
+  let index = 0;
+  let playing = false;
+  let remaining = 0;
+  let started = 0;
+  let timer;
+
+  const read = () => ({track,index,playing,chapter:track ? GUIDE_TRACKS[track][index] : null,
+    length:track ? GUIDE_TRACKS[track].length : 0,
+    remainingMs:playing ? Math.max(0,remaining - (now() - started)) : remaining});
+
+  function timeChapter() {
+    clear(timer);
+    if (!playing) return;
+    started = now();
+    timer = schedule(() => advance(1),remaining);
+  }
+
+  function stop(reason) {
+    if (!track) return;
+    clear(timer);
+    track = undefined;
+    playing = false;
+    remaining = 0;
+    change(read());
+    finish(reason);
+  }
+
+  function advance(by) {
+    if (!track) return;
+    if (index + by >= GUIDE_TRACKS[track].length) return stop('finished');
+    index = Math.max(0,index + by);
+    remaining = GUIDE_TRACKS[track][index].durationMs;
+    timeChapter();
+    change(read());
+  }
+
+  return {read,
+    start(value) {
+      if (!Object.hasOwn(GUIDE_TRACKS,value)) return false;
+      track = value;
+      playing = true;
+      index = 0;
+      advance(0);
+      return true;
+    },
+    toggle() {
+      if (!track) return;
+      if (playing) remaining = read().remainingMs;
+      playing = !playing;
+      timeChapter();
+      change(read());
+    },
+    back() {advance(-1);},
+    next() {advance(1);},
+    skip() {advance(1);},
+    reset() {if (track) {index = 0; advance(0);}},
+    stop,
+    dispose() {clear(timer);},
+  };
+}
+
+export function createGuide({getContext, capture, restore, runChapter, actions}) {
+  let opened = false;
+  let launch;
+  let origin;
+  let changedTask = false;
+  let lastChapter;
+  const entry = button('Guide',() => {
+    launch = entry;
+    opened = !opened;
+    draw(timeline.read());
+    if (opened) (timeline.read().track ? heading : overview).focus();
+  },{'aria-controls':'wb-guide-panel','aria-expanded':'false',class:'wb-button wb-guide-entry'});
+  const heading = element('h2',{id:'wb-guide-heading',tabindex:'-1'},'Guide');
+  const summary = element('p',{class:'wb-muted'});
+  const announce = element('p',{class:'wb-guide-note',role:'status'});
+  const detail = element('p',{class:'wb-guide-detail'});
+  const menu = element('div',{class:'wb-guide-actions'});
+  const chapterActions = element('div',{class:'wb-guide-actions'});
+  const transport = element('div',{class:'wb-guide-actions'});
+  const overview = button('30-second overview',() => start('overview'),{variant:'primary'});
+  const workflow = button('3-minute workflow',() => start('workflow'));
+  const back = button('Back',() => perform(() => timeline.back()));
+  const next = button('Next',() => perform(() => timeline.next()));
+  const pause = button('Pause',() => timeline.toggle());
+  const skip = button('Skip chapter',() => perform(() => timeline.skip()));
+  const reset = button('Reset guide',() => perform(() => timeline.reset()));
+  const exit = button('Exit guide',() => stop('exit'));
+  const region = element('section',{id:'wb-guide-panel','aria-labelledby':heading.id,class:'wb-guide wb-card',hidden:true},
+    element('div',{class:'wb-guide-head'},heading,exit),summary,detail,menu,chapterActions,transport,announce);
+  menu.append(overview,workflow);
+  transport.append(back,next,pause,skip,reset);
+  const live = element('div',{class:'wb-visually-hidden',role:'status'});
+
+  const timeline = createGuideTimeline({change:draw,finish(reason) {
+    opened = false;
+    draw(timeline.read());
+    const snapshot = origin;
+    origin = null;
+    if (snapshot && changedTask && reason !== 'place-change') restore(snapshot);
+    if (reason !== 'place-change') (launch?.isConnected ? launch : entry).focus();
+    live.textContent = reason === 'place-change' ? 'New place selected. Guide ended.' :
+      reason === 'finished' ? 'Guide finished. Starting task restored.' : 'Guide closed.';
+  }});
+
+  function start(track) {
+    origin = capture();
+    changedTask = false;
+    timeline.start(track);
+    heading.focus();
+  }
+
+  function stop(reason) {
+    if (timeline.read().track) timeline.stop(reason);
+    else {
+      opened = false;
+      draw(timeline.read());
+      entry.focus();
+    }
+  }
+
+  function perform(action) {
+    action();
+    if (opened) heading.focus();
+  }
+
+  function draw({chapter,index,length,playing,track}) {
+    region.hidden = !opened;
+    entry.setAttribute('aria-expanded',String(opened));
+    menu.hidden = Boolean(track);
+    transport.hidden = !track;
+    heading.textContent = chapter?.name ?? 'Guide';
+    summary.textContent = chapter ? `Chapter ${index + 1} of ${length}` : 'Choose a guided walkthrough.';
+    announce.textContent = track ? (playing ? 'Playing' : 'Paused') : '';
+    detail.textContent = chapter?.detail ?? '';
+    back.disabled = index === 0;
+    next.textContent = index === length - 1 ? 'Finish' : 'Next';
+    pause.textContent = playing ? 'Pause' : 'Resume';
+    if (chapter === lastChapter) return;
+    lastChapter = chapter;
+    chapterActions.replaceChildren(...(chapter ? actions(chapter.action,getContext()).map(action => {
+      if (action.href) {
+        const link = element('a',{href:action.href,target:'_blank',rel:'noopener'},action.label + ' (new tab)');
+        link.addEventListener('click',() => {if (timeline.read().playing) timeline.toggle();});
+        return link;
+      }
+      if (action.unavailable) return element('p',{class:'wb-muted'},action.unavailable);
+      return button(action.label,() => {
+        if (timeline.read().playing) timeline.toggle();
+        changedTask = runChapter(chapter.action,action.value) === true || changedTask;
+      });
+    }) : []));
+  }
+
+  return {entry,region,live,close() {if (opened) {stop('exit');return true;} return false;}, update() {
+    if (origin && getContext().aoi !== origin.aoi) stop('place-change');
+  }, dispose:timeline.dispose};
+}

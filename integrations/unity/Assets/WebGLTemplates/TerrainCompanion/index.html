@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unity terrain companion</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; min-height: 100%; background: #151d22; color: #eee; font: 16px system-ui, sans-serif; }
+  main { max-width: 1280px; margin: auto; padding: 20px; }
+  h1 { margin: 0 0 8px; font-size: 22px; }
+  canvas { width: 100%; height: auto; display: block; background: #1d272e; margin-top: 14px; }
+  [hidden] { display: none !important; }
+  button { padding: 8px 14px; font: inherit; }
+  a { color: #a9d7dc; }
+  progress { width: min(100%, 360px); }
+</style>
+<main data-player-bytes="00000000" data-runtime-bytes="00000000">
+  <h1>Unity terrain companion</h1>
+  <p id="size"></p>
+  <button id="start" type="button" aria-describedby="size">Load Unity</button>
+  <button id="cancel" type="button" hidden>Cancel</button>
+  <p id="status" role="status">Unity loads on request.</p>
+  <progress id="progress" aria-label="Unity download progress" hidden></progress>
+  <p><a id="back" href="../report/">Return to evidence</a> ·
+    <a id="recording" href="../walkthrough/">Watch walkthrough recording</a> ·
+    <a id="evidence" href="../report/">View release evidence</a></p>
+  <div id="viewport"></div>
+</main>
+<script>
+  const project = new URL('../', location.href);
+  const entry = new URL(location.href);
+  const stableId = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
+  const keys = ['aoi', 'profile', 'item'];
+  const root = document.documentElement;
+  const status = document.querySelector('#status');
+  const start = document.querySelector('#start');
+  const cancel = document.querySelector('#cancel');
+  const progress = document.querySelector('#progress');
+  const viewport = document.querySelector('#viewport');
+  const back = document.querySelector('#back');
+  const { playerBytes, runtimeBytes } = document.querySelector('main').dataset;
+  const byteLimit = Number(runtimeBytes);
+  const deadlineMs = 70_000;
+  const assets = {
+    loader: ['{{{ LOADER_FILENAME }}}', ['text/javascript', 'application/javascript']],
+    dataUrl: ['{{{ DATA_FILENAME }}}', ['application/octet-stream']],
+    frameworkUrl: ['{{{ FRAMEWORK_FILENAME }}}', ['text/javascript', 'application/javascript']],
+    codeUrl: ['{{{ CODE_FILENAME }}}', ['application/wasm']],
+  };
+  let active;
+
+  function copyContext(target) {
+    for (const key of keys) {
+      const value = entry.searchParams.getAll(key);
+      if (value.length === 1 && stableId.test(value[0])) target.searchParams.set(key, value[0]);
+    }
+    return target;
+  }
+
+  function returnTo() {
+    const fallback = new URL('report/', project);
+    const values = entry.searchParams.getAll('return');
+    const address = values[0];
+    if (values.length !== 1 || !address || /^[a-z][a-z\d+.-]*:|^\/\/|\\/i.test(address)) return fallback;
+    try {
+      const target = new URL(address, project);
+      if (target.origin !== project.origin || !target.pathname.startsWith(project.pathname)) return fallback;
+      const path = target.pathname.slice(project.pathname.length);
+      const viewer = ['', 'index.html'].includes(path);
+      const report = /^report(?:\/?|\/[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}(?:\/|\/index\.html)?)$/.test(path);
+      return viewer || report ? target : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  const destination = copyContext(returnTo());
+  back.href = destination.href;
+  if (!destination.pathname.slice(project.pathname.length).startsWith('report')) back.textContent = 'Return to terrain viewer';
+  document.querySelector('#evidence').href = copyContext(new URL('report/', project)).href;
+  const recording = copyContext(new URL('walkthrough/', project));
+  recording.searchParams.set('return', destination.pathname + destination.search + destination.hash);
+  document.querySelector('#recording').href = recording.href;
+  document.querySelector('#size').textContent =
+    `${(Number(playerBytes) / 1_048_576).toFixed(1)} MiB download. Both terrain areas are included.`;
+  progress.max = byteLimit;
+
+  async function download(attempt, [file, types]) {
+    const url = new URL('Build/' + file, entry);
+    const response = await fetch(url, { signal: attempt.controller.signal, cache: 'no-store', redirect: 'error' });
+    const mime = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+    if (!response.ok || !types.includes(mime) || !response.body) throw new Error('Unity file unavailable');
+    const reader = response.body.getReader();
+    const chunks = [];
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        attempt.loaded += value.byteLength;
+        if (attempt.loaded > byteLimit) throw new Error('Unity files exceed the download size');
+        if (active === attempt) progress.value = attempt.loaded;
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    attempt.controller.signal.throwIfAborted();
+    const blob = URL.createObjectURL(new Blob(chunks, { type: types[0] }));
+    attempt.urls.add(blob);
+    return blob;
+  }
+
+  function loadScript(attempt, url) {
+    const script = document.createElement('script');
+    const signal = attempt.controller.signal;
+    attempt.script = script;
+    return new Promise((resolve, reject) => {
+      function settle(callback, value) {
+        signal.removeEventListener('abort', abort);
+        script.onload = script.onerror = null;
+        callback(value);
+      }
+      const abort = () => settle(reject, signal.reason);
+      script.onload = () => {
+        const create = window.createUnityInstance;
+        window.createUnityInstance = undefined;
+        settle(resolve, create);
+      };
+      script.onerror = () => settle(reject, new Error('Unity loader unavailable'));
+      signal.addEventListener('abort', abort, { once: true });
+      script.src = url;
+      window.createUnityInstance = undefined;
+      document.body.append(script);
+    });
+  }
+
+  function dispose(attempt) {
+    if (attempt.instance && !attempt.quitting) {
+      attempt.quitting = true;
+      try { void Promise.resolve(attempt.instance.Quit()).catch(() => {}); }
+      catch { /* The page can already leave even if the player failed during exit. */ }
+    }
+  }
+
+  function stop(message, state, restoreFocus = true) {
+    if (!active) return;
+    const attempt = active;
+    active = null;
+    attempt.controller.abort();
+    clearTimeout(attempt.deadline);
+    attempt.script?.remove();
+    attempt.canvas.remove();
+    for (const url of attempt.urls) URL.revokeObjectURL(url);
+    attempt.urls.clear();
+    dispose(attempt);
+    delete window.terrainCompanion;
+    for (const key of Object.keys(root.dataset)) {
+      if (key.startsWith('unity')) delete root.dataset[key];
+    }
+    root.dataset.unityState = state;
+    status.textContent = message;
+    progress.hidden = true;
+    cancel.hidden = true;
+    start.disabled = false;
+    start.textContent = state === 'closed' ? 'Load Unity' : 'Retry Unity';
+    if (restoreFocus) start.focus();
+  }
+
+  async function run() {
+    if (active) return;
+    const canvas = document.createElement('canvas');
+    canvas.id = 'unity';
+    canvas.width = {{{ WIDTH }}};
+    canvas.height = {{{ HEIGHT }}};
+    canvas.hidden = true;
+    viewport.replaceChildren(canvas);
+    const attempt = { canvas, controller: new AbortController(), urls: new Set(), loaded: 0 };
+    active = attempt;
+    attempt.deadline = setTimeout(() => {
+      if (active === attempt) stop('Unity took too long to start. Retry or watch the recording.', 'error');
+    }, deadlineMs);
+    root.dataset.unityState = 'loading';
+    start.disabled = true;
+    cancel.hidden = false;
+    cancel.textContent = 'Cancel';
+    progress.hidden = false;
+    progress.value = 0;
+    status.textContent = 'Downloading Unity…';
+    cancel.focus();
+    try {
+      const downloads = await Promise.all(Object.entries(assets).map(async ([key, file]) =>
+        [key, await download(attempt, file)]));
+      if (active !== attempt) return;
+      if (attempt.loaded !== byteLimit) throw new Error('Unity download incomplete');
+      const { loader, ...urls } = Object.fromEntries(downloads);
+      const create = await loadScript(attempt, loader);
+      if (active !== attempt) return;
+      if (typeof create !== 'function') throw new Error('Unity loader missing');
+      canvas.hidden = false;
+      status.textContent = 'Starting Unity…';
+      attempt.instance = await create(canvas, {
+        ...urls,
+        streamingAssetsUrl: new URL('StreamingAssets/', entry).href,
+        companyName: '{{{ COMPANY_NAME }}}',
+        productName: '{{{ PRODUCT_NAME }}}',
+        productVersion: '{{{ PRODUCT_VERSION }}}',
+        showBanner(_message, type) {
+          if (active === attempt && type === 'error') {
+            stop('Unity could not start on this browser. Retry or watch the recording.', 'error');
+          }
+        },
+      }, value => {
+        if (active === attempt) status.textContent = `Starting Unity… ${Math.round(value * 100)}%`;
+      });
+      if (active !== attempt) { dispose(attempt); return; }
+      clearTimeout(attempt.deadline);
+      window.terrainCompanion = attempt.instance;
+      const aoi = entry.searchParams.getAll('aoi');
+      if (aoi.length === 1 && ['anza_borrego_01', 'st_helens_01'].includes(aoi[0])) {
+        attempt.instance.SendMessage('TerrainCompanion', 'SelectAoi', aoi[0]);
+      }
+      status.textContent = 'Unity player ready.';
+      progress.hidden = true;
+      cancel.textContent = 'Close Unity';
+    } catch {
+      if (active === attempt) stop('Unity could not start on this browser. Retry or watch the recording.', 'error');
+    }
+  }
+
+  cancel.addEventListener('click', () => {
+    if (window.terrainCompanion) stop('Unity closed.', 'closed');
+    else stop('Unity loading cancelled. You can retry or watch the recording.', 'cancelled');
+  });
+  start.addEventListener('click', run);
+  window.addEventListener('pagehide', () => stop('Unity closed.', 'closed', false));
+</script>
+</html>

@@ -1,7 +1,10 @@
 """Terrain rules (SPEC 12.5): TER-01 to TER-11."""
+from hashlib import sha256
+
 import numpy as np
 
-from tilepipe import batch
+from tilepipe import batch, lod
+from tilepipe.terrain_surface import surface_indices
 from tilepipe.validate import common
 from tilepipe.validate.common import CHUNKS, CHUNK_CELLS, LODS, TILE_M, chunk_ids, lod_counts
 from tilepipe.validate.registry import check_result, implements
@@ -60,6 +63,53 @@ def skirt_problems(pos: np.ndarray, idx: np.ndarray, k: int, depth: float, plint
     return bad
 
 
+def _adaptive_level(stats, cid, k):
+    return stats["chunks"][cid]["lods"][k]
+
+
+def _adaptive_edge_points(pos, bounds):
+    x0, z0, x1, z1 = bounds
+    for fixed, coordinate in ((2, z0), (0, x1), (2, z1), (0, x0)):
+        axis = 2 - fixed
+        points = pos[pos[:, fixed] == coordinate]
+        yield points[np.argsort(points[:, axis])]
+
+
+def _adaptive_wall_problems(pos, idx, level, cx, cz, plinth):
+    surface_n = level["surface_vertices"]
+    surface_tri = level["tris_surface"]
+    if len(pos) != level["vertices"] or len(idx) // 3 != level["tris"]:
+        return ["mesh size differs from the adaptive descriptor"]
+    upper = pos[:surface_n]
+    sides = tuple(_adaptive_edge_points(upper, lod.chunk_bounds(cx, cz)))
+    borders = lod.chunk_border(cx, cz)
+    walls = idx[3*surface_tri:].reshape(-1, 3)
+    expected = sum(2 * (len(points) - 1) for points, border in zip(sides, borders) if border)
+    if len(walls) != expected:
+        return [f"{len(walls)} wall triangles, expected {expected} exterior-only triangles"]
+    problems = []
+    tri_offset, vertex_offset = 0, surface_n
+    for e, (points, border) in enumerate(zip(sides, borders)):
+        if not border:
+            continue
+        bottom = pos[vertex_offset:vertex_offset + len(points)]
+        vertex_offset += len(points)
+        if (len(bottom) != len(points)
+                or not np.array_equal(np.sort(bottom[:, (0, 2)], axis=0), np.sort(points[:, (0, 2)], axis=0))
+                or np.any(np.abs(bottom[:, 1] - plinth) > SKIRT_TOL_M)):
+            problems.append(f"edge {'NESW'[e]} lower wall differs from plinth or upper x/z")
+        count = 2 * (len(points) - 1)
+        triangles = pos[walls[tri_offset:tri_offset + count]].astype(np.float64)
+        tri_offset += count
+        normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+        if np.any(normals[:, (0, 2)] @ OUTWARD[e] <= 0):
+            problems.append(f"edge {'NESW'[e]} wall winds inward")
+        fixed = 2 if e in (0, 2) else 0
+        if np.any(triangles[:, :, fixed] != points[0, fixed]):
+            problems.append(f"edge {'NESW'[e]} wall does not lie on its exterior edge")
+    return problems
+
+
 @implements("TER-01")
 def ter01(ctx, scope):
     name, prof, entry = _profile(ctx, scope)
@@ -76,11 +126,17 @@ def ter01(ctx, scope):
 def ter02(ctx, scope):
     tile = common.tile(ctx)
     counts, bad = {}, []
+    stats = common.lod_stats(ctx)
+    modern = lod.adaptive(stats)
     for _, _, cid in chunk_ids():
         for k in range(LODS):
             pos, idx, _ = common.mesh(ctx, chunk_file(ctx, cid, k))
             counts[cid, k] = (len(pos), len(idx) // 3)
-            _, nv, nt = lod_counts(k)
+            if modern:
+                level = _adaptive_level(stats, cid, k)
+                nv, nt = level["vertices"], level["tris"]
+            else:
+                _, nv, nt = lod_counts(k)
             if counts[cid, k] != (nv, nt):
                 bad.append(f"{cid} LOD {k} has {counts[cid, k][0]} vertices and {counts[cid, k][1]} triangles, "
                            f"expected {nv} and {nt}")
@@ -110,13 +166,21 @@ def ter03(ctx, scope):
 def ter04(ctx, scope):
     name, _, entry = _profile(ctx, scope)
     ht = common.height_texture(ctx)
+    stats = common.lod_stats(ctx)
+    modern = lod.adaptive(stats)
     worst, bad = 0.0, []
     for b in entry["batches"]:
         pos, _, _ = common.mesh(ctx, common.dist(ctx) / b["file"])
         off = 0
         for cid in b["chunks"]:
-            n, nv, _ = lod_counts(entry["selection"][cid])
-            s = pos[off:off + n * n].astype(np.float64)
+            k = entry["selection"][cid]
+            if modern:
+                level = _adaptive_level(stats, cid, k)
+                nv, surface_n = level["vertices"], level["surface_vertices"]
+            else:
+                n, nv, _ = lod_counts(k)
+                surface_n = n * n
+            s = pos[off:off + surface_n].astype(np.float64)
             off += nv
             keep = (s[:, 0] > 0) & (s[:, 0] < TILE_M) & (s[:, 2] > 0) & (s[:, 2] < TILE_M)
             s = s[keep]
@@ -132,23 +196,34 @@ def ter04(ctx, scope):
 def ter05(ctx, scope):
     tile = common.tile(ctx)
     plinth = tile["height"]["plinth_bottom"]
+    stats = common.lod_stats(ctx)
+    modern = lod.adaptive(stats)
     bad = []
     for cx, cz, cid in chunk_ids():
         border = [cz == 0, cx == CHUNKS - 1, cz == CHUNKS - 1, cx == 0]
         for k in range(LODS):
             pos, idx, _ = common.mesh(ctx, chunk_file(ctx, cid, k))
             depth = tile["chunks"][cz * CHUNKS + cx]["lods"][k]["skirt_depth_m"]
-            bad += [f"{cid} LOD {k}: {m}" for m in skirt_problems(pos, idx, k, depth, plinth, border)]
+            problems = (_adaptive_wall_problems(pos, idx, _adaptive_level(stats, cid, k), cx, cz, plinth)
+                        if modern else skirt_problems(pos, idx, k, depth, plinth, border))
+            bad += [f"{cid} LOD {k}: {m}" for m in problems]
     return common.violations("TER-05", scope, bad, "defects", "Fix skirt winding or depth in lod.chunk_mesh (7.3).")
 
 
 @implements("TER-06")
 def ter06(ctx, scope):
+    stats = common.lod_stats(ctx)
+    modern = lod.adaptive(stats)
     bad = []
     for _, _, cid in chunk_ids():
         for k in range(LODS):
             pos, idx, _ = common.mesh(ctx, chunk_file(ctx, cid, k))
-            ny = surface_tri_normals_y(pos, idx, CHUNK_CELLS >> k)
+            if modern:
+                count = _adaptive_level(stats, cid, k)["tris_surface"]
+                t = pos[idx[:3 * count].reshape(-1, 3)].astype(np.float64)
+                ny = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])[:, 1]
+            else:
+                ny = surface_tri_normals_y(pos, idx, CHUNK_CELLS >> k)
             if (ny <= 0).any():
                 bad.append(f"{cid} LOD {k}: {int((ny <= 0).sum())} surface triangles face down")
     return common.violations("TER-06", scope, bad, "chunk LODs", "Fix surface winding (6.4): quads emit (a, c, b), (b, c, d).")
@@ -157,11 +232,18 @@ def ter06(ctx, scope):
 @implements("TER-07")
 def ter07(ctx, scope):
     bad = []
-    for cid, c in common.lod_stats(ctx)["chunks"].items():
+    stats = common.lod_stats(ctx)
+    modern = lod.adaptive(stats)
+    for cid, c in stats["chunks"].items():
         e = c["e_max_m"]
-        if e[0] != 0:
-            bad.append(f"{cid} e_max at LOD 0 is {e[0]}")
-        bad += [f"{cid} e_max falls from LOD {k - 1} to {k}" for k in range(1, len(e)) if e[k] < e[k - 1]]
+        if modern:
+            for k, (bound, detail) in enumerate(zip(e, c["lods"])):
+                if not np.isfinite(bound) or not np.isfinite(detail["max_m"]) or not 0 <= detail["max_m"] <= bound:
+                    bad.append(f"{cid} LOD {k} has no matching finite conservative overlay bound")
+        else:
+            if e[0] != 0:
+                bad.append(f"{cid} e_max at LOD 0 is {e[0]}")
+            bad += [f"{cid} e_max falls from LOD {k - 1} to {k}" for k in range(1, len(e)) if e[k] < e[k - 1]]
     return common.violations("TER-07", scope, bad, "chunks", "Recompute the error metric of 7.2 step 4.")
 
 
@@ -184,7 +266,7 @@ def ter08(ctx, scope):
 def ter09(ctx, scope):
     name, _, entry = _profile(ctx, scope)
     return check_result("TER-09", scope, entry["error_px_nominal"] <= 4.0, round(entry["error_px_nominal"], 4), 4.0, "px", "<=",
-                        "Accepted trade if the triangle budget set the error; otherwise lower pixel_error or coarsen less.")
+                        "Projected simplification error exceeds the 4 px review threshold at nominal viewing conditions.")
 
 
 @implements("TER-10")
@@ -212,6 +294,9 @@ def ter10(ctx, scope):
 
 @implements("TER-11")
 def ter11(ctx, scope):
+    stats = common.lod_stats(ctx)
+    if lod.adaptive(stats):
+        return _adaptive_seams(ctx, scope, stats)
     n = lod_counts(0)[0]
     r = np.arange(n)
     pos = {cid: common.mesh(ctx, chunk_file(ctx, cid, 0))[0].view(np.uint32).reshape(-1, 3)
@@ -225,3 +310,35 @@ def ter11(ctx, scope):
             if not np.array_equal(pos[cid][(n - 1) * n + r], pos[f"c{cx}_{cz + 1}"][r]):
                 bad.append(f"{cid} south edge differs from c{cx}_{cz + 1}")
     return common.violations("TER-11", scope, bad, "seams", "Neighbor chunks must share border node heights exactly (7.2).")
+
+
+def _adaptive_seams(ctx, scope, stats):
+    """Every advertised pair has the same ordered XYZ line on the exported upper surface."""
+    bad = []
+    digests = {}
+    for cx, cz, cid in chunk_ids():
+        for k in range(LODS):
+            pos, idx, _ = common.mesh(ctx, chunk_file(ctx, cid, k))
+            level = _adaptive_level(stats, cid, k)
+            try:
+                upper = pos[np.unique(surface_indices(pos, idx))]
+            except ValueError as error:
+                bad.append(f"{cid} LOD {k}: {error}")
+                continue
+            edges = tuple(_adaptive_edge_points(upper, lod.chunk_bounds(cx, cz)))
+            digests[cid, k] = tuple(sha256(points.astype("<f4", copy=False).tobytes()).hexdigest() for points in edges)
+            if list(map(len, edges)) != level["edge_counts"] or list(digests[cid, k]) != level["edge_sha256"]:
+                bad.append(f"{cid} LOD {k} recorded seam identity differs from exported upper surface")
+    for cx, cz, cid in chunk_ids():
+        pairs = []
+        if cx < CHUNKS - 1:
+            pairs.append((1, f"c{cx+1}_{cz}", 3))
+        if cz < CHUNKS - 1:
+            pairs.append((2, f"c{cx}_{cz+1}", 0))
+        for side, neighbour, other_side in pairs:
+            values = {digests[cid, k][side] for k in range(LODS) if (cid, k) in digests}
+            others = {digests[neighbour, k][other_side] for k in range(LODS) if (neighbour, k) in digests}
+            if len(values | others) != 1:
+                bad.append(f"{cid} and {neighbour} disagree across mixed LODs")
+    return common.violations("TER-11", scope, bad, "seams",
+                             "All mixed LOD upper surface seams must match the same ordered XYZ line.")

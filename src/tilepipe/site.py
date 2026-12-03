@@ -15,15 +15,19 @@ from tilepipe.config import EnvError, UsageError
 
 KEEP = ("report", "config.json")  # report: kept when the AOI has no validation.json; config.json: set by [HUMAN] at G7
 MIME = {".glb": "model/gltf-binary", ".bin": "application/octet-stream", ".js": "text/javascript",
-        ".json": "application/json", ".map": "application/json", ".css": "text/css", ".html": "text/html",
+        ".npy": "application/octet-stream", ".json": "application/json", ".map": "application/json", ".css": "text/css", ".html": "text/html",
         ".jpg": "image/jpeg"}
 BUDGET_KEYS = ("terrain_tris_max", "frame_tris_max", "draw_calls_max", "texture_bytes_max")
+VISITOR_CAPTURE_SOURCES = (
+    "tools/capture/performance/session.mjs", "tools/capture/performance/queries.mjs",
+    "tools/capture/performance/resources.mjs", "tools/capture/performance/validation.mjs",
+)
 
 # Reads one JSON options object on stdin. A node script is the one way to use esbuild's API from Python, and it
 # is the same API tests/viewer_check.mjs calls.
 _BUNDLE_JS = "import {build} from 'esbuild';" \
     "let s='';for await(const c of process.stdin)s+=c;" \
-    "await build({...JSON.parse(s),bundle:true,format:'iife',target:'es2020',minify:true,sourcemap:true," \
+    "const opts=JSON.parse(s);await build({...opts,bundle:true,format:opts.format??'iife',target:'es2020',minify:true,sourcemap:true," \
     "loader:{'.glsl':'text'},logLevel:'warning'});"
 
 
@@ -38,7 +42,9 @@ def _profile_info(root: Path) -> dict:
     HUD label."""
     return {name: {"description": p["class"]["description"], "budget": {k: p["budget"][k] for k in BUDGET_KEYS},
                    "look": p["look"]["default"], "order": p.get("hud", {}).get("order", 0),
-                   "samples": p["budget"]["terrain_tex_samples_max"], "label": _label(name)}
+                   "samples": p["budget"]["terrain_tex_samples_max"], "label": _label(name),
+                   "projection": {"distance_m": p["lod"]["view_distance_m"], "exaggeration": p["lod"]["exaggeration"],
+                                  "ppd": p["lod"]["ppd"], "target_px": p["lod"]["pixel_error"]}}
             for name, p in config.load_profiles(root).items()}
 
 
@@ -62,6 +68,54 @@ def _copy(src: Path, dst: Path) -> None:
     shutil.copy2(src, dst)
 
 
+def _workbench(root: Path, out: Path, hosted: dict) -> None:
+    """Share one shell across root, Assets and Evidence routes."""
+    source = root / "viewer" / "src" / "ui"
+    styles = ("theme.css", "components/components.css", "scene/workbench.css", "assets/assets.css",
+              "evidence/evidence.css", "display/display.css")
+    styles_text = "\n".join((source / name).read_text(encoding="utf-8") for name in styles)
+    (out / "workbench.css").write_text(styles_text, encoding="utf-8", newline="\n")
+    shell = (out / "index.html").read_text(encoding="utf-8")
+    for route in ("library", "report", *(f"report/{aoi}" for aoi in hosted)):
+        target = out / route / "index.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        base = "../" * (route.count("/") + 1)
+        target.write_text(shell.replace("<head>", f'<head>\n<base href="{base}">', 1),
+                          encoding="utf-8", newline="\n")
+
+
+def _gallery(root: Path, out: Path) -> None:
+    """Publish the independently labeled component verification surface."""
+    source = root / "viewer" / "src" / "ui"
+    destination = out / "gallery"
+    _copy(source / "gallery.html", destination / "index.html")
+    for name in ("theme.css", "components/components.css", "scene/workbench.css"):
+        _copy(source / name, destination / name)
+    opts = {"entryPoints": [str(source / "gallery.js")], "outfile": str(destination / "gallery.js"),
+            "format": "esm"}
+    result = subprocess.run([shutil.which("node"), "--input-type=module", "-e", _BUNDLE_JS], cwd=root,
+                            input=json.dumps(opts), capture_output=True, text=True)
+    (root / "build" / "logs" / "gallery-esbuild.log").write_text(
+        f"exit {result.returncode}\n{result.stdout}{result.stderr}", encoding="utf-8")
+    if result.returncode:
+        raise EnvError(f"gallery esbuild failed:\n{result.stdout}{result.stderr}")
+
+
+def _walkthrough(root: Path, out: Path) -> None:
+    source = root / "viewer" / "src" / "media"
+    target = out / "walkthrough"
+    _copy(source / "index.html", target / "index.html")
+    _copy(source / "player.css", target / "player.css")
+    _copy(source / "transcript.js", target / "transcript.js")
+    opts = {"entryPoints": [str(source / "entry.js")], "outfile": str(target / "player.js")}
+    result = subprocess.run([shutil.which("node"), "--input-type=module", "-e", _BUNDLE_JS], cwd=root,
+                            input=json.dumps(opts), capture_output=True, text=True)
+    (root / "build" / "logs" / "walkthrough-esbuild.log").write_text(
+        f"exit {result.returncode}\n{result.stdout}{result.stderr}", encoding="utf-8")
+    if result.returncode:
+        raise EnvError(f"walkthrough esbuild failed:\n{result.stdout}{result.stderr}")
+
+
 def _complete(dist: Path) -> list[str] | None:
     """Files of one AOI that the site hosts, or None if dist/<aoi>/ is not complete (13.9)."""
     tile_json = dist / "tile.json"
@@ -70,6 +124,14 @@ def _complete(dist: Path) -> list[str] | None:
     tile = json.loads(tile_json.read_text(encoding="utf-8"))
     files = ["tile.json", "scene.json", *(t["file"] for t in tile["textures"]),
              *(b["file"] for p in tile["profiles"].values() for b in p["batches"])]
+    if tile.get("terrain_geometry"):
+        startup_path = dist / "startup.json"
+        if not startup_path.is_file():
+            return None
+        startup = json.loads(startup_path.read_text(encoding="utf-8"))
+        files += ["startup.json", *(b["file"] for b in startup["batches"]),
+                  *(t["file"] for t in startup["textures"]),
+                  *(level["file"] for chunk in tile["chunks"] for level in chunk["lods"])]
     sc = tile.get("scatter")   # extension stage scatter (Deviation D-23)
     if sc:
         files += [sc["mask"]["file"], *(f for m in sc["meshes"] for f in (m["file"], m["instances_file"]))]
@@ -89,16 +151,26 @@ def build(root: Path, aoi: str) -> None:
         if p.name not in KEEP:
             shutil.rmtree(p) if p.is_dir() else p.unlink()
     _bundle(root, out)
+    _gallery(root, out)
+    _walkthrough(root, out)
     for name in ("index.html", "styles.css"):
         _copy(root / "viewer" / name, out / name)
     (out / ".nojekyll").write_bytes(b"")
     cfg_path = out / "config.json"  # the viewer reads `aoi` from here when the URL has no ?aoi= (17.14, D-16),
     # and fetches assets/room.jpg only when `room` is true
-    cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {"video_url": "", "repo_url": ""}
-    # `aois` maps every hosted AOI id to its tile name, so the HUD can offer a switch between them (Deviation D-22)
-    hosted = {a: json.loads((dist / a / "tile.json").read_text(encoding="utf-8"))["name"]
-              for a, files in todo.items() if files is not None}
-    config.write_json(cfg_path, {**cfg, "aoi": aoi, "aois": hosted, "room": (root / "assets" / "room.jpg").exists()})
+    cfg = {"video_url": "", "repo_url": "", **(json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {})}
+    # The normal workbench resolves route defaults from exactly this hosted catalog.
+    hosted_tiles = {a: json.loads((dist / a / "tile.json").read_text(encoding="utf-8"))
+                    for a, files in todo.items() if files is not None}
+    hosted = {a: tile["name"] for a, tile in hosted_tiles.items()}
+    contexts = {a: sorted(tile["profiles"]) for a, tile in hosted_tiles.items()}
+    reports = {a: f"report/technical-{a}.html" for a in hosted if (dist / a / "validation.json").is_file()}
+    for publication_only in ("evidence", "sourceCommit", "unity_path"):
+        cfg.pop(publication_only, None)
+    public_config = {**cfg, "aoi": aoi, "aois": hosted, "contexts": contexts, "reports": reports,
+                     "walkthrough_path": "walkthrough/", "room": (root / "assets" / "room.jpg").exists(),
+                     "asset_revisions": False, "asset_workflows": False}
+    config.write_json(cfg_path, public_config)
     for name in ("room.jpg", "fallback.jpg"):  # [HUMAN] files; copied only when present
         if (root / "assets" / name).exists():
             _copy(root / "assets" / name, out / "assets" / name)
@@ -115,12 +187,16 @@ def build(root: Path, aoi: str) -> None:
                 _copy(dist / a / f, out / "data" / a / f)
             else:
                 print(f"site: dist/{a}/{f} is absent; run `uv run tilepipe validate`")
-    # site/report/ is one file shared by every AOI, written by whichever `validate` ran last. Re-render it from the
-    # hosted AOI's validation.json so the report always matches the verdicts the site ships.
-    final = dist / aoi / "validation.json"
-    if final.exists():
-        from tilepipe.report.render import render
-        render(root, aoi, json.loads(final.read_text(encoding="utf-8")))
+        from tilepipe.source_grid import publish
+        publish(root, a, hosted_tiles[a], out / "data" / a)
+    # Render inspected reports at the same depth as the legacy report for its relative links.
+    from tilepipe.report.render import render
+    for place, path in reports.items():
+        validation = json.loads((dist / place / "validation.json").read_text(encoding="utf-8"))
+        rendered = render(root, place, validation, root / "build" / "report-staging" / place)
+        _copy(rendered, out / path)
+        if place == aoi:
+            _copy(rendered, out / "report" / "technical.html")
     from tilepipe.report.health import render_health   # own page, so the report keeps its 12 sections (14.1)
     render_health(root)
     from tilepipe.report.measurements import render_measurements   # device measurements page (D-27)
@@ -128,14 +204,21 @@ def build(root: Path, aoi: str) -> None:
     ents = dist / "entities"
     if ents.is_dir():
         for f in sorted(ents.glob("*/entity.json")):
-            for g in [f, *sorted(f.parent.glob("*.glb")), *sorted(f.parent.glob("*_thumb.png"))]:
+            for g in [f, *sorted(f.parent.glob("*.glb")), *sorted(f.parent.glob("*_thumb.png")),
+                      *sorted(f.parent.glob("brief.md"))]:
                 _copy(g, out / "data" / "entities" / f.parent.name / g.name)
         if (ents / "library.json").exists():   # entity library catalog (D-25)
             from tilepipe import library
             _copy(ents / "library.json", out / "data" / "entities" / "library.json")
-            library.write_catalog(out)
+            catalog = library.write_catalog(out)
+            if catalog:
+                catalog.replace(catalog.with_name("catalog.html"))
     else:
         print("site: dist/entities is absent; run `uv run tilepipe entities`. The viewer draws no entities.")
+    from tilepipe.public_asset_evidence import publish_asset_evidence
+    public_config.update(publish_asset_evidence(root, out))
+    config.write_json(cfg_path, public_config)
+    _workbench(root, out, hosted)
     print(f"site: wrote {out.name}/")
 
 

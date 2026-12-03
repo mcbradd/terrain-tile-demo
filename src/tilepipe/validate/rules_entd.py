@@ -6,6 +6,8 @@ approve, and 12.1 allows SKIP only where the spec says so.
 """
 import numpy as np
 
+from tilepipe import asset_contract, config, portable_pbr
+from tilepipe.hashing import sha256_file
 from tilepipe.validate import common
 from tilepipe.validate.registry import check_result, implements, skip
 
@@ -58,8 +60,22 @@ def _guard(rule_id: str):
 @_guard("ENTD-01")
 def entd01(ctx, scope, ent):
     bad = []
+    base = common.entity_dir(ctx, ent)
+    info_path = base / "entity.json"
+    if not info_path.is_file():
+        raise Missing(common.rel(ctx, info_path))
+    info = common.jload(ctx, info_path)
+    textured = info.get("schema") == 2
+    if textured:
+        if ctx.options.get("source_export") and isinstance(info.get("blender_version"), str):
+            info = {key: value for key, value in info.items() if key != "blender_version"}
+        max_dim = min(p["budget"]["max_texture_dim"] for p in ctx.profiles.values())
+        try:
+            asset_contract.validate_descriptor(info, ctx.entity_lods, max_texture_dim=max_dim)
+        except config.UsageError as exc:
+            return common.violations("ENTD-01", scope, [str(exc)], "defects", "Re-export the textured asset.")
     for n in range(LODS):
-        doc, _, prim, pos, idx = loaded(ctx, ent, n)
+        doc, binary, prim, pos, idx = loaded(ctx, ent, n)
         tris, limit = len(idx) // 3, ctx.entity_lods["lod"][n]["tris_max"]
         if tris > limit:
             bad.append(f"LOD {n} has {tris} triangles, limit {limit}")
@@ -67,8 +83,29 @@ def entd01(ctx, scope, ent):
             bad.append(f"LOD {n} does not have exactly one mesh and one primitive")
         if len(doc.get("materials", [])) != 1 or "material" not in prim:
             bad.append(f"LOD {n} does not have exactly one material")
-        if doc.get("images") or doc.get("textures"):
+        if textured:
+            lod = info["lods"][n]
+            path = base / lod["file"]
+            try:
+                material = portable_pbr.extract_material(doc, binary)
+                if material != info["material"] or path.stat().st_size != lod["bytes"] or sha256_file(path) != lod["sha256"]:
+                    bad.append(f"LOD {n} differs from the portable material or file digest")
+                for key in ("TEXCOORD_0", "TANGENT"):
+                    values = common.accessor(doc, binary, prim["attributes"][key])
+                    if not np.isfinite(values).all() or (key == "TANGENT" and (
+                        not np.allclose(np.linalg.norm(values[:, :3], axis=1), 1, atol=NORMAL_TOL, rtol=0)
+                        or not np.isin(values[:, 3], [-1, 1]).all()
+                    )):
+                        bad.append(f"LOD {n} has invalid {key} data")
+            except (ValueError, KeyError, IndexError, OSError) as exc:
+                bad.append(f"LOD {n}: {exc}")
+        elif doc.get("images") or doc.get("textures"):
             bad.append(f"LOD {n} carries images or textures")
+    if textured:
+        for ref in (info["brief"], info["preview"]):
+            path = base / ref["file"]
+            if not path.is_file() or sha256_file(path) != ref["sha256"]:
+                bad.append(f"missing or changed {path.name}")
     return common.violations("ENTD-01", scope, bad, "defects", "Fix the asset against entity_lods.toml and re-export (11.5).")
 
 

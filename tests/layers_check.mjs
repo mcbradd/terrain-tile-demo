@@ -60,7 +60,7 @@ async function run() {
     const foreign = [];
     page.on('request', (r) => {
       if (/\/layer_[^/]+$/.test(r.url())) fetched.push(r.url());
-      if (!r.url().startsWith(ORIGIN)) foreign.push(r.url());
+      if (new URL(r.url()).origin !== new URL(ORIGIN).origin) foreign.push(r.url());
     });
     page.on('pageerror', (e) => check(false, `${aoi}: page error`, e.message));
     await page.goto(`${ORIGIN}/?tour=0&probe=1&profile=mobile_ar&aoi=${aoi}`);

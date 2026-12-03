@@ -36,29 +36,87 @@ jobs:
       # Network is allowed here (3.3 rule 8). The source crop is committed under data/source, so no step fetches data.
       - run: uv sync --no-build
       - run: npm ci
+      - name: Install pinned functional browser
+        run: npx --no-install playwright install chromium
+      - name: Require media encoding verification tools
+        run: Get-Command ffmpeg, ffprobe -ErrorAction Stop
+      - name: Preflight the declared hosted core toolchain
+        run: uv run tilepipe preflight --scope core
+      - name: Record verification environment
+        run: |
+          New-Item -ItemType Directory -Force -Path build/verification | Out-Null
+          uv --version
+          uv run python --version
+          node --version
+          npx --no-install playwright --version
+          @{
+            schema = 1
+            kind = 'reference-measurement'
+            status = 'unavailable'
+            reason = 'Hosted core CI runs software browser checks. Reference-device timing runs independently.'
+          } | ConvertTo-Json | Set-Content build/verification/reference-measurement.json
 
       # The pipeline commands run offline, as the spec requires of every command outside the three network ones.
-      - name: Build
-        run: uv run tilepipe build
+      - name: Build Anza-Borrego
+        run: uv run tilepipe build --aoi anza_borrego_01
+        env:
+          TILEPIPE_OFFLINE: "1"
+      - name: Build St. Helens
+        run: uv run tilepipe build --aoi st_helens_01
         env:
           TILEPIPE_OFFLINE: "1"
       - name: Entity deliverable gate from the committed exports
         run: uv run tilepipe entities --no-blender
         env:
           TILEPIPE_OFFLINE: "1"
-      - name: Validate
-        run: uv run tilepipe validate
+      - name: Validate Anza-Borrego
+        run: uv run tilepipe validate --aoi anza_borrego_01
         env:
           TILEPIPE_OFFLINE: "1"
-      # Appends this run to docs/health_history.json (not committed from CI; the file is an artifact of the run).
-      - name: Record pipeline health
+      - name: Validate St. Helens
+        run: uv run tilepipe validate --aoi st_helens_01
+        env:
+          TILEPIPE_OFFLINE: "1"
+      # Browser tests serve loopback, which the offline guard blocks. Desktop measurement is opt-in and is
+      # never part of this hosted software-rendered functional matrix.
+      - name: Test JavaScript contracts and browser components
+        run: node --test tests/*.test.mjs
+      - name: Test pipeline and functional browser cases
+        run: uv run pytest -q --junitxml build/verification/pytest.xml
+        env:
+          TILEPIPE_VERIFICATION_DIR: build/verification/wp10
+      - name: Reject undeclared test skips
+        run: uv run python tools/release/check_ci_results.py build/verification/pytest.xml
+      # A successful validation history is retained only after the complete core suite passes.
+      - name: Record pipeline health after core checks
         run: uv run tilepipe health --record
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: health-history
           path: docs/health_history.json
-      # Not under TILEPIPE_OFFLINE: the offline tests set it themselves, and the viewer tests serve and browse
-      # 127.0.0.1, which the guard blocks. Those browser tests use the Chrome or Edge on the runner and skip when
-      # no browser is found. Blender tests skip because Blender is absent.
-      - name: Test
-        run: uv run pytest -q
+      - name: Record terminal core status
+        if: always()
+        env:
+          CORE_STATUS: ${{ job.status }}
+        run: |
+          New-Item -ItemType Directory -Force -Path build/verification | Out-Null
+          @{
+            schema = 1
+            kind = 'core-ci'
+            status = $env:CORE_STATUS
+            source_sha = $env:GITHUB_SHA
+            run_id = $env:GITHUB_RUN_ID
+            run_attempt = $env:GITHUB_RUN_ATTEMPT
+            scope = 'hosted functional checks; excludes native Blender and reference GPU measurements'
+          } | ConvertTo-Json | Set-Content -Encoding utf8 build/verification/core-status.json
+      - name: Retain verification results and diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: core-verification
+          path: |
+            build/verification/
+            build/preflight.json
+            build/logs/preflight.log
+            dist/*/validation.json
+            build/*/validation.junit.xml

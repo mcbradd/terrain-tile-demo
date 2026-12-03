@@ -22,7 +22,12 @@ def test_ci_workflow_runs_core_commands():
 
 def test_ci_workflow_fetches_nothing_and_runs_offline():
     assert not any("tilepipe fetch" in r for r in RUNS)  # the crop is committed under data/source
-    assert TEXT.count('TILEPIPE_OFFLINE: "1"') == 3  # build, entities, validate; pytest runs without the guard
+    offline_steps = re.findall(r'run: (uv run tilepipe [^\n]+)\n\s+env:\n\s+TILEPIPE_OFFLINE: "1"', TEXT)
+    assert set(offline_steps) == {
+        f"uv run tilepipe {command} --aoi {aoi}"
+        for command in ("build", "validate")
+        for aoi in ("anza_borrego_01", "st_helens_01")
+    } | {"uv run tilepipe entities --no-blender"}
 
 
 def test_every_action_is_pinned_to_a_full_commit_sha():
@@ -36,3 +41,16 @@ def test_every_action_is_pinned_to_a_full_commit_sha():
 def test_ci_workflow_pins_and_caches():
     assert re.search(r'version: "0\.11\.8"\n\s+enable-cache: true', TEXT)
     assert re.search(r'node-version: "24\.16\.0"\n\s+cache: npm', TEXT)
+
+
+def test_ci_collects_bounded_functional_evidence_without_reference_measurement():
+    assert "npx --no-install playwright install chromium" in RUNS
+    assert "node --test tests/*.test.mjs" in RUNS
+    assert "uv run pytest -q --junitxml build/verification/pytest.xml" in RUNS
+    assert "TILEPIPE_VERIFICATION_DIR: build/verification/wp10" in TEXT
+    assert "measurement_check.mjs" not in TEXT and "TILEPIPE_RUN_MEASUREMENTS" not in TEXT
+    assert re.search(r"name: Retain verification results and diagnostics\s+if: always\(\)", TEXT)
+    assert "dist/*/validation.json" in TEXT and "reference-measurement.json" in TEXT
+    assert "uv run python tools/release/check_ci_results.py build/verification/pytest.xml" in RUNS
+    assert TEXT.index("name: Record pipeline health after core checks") > TEXT.index("name: Reject undeclared test skips")
+    assert re.search(r"name: Record terminal core status\s+if: always\(\)", TEXT)

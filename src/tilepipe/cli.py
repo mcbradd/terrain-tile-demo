@@ -12,7 +12,8 @@ from pathlib import Path
 
 EXIT_OK, EXIT_ENV = 0, 3
 _DEFAULT_BLENDER = r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"  # the only place this path lives
-PINS = {"rasterio": "1.5.2", "numpy": "2.5.4", "mgrs": "1.7.0", "jinja2": "3.1.6", "jsonschema": "4.26.0"}
+PINS = {"rasterio": "1.5.2", "numpy": "2.5.4", "mgrs": "1.7.0", "jinja2": "3.1.6", "jsonschema": "4.26.0",
+        "scipy": "1.18.1", "zstandard": "0.25.0", "tilepipe-launcher": "0.1.0"}
 THREE_VERSION = "0.187.0"
 MIN_FREE_GIB = 2
 
@@ -67,16 +68,17 @@ def pf03():
     return ("PASS" if v.startswith("v24.") else "FAIL"), v
 
 
-def pf04(root):
+def pf04(root, *, native=True):
     pkg = root / "node_modules" / "three" / "package.json"
     if not pkg.exists():
         return "FAIL", "node_modules/three missing"
     v = json.loads(pkg.read_text(encoding="utf-8"))["version"]
     if v != THREE_VERSION:
         return "FAIL", f"three {v}, expected {THREE_VERSION}"
-    glb = root / "build" / "preflight" / "cube.glb"
+    glb = (root / "build" / "preflight" / "cube.glb") if native else next(
+        iter(sorted((root / "assets/entities").glob("*/export/*_LOD0.glb"))), root / "missing-committed-export.glb")
     if not glb.exists():
-        return "FAIL", "PF-02 file missing"
+        return "FAIL", "PF-02 file missing" if native else "committed GLB fixture missing"
     r = _run(["node", str(root / "tools" / "validate_gltf.mjs"), str(glb)])
     return ("PASS" if r.returncode == 0 else "FAIL"), (r.stdout.strip() or r.stderr.strip()[-200:])
 
@@ -104,7 +106,9 @@ def pf07():
     return ("PASS", p) if p else ("WARN", "ffmpeg not on PATH")
 
 
-def preflight(root: Path) -> int:
+def preflight(root: Path, *, scope="full") -> int:
+    if scope not in {"full", "core"}:
+        raise ValueError("Unknown preflight scope")
     global _LOG
     _LOG = root / "build" / "logs" / "preflight.log"
     _LOG.parent.mkdir(parents=True, exist_ok=True)
@@ -112,18 +116,20 @@ def preflight(root: Path) -> int:
     results = []
     for id_, name, fn in [
         ("PF-01", "Blender binary", pf01), ("PF-02", "Headless export", lambda: pf02(root)),
-        ("PF-03", "Node", pf03), ("PF-04", "npm packages", lambda: pf04(root)),
+        ("PF-03", "Node", pf03), ("PF-04", "npm packages", lambda: pf04(root, native=scope == "full")),
         ("PF-05", "Python", pf05), ("PF-06", "Disk", lambda: pf06(root)), ("PF-07", "ffmpeg", pf07),
     ]:
         try:
-            status, detail = fn()
+            status, detail = (("SKIP", "native Blender checks are outside the declared hosted core scope")
+                              if scope == "core" and id_ in {"PF-01", "PF-02"} else fn())
         except Exception as e:  # a crashing check is a failed check
             status, detail = "FAIL", f"{type(e).__name__}: {e}"
         results.append({"id": id_, "name": name, "status": status, "detail": detail})
         print(f"{id_}  {status:<4}  {name}: {detail}")
     (root / "build").mkdir(exist_ok=True)
     (root / "build" / "preflight.json").write_text(
-        json.dumps({"checks": results}, sort_keys=True, indent=2) + "\n", encoding="utf-8", newline="\n")
+        json.dumps({"schema": 1, "scope": scope, "checks": results}, sort_keys=True, indent=2) + "\n", encoding="utf-8", newline="\n")
+    _LOG = None
     return EXIT_ENV if any(r["status"] == "FAIL" for r in results) else EXIT_OK
 
 
@@ -187,7 +193,8 @@ def _parser(stage_names) -> argparse.ArgumentParser:
             p.add_argument("--aoi", default=None, help="AOI id from aois.toml (default: its first AOI)")
         return p
 
-    cmd("preflight", "check the toolchain (SPEC 3.4)")
+    cmd("preflight", "check the toolchain (SPEC 3.4)").add_argument("--scope", choices=("full", "core"), default="full",
+        help="full native authoring checks, or explicit hosted core checks using a committed GLB")
     cmd("fetch", "read the source window; write the committed crop and its provenance (network)", aoi=True)
     p = cmd("build", "run stages prep, lod, bake, export, batch, scene, scatter, layers, manifest", aoi=True)
     p.add_argument("--from", dest="start", choices=stage_names, help="first stage to run; reuses build/<aoi>/")
@@ -218,11 +225,16 @@ def _parser(stage_names) -> argparse.ArgumentParser:
     p = cmd("measurements", "store device bench.json files in docs/measurements and write site/report/measurements.html")
     p.add_argument("files", nargs="*", type=Path, help="bench.json files saved from the viewer's bench mode")
     cmd("licenses", "write the third-party license table of PROVENANCE.md from installed package metadata")
+    from tilepipe import asset_cli
+    asset_cli.configure(cmd("asset", "validate, register, and promote versioned assets"))
     return ap
 
 
 def _dispatch(a, root: Path) -> int:
     from tilepipe import config
+    if a.command == "asset":
+        from tilepipe import asset_cli
+        return asset_cli.run(a, root)
     aoi = getattr(a, "aoi", None)
     if aoi is not None or a.command in ("fetch", "build", "validate", "site", "all", "scene", "health"):
         aoi = config.load_aoi(root, aoi or config.default_aoi(root))["id"]
@@ -295,7 +307,7 @@ def main(argv=None) -> int:
     a = _parser(list(build_stages())).parse_args(argv)
     root = Path.cwd()
     if a.command == "preflight":
-        return preflight(root)
+        return preflight(root, scope=a.scope)
     try:
         return _dispatch(a, root)
     except config.TilepipeError as e:

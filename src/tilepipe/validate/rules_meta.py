@@ -11,7 +11,8 @@ import tomllib
 from fractions import Fraction
 from pathlib import Path
 
-from tilepipe import config
+from tilepipe import asset_contract, config
+from tilepipe.site import VISITOR_CAPTURE_SOURCES
 from tilepipe.validate import common
 from tilepipe.validate.registry import RULES, check_result, implements, result, skip
 
@@ -78,8 +79,13 @@ def meta03(ctx, scope):
         if doc.get("mode") != f.stem:
             bad.append(f"look/{f.name} mode does not equal the file name")
     check("tile", common.tile(ctx), f"dist/{ctx.aoi}/tile.json")
+    texture_dim = min(profile["budget"]["max_texture_dim"] for profile in ctx.profiles.values())
     for f in sorted((ctx.root / "dist" / "entities").glob("*/entity.json")):
-        check("entity", json.loads(f.read_text(encoding="utf-8")), common.rel(ctx, f))
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        try:
+            asset_contract.validate_descriptor(doc, ctx.entity_lods, max_texture_dim=texture_dim)
+        except config.UsageError as exc:
+            bad.append(f"{common.rel(ctx, f)} {exc}")
     return common.violations("META-03", scope, bad, "schema errors", "Fix the file against its schema.")
 
 
@@ -102,8 +108,10 @@ def meta04(ctx, scope):
 
 _INPUTS = ("aois.toml", "entity_lods.toml", "biomes.toml", "profiles", "look", "data/source", "scene", "assets/entities",
            "viewer/src/shaders", "dist/entities")
-# `tilepipe all` also needs the viewer (site), the Blender scripts (entities), and tests/ (REG-01 in validate).
-_ALL_INPUTS = tuple(n for n in _INPUTS if n != "viewer/src/shaders") + ("viewer", "blender", "tests")
+# `tilepipe all` also needs the viewer, Blender scripts, their shared portable parser, and REG-01 test sources.
+_ALL_INPUTS = tuple(n for n in _INPUTS if n != "viewer/src/shaders") + (
+    "viewer", "blender", "src", "tests", "data/public_asset_evidence",
+) + VISITOR_CAPTURE_SOURCES
 _REPO = Path(__file__).resolve().parents[3]
 _inner_off01 = False   # True while OFF-01 runs `tilepipe all`, so the inner validate does not recurse
 

@@ -1,0 +1,9 @@
+{
+  "revision": 6,
+  "usage_domain": "scene",
+  "provenance": {
+    "kind": "authored",
+    "creator": "Terrain Tile Demo, authored procedurally with Codex",
+    "license": "MIT"
+  }
+}

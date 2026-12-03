@@ -24,10 +24,11 @@ def test_placement_deterministic_and_valid():
     a, b = scene.place(h, 0.0, 1000.0, AOI), scene.place(h, 0.0, 1000.0, AOI)
     assert config.dumps_json(a) == config.dumps_json(b)
     inst = a["instances"]
-    assert [i["entity"] for i in inst] == [e for e in scene.ENTITIES for _ in range(8)]
+    assert [i["entity"] for i in inst] == [e for e, n in scene.PLACEMENT_COUNTS.items() for _ in range(n)]
+    assert sum(i["entity"] == "ent_generator_portable_a" for i in inst) == 1
     pts = np.array([[i["x"], i["z"]] for i in inst])
     d = np.hypot(pts[:, None, 0] - pts[None, :, 0], pts[:, None, 1] - pts[None, :, 1])
-    assert d[np.triu_indices(24, 1)].min() >= 400
+    assert d[np.triu_indices(len(inst), 1)].min() >= 400
     assert all(300 <= i["x"] <= 10240 - 300 and 300 <= i["z"] <= 10240 - 300 for i in inst)
     assert all(i["hover_table_m"] == (0.02 if "uas" in i["entity"] else 0.0) for i in inst)
 
@@ -79,7 +80,8 @@ def test_committed_scene_matches_data_when_built():
     committed = ROOT / "scene" / f"{AOI}_scene.json"
     assert committed.exists()
     doc = json.loads(committed.read_text(encoding="utf-8"))
-    assert len(doc["instances"]) == 24
+    assert len(doc["instances"]) == 25
+    assert doc["instances"][-1]["entity"] == "ent_generator_portable_a"
 
 
 def test_tile_json_schema_when_built():

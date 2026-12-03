@@ -1,7 +1,7 @@
 {
-  "alpha_grid": 0.3,
-  "alpha_index": 0.8,
-  "alpha_minor": 0.45,
+  "alpha_grid": 0.25,
+  "alpha_index": 0.75,
+  "alpha_minor": 0.35,
   "ao_floor": 0.35,
   "clear_srgb": "#0E1013",
   "k_dim": 1.0,

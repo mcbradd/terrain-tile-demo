@@ -2,16 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terrain Tile Pipeline Demo</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="workbench.css">
 </head>
 <body>
 <canvas id="view"></canvas>
 <div id="hud"></div>
-<noscript><p class="noscript">This demo needs JavaScript and WebGL2.</p></noscript>
+<main id="startup" class="wb-startup">
+  <h1>Terrain workbench</h1>
+  <p role="status">Checking graphics and loading available places…</p>
+</main>
+<div id="workbench"></div>
+<noscript><p class="noscript">Enable JavaScript for the interactive scene. <a href="report/technical.html">Read technical evidence</a> or <a href="library/catalog.html">browse the static catalog</a>.</p></noscript>
 <script src="app.js"></script>
 </body>
 </html>

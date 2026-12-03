@@ -10,7 +10,7 @@ import numpy as np
 
 from tilepipe import config, glb
 from tilepipe.config import RuleFailure
-from tilepipe.lod import CHUNKS, LODS, chunk_ids, lod_counts
+from tilepipe.lod import CHUNKS, LODS, adaptive, chunk_ids, lod_counts
 
 REPORT_EXAGGERATION = 3.0  # 8.3: the report also states the error in pixels at V = 3.0
 
@@ -28,8 +28,34 @@ def error_px(e_m: float, profile: dict, exaggeration: float) -> float:
     return math.degrees(math.atan(e_m * exaggeration / 8000 / lod["view_distance_m"])) * lod["ppd"]
 
 
+def select_adaptive(stats: dict, tau_m: float, terrain_tris_max: int) -> dict:
+    """Minimize the worst feasible chunk error when the requested tolerance is out of budget."""
+    levels = stats["chunks"]
+    thresholds = [tau_m, *sorted({e for c in levels.values() for e in c["e_max_m"] if e > tau_m})]
+    minimum = sum(min(level["tris"] for level in c["lods"]) for c in levels.values())
+    if minimum > terrain_tris_max:
+        raise RuleFailure(f"terrain budget unreachable: minimum adaptive selection {minimum} tris > {terrain_tris_max}")
+    for threshold in thresholds:
+        selected = {}
+        for cid, c in levels.items():
+            candidates = [(m["tris"], err, -k) for k, (m, err) in enumerate(zip(c["lods"], c["e_max_m"]))
+                          if err <= threshold]
+            if candidates:
+                selected[cid] = min(candidates)
+        if len(selected) != len(levels):
+            continue
+        total = sum(choice[0] for choice in selected.values())
+        if total <= terrain_tris_max:
+            e_star = max(choice[1] for choice in selected.values())
+            return {"selection": {cid: -choice[2] for cid, choice in selected.items()},
+                    "e_star_m": e_star, "budget_forced": e_star > tau_m, "terrain_tris": total}
+    raise RuleFailure("No feasible adaptive terrain selection")
+
+
 def select(lod_stats: dict, tau_m: float, terrain_tris_max: int) -> dict:
     """LOD per chunk (7.6). Raises RuleFailure when even LOD 4 everywhere exceeds the budget."""
+    if adaptive(lod_stats):
+        return select_adaptive(lod_stats, tau_m, terrain_tris_max)
     tris = [lod_counts(k)[2] for k in range(LODS)]
     e = {cid: lod_stats["chunks"][cid]["e_max_m"] for _, _, cid in chunk_ids()}
     order = {cid: (cz, cx) for cx, cz, cid in chunk_ids()}
@@ -56,6 +82,17 @@ def batch_groups(mode: str) -> list[list[str]]:
     return [groups[b] for b in sorted(groups)]
 
 
+def combine_meshes(parts):
+    """Concatenate chunk positions and offset their indices for one renderer draw."""
+    positions, indices, base = [], [], 0
+    for points, triangles in parts:
+        positions.append(points)
+        indices.append(triangles.astype(np.uint32) + base)
+        base += len(points)
+    dtype = np.uint16 if base <= 65535 else np.uint32
+    return np.concatenate(positions), np.concatenate(indices).astype(dtype)
+
+
 def run(root: Path, aoi: str) -> None:
     """Stage batch: write `D/terrain_<profile>_b<nn>.glb` for every profile and `B/selection.json`."""
     b, d = config.build_dir(root, aoi), config.dist_dir(root, aoi)
@@ -66,15 +103,11 @@ def run(root: Path, aoi: str) -> None:
         s = select(stats, t, prof["budget"]["terrain_tris_max"])
         batches = []
         for nb, group in enumerate(batch_groups(prof["terrain"]["batch"])):
-            pos, idx, base = [], [], 0
-            for cid in group:
-                p, i = glb.read_mesh(d / f"terrain_{cid}_lod{s['selection'][cid]}.glb")
-                pos.append(p)
-                idx.append(i.astype(np.uint32) + base)
-                base += len(p)
-            pos = np.concatenate(pos)
-            itype = "uint16" if base <= 65535 else "uint32"
-            idx = np.concatenate(idx).astype(itype)
+            pos, idx = combine_meshes(
+                glb.read_mesh(d / f"terrain_{cid}_lod{s['selection'][cid]}.glb") for cid in group
+            )
+            base = len(pos)
+            itype = str(idx.dtype)
             fname = f"terrain_{name}_b{nb:02d}.glb"
             nbytes = glb.write_glb(d / fname, pos, idx)
             batches.append({

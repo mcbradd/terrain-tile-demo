@@ -8,7 +8,9 @@ from pathlib import Path
 
 import numpy as np
 
-from tilepipe import config, glb
+from tilepipe import config, glb, hashing
+from tilepipe.terrain_refinement import AdaptiveChunk, GEOMETRY_VERSION, LOD_LIMITS_M, prepared_surface
+from tilepipe.terrain_surface import CHECKER_VERSION
 
 CHUNKS = 4            # chunks per side (7.2)
 CHUNK_CELLS = 256     # node intervals per chunk side at LOD 0
@@ -67,16 +69,52 @@ def skirt_depths(e_max_by_chunk: list[list[float]]) -> list[float]:
 
 
 def run(root: Path, aoi: str) -> None:
-    """Stage lod: write B/lod_stats.json."""
+    """Stage lod: build five error-certified meshes per chunk and record their exact counts."""
     b = config.build_dir(root, aoi)
-    hn = h_node(np.load(b / "h_full.npy"))
+    source_path = b / "h_full.npy"
+    source = prepared_surface(np.load(source_path))
+    geo = json.loads((b / "geo.json").read_text(encoding="utf-8"))
+    plinth = float(geo["h_min"]) - BORDER_DROP_M
+    mesh_dir = b / "terrain-geometry"
+    mesh_dir.mkdir(parents=True, exist_ok=True)
     chunks = {}
     for cx, cz, cid in chunk_ids():
-        h = chunk_nodes(hn, cx, cz)
-        stats = [(0.0, 0.0)] + [lod_error(h, 1 << k) for k in range(1, LODS)]
-        chunks[cid] = {"e_max_m": [e for e, _ in stats], "e_rms_m": [r for _, r in stats]}
+        mesh = AdaptiveChunk(source, chunk_bounds(cx, cz), chunk_border(cx, cz), plinth)
+        levels = []
+        for k, tolerance in enumerate(LOD_LIMITS_M):
+            built = mesh.build(tolerance)
+            archive = mesh_dir / f"{cid}_lod{k}.npz"
+            np.savez(archive, positions=built.positions, indices=built.indices)
+            levels.append({**built.metrics(), "mesh_sha256": hashing.sha256_file(archive)})
+        # Float JSON serialization rounds to six decimal places. Preserve the
+        # upper-bound guarantee for selection by rounding these bound inputs up.
+        chunks[cid] = {"e_max_m": [math.ceil(m["max_m"] * 1e6) / 1e6 for m in levels],
+                       "e_rms_m": [m["source_rms_m"] for m in levels], "lods": levels}
     config.write_json(b / "lod_stats.json", {
-        "chunks": chunks, "skirt_depth_m": skirt_depths([c["e_max_m"] for c in chunks.values()])})
+        "geometry": {"version": GEOMETRY_VERSION, "checker": CHECKER_VERSION,
+                     "grid_sha256": hashing.sha256_file(source_path), "cell_m": source.cell,
+                     "grid_origin_xz_m": [source.x0, source.z0], "diagonal": source.diagonal},
+        "chunks": chunks, "skirt_depth_m": [0.0] * LODS,
+    })
+
+
+def chunk_bounds(cx, cz):
+    side = CHUNK_CELLS * 10
+    return (cx * side, cz * side, (cx + 1) * side, (cz + 1) * side)
+
+
+def chunk_border(cx, cz):
+    return (cz == 0, cx == CHUNKS - 1, cz == CHUNKS - 1, cx == 0)
+
+
+def adaptive(stats):
+    """Select the versioned adaptive path, retaining v1 regular-grid artifacts."""
+    geometry = stats.get("geometry")
+    if geometry is None:
+        return False
+    if geometry.get("version") != GEOMETRY_VERSION or geometry.get("checker") != CHECKER_VERSION:
+        raise config.RuleFailure("Unsupported terrain geometry/checker version; rebuild all terrain stages")
+    return True
 
 
 def edge_vertices(n: int) -> list[np.ndarray]:
@@ -123,13 +161,27 @@ def chunk_mesh(hn: np.ndarray, cx: int, cz: int, k: int, depth_m: float, h_min: 
 
 
 def export(root: Path, aoi: str) -> None:
-    """Stage export: write the 80 chunk LOD GLBs `D/terrain_<chunk>_lod<k>.glb`."""
+    """Stage export: write the 80 chunk LOD GLBs from verified inputs."""
     b, d = config.build_dir(root, aoi), config.dist_dir(root, aoi)
+    stats = json.loads((b / "lod_stats.json").read_text(encoding="utf-8"))
+    d.mkdir(parents=True, exist_ok=True)
+    if adaptive(stats):
+        files = []
+        if hashing.sha256_file(b / "h_full.npy") != stats["geometry"]["grid_sha256"]:
+            raise config.RuleFailure("Prepared source grid changed after LOD generation; rebuild from lod")
+        for _, _, cid in chunk_ids():
+            for k, level in enumerate(stats["chunks"][cid]["lods"]):
+                path = b / "terrain-geometry" / f"{cid}_lod{k}.npz"
+                if not path.is_file() or hashing.sha256_file(path) != level["mesh_sha256"]:
+                    raise config.RuleFailure(f"Terrain mesh cache for {cid} LOD {k} is missing or stale; rebuild from lod")
+                files.append((path, d / f"terrain_{cid}_lod{k}.glb"))
+        for path, output in files:
+            with np.load(path) as mesh:
+                glb.write_glb(output, mesh["positions"], mesh["indices"])
+        return
     hn = h_node(np.load(b / "h_full.npy"))
     h_min = float(json.loads((b / "geo.json").read_text(encoding="utf-8"))["h_min"])
-    depths = json.loads((b / "lod_stats.json").read_text(encoding="utf-8"))["skirt_depth_m"]
-    d.mkdir(parents=True, exist_ok=True)
     for cx, cz, cid in chunk_ids():
-        for k in range(LODS):
-            pos, idx = chunk_mesh(hn, cx, cz, k, depths[k], h_min)
+        for k, depth in enumerate(stats["skirt_depth_m"]):
+            pos, idx = chunk_mesh(hn, cx, cz, k, depth, h_min)
             glb.write_glb(d / f"terrain_{cid}_lod{k}.glb", pos, idx)

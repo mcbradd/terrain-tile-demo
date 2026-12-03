@@ -1,10 +1,12 @@
 // HUD, cursor readout, probe mode, and the hook-up of tour and bench (SPEC 13.5, 13.7, 13.8, G4).
 // A DOM overlay on top of the canvas. All requests are same-origin; the only fetches here are entity.json files.
 import * as THREE from 'three';
-import { viewer, setProfile, setLook, setExaggeration, setToggles, setDebug, PROFILE_INFO, profileOrder, profileLabel }
+import { viewer, setProfile, setLook, setExaggeration, setToggles, setDebug, legacyMode, PROFILE_INFO, profileOrder, profileLabel }
   from './main.js';
 import { createTour, tourEnabled, presentMode } from './tour.js';
 import { runBench, showBench } from './bench.js';
+import { mgrsOf } from './geo.js';
+export { mgrsOf } from './geo.js';
 
 let PROFILES = []; // set in initHud from tile.json, in the order of main.js `profileOrder` (D-27)
 const LOOK_LABEL = { opaque: 'Opaque', additive: 'Additive' };
@@ -22,8 +24,9 @@ const BISECTIONS = 8;
 // h = min + (R * 65280 + G * 255) / 65535 * (max - min) with R and G as bytes / 255, which is (256 R + G) / 65535.
 export function heightAt(cpu, tile, x, z) {
   const n = cpu.width;
-  const fx = Math.min(Math.max(x / tile.cell_m - 0.5, 0), n - 1);
-  const fz = Math.min(Math.max(z / tile.cell_m - 0.5, 0), n - 1);
+  const cell = cpu.cellM ?? tile.cell_m;
+  const fx = Math.min(Math.max(x / cell - 0.5, 0), n - 1);
+  const fz = Math.min(Math.max(z / cell - 0.5, 0), n - 1);
   const c0 = Math.min(Math.floor(fx), n - 2);
   const r0 = Math.min(Math.floor(fz), n - 2);
   const tx = fx - c0;
@@ -33,19 +36,6 @@ export function heightAt(cpu, tile, x, z) {
   const v = (texel(r0, c0) * (1 - tx) + texel(r0, c0 + 1) * tx) * (1 - tz)
     + (texel(r0 + 1, c0) * (1 - tx) + texel(r0 + 1, c0 + 1) * tx) * tz;
   return tile.height.min + v * (tile.height.max - tile.height.min);
-}
-
-const MGRS_COLUMNS = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'];
-const MGRS_ROWS = 'ABCDEFGHJKLMNPQRSTUV';
-
-// MGRS to 1 m from UTM. The band letter is the tile's; the tile spans well under one band.
-export function mgrsOf(tile, easting, northing) {
-  if (!tile.mgrs) return null;
-  const zone = tile.crs.zone;
-  const col = MGRS_COLUMNS[(zone - 1) % 3][Math.floor(easting / 100000) - 1];
-  const row = MGRS_ROWS[(Math.floor(northing / 100000) + (zone % 2 === 0 ? 5 : 0)) % 20];
-  const digits = (v) => String(Math.floor(v % 100000)).padStart(5, '0');
-  return `${tile.mgrs.gzd}${col}${row}${digits(easting)}${digits(northing)}`;
 }
 
 // UTM, MGRS, elevation, and slope at tile-local (x, z) (6.1). UTM is E0 + x and N_top - z.
@@ -166,7 +156,7 @@ function budgetPanel() {
     el('h2', { text: 'Budget' }),
     segmented('seg-profile', PROFILES.map((p) => [p, profileLabel(p)]), (p) => switchProfile(p)),
     ui.klass, ...bars, ui.terr, ui.disc, ui.scatter, ui.chip,
-    el('a', { href: 'report/index.html', text: 'Full report' }),
+    el('a', { href: 'report/technical.html', text: 'Full report' }),
     el('p', { class: 'muted', text: 'Static counts. No headset performance was measured.' }));
 }
 
@@ -207,7 +197,7 @@ function titlePanel() {
     el('p', { text: 'Entities are generated placeholder tokens, not models of real things.' }),
     el('p', { text: 'No headset performance was measured.' }),
     ui.links = el('p', { class: 'links' }));
-  ui.links.append(el('a', { href: 'report/index.html', text: 'Report' }), document.createTextNode(' | '),
+  ui.links.append(el('a', { href: 'report/technical.html', text: 'Report' }), document.createTextNode(' | '),
     ui.repo = el('span', { class: 'muted', text: 'Repository not yet published' }), document.createTextNode(' | '),
     ui.video = el('span', { class: 'muted', text: 'Video not yet published' }));
   return el('section', { id: 'title', class: 'panel' },
@@ -546,4 +536,5 @@ export async function initHud() {
   }
 }
 
-initHud();
+viewer.hud = {heightAt, readoutAt, pickTerrain, mgrsOf};
+if (legacyMode) initHud();

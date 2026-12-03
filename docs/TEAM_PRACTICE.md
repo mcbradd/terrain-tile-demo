@@ -1,6 +1,6 @@
 # Team practice
 
-Agent-drafted. Bradd has not yet reviewed this page. It describes how the gates in this repository would run for a team. This repository was built by one person directing AI coding agents, so the review cadence and the role split below are a proposal, not a record of a team that ran.
+Agent-drafted team proposal. Bradd directed the coding agents. The verification log records actual fixture results and the gate table describes proposed responsibilities.
 
 ## Asset intake
 
@@ -8,7 +8,7 @@ An asset moves through four gates in order. Each gate is a command with an exit 
 
 1. **Request.** The requester states the entity class, the triangle limit for each LOD, and the hardware profile. The limits come from `entity_lods.toml` and the profile files, not from the request.
 2. **Source gate.** The artist runs the rules inside Blender while authoring. Naming, scale, front direction, and triangle counts are checked on the `.blend` file.
-3. **Delivery gate.** `uv run tilepipe presubmit <files>` runs the source gate on each `.blend` and the deliverable gate on each exported `.glb`. It exits 1 on any FAIL.
+3. **Delivery gate.** `uv run tilepipe asset validate <staged-tree>` checks the exact source, exports, and pinned dependencies. The local P4 fixture runs the same validation against depot bytes during submit.
 4. **Integration gate.** `uv run tilepipe all --no-blender` builds the tile, validates every scope, and assembles the site. CI runs the same steps on each push and pull request to `main`.
 
 ## Gate owners
@@ -27,7 +27,7 @@ A rule change needs a failing fixture and a passing case, so the rule itself is 
 - Every change is reviewed against the validator output, not against a screenshot.
 - A weekly pass reads the pipeline health page and the open WARN rows.
 - A new rule, profile, or area is added by the three-step procedures in `docs/STANDARDS.md`.
-- Drills rehearse a budget change, a broken asset fix, and a new place. Results go to `docs/VERIFICATION.md`.
+- The verification guide records reproducible exercises for a budget change, an asset repair, and a second-area report. Dated results carry their author and scope.
 
 ## Definition of done
 
@@ -38,6 +38,7 @@ An asset or change is done when all of these hold.
 - `uv run pytest` passes.
 - The build is deterministic on the same machine: two builds give an identical `outputs.sha256`.
 - Any number a person quotes carries a label: measured, assumed, or not measured.
+- A published change also passes the frozen-runtime, evidence, and live-read checks. The previous verified artifact is retained for guarded rollback. [Release procedure](../tools/release/README.md)
 
 ## Measuring health
 

@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "entity-v2.schema.json",
+  "title": "Portable textured entity descriptor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "class", "revision", "usage_domain", "units", "display", "up", "front",
+               "origin", "bbox_m", "base_color_srgb", "source_blend_sha256", "material", "lods",
+               "provenance", "brief", "preview"],
+  "properties": {
+    "schema": {"const": 2},
+    "id": {"type": "string", "pattern": "^ent_[a-z0-9]+_[a-z0-9]+_[a-z0-9]+$"},
+    "class": {"type": "string", "pattern": "^[a-z0-9]+$"},
+    "revision": {"type": "integer", "minimum": 1},
+    "usage_domain": {"enum": ["scene", "inspection_only"]},
+    "units": {"const": "m"},
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {"enum": ["token", "inspection"]},
+        "table_size_m": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "up": {"const": "+Y"},
+    "front": {"const": "+Z"},
+    "origin": {"const": "ground footprint center"},
+    "bbox_m": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {"min": {"$ref": "#/$defs/vec3"}, "max": {"$ref": "#/$defs/vec3"}}
+    },
+    "base_color_srgb": {"type": "string", "minLength": 7, "maxLength": 7, "pattern": "^#[0-9A-F]{6}$"},
+    "source_blend_sha256": {"$ref": "#/$defs/sha256"},
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "atlas", "sampler", "maps"],
+      "properties": {
+        "model": {"const": "gltf_metallic_roughness"},
+        "atlas": {
+          "type": "object", "additionalProperties": false, "required": ["width", "height", "uv_set"],
+          "properties": {
+            "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+            "uv_set": {"const": 0}
+          }
+        },
+        "sampler": {
+          "type": "object", "additionalProperties": false, "required": ["mag", "min", "wrap_s", "wrap_t"],
+          "properties": {
+            "mag": {"const": 9729}, "min": {"const": 9987},
+            "wrap_s": {"enum": [33071, 10497]}, "wrap_t": {"enum": [33071, 10497]}
+          }
+        },
+        "maps": {
+          "type": "object", "additionalProperties": false,
+          "required": ["base_color", "normal", "metallic_roughness"],
+          "properties": {
+            "base_color": {
+              "$ref": "#/$defs/map",
+              "properties": {"color_space": {"const": "srgb"}, "channels": {"const": "rgba"}}
+            },
+            "normal": {
+              "$ref": "#/$defs/map",
+              "properties": {"color_space": {"const": "linear"}, "channels": {"const": "rgb_tangent_xyz"}}
+            },
+            "metallic_roughness": {
+              "$ref": "#/$defs/map",
+              "properties": {"color_space": {"const": "linear"}, "channels": {"const": "g_roughness_b_metallic"}}
+            },
+            "occlusion": {
+              "$ref": "#/$defs/map",
+              "properties": {"color_space": {"const": "linear"}, "channels": {"const": "r_occlusion"}}
+            }
+          }
+        }
+      }
+    },
+    "lods": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["n", "file", "tris", "vertices", "primitives", "materials", "texture_bytes", "bytes", "sha256"],
+        "properties": {
+          "n": {"type": "integer", "minimum": 0, "maximum": 2},
+          "file": {"type": "string", "pattern": "^ent_[a-z0-9]+_[a-z0-9]+_[a-z0-9]+_LOD[0-2]\\.glb$"},
+          "tris": {"type": "integer", "minimum": 1},
+          "vertices": {"type": "integer", "minimum": 3, "maximum": 65535},
+          "primitives": {"const": 1},
+          "materials": {"const": 1},
+          "texture_bytes": {"type": "integer", "minimum": 1},
+          "bytes": {"type": "integer", "minimum": 1},
+          "sha256": {"$ref": "#/$defs/sha256"}
+        }
+      }
+    },
+    "provenance": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "creator", "license"],
+      "properties": {
+        "kind": {"enum": ["authored", "processed_scan"]},
+        "creator": {"$ref": "#/$defs/label"},
+        "license": {"$ref": "#/$defs/label"},
+        "processor": {"$ref": "#/$defs/label"},
+        "source": {
+          "type": "object", "additionalProperties": false,
+          "required": ["asset_id", "technique", "source_url", "license_url", "archive", "bytes", "sha256", "scale"],
+          "properties": {
+            "asset_id": {"$ref": "#/$defs/label"},
+            "technique": {"const": "3d_photogrammetry"},
+            "source_url": {"$ref": "#/$defs/https"},
+            "license_url": {"$ref": "#/$defs/https"},
+            "archive": {"type": "string", "pattern": "^[A-Za-z0-9_-]+\\.zip$"},
+            "bytes": {"type": "integer", "minimum": 1, "maximum": 104857600},
+            "sha256": {"$ref": "#/$defs/sha256"},
+            "scale": {
+              "type": "object", "additionalProperties": false,
+              "required": ["basis", "audit", "min_largest_m", "max_largest_m"],
+              "properties": {
+                "basis": {"enum": ["publisher_units", "documented_calibration"]},
+                "audit": {"$ref": "#/$defs/label"},
+                "min_largest_m": {"type": "number", "exclusiveMinimum": 0},
+                "max_largest_m": {"type": "number", "exclusiveMinimum": 0}
+              }
+            }
+          }
+        }
+      }
+    },
+    "brief": {"$ref": "#/$defs/sidecar", "properties": {"file": {"const": "brief.md"}}},
+    "preview": {"$ref": "#/$defs/sidecar", "properties": {"file": {"pattern": "^[A-Za-z0-9_-]+\\.png$"}}}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"usage_domain": {"const": "scene"}}},
+      "then": {"properties": {"display": {"required": ["table_size_m"], "properties": {"mode": {"const": "token"}}}}},
+      "else": {"properties": {"display": {"not": {"required": ["table_size_m"]}, "properties": {"mode": {"const": "inspection"}}}}}
+    },
+    {
+      "if": {"properties": {"provenance": {"properties": {"kind": {"const": "processed_scan"}}}}},
+      "then": {"properties": {
+        "usage_domain": {"const": "inspection_only"},
+        "provenance": {"required": ["processor", "source"], "properties": {"license": {"const": "CC0-1.0"}}}
+      }},
+      "else": {"properties": {"provenance": {"not": {"anyOf": [{"required": ["source"]}, {"required": ["processor"]}]}}}}
+    }
+  ],
+  "$defs": {
+    "label": {"type": "string", "minLength": 1},
+    "sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$"},
+    "vec3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "https": {"type": "string", "pattern": "^https://[A-Za-z0-9.-]+(?:/[^\\s]*)?$"},
+    "map": {
+      "type": "object", "additionalProperties": false,
+      "required": ["sha256", "mime", "color_space", "channels"],
+      "properties": {
+        "sha256": {"$ref": "#/$defs/sha256"}, "mime": {"const": "image/png"},
+        "color_space": {"enum": ["srgb", "linear"]}, "channels": {"$ref": "#/$defs/label"}
+      }
+    },
+    "sidecar": {
+      "type": "object", "additionalProperties": false, "required": ["file", "sha256"],
+      "properties": {"file": {"$ref": "#/$defs/label"}, "sha256": {"$ref": "#/$defs/sha256"}}
+    }
+  }
+}

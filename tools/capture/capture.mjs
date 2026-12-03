@@ -1,3 +1,9 @@
+// Versioned workload captures use the explicit new suite; keep historical image commands available.
+if (process.argv.includes('--suite') || process.argv.includes('--base')) {
+  await import('./reference.mjs');
+  process.exit(process.exitCode ?? 0);
+}
+
 // Playwright capture (SPEC P1.4): the six hero screenshots (13.10), assets/fallback.jpg, and the bench run
 // (13.8) that writes build/<aoi>/bench.json. It replaces the manual steps of gate G4.
 //

@@ -61,7 +61,7 @@ async function run() {
   // ---- P1.6 rise-in, first frame, exact transform afterwards ----
   const page = await ctx.newPage();
   page.on('pageerror', (e) => check(false, 'page error', e.message));
-  await page.goto(`${ORIGIN}/?tour=0&profile=workstation`);
+  await page.goto(`${ORIGIN}/?legacy=1&tour=0&profile=workstation`);
   const first = await page.evaluate(async () => {
     await window.tilepipe.ready;
     const riseAtReady = window.tilepipe.rise;
@@ -121,7 +121,7 @@ async function run() {
 
   // ---- the other profile in its default look ----
   const mob = await ctx.newPage();
-  await mob.goto(`${ORIGIN}/?tour=0&profile=mobile_ar`);
+  await mob.goto(`${ORIGIN}/?legacy=1&tour=0&profile=mobile_ar`);
   await mob.evaluate(async () => { await window.tilepipe.ready; await window.tilepipe.risen; });
   await mob.keyboard.press('o');
   await mob.waitForFunction(() => window.tilepipe.overdrawLive, null, { timeout: 10000 });

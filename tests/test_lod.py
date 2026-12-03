@@ -1,11 +1,11 @@
 """T-LOD-PLANE, T-LOD-KNOWN, T-SKIRT (SPEC 7.2, 7.3, 16.2) on synthetic height fields that match B/h_full.npy."""
 import json
-import math
 
 import numpy as np
 import pytest
 
 from tilepipe import config, glb, lod
+from tilepipe.validate.rules_terrain import _adaptive_wall_problems
 
 AOI = "synthetic_01"
 TABLE_7_2 = {0: (67077, 133120, np.uint32), 1: (17157, 33792, np.uint16), 2: (4485, 8704, np.uint16),
@@ -43,8 +43,9 @@ def test_T_LOD_PLANE(tmp_path):
     stats = json.loads((b / "lod_stats.json").read_text())
     assert len(stats["chunks"]) == 16
     assert all(max(ch["e_max_m"]) <= 1e-4 for ch in stats["chunks"].values())
-    # float32 node heights leave e_max at a few ulp, which the ceil of 7.2 step 5 rounds up to 1.1 m.
-    assert stats["skirt_depth_m"][0] == 1.0 and max(stats["skirt_depth_m"]) <= 1.1
+    assert lod.adaptive(stats)
+    assert stats["skirt_depth_m"] == [0.0] * lod.LODS
+    assert all(level["valid_source_points"] == 65_536 for ch in stats["chunks"].values() for level in ch["lods"])
 
 
 def test_T_LOD_KNOWN():
@@ -110,41 +111,53 @@ def test_LOD_export_counts(exported):
     d = config.dist_dir(root, AOI)
     assert len(list(d.glob("terrain_c*_lod*.glb"))) == 80
     for _, _, cid in lod.chunk_ids():
-        e = stats["chunks"][cid]["e_max_m"]
-        # TER-07 (non-decreasing in k) is not guaranteed by the 7.2 metric; WP07 checks it on real data.
-        assert e[0] == 0.0 and min(e[1:]) > 0.0
-        for k, (verts, tris, itype) in TABLE_7_2.items():
+        c = stats["chunks"][cid]
+        for k, detail in enumerate(c["lods"]):
             pos, idx = glb.read_mesh(d / f"terrain_{cid}_lod{k}.glb")
-            assert (len(pos), idx.size // 3, idx.dtype) == (verts, tris, itype)
+            assert (len(pos), idx.size // 3) == (detail["vertices"], detail["tris"])
+            assert idx.dtype == (np.uint16 if len(pos) <= 65535 else np.uint32)
             assert idx.max() < len(pos)
-    assert stats["skirt_depth_m"][0] == 1.0
-    worst = [max(stats["chunks"][c]["e_max_m"][k] for _, _, c in lod.chunk_ids()) for k in range(5)]
-    assert stats["skirt_depth_m"] == [math.ceil((2 * w + 1.0) * 10) / 10 for w in worst]
+            assert detail["tris"] == detail["tris_surface"] + detail["tris_skirt"]
+            assert 0 <= detail["max_m"] <= c["e_max_m"][k]
 
 
 def test_LOD_shared_borders_identical(exported):
-    root, _, _ = exported
+    root, stats, _ = exported
     d = config.dist_dir(root, AOI)
-    p00, _ = glb.read_mesh(d / "terrain_c0_0_lod0.glb")
-    p10, _ = glb.read_mesh(d / "terrain_c1_0_lod0.glb")
-    n = 257
-    east = p00[np.arange(n) * n + n - 1]
-    west = p10[np.arange(n) * n]
-    assert east.tobytes() == west.tobytes()
+
+    def east_or_west(cid, k):
+        p, _ = glb.read_mesh(d / f"terrain_{cid}_lod{k}.glb")
+        p = p[:stats["chunks"][cid]["lods"][k]["surface_vertices"]]
+        points = p[p[:, 0] == 2560]
+        return points[np.argsort(points[:, 2])].tobytes()
+
+    for k in range(lod.LODS):
+        for other in range(lod.LODS):
+            assert east_or_west("c0_0", k) == east_or_west("c1_0", other)
 
 
 def test_T_SKIRT(exported):
     root, stats, geo = exported
     d = config.dist_dir(root, AOI)
+    plinth = geo["h_min"] - 100
     for cx, cz, cid in lod.chunk_ids():
-        for k in range(5):
+        for k, level in enumerate(stats["chunks"][cid]["lods"]):
             pos, idx = glb.read_mesh(d / f"terrain_{cid}_lod{k}.glb")
-            args = (k, cx, cz, stats["skirt_depth_m"][k], geo["h_min"])
-            assert skirt_faults(pos, idx, *args) == [], (cid, k)
-    # Reversing the skirt winding must fail the rule.
-    pos, idx = glb.read_mesh(d / "terrain_c1_1_lod2.glb")
-    n = lod.lod_counts(2)[0]
+            assert _adaptive_wall_problems(pos, idx, level, cx, cz, plinth) == []
+            if not any(lod.chunk_border(cx, cz)):
+                assert level["tris_skirt"] == 0
+    pos, idx = glb.read_mesh(d / "terrain_c0_0_lod2.glb")
+    level = stats["chunks"]["c0_0"]["lods"][2]
     tris = idx.reshape(-1, 3).copy()
-    tris[2 * (n - 1) ** 2:] = tris[2 * (n - 1) ** 2:, ::-1]
-    faults = skirt_faults(pos, tris.ravel(), 2, 1, 1, stats["skirt_depth_m"][2], geo["h_min"])
-    assert len([f for f in faults if "inward" in f]) == 4
+    tris[level["tris_surface"]:] = tris[level["tris_surface"]:, ::-1]
+    faults = _adaptive_wall_problems(pos, tris.ravel(), level, 0, 0, plinth)
+    assert len([f for f in faults if "inward" in f]) == 2
+
+
+def test_legacy_regular_grid_counts_and_skirts_remain_readable():
+    hn = lod.h_node(hills())
+    for level, (vertices, triangles, index_type) in TABLE_7_2.items():
+        for cx, cz in ((0, 0), (1, 1)):
+            pos, idx = lod.chunk_mesh(hn, cx, cz, level, 11, 100)
+            assert (len(pos), idx.size // 3, idx.dtype) == (vertices, triangles, index_type)
+            assert skirt_faults(pos, idx, level, cx, cz, 11, 100) == []

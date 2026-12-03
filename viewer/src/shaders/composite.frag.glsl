@@ -7,6 +7,7 @@ precision highp float;
 uniform sampler2D u_scene;
 uniform sampler2D u_bg;          // room photo, decoded to linear by the sampler
 uniform float u_additive;
+uniform float u_alphaBlend;
 uniform float u_hasBg;           // 1.0 when the room photo is loaded
 uniform float u_bgGain;
 uniform float u_displayGain;
@@ -27,8 +28,9 @@ vec3 srgb_encode(vec3 c) {
 }
 
 void main() {
-  vec3 col = texture(u_scene, v_uv).rgb;
-  if (u_additive > 0.5) {
+  vec4 sampleScene = texture(u_scene, v_uv);
+  vec3 col = sampleScene.rgb;
+  if (u_additive > 0.5 || u_alphaBlend > 0.5) {
     vec3 bg = mix(u_gradBottom, u_gradTop, v_uv.y);
     if (u_hasBg > 0.5) {
       // cover fit: scale the photo to fill the view, crop the overflow, keep it centered
@@ -36,7 +38,9 @@ void main() {
       vec2 uvBg = (v_uv - 0.5) * u_viewSize / (u_bgSize * s) + 0.5;
       bg = texture(u_bg, uvBg).rgb;
     }
-    col = bg * u_bgGain + col * u_displayGain;
+    // The scene target is premultiplied when it clears to transparent black.
+    // The final encode clamps the linear sum without dimming the generated room.
+    col = u_alphaBlend > 0.5 ? bg * (1.0 - sampleScene.a) + col : bg * u_bgGain + col * u_displayGain;
   }
   fragColor = vec4(srgb_encode(col), 1.0);
 }

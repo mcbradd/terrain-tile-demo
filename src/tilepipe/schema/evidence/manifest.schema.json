@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "manifest.schema.json",
+  "title": "Detached content or publication identity manifest",
+  "type": "object",
+  "required": ["schema", "kind", "files", "exclusions"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": 1},
+    "kind": {"enum": ["content", "release"]},
+    "content_id": {"$ref": "#/$defs/digest"},
+    "release_id": {"$ref": "#/$defs/digest"},
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["scope", "path", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "scope": {"$ref": "#/$defs/scope"},
+          "path": {"$ref": "#/$defs/path"},
+          "sha256": {"$ref": "#/$defs/digest"}
+        }
+      }
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["scope", "path", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "scope": {"$ref": "#/$defs/scope"},
+          "path": {"$ref": "#/$defs/path"},
+          "reason": {"enum": [
+            "detached-content-manifest", "detached-content-digest",
+            "detached-release-manifest", "detached-release-digest",
+            "observation", "report", "media", "caption", "transcript", "documentation", "verification-only"
+          ]}
+        }
+      }
+    }
+  },
+  "if": {"properties": {"kind": {"const": "content"}}},
+  "then": {"required": ["content_id"], "not": {"required": ["release_id"]}},
+  "else": {"required": ["release_id"], "not": {"required": ["content_id"]}},
+  "$defs": {
+    "digest": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$"},
+    "scope": {"enum": ["source", "runtime", "publication"]},
+    "path": {"type": "string", "minLength": 1}
+  }
+}

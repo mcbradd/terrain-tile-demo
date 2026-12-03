@@ -1,0 +1,568 @@
+{
+  "fixture_version": 1,
+  "entity_lods": {
+    "lod": [
+      {
+        "n": 0,
+        "view_distance_m": 0.3,
+        "ppd": 25.0,
+        "tris_max": 7000
+      },
+      {
+        "n": 1,
+        "view_distance_m": 0.75,
+        "ppd": 30.0,
+        "tris_max": 1500
+      },
+      {
+        "n": 2,
+        "view_distance_m": 1.5,
+        "ppd": 30.0,
+        "tris_max": 400
+      }
+    ],
+    "token_table_size_m": 0.025
+  },
+  "max_texture_dim": 2048,
+  "cases": [
+    {
+      "id": "legacy_scene",
+      "record": "legacy_untextured_v1",
+      "expected": "pass",
+      "terrain_allowed": true
+    },
+    {
+      "id": "pbr_at_lod_limits",
+      "record": "textured_scene_v2",
+      "expected": "pass",
+      "terrain_allowed": true
+    },
+    {
+      "id": "scan_at_true_small_size",
+      "record": "small_inspection_scan_v2",
+      "expected": "pass",
+      "terrain_allowed": false
+    },
+    {
+      "id": "missing_normal",
+      "record": "textured_scene_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "material",
+          "maps",
+          "normal"
+        ],
+        "op": "remove"
+      }
+    },
+    {
+      "id": "wrong_roughness_channel",
+      "record": "textured_scene_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "material",
+          "maps",
+          "metallic_roughness",
+          "channels"
+        ],
+        "op": "replace",
+        "value": "r_metallic_g_roughness"
+      }
+    },
+    {
+      "id": "wrong_base_color_space",
+      "record": "textured_scene_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "material",
+          "maps",
+          "base_color",
+          "color_space"
+        ],
+        "op": "replace",
+        "value": "linear"
+      }
+    },
+    {
+      "id": "wrong_units",
+      "record": "textured_scene_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "units"
+        ],
+        "op": "replace",
+        "value": "cm"
+      }
+    },
+    {
+      "id": "lod_two_over_by_one",
+      "record": "textured_scene_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "lods",
+          2,
+          "tris"
+        ],
+        "op": "replace",
+        "value": 401
+      }
+    },
+    {
+      "id": "wrong_lod_file",
+      "record": "textured_scene_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "lods",
+          2,
+          "file"
+        ],
+        "op": "replace",
+        "value": "ent_generator_fixture_a_LOD1.glb"
+      }
+    },
+    {
+      "id": "excessive_texture",
+      "record": "textured_scene_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "material",
+          "atlas",
+          "width"
+        ],
+        "op": "replace",
+        "value": 2049
+      }
+    },
+    {
+      "id": "false_texture_bytes",
+      "record": "textured_scene_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "lods",
+          2,
+          "texture_bytes"
+        ],
+        "op": "replace",
+        "value": 4
+      }
+    },
+    {
+      "id": "no_scan_credit",
+      "record": "small_inspection_scan_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "provenance",
+          "creator"
+        ],
+        "op": "remove"
+      }
+    },
+    {
+      "id": "wrong_scan_scale",
+      "record": "small_inspection_scan_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "provenance",
+          "source",
+          "scale",
+          "min_largest_m"
+        ],
+        "op": "replace",
+        "value": 0.12
+      }
+    },
+    {
+      "id": "oversized_archive",
+      "record": "small_inspection_scan_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "provenance",
+          "source",
+          "bytes"
+        ],
+        "op": "replace",
+        "value": 104857601
+      }
+    },
+    {
+      "id": "scene_under_ent06",
+      "record": "textured_scene_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "bbox_m"
+        ],
+        "op": "replace",
+        "value": {
+          "min": [
+            -0.043,
+            0,
+            -0.059
+          ],
+          "max": [
+            0.043,
+            0.087,
+            0.059
+          ]
+        }
+      }
+    },
+    {
+      "id": "unknown_schema",
+      "record": "textured_scene_v2",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "schema"
+        ],
+        "op": "replace",
+        "value": 99
+      }
+    },
+    {
+      "id": "textures_in_legacy",
+      "record": "legacy_untextured_v1",
+      "expected": "fail",
+      "terrain_allowed": false,
+      "mutation": {
+        "path": [
+          "lods",
+          0,
+          "texture_bytes"
+        ],
+        "op": "replace",
+        "value": 4
+      }
+    }
+  ],
+  "records": {
+    "legacy_untextured_v1": {
+      "schema": 1,
+      "id": "ent_generator_fixture_a",
+      "class": "generator",
+      "display": {
+        "mode": "token",
+        "table_size_m": 0.025
+      },
+      "up": "+Y",
+      "front": "+Z",
+      "origin": "ground footprint center",
+      "bbox_m": {
+        "min": [
+          -0.36,
+          0,
+          -0.45
+        ],
+        "max": [
+          0.36,
+          0.86,
+          0.45
+        ]
+      },
+      "base_color_srgb": "#A4AF9A",
+      "source_blend_sha256": "7762b9e365ca0ba1b3affc9065d31a7532550226435fe0edc9fb038bcf1db33d",
+      "lods": [
+        {
+          "n": 0,
+          "file": "ent_generator_fixture_a_LOD0.glb",
+          "tris": 7000,
+          "vertices": 3600,
+          "primitives": 1,
+          "materials": 1,
+          "texture_bytes": 0,
+          "bytes": 512,
+          "sha256": "e1371fe0b27e2f1a61338ab0afff1a6256486a7b78319b504c24134b190c0e7d"
+        },
+        {
+          "n": 1,
+          "file": "ent_generator_fixture_a_LOD1.glb",
+          "tris": 1500,
+          "vertices": 800,
+          "primitives": 1,
+          "materials": 1,
+          "texture_bytes": 0,
+          "bytes": 512,
+          "sha256": "1bf864b031700e06eda9af5367f8ba1d58c2171a809d56e99b124151be6b44f7"
+        },
+        {
+          "n": 2,
+          "file": "ent_generator_fixture_a_LOD2.glb",
+          "tris": 400,
+          "vertices": 220,
+          "primitives": 1,
+          "materials": 1,
+          "texture_bytes": 0,
+          "bytes": 512,
+          "sha256": "93d2bb3c64a9022159e749292ad45ccc86e5bbcb68d89d8923ee87e3f65732a8"
+        }
+      ]
+    },
+    "textured_scene_v2": {
+      "schema": 2,
+      "id": "ent_generator_fixture_a",
+      "class": "generator",
+      "display": {
+        "mode": "token",
+        "table_size_m": 0.025
+      },
+      "units": "m",
+      "up": "+Y",
+      "front": "+Z",
+      "origin": "ground footprint center",
+      "bbox_m": {
+        "min": [
+          -0.36,
+          0,
+          -0.45
+        ],
+        "max": [
+          0.36,
+          0.86,
+          0.45
+        ]
+      },
+      "base_color_srgb": "#A4AF9A",
+      "source_blend_sha256": "7762b9e365ca0ba1b3affc9065d31a7532550226435fe0edc9fb038bcf1db33d",
+      "lods": [
+        {
+          "n": 0,
+          "file": "ent_generator_fixture_a_LOD0.glb",
+          "tris": 7000,
+          "vertices": 3600,
+          "primitives": 1,
+          "materials": 1,
+          "texture_bytes": 65532,
+          "bytes": 512,
+          "sha256": "e1371fe0b27e2f1a61338ab0afff1a6256486a7b78319b504c24134b190c0e7d"
+        },
+        {
+          "n": 1,
+          "file": "ent_generator_fixture_a_LOD1.glb",
+          "tris": 1500,
+          "vertices": 800,
+          "primitives": 1,
+          "materials": 1,
+          "texture_bytes": 65532,
+          "bytes": 512,
+          "sha256": "1bf864b031700e06eda9af5367f8ba1d58c2171a809d56e99b124151be6b44f7"
+        },
+        {
+          "n": 2,
+          "file": "ent_generator_fixture_a_LOD2.glb",
+          "tris": 400,
+          "vertices": 220,
+          "primitives": 1,
+          "materials": 1,
+          "texture_bytes": 65532,
+          "bytes": 512,
+          "sha256": "93d2bb3c64a9022159e749292ad45ccc86e5bbcb68d89d8923ee87e3f65732a8"
+        }
+      ],
+      "revision": 2,
+      "usage_domain": "scene",
+      "material": {
+        "model": "gltf_metallic_roughness",
+        "atlas": {
+          "width": 64,
+          "height": 64,
+          "uv_set": 0
+        },
+        "sampler": {
+          "mag": 9729,
+          "min": 9987,
+          "wrap_s": 10497,
+          "wrap_t": 10497
+        },
+        "maps": {
+          "base_color": {
+            "sha256": "7287faa2bef93ca824438df089bb55907f914c26239f495dca43048a09d7e8ea",
+            "mime": "image/png",
+            "color_space": "srgb",
+            "channels": "rgba"
+          },
+          "normal": {
+            "sha256": "317b32c143692b9939c197f6a5df54f9698df9a4882fe8bf19608968662be4fa",
+            "mime": "image/png",
+            "color_space": "linear",
+            "channels": "rgb_tangent_xyz"
+          },
+          "metallic_roughness": {
+            "sha256": "0eb6ca624d76ec8bcf4c8ba61e3c897eb97f446b278cd2846ab7ae6ee672d4d5",
+            "mime": "image/png",
+            "color_space": "linear",
+            "channels": "g_roughness_b_metallic"
+          }
+        }
+      },
+      "provenance": {
+        "kind": "authored",
+        "creator": "C03 fixture author",
+        "license": "MIT"
+      },
+      "brief": {
+        "file": "brief.md",
+        "sha256": "81f9e0283954b64958bf25da6d5df48feb4bc1c740a3e269435d33bee811d65d"
+      },
+      "preview": {
+        "file": "ent_generator_fixture_a_thumb.png",
+        "sha256": "d846e6a366adf5b7ab37b95ba8b6b7b90d8cf04d43180d0af8dbe8fba38f0611"
+      }
+    },
+    "small_inspection_scan_v2": {
+      "schema": 2,
+      "id": "ent_scan_fixture_a",
+      "class": "scan",
+      "display": {
+        "mode": "inspection"
+      },
+      "units": "m",
+      "up": "+Y",
+      "front": "+Z",
+      "origin": "ground footprint center",
+      "bbox_m": {
+        "min": [
+          -0.043,
+          0,
+          -0.059
+        ],
+        "max": [
+          0.043,
+          0.087,
+          0.059
+        ]
+      },
+      "base_color_srgb": "#A4AF9A",
+      "source_blend_sha256": "099009080c98eafeb063cff5a629409243a3efa3650068f45563347f2dfdb3cc",
+      "lods": [
+        {
+          "n": 0,
+          "file": "ent_scan_fixture_a_LOD0.glb",
+          "tris": 7000,
+          "vertices": 3600,
+          "primitives": 1,
+          "materials": 1,
+          "texture_bytes": 65532,
+          "bytes": 512,
+          "sha256": "3b1ea68a4fe97645fe27604b236e81b45cbf37a510e3118dfef4d34836d1ebb0"
+        },
+        {
+          "n": 1,
+          "file": "ent_scan_fixture_a_LOD1.glb",
+          "tris": 1500,
+          "vertices": 800,
+          "primitives": 1,
+          "materials": 1,
+          "texture_bytes": 65532,
+          "bytes": 512,
+          "sha256": "b56b6772018b1627cb5613579393e2d25903c9c08be7b499aa9cdeb760ce5394"
+        },
+        {
+          "n": 2,
+          "file": "ent_scan_fixture_a_LOD2.glb",
+          "tris": 400,
+          "vertices": 220,
+          "primitives": 1,
+          "materials": 1,
+          "texture_bytes": 65532,
+          "bytes": 512,
+          "sha256": "fee66a24b2efe8115ae8d888a117c1aa72d572032da832304bdac35b87632e2e"
+        }
+      ],
+      "revision": 2,
+      "usage_domain": "inspection_only",
+      "material": {
+        "model": "gltf_metallic_roughness",
+        "atlas": {
+          "width": 64,
+          "height": 64,
+          "uv_set": 0
+        },
+        "sampler": {
+          "mag": 9729,
+          "min": 9987,
+          "wrap_s": 10497,
+          "wrap_t": 10497
+        },
+        "maps": {
+          "base_color": {
+            "sha256": "7287faa2bef93ca824438df089bb55907f914c26239f495dca43048a09d7e8ea",
+            "mime": "image/png",
+            "color_space": "srgb",
+            "channels": "rgba"
+          },
+          "normal": {
+            "sha256": "317b32c143692b9939c197f6a5df54f9698df9a4882fe8bf19608968662be4fa",
+            "mime": "image/png",
+            "color_space": "linear",
+            "channels": "rgb_tangent_xyz"
+          },
+          "metallic_roughness": {
+            "sha256": "0eb6ca624d76ec8bcf4c8ba61e3c897eb97f446b278cd2846ab7ae6ee672d4d5",
+            "mime": "image/png",
+            "color_space": "linear",
+            "channels": "g_roughness_b_metallic"
+          },
+          "occlusion": {
+            "sha256": "0eb6ca624d76ec8bcf4c8ba61e3c897eb97f446b278cd2846ab7ae6ee672d4d5",
+            "mime": "image/png",
+            "color_space": "linear",
+            "channels": "r_occlusion"
+          }
+        }
+      },
+      "provenance": {
+        "kind": "processed_scan",
+        "creator": "C03 fixture publisher",
+        "license": "CC0-1.0",
+        "processor": "C03 fixture processor",
+        "source": {
+          "asset_id": "fixture_scan",
+          "technique": "3d_photogrammetry",
+          "source_url": "https://example.invalid/scan",
+          "license_url": "https://example.invalid/license",
+          "archive": "fixture_scan.zip",
+          "bytes": 400,
+          "sha256": "64acfe6d566ae0cf97c48cc8f7cbb31816d8eb5c7fa5ca5a90226b63aa2d3c88",
+          "scale": {
+            "basis": "documented_calibration",
+            "audit": "Fixture scale audit.",
+            "min_largest_m": 0.115,
+            "max_largest_m": 0.122
+          }
+        }
+      },
+      "brief": {
+        "file": "brief.md",
+        "sha256": "81f9e0283954b64958bf25da6d5df48feb4bc1c740a3e269435d33bee811d65d"
+      },
+      "preview": {
+        "file": "ent_scan_fixture_a_thumb.png",
+        "sha256": "d846e6a366adf5b7ab37b95ba8b6b7b90d8cf04d43180d0af8dbe8fba38f0611"
+      }
+    }
+  }
+}

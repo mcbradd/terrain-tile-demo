@@ -1,0 +1,177 @@
+import {button, element, hashDisclosure, selectField, status} from '../components/controls.js';
+import {portableCorrection} from './correction.js';
+import {assetUrl, fetchAsset} from './files.js';
+import {createTurntable} from './turntable.js';
+
+const CHANNELS = [['material', 'Lit material'], ['base_color', 'Base color'], ['normal', 'Tangent-space normals'],
+  ['roughness', 'Roughness · G'], ['metallic', 'Metallic · B'], ['occlusion', 'Occlusion · R']];
+
+function facts(pairs) {
+  return element('dl', {class: 'wb-asset-facts'}, ...pairs.flatMap(([name, value]) => [element('dt', {}, name),
+    element('dd', {}, value ?? 'Unavailable')]));
+}
+
+function tabs(id, panels) {
+  const entries = [...panels];
+  const list = element('div', {role: 'tablist', 'aria-label': 'Asset inspection', class: 'wb-studio-tabs'});
+  const controls = entries.map(([title, panel], index) => {
+    const suffix = `${id}-studio-${index}`;
+    const tab = button(title, () => select(index), {role: 'tab', id: `${suffix}-tab`, 'aria-controls': `${suffix}-panel`});
+    panel.id = `${suffix}-panel`;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tab.id);
+    tab.addEventListener('keydown', event => {
+      const choices = {ArrowLeft: (index + controls.length - 1) % controls.length,
+        ArrowRight: (index + 1) % controls.length, Home: 0, End: controls.length - 1};
+      if (!Object.hasOwn(choices, event.key)) return;
+      event.preventDefault();
+      select(choices[event.key]);
+      controls[choices[event.key]].focus();
+    });
+    list.append(tab);
+    return tab;
+  });
+  function select(index) {
+    controls.forEach((control, i) => {
+      control.setAttribute('aria-selected', String(i === index));
+      control.tabIndex = i === index ? 0 : -1;
+      entries[i][1].hidden = i !== index;
+    });
+  }
+  select(0);
+  return {
+    element:element('section',{class:'wb-studio-inspection'},list,...entries.map(([,panel]) => panel)),
+    show(title) {
+      const index = entries.findIndex(entry => entry[0] === title);
+      if (index >= 0) {select(index);controls[index].focus();}
+    },
+  };
+}
+
+function httpsLink(value, label) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' && !url.username && !url.password) return element('a', {href: url.href, rel: 'noreferrer'}, label);
+  } catch { /* A missing attribution link remains unavailable. */ }
+  return '';
+}
+
+export function createAssetStudio({descriptor, descriptorUrl, row, inspectRenderer = createTurntable}) {
+  const available = [...descriptor.lods].sort((a, b) => a.n - b.n);
+  const dir = new URL('.', descriptorUrl);
+  const dimensions = descriptor.bbox_m.max.map((n, axis) => (n - descriptor.bbox_m.min[axis]).toFixed(3));
+  const canvas = element('canvas', {class: 'wb-studio-canvas', tabindex: 0, 'aria-label': 'Asset turntable. Orbit with arrow keys.'});
+  const fallback = element('p', {class: 'wb-muted', hidden: true}, 'Interactive rendering is unavailable on this browser.');
+  const current = element('div', {role: 'status', class: 'wb-studio-status'});
+  const range = selectField('LOD', [['auto', 'Auto · studio detail'], ...available.map(lod => [String(lod.n), `LOD ${lod.n}`])],
+    'auto', value => load(value));
+  const channel = selectField('Diagnostic channel', CHANNELS.filter(([key]) => key === 'material' ||
+    descriptor.material.maps[key === 'roughness' || key === 'metallic' ? 'metallic_roughness' : key]), 'material', value => {
+    frame?.setChannel(value);
+  });
+  const background = selectField('Background', [['studio', 'Neutral studio'], ['tabletop', 'Dark tabletop']], 'studio', value => {
+    frame?.setBackground(value);
+  });
+  const rotate = button('Start rotation', () => {
+    if (frame) setRotation(!isRotating);
+  }, {'aria-pressed': 'false'});
+  const reset = button('Reset view', () => { frame?.reset(); setRotation(false); });
+  const left = button('Orbit left', () => frame?.orient(-.15));
+  const right = button('Orbit right', () => frame?.orient(.15));
+  const retry = button('Retry LOD', () => load(range.select.value), {hidden: true});
+  const scale = element('p', {class: 'wb-muted'}, `Width × height × depth ${dimensions.join(' × ')} m · front ${descriptor.front} · up ${descriptor.up}`);
+  const floor = element('p', {class: 'wb-muted'});
+  const life = new AbortController();
+  let pending;
+  let frame;
+  let mounted;
+  let isRotating = false;
+
+  const setRotation = value => {
+    isRotating = frame?.setRotating(value) ?? false;
+    rotate.textContent = isRotating ? 'Pause rotation' : 'Start rotation';
+    rotate.setAttribute('aria-pressed', String(isRotating));
+  };
+  const loadBytes = (lod, signal = life.signal) => fetchAsset(assetUrl(dir, lod.file), {
+    signal, expectedDigest: lod.sha256, maxBytes: lod.bytes,
+  });
+
+  async function load(choice) {
+    const lod = choice === 'auto' ? available[0] : available.find(lod => String(lod.n) === choice);
+    if (!frame || !lod || life.signal.aborted) return;
+    pending?.abort();
+    pending = new AbortController();
+    const {signal} = pending;
+    retry.hidden = true;
+    current.replaceChildren(status('loading', `Loading LOD ${lod.n}`,
+      mounted ? `Showing LOD ${mounted.n} until the new mesh is ready.` : undefined));
+    try {
+      const bytes = await loadBytes(lod, signal);
+      if (signal.aborted || !await frame.load(bytes, lod, signal) || signal.aborted) return;
+      mounted = lod;
+      current.replaceChildren(status('neutral', `Showing LOD ${lod.n}`, `${lod.tris} triangles`));
+      canvas.dataset.lod = String(lod.n);
+    } catch {
+      if (signal.aborted) return;
+      retry.hidden = false;
+      current.replaceChildren(status('failure', `LOD ${lod.n} unavailable`,
+        mounted ? `Showing LOD ${mounted.n}.` : 'Try the download again.'));
+    }
+  }
+
+  const {provenance} = descriptor;
+  const materials = element('article', {class: 'wb-card'}, element('h2', {}, 'Material channels'),
+    element('p', {}, 'Diagnostic views show the embedded maps on the same surface.'), channel.element,
+    facts([['Atlas', `${descriptor.material.atlas.width} × ${descriptor.material.atlas.height} px`],
+      ['Base color', 'sRGB'], ['Normal and packed channels', 'Linear']]));
+  const geometry = element('article', {class: 'wb-card'}, element('h2', {}, 'Geometry'), scale.cloneNode(true),
+    element('dl', {class: 'wb-asset-facts'}, ...available.flatMap(lod => [element('dt', {}, `LOD ${lod.n}`),
+      element('dd', {}, `${lod.tris} triangles · ${lod.bytes.toLocaleString('en-US')} encoded bytes`)])));
+  const correction = portableCorrection(descriptor, loadBytes);
+  const links = element('div', {class: 'wb-tool-group'},
+    descriptor.brief?.file ? element('a', {href: assetUrl(dir, descriptor.brief.file), download: 'brief.md'}, 'Download asset brief') : '',
+    element('a', {href: descriptorUrl, download: 'entity.json'}, 'Download asset descriptor'),
+    row.sourceUrl ? element('a',{href:row.sourceUrl,download:true},
+      row.sourceKind === 'review_copy' ? 'Download Blender review copy' : 'Download source asset') : '',
+    httpsLink(provenance.source?.source_url, 'Scan source'), httpsLink(provenance.source?.license_url, 'Source license'));
+  const evidence = element('div', {class: 'wb-studio-evidence'},
+    element('article', {class: 'wb-card'}, element('h2', {}, 'Attribution and downloads'),
+      facts([['Usage', descriptor.usage_domain === 'inspection_only' ? 'Inspection only · processed third-party scan' : 'Scene asset · authored original'],
+        ['Creator', provenance.creator], ['Processor', provenance.processor], ['License', provenance.license],
+        ['Scale audit', provenance.source?.scale?.audit]]), links,
+      descriptor.source_blend_sha256 ? hashDisclosure(descriptor.source_blend_sha256) : '',
+      ...(row.sourceRefs ?? []).map(ref => element('div',{},
+        element('p',{class:'wb-muted'},`Source reference · ${ref.file}`),
+        /^[a-f0-9]{64}$/.test(ref.sha256 ?? '') ? hashDisclosure(ref.sha256) : '')),
+      row.sourceKind === 'review_copy' && /^[a-f0-9]{64}$/.test(row.sourceDigest ?? '') ?
+        element('div',{},element('p',{class:'wb-muted'},'Blender review copy digest'),hashDisclosure(row.sourceDigest)) : '',
+      row.blenderEvidenceUrl ? element('a',{href:row.blenderEvidenceUrl},'Blender validation evidence') : '',
+      row.blenderRecordingUrl ? element('a', {href: row.blenderRecordingUrl}, 'Recorded Blender validation and export') : '',
+      row.validationUrl ? element('a', {href: row.validationUrl}, 'Source and export validation records') : ''), correction?.element ?? '');
+  const view = element('div', {class: 'wb-studio-preview'}, canvas, fallback,
+    element('div', {class: 'wb-studio-controls'}, range.element, background.element,
+      element('div', {class: 'wb-tool-group'}, left, right, rotate, reset)), scale, floor,
+    element('div', {class: 'wb-tool-group'}, current, retry));
+  const inspection = tabs(descriptor.id,[['Material',materials],['Geometry',geometry],['Evidence',evidence]]);
+  const studio = element('div',{class:'wb-studio'},view,inspection.element);
+
+  return {element:studio,show:inspection.show,start() {
+    if (frame || life.signal.aborted) return;
+    try {
+      frame = inspectRenderer(canvas, descriptor);
+      floor.textContent = `Floor grid ${frame.spacing} m spacing · arrow marks front`;
+      load(range.select.value);
+    } catch {
+      canvas.hidden = true;
+      fallback.hidden = false;
+      if (row.thumbnail) fallback.before(element('img', {src: row.thumbnail, class: 'wb-studio-still', alt: `${row.title} still preview`}));
+      for (const control of [range.select, background.select, channel.select, left, right, rotate, reset]) control.disabled = true;
+    }
+  }, captureView: () => frame?.captureView(), dispose() {
+    life.abort();
+    pending?.abort();
+    correction?.dispose();
+    frame?.dispose();
+    frame = null;
+  }};
+}

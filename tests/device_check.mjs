@@ -1,25 +1,19 @@
-// Device measurement path and presenter mode browser check (Deviation D-27).
-// Usage: node tests/device_check.mjs <origin>   (where site/ is served, e.g. http://127.0.0.1:8000)
-// Exit 0 pass, 1 fail, 77 no headless browser.
+// Browser UI/measurement checks. Use measurement_check.mjs to opt into bounded timing.
 import { hostname, userInfo } from 'node:os';
+import { parseArgs } from 'node:util';
+import { writeJson } from './verification_process.mjs';
+import { launchBrowser } from './verification_browser.mjs';
 
-const ORIGIN = process.argv[2].replace(/\/$/, '');
+const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+  'skip-bench': { type: 'boolean' }, 'measurement-worker': { type: 'boolean' },
+  aoi: { type: 'string' }, browser: { type: 'string' }, 'bench-out': { type: 'string' },
+} });
+const ORIGIN = positionals[0].replace(/\/$/, '');
 const fails = [];
 const check = (ok, what, detail = '') => {
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${what}${detail ? `: ${detail}` : ''}`);
+  console.log((ok ? 'PASS ' : 'FAIL ') + what + (detail ? ': ' + detail : ''));
   if (!ok) fails.push(what);
 };
-
-async function launch(chromium) {
-  for (const o of [{}, { channel: 'chrome' }, { channel: 'msedge' }]) {
-    try {
-      return await chromium.launch({ headless: true, args: ['--enable-unsafe-swiftshader'], ...o });
-    } catch {
-      // try the next browser
-    }
-  }
-  return null;
-}
 
 const state = (page) => page.evaluate(() => ({
   profile: window.tilepipe.profile, look: window.tilepipe.look, debug: window.tilepipe.debug,
@@ -39,7 +33,8 @@ async function newPage(browser, foreign) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   page.on('request', (r) => {
     const u = r.url();
-    if (!u.startsWith(`${ORIGIN}/`) && !u.startsWith('data:') && !u.startsWith('blob:')) foreign.push(u);
+    const address = new URL(u);
+    if (address.protocol !== 'data:' && address.origin !== new URL(ORIGIN).origin) foreign.push(u);
   });
   return page;
 }
@@ -47,8 +42,24 @@ async function newPage(browser, foreign) {
 async function benchCheck(browser) {
   const foreign = [];
   const page = await newPage(browser, foreign);
-  await page.goto(`${ORIGIN}/?bench=1&sustain=3&window=1`);
-  await page.waitForFunction(() => document.body.dataset.bench === 'done', null, { timeout: 900000 });
+  const aoi = values.aoi ? '&aoi=' + encodeURIComponent(values.aoi) : '';
+  await page.goto(ORIGIN + '/?legacy=1&tour=0' + aoi);
+  await page.evaluate(() => window.tilepipe.ready);
+  const capability = await page.evaluate(() => {
+    const gl = window.tilepipe.renderer?.getContext();
+    const debug = gl?.getExtension('WEBGL_debug_renderer_info');
+    return {
+      timer: Boolean(gl?.getExtension('EXT_disjoint_timer_query_webgl2')),
+      renderer: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : null,
+    };
+  });
+  if (!capability.timer || /swiftshader|software|llvmpipe/i.test(capability.renderer ?? '')) {
+    console.log('UNAVAILABLE: valid hardware GPU timer is not exposed (' + JSON.stringify(capability) + ')');
+    return 77;
+  }
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto(ORIGIN + '/?bench=1&sustain=3&window=1' + aoi);
+  await page.waitForFunction(() => document.body.dataset.bench === 'done', null, { timeout: 0 });
   const r = await page.evaluate(() => window.tilepipe.benchResult);
   const tile = await page.evaluate(() => Object.keys(window.tilepipe.tile.profiles));
   check(typeof r.device_label === 'string' && r.device_label.includes(' | '), 'bench.json has a device label', r.device_label);
@@ -68,18 +79,26 @@ async function benchCheck(browser) {
   check(Boolean(s) && s.windows.every((w) => w.frames > 0 && w.frame_ms_p95 >= w.frame_ms_p50), 'every window has ordered percentiles');
   check(Boolean(s) && s.windows.every((w, i) => w.t_start_s === i), 'windows start on the window grid');
   check(foreign.length === 0, 'bench makes same-origin requests only', foreign.join(' '));
+  const disc = await page.evaluate(() => window.tilepipe.groundDiscEnabled);
+  check(disc === false, 'bench disables the ground disc');
+  check(await page.locator('#bench a[download="bench.json"]').count() === 1, 'bench.json is offered for download');
+  if (values['bench-out']) writeJson(values['bench-out'], r);
   await page.close();
+  return fails.length ? 1 : 0;
 }
 
 async function defaultCheck(browser) {
   const page = await newPage(browser, []);
-  await page.goto(`${ORIGIN}/`);
-  await page.waitForFunction(() => window.tilepipe && window.tilepipe.hud, null, { timeout: 30000 });
-  check(!(await page.evaluate(() => document.body.classList.contains('present'))), 'default page is not in presenter mode');
-  check(await page.$eval('.debug-row', (e) => getComputedStyle(e).display !== 'none'), 'default page keeps its debug controls');
-  await until(page, () => document.body.dataset.tourStep !== undefined, 'default page still plays the timed tour');
+  await page.goto(ORIGIN + '/');
+  await page.getByRole('navigation',{name:'Workbench'}).waitFor();
+  check(await page.evaluate(() => !document.body.classList.contains('present') && document.body.dataset.tourStep === undefined),
+    'standard workbench opens without the legacy timed presenter');
+  await page.goto(`${ORIGIN}/?legacy=1`);
+  await page.locator('.debug-row').waitFor({state:'attached',timeout:30000});
+  await until(page, () => document.body.dataset.tourStep !== undefined, 'explicit legacy page plays the timed tour');
   await page.mouse.click(600, 400); // any pointer input cancels the tour
-  await page.waitForTimeout(500);
+  await until(page, () => document.body.dataset.tourStep === undefined, 'pointer input cancels the legacy tour');
+  check(await page.locator('.debug-row').isVisible(), 'legacy HUD exposes debug controls');
   const buttons = await page.$$eval('#seg-profile button', (b) => b.map((x) => x.dataset.value));
   const names = await page.evaluate(() => Object.keys(window.tilepipe.tile.profiles));
   check(buttons.length === names.length && names.every((n) => buttons.includes(n)), 'HUD offers every profile of tile.json', buttons.join(','));
@@ -100,7 +119,8 @@ async function presentCheck(browser) {
   const init = await state(page);
   check(await page.evaluate(() => document.body.classList.contains('present')), 'present=1 sets the presenter class');
   check(init.step === null && !init.touring, 'the tour does not start by itself in presenter mode');
-  check(await page.$eval('.debug-row', (e) => getComputedStyle(e).display === 'none'), 'debug controls are hidden');
+  await page.locator('.debug-row').waitFor({state:'attached'});
+  check(!(await page.locator('.debug-row').isVisible()),'debug controls are hidden');
   await page.keyboard.press('w');
   await page.keyboard.press('o');
   check((await state(page)).debug === init.debug, 'debug keys do nothing in presenter mode');
@@ -136,24 +156,18 @@ async function presentCheck(browser) {
 }
 
 async function run() {
-  let chromium;
+  const measurement = values['measurement-worker'];
+  const browser = await launchBrowser(values.browser, { headless: !measurement, software: !measurement });
+  if (!browser) return measurement ? 2 : 77;
   try {
-    ({ chromium } = await import('playwright'));
-  } catch {
-    console.log('SKIP: playwright is not installed');
-    return 77;
+    if (measurement) return await benchCheck(browser);
+    await defaultCheck(browser);
+    await presentCheck(browser);
+    console.log(fails.length ? fails.length + ' check(s) failed' : 'all functional checks passed');
+    return fails.length ? 1 : 0;
+  } finally {
+    await browser.close();
   }
-  const browser = await launch(chromium);
-  if (!browser) {
-    console.log('SKIP: no headless browser available to Playwright');
-    return 77;
-  }
-  await defaultCheck(browser);
-  await presentCheck(browser);
-  await benchCheck(browser);
-  await browser.close();
-  console.log(fails.length ? `${fails.length} check(s) failed` : 'all checks passed');
-  return fails.length ? 1 : 0;
 }
 
-run().then((c) => process.exit(c), (e) => { console.error(e); process.exit(1); });
+process.exitCode = await run();
