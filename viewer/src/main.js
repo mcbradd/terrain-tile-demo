@@ -31,6 +31,10 @@ import { loadSourceAnalysis } from './ui/scene/source-grid.js';
 import { showWorkbenchRecovery } from './ui/recovery.js';
 import { captureVisitorBenchmark } from './ui/visitor_capture.js';
 
+// Route history changes the address, while published assets remain relative to the boot project.
+const projectBase = new URL('.',document.baseURI);
+const shellBase = document.querySelector('base');
+if (shellBase) shellBase.href = projectBase.href;
 const params = new URLSearchParams(location.search);
 export const legacyMode = ['probe', 'bench', 'present', 'tour', 'legacy'].some(key => params.get(key) === '1');
 
@@ -110,7 +114,7 @@ function showProgress() {
 // Fetch with byte counting for the progress bar (13.2 step 7).
 async function fetchBytes(url, {signal, track = legacyMode} = {}) {
   let res;
-  try { res = await fetch(url,{signal}); }
+  try { res = await fetch(new URL(url,projectBase),{signal}); }
   catch (error) {
     if (!signal?.aborted && error instanceof TypeError) error.retryable = true;
     throw error;
@@ -1014,7 +1018,7 @@ function overdrawFrame() {
 
 async function loadRoom() {
   try {
-    const res = await fetch('assets/room.jpg');
+    const res = await fetch(new URL('assets/room.jpg',projectBase));
     if (!res.ok) return;
     const bmp = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY' });
     const tex = new THREE.Texture(bmp);
@@ -1542,7 +1546,7 @@ function setBenchmarkHero(id) {
 async function loadWorkbenchContext(request, {signal,publish}) {
   const {aoi,contentProfile} = request;
   const root = `data/${aoi}/`;
-  const transfers = observeTerrainTransfers(new URL(root,document.baseURI),signal);
+  const transfers = observeTerrainTransfers(new URL(root,projectBase),signal);
   const options = {signal,track:false};
   const [tile,sceneDoc] = await Promise.all([fetchJson(root + 'tile.json',false,options),
     fetchJson(root + 'scene.json',false,options)]);

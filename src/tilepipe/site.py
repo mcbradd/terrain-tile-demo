@@ -81,7 +81,7 @@ def _workbench(root: Path, out: Path, hosted: dict) -> None:
         target = out / route / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
         base = "../" * (route.count("/") + 1)
-        target.write_text(shell.replace("<head>", f'<head>\n<base href="{base}">', 1),
+        target.write_text(shell.replace('<base href="./">', f'<base href="{base}">', 1),
                           encoding="utf-8", newline="\n")
 
 

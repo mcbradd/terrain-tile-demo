@@ -64,6 +64,7 @@ def test_site_tree_matches_13_9(served):
     hosted = sorted(d.name for d in (out / "data").iterdir() if (d / "tile.json").is_file())
     assert sorted(cfg["aois"]) == hosted, "every hosted AOI is offered in the HUD switch (D-22)"
     html = (out / "index.html").read_text(encoding="utf-8")
+    assert html.count("<base href=") == 1 and '<base href="./">' in html
     assert "default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'" in html
     assert "__TILEPIPE_PROFILES__" not in (out / "app.js").read_text(encoding="utf-8")
 

@@ -9,13 +9,14 @@ const OUTCOMES = {pass: 'success', warn: 'warning', fail: 'failure', unavailable
 const ATTEMPT_TONES = {succeeded:'success',failed:'failure',infrastructure_error:'failure'};
 const ACTIONS = 'https://github.com/mcbradd/terrain-tile-demo/actions';
 
-function link(base, path, label) {
+function link(base, path, label, {newTab = false} = {}) {
   try {
     if (!path) return '';
     const directory = path.endsWith('/');
     const url = assetUrl(base, directory ? path.slice(0, -1) : path);
     if (directory) url.pathname += '/';
-    return element('a', {href: url.href}, label);
+    return element('a',{href:url.href,target:newTab?'_blank':null,rel:newTab?'noopener':null},
+      label + (newTab ? ' (new tab)' : ''));
   } catch { return ''; }
 }
 
@@ -128,7 +129,7 @@ function workflow(base, name, id, rows) {
   section.append(element('p', {class: 'wb-muted'}, 'Read-only workflow evidence'), element('ol', {}, ...rows.map(row =>
     element('li', {}, element('strong', {}, row.label), row.detail ? element('p', {}, row.detail) : '',
       row.changelist ? element('p', {class: 'wb-muted'}, `Changelist ${row.changelist}`) : '',
-      link(base, row.artifact, 'Inspect result'), row.digest ? hashDisclosure(row.digest) : ''))));
+      link(base,row.artifact,'Inspect result',{newTab:true}), row.digest ? hashDisclosure(row.digest) : ''))));
   return section;
 }
 
@@ -143,7 +144,7 @@ function workflowDiagram(base,value,records = []) {
   return element('details',{class:'wb-disclosure'},element('summary',{},'Perforce workflow diagram'),
     element('ol',{},...edges.map(row => element('li',{},nodes.get(row.from) + ' → ' + nodes.get(row.to),
       element('p',{},row.operation + (row.change ? ' · changelist ' + row.change : '')),
-      row.record ? link(base,sources.get(row.record),'Open record') : ''))));
+      row.record ? link(base,sources.get(row.record),'Open record',{newTab:true}) : ''))));
 }
 
 /** Render public evidence projections supplied by W02/W04/W07/W08/W12. */
