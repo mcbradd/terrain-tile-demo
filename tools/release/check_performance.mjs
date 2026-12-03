@@ -3,6 +3,7 @@ import {readFile,stat,writeFile} from 'node:fs/promises';
 import {evaluateRawCapture} from '../capture/performance/raw_acceptance.mjs';
 import {restoreCapture} from '../capture/performance/archive.mjs';
 import {rankSustainedWorkloads} from '../capture/performance/timing.mjs';
+import {checkPerformanceSurface} from './check_performance_surface.mjs';
 async function boundedJson(path,maximum){
   const info=await stat(path);
   if(!info.isFile()||info.size>maximum)throw new Error('Input exceeds bounded JSON size');
@@ -19,6 +20,10 @@ if(values.rank&&values.out&&!values.raw&&!values.plan){
   const raw=restoreCapture(await boundedJson(values.raw,128*1024*1024));
   const plan=await boundedJson(values.plan,1024*1024);
   result=evaluateRawCapture(raw,plan);
+  if(result.status==='pass'){
+    result.errors.push(...checkPerformanceSurface(raw,plan));
+    if(result.errors.length)result.status='fail';
+  }
 }
 await writeFile(values.out,JSON.stringify(result)+'\n',{flag:'wx'});
 console.log(JSON.stringify({status:result.status,errors:result.errors}));

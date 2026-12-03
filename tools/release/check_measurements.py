@@ -6,8 +6,8 @@ import re
 import subprocess
 import tomllib
 
-from tilepipe.evidence import canonical_bytes, parse_json
-from tilepipe.release_archive import ReleaseError, digest_file, require_digest
+from tilepipe.evidence import EvidenceError, canonical_bytes, manifest_id, parse_json
+from tilepipe.release_archive import ReleaseError, digest_file, require_digest, safe_path
 from tilepipe.release_unity import AOIS
 
 from tools.release.check_iteration import verify_iteration
@@ -18,6 +18,7 @@ WORKLOADS = ("B0", "B1", "B2", "B3", "B4")
 CELLS = tuple(f"{aoi}/{profile}" for aoi in AOIS for profile in PROFILES)
 CASES = {f"{cell}/{workload}" for cell in CELLS for workload in WORKLOADS}
 _OBSERVATION_PATH = re.compile(r"evidence/observations/[a-z0-9][a-z0-9_-]*\.json")
+_HERO = "ent_generator_portable_a"
 
 
 def _check(test, message):
@@ -98,6 +99,77 @@ def _plans(performance):
     return plans
 
 
+def _manifest_asset(candidate, runtime, relative):
+    _check(relative in runtime and digest_file(candidate / relative) == runtime[relative],
+           f"G6 frozen source asset digest differs for {relative}")
+    return parse_json((candidate / relative).read_bytes())
+
+
+def _asset_path(directory, descriptor, runtime):
+    name = descriptor["file"]
+    _check(len(safe_path(name)) == 1, "G6 source asset path must be a single approved filename")
+    relative = f"{directory}/{name}"
+    _check(runtime.get(relative) == require_digest(descriptor["sha256"]),
+           f"G6 active asset is outside the exact frozen runtime: {relative}")
+    return relative
+
+
+def _bind_capture_plans(candidate, performance):
+    manifest_path = candidate / "content-manifest.json"
+    manifest = parse_json(manifest_path.read_bytes())
+    _check(manifest["kind"] == "content" and manifest_id(manifest) == performance["contentId"],
+           "G6 independent plan identifies different frozen content")
+    runtime = {row["path"]: row["sha256"] for row in manifest["files"] if row["scope"] == "runtime"}
+    bindings = {"runtimeFiles": runtime, "verifiedRuntimeFiles": len(runtime),
+                "contentManifestSha256": digest_file(manifest_path)}
+    hero_dir = f"data/entities/{_HERO}"
+    hero = _manifest_asset(candidate, runtime, f"{hero_dir}/entity.json")
+    _check(hero["id"] == _HERO and type(hero["revision"]) is int and hero["revision"] > 0,
+           "G6 frozen benchmark hero identity differs")
+    profiles = {profile: tomllib.loads((ROOT / "profiles" / f"{profile}.toml").read_text(encoding="utf-8"))["budget"]
+                for profile in PROFILES}
+    source = {}
+    for aoi in AOIS:
+        directory = f"data/{aoi}"
+        tile = _manifest_asset(candidate, runtime, f"{directory}/tile.json")
+        _check(tile["tile_id"] == aoi, "G6 frozen tile AOI differs")
+        textures = tile["textures"]
+        _check(len(textures) == 2 and {row["id"] for row in textures} == {"height", "nao"},
+               "G6 frozen terrain canonical texture inventory is incomplete")
+        paths = {_asset_path(directory, texture, runtime): texture["sha256"] for texture in textures}
+        chunks = {row["id"]: row for row in tile["chunks"]}
+        _check(len(tile["chunks"]) == 16 and set(chunks) == {f"c{x}_{z}" for x in range(4) for z in range(4)},
+               "G6 frozen terrain chunk inventory is incomplete")
+        for profile in PROFILES:
+            content_profile = tile["profiles"][profile]
+            selection = content_profile["selection"]
+            _check(set(selection) == set(chunks), "G6 frozen profile has incomplete chunk selection")
+            required = dict(paths)
+            approved_chunks = []
+            for chunk_id in sorted(chunks):
+                lod = next(row for row in chunks[chunk_id]["lods"] if row["k"] == selection[chunk_id])
+                required[_asset_path(directory, lod, runtime)] = lod["sha256"]
+                approved_chunks.append({"id": chunk_id, **{field: lod[field] for field in ("k", "sha256", "edge_sha256")}})
+            lod = next(row for row in hero["lods"] if row["n"] == content_profile["entity_lod"])
+            hero_file = _asset_path(hero_dir, lod, runtime)
+            hero_asset = {"id": _HERO, "revision": hero["revision"], "lod": lod["n"],
+                          "payloadHash": lod["sha256"], "triangles": lod["tris"]}
+            source[(aoi, profile)] = (
+                {"chunks": approved_chunks, "textures": [row["sha256"] for row in textures], "requiredFiles": required},
+                hero_file, hero_asset,
+            )
+    cases = []
+    for case in _plans(performance).values():
+        surface, hero_path, hero_asset = source[(case["aoi"], case["profile"])]
+        _check(all(case.get(key, value) == value for key, value in bindings.items()) and
+               case["budget"] == profiles[case["profile"]], "G6 trusted case has stale runtime hashes or profile caps")
+        if case["workloadId"] != "B0":
+            _check(case["heroAsset"] == hero_asset, "G6 planned hero does not match the frozen profile LOD")
+            surface = {**surface, "requiredFiles": {**surface["requiredFiles"], hero_path: hero_asset["payloadHash"]}}
+        cases.append({**case, **bindings, "selectedSurface": surface})
+    return {**performance, "cases": cases}
+
+
 def _timed(candidate, observations, performance, scratch):
     plans = _plans(performance)
     expected_roles = {f"w04-{case.replace('/', '-').lower()}" for case in CASES}
@@ -171,6 +243,7 @@ def _disposal_plan(candidate, performance):
 def check_measurements(candidate: Path, observations: dict, performance_plan: dict, scratch: Path) -> dict:
     """Consume approved C01 observation paths and a trusted plan from the verifier."""
     try:
+        performance_plan = _bind_capture_plans(candidate, performance_plan)
         short, sustained = _timed(candidate, observations, performance_plan, scratch)
         role = "w04-cold-warm"
         raw, observation = _raw(candidate, observations, role, "pipeline-iteration.json")
@@ -187,5 +260,5 @@ def check_measurements(candidate: Path, observations: dict, performance_plan: di
         path.write_bytes(canonical_bytes(plan))
         disposal = _run_node("check_disposal.mjs", ["--raw", raw, "--plan", path], scratch / "disposal.json")
         return {"status": "pass", "short": short, "sustained": sustained, "iteration": iteration, "disposal": disposal}
-    except (KeyError, TypeError, AttributeError, OSError, StopIteration, subprocess.TimeoutExpired) as exc:
+    except (EvidenceError, KeyError, TypeError, AttributeError, OSError, StopIteration, subprocess.TimeoutExpired) as exc:
         raise ReleaseError("G6 data is missing, malformed or failed its bounded checker") from exc
