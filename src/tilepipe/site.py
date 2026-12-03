@@ -23,7 +23,7 @@ BUDGET_KEYS = ("terrain_tris_max", "frame_tris_max", "draw_calls_max", "texture_
 # is the same API tests/viewer_check.mjs calls.
 _BUNDLE_JS = "import {build} from 'esbuild';" \
     "let s='';for await(const c of process.stdin)s+=c;" \
-    "await build({...JSON.parse(s),bundle:true,format:'iife',target:'es2020',minify:true,sourcemap:true," \
+    "const opts=JSON.parse(s);await build({...opts,bundle:true,format:opts.format??'iife',target:'es2020',minify:true,sourcemap:true," \
     "loader:{'.glsl':'text'},logLevel:'warning'});"
 
 
@@ -62,6 +62,23 @@ def _copy(src: Path, dst: Path) -> None:
     shutil.copy2(src, dst)
 
 
+def _gallery(root: Path, out: Path) -> None:
+    """Publish the independently labeled component verification surface."""
+    source = root / "viewer" / "src" / "ui"
+    destination = out / "gallery"
+    _copy(source / "gallery.html", destination / "index.html")
+    for name in ("theme.css", "components/components.css", "scene/workbench.css"):
+        _copy(source / name, destination / name)
+    opts = {"entryPoints": [str(source / "gallery.js")], "outfile": str(destination / "gallery.js"),
+            "format": "esm"}
+    result = subprocess.run([shutil.which("node"), "--input-type=module", "-e", _BUNDLE_JS], cwd=root,
+                            input=json.dumps(opts), capture_output=True, text=True)
+    (root / "build" / "logs" / "gallery-esbuild.log").write_text(
+        f"exit {result.returncode}\n{result.stdout}{result.stderr}", encoding="utf-8")
+    if result.returncode:
+        raise EnvError(f"gallery esbuild failed:\n{result.stdout}{result.stderr}")
+
+
 def _complete(dist: Path) -> list[str] | None:
     """Files of one AOI that the site hosts, or None if dist/<aoi>/ is not complete (13.9)."""
     tile_json = dist / "tile.json"
@@ -89,6 +106,7 @@ def build(root: Path, aoi: str) -> None:
         if p.name not in KEEP:
             shutil.rmtree(p) if p.is_dir() else p.unlink()
     _bundle(root, out)
+    _gallery(root, out)
     for name in ("index.html", "styles.css"):
         _copy(root / "viewer" / name, out / name)
     (out / ".nojekyll").write_bytes(b"")

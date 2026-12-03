@@ -83,6 +83,13 @@ def test_serve_mime_types(served):
             assert r.headers.get_content_type() == mime, path
 
 
+@pytest.mark.functional
+def test_published_component_gallery(served):
+    result = subprocess.run(["node", "tests/gallery_published_check.mjs", served + "/"], cwd=ROOT,
+                            capture_output=True, text=True, timeout=45)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def node_check(*args, timeout=130):
     return subprocess.run(["node", *args], cwd=ROOT, capture_output=True, encoding="utf-8",
                           errors="replace", timeout=timeout)
