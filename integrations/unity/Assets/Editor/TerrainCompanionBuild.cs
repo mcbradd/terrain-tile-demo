@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Collections.Generic;
 using UnityEditor;
@@ -430,6 +431,24 @@ namespace TerrainCompanion.Editor
             AssetDatabase.SaveAssets();
         }
 
+        private static void StampDownloadSize(string directory)
+        {
+            var index = Path.Combine(directory, "index.html");
+            var html = File.ReadAllText(index);
+            var runtime = Directory.GetFiles(Path.Combine(directory, "Build"), "*", SearchOption.AllDirectories)
+                .Sum(file => new FileInfo(file).Length);
+            var total = runtime + Encoding.UTF8.GetByteCount(html);
+            Check(runtime > 0 && total <= 64 * 1024 * 1024, "full two-AOI Web payload <=64 MiB");
+            foreach (var item in new[] { (attribute: "player", bytes: total), (attribute: "runtime", bytes: runtime) })
+            {
+                var placeholder = $"data-{item.attribute}-bytes=\"00000000\"";
+                Check(Regex.Matches(html, placeholder).Count == 1, $"unique {item.attribute} byte placeholder");
+                html = html.Replace(placeholder, $"data-{item.attribute}-bytes=\"{item.bytes:D8}\"");
+            }
+            File.WriteAllText(index, html, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            Check(runtime + new FileInfo(index).Length == total, "exact displayed Web download size");
+        }
+
         private static Entry[] WebFiles(string directory)
         {
             var files = Directory.GetFiles(directory, "*", SearchOption.AllDirectories).OrderBy(path => path, StringComparer.Ordinal)
@@ -463,6 +482,7 @@ namespace TerrainCompanion.Editor
                         options = BuildOptions.StrictMode
                     });
                     Check(report.summary.result == BuildResult.Succeeded, "actual Unity Web build " + report.summary.result);
+                    StampDownloadSize(output);
                     files = WebFiles(output);
                 }
                 var receipt = new Receipt

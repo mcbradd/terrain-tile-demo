@@ -13,6 +13,7 @@ pwsh -NoProfile -File integrations/unity/tools/test.ps1 -UnityExe $terrainUnity 
 pwsh -NoProfile -File integrations/unity/tools/build-web.ps1 -UnityExe $terrainUnity -InputManifest integrations/unity/Build/input/input-manifest.json -Out integrations/unity/Build/verified -VerifyOnly
 pwsh -NoProfile -File integrations/unity/tools/build-web.ps1 -UnityExe $terrainUnity -InputManifest integrations/unity/Build/input/input-manifest.json -Out integrations/unity/Build/candidate
 node integrations/unity/tools/verify-web.mjs --directory integrations/unity/Build/candidate/web --receipt integrations/unity/Build/candidate/editor-evidence.json --out integrations/unity/Build/browser
+node integrations/unity/tools/verify-recovery.mjs
 ```
 
 To prepare the four files for trusted release intake, run the local packer against the same staged input, compiled player and evidence:
@@ -25,7 +26,9 @@ python integrations/unity/tools/pack_candidate.py `
   --out integrations/unity/Build/release-inputs
 ```
 
-Install the repository's pinned Node dependencies and Playwright Chromium before the browser check. The build script invokes a licensed Editor in batch mode, executes `TerrainCompanion.Editor.TerrainCompanionBuild.BuildWeb`, and waits for its exit and receipt. The resulting Web payload has one table scene with both AOIs and the generator. The Web smoke verifies the file digests, MIME, opt-in start, AOI and material switches, and a local cold boot at 20 Mbit/s with 100 ms configured latency. The local smoke uses Chromium with software WebGL. Record the reference desktop and deployed checks separately.
+Install the repository's pinned Node dependencies and Playwright Chromium before the browser check. The build script invokes a licensed Editor in batch mode, executes `TerrainCompanion.Editor.TerrainCompanionBuild.BuildWeb`, and waits for its exit and receipt. The resulting Web payload has one table scene with both AOIs and the generator. The Web smoke verifies the file digests, MIME, opt-in start, AOI and material switches, and a local cold boot at 20 Mbit/s with 100 ms configured latency. Use `--prefix /terrain-tile-demo/releases/candidate/unity/` to exercise the same build beneath a release directory. The local smoke uses Chromium with software WebGL. Record the reference desktop and deployed checks separately. Native headset performance is unmeasured.
+
+The companion page displays the complete hashed player download size. Start opts in to four same-origin downloads with byte progress. Cancel aborts pending downloads. If Unity initialization has started, cancel clears the canvas and releases a player that finishes later. Initialization has a 70-second recovery timeout. The visitor can leave for the walkthrough recording or evidence at any stage. Entry links can pass `aoi`, `profile`, `item` and a `return` path within the same snapshot's terrain viewer or reports. Recovery fixtures verify nested routing, canceled downloads, partial or unavailable files, unsupported WebGL, retry, and late initialization.
 
 For the matched views, also pass `--viewer-base <served-project-base>/` and `--input integrations/unity/Build/input/input-manifest.json` to the browser check. Serve the matching viewer build with both validated AOIs and the same authored generator. The test checks the terrain grid digests and camera pose, captures Relief and Surface classes for both AOIs, and captures the LOD0 generator studio. The browser Studio uses an orbit of .68 rad azimuth, .32 rad elevation and 37° vertical FOV. Its floor grid, front arrow, contact cue and extra fill light are part of its browser presentation. The Unity studio uses the same source scale, camera pose and directional key with URP's lighting model.
 
