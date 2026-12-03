@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {build} from 'esbuild';
+import {launchBrowser} from './verification_browser.mjs';
+const base=new URL(process.argv[2]??'http://127.0.0.1:8000/');
+const id='a'.repeat(64),body=await readFile('build/audit/W11.2/fixture/fixture.mp4');
+const files=Object.fromEntries(['walkthrough.mp4','captions.vtt','poster.jpg','transcript.html','chapters.json'].map(n=>['media/'+n,id]));
+const capture={schema:1,content_id:id,codec:'h264',width:1920,height:1080,duration_seconds:2,files};
+const chapters={schema:1,content_id:id,chapters:[{id:'fixture',title:'Test fixture',start:0,end:2}]};
+const bundle=await build({entryPoints:['viewer/src/media/player.js'],bundle:true,write:false,format:'iife',globalName:'MediaPlayer'});
+const browser=await launchBrowser('chromium');
+if(!browser)throw new Error('Required browser unavailable');
+try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  let mp4=0;
+  await page.route(base.href+'**',async route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path.endsWith('.mp4')){mp4++;await route.fulfill({contentType:'video/mp4',body});}
+    else if(path.endsWith('content-manifest.json'))await route.fulfill({json:{kind:'content',content_id:id}});
+    else if(path.endsWith('capture.json'))await route.fulfill({json:capture});
+    else if(path.endsWith('chapters.json'))await route.fulfill({json:chapters});
+    else if(path.endsWith('.vtt'))await route.fulfill({contentType:'text/vtt',body:await readFile('build/audit/W11.2/fixture/fixture.vtt')});
+    else await route.fulfill({contentType:'text/html',body:'<main id="player"></main>'});
+  });
+  await page.goto(base.href+'walkthrough/');
+  await page.evaluate(bundle.outputFiles[0].text);
+  await page.evaluate(async base=>{window.player=await MediaPlayer.mountMediaPlayer(document.querySelector('main'),{projectBase:base});},base.href);
+  assert.equal(mp4,0);
+  await page.getByRole('button',{name:'Play walkthrough'}).click();
+  await page.waitForFunction(()=>document.querySelector('video').currentTime>0);
+  assert.ok(mp4>0);
+  assert.equal(await page.locator('track').getAttribute('kind'),'captions');
+  assert.equal(await page.getByRole('link',{name:'Back to evidence'}).getAttribute('href'),new URL('report/',base).href);
+  await page.evaluate(()=>window.player.dispose());
+  assert.equal(await page.locator('video').getAttribute('src'),null);
+  console.log('Real fixture playback, on-demand request, captions, return and disposal passed');
+}finally{await browser.close();}
