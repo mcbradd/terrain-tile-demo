@@ -154,7 +154,7 @@ async function firefoxResizeTask(page,id) {
     },{width,height});
     await frame.waitForFunction(({width,height}) => innerWidth === width && innerHeight === height,{width,height});
   };
-  const steps = await taskFunctions(frame,base,config,{resize})[id]();
+  const steps = await taskFunctions(frame,base,config,{resize,pointer:page.mouse})[id]();
   return {scope:'browser-functional in a same-origin resizable CSS viewport',steps};
 }
 
@@ -243,7 +243,7 @@ for (const browserName of live ? [...new Set(selected.map(row => row.browser))] 
     }
 
     if (browserName === 'firefox' && process.env.EXPERIENCE_STABLE === '1' &&
-        (!live || layoutsForBrowser.some(variant => variant.pointer === 'touch'))) {
+        (!live || tasksForBrowser.includes('T07') || layoutsForBrowser.some(variant => variant.pointer === 'touch'))) {
       coarseBrowser = await launchStableBrowser('firefox',{software:true,coarse:true});
       assert.equal(coarseBrowser.version(),version,'Firefox coarse profile browser differs');
     }
@@ -263,7 +263,11 @@ for (const browserName of live ? [...new Set(selected.map(row => row.browser))] 
     for (const id of tasksForBrowser) {
       const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
       const nativeFirefoxResize = browserName === 'firefox' && process.env.EXPERIENCE_STABLE === '1' && ['P03','P04'].includes(id);
-      let action = nativeFirefoxResize ? () => firefoxResizeTask(page,id) : taskFunctions(page,base,config,{frozenOnly})[id];
+      const touchPage = () => (coarseBrowser ?? browser).newPage({
+        viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce',
+      });
+      const taskMode = fullCandidate && !values.fixture ? values.mode : 'fixture';
+      let action = nativeFirefoxResize ? () => firefoxResizeTask(page,id) : taskFunctions(page,base,config,{frozenOnly,touchPage,mode:taskMode})[id];
       if (live && id === 'T13') action = async () => {
         await checkLiveStatus(page,base,{...ids,aoi:config.aoi});
         return {steps:['read the live deployment and verified pointer','observe the actual previous and viewed releases',

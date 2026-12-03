@@ -1,5 +1,6 @@
 import {analyzeTerrainSegment, sampleTerrainGrid} from '../../terrain_analysis.js';
 import {button, element, hashDisclosure, status} from '../components/controls.js';
+import {assetUrl} from '../assets/files.js';
 
 function endpoint(name) {
   const fields = Object.fromEntries([['x', 'East X'], ['y', 'Elevation Y'], ['z', 'South Z']].map(([axis, label]) =>
@@ -22,9 +23,11 @@ export function createSceneDiagnostics(onRetryChunk,{loadAnalysis} = {}) {
   let pending;
   let station;
   const sources = element('dl', {class: 'wb-facts'});
+  const sourceLink = element('p',{class:'wb-muted'});
   const coverage = element('dl', {class: 'wb-facts'});
   const missing = element('div', {class: 'wb-tool-content'});
-  const provenance = element('details',{class:'wb-disclosure wb-detail-tool','data-wb-provenance':true}, element('summary', {}, 'Source and provenance'), sources);
+  const provenance = element('details',{class:'wb-disclosure wb-detail-tool','data-wb-provenance':true},
+    element('summary', {}, 'Source and provenance'), sources,sourceLink);
   const streaming = element('details', {class: 'wb-disclosure wb-detail-tool'}, element('summary', {}, 'Streaming coverage'), coverage, missing);
   const start = endpoint('Start');
   const end = endpoint('End');
@@ -165,6 +168,11 @@ export function createSceneDiagnostics(onRetryChunk,{loadAnalysis} = {}) {
         ['Vertical datum',source.verticalDatum],['Vertical units',source.verticalUnits],['Cell spacing',source.cellSpacing],
         ['NoData policy',source.noDataPolicy],['Transform history',source.transformHistory],['Source uncertainty',source.sourceUncertainty],
         ['Coordinate check',source.coordinateCheck],['Mesh approximation',source.meshApproximation]]);
+      sourceLink.replaceChildren();
+      if (source.sourceGrid) {
+        const url = assetUrl(new URL('.',document.baseURI),source.sourceGrid);
+        sourceLink.append(element('a',{href:url.href},'Source grid descriptor'));
+      }
       const stream = data.streaming ?? {};
       records(coverage,[['Coverage',stream.coverage],['Source boundary',stream.boundary],['Received bytes',stream.receivedBytes],
         ['Encoded terrain selection',stream.encodedSelectionBytes],

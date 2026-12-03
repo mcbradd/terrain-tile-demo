@@ -15,7 +15,7 @@
   "blender_version": "5.2.0 LTS",
   "brief": {
     "file": "brief.md",
-    "sha256": "e1e97a4a43b73607e5565cc853665a3f22e3d51714d8805821cbe45c5053863a"
+    "sha256": "f5e8c7faff0c7977d6bbca38304fe7e55e601a506e71c6ccab054c8324e7b381"
   },
   "class": "generator",
   "display": {
@@ -103,7 +103,7 @@
     "kind": "authored",
     "license": "MIT"
   },
-  "revision": 6,
+  "revision": 8,
   "schema": 2,
   "source_blend_sha256": "7a5405ade5f9a105cd11132b4113039cbc128e3c84560b0faf01fb5842396cdc",
   "units": "m",

@@ -31,6 +31,10 @@ import { loadSourceAnalysis } from './ui/scene/source-grid.js';
 import { showWorkbenchRecovery } from './ui/recovery.js';
 import { captureVisitorBenchmark } from './ui/visitor_capture.js';
 
+// Route history changes the address, while published assets remain relative to the boot project.
+const projectBase = new URL('.',document.baseURI);
+const shellBase = document.querySelector('base');
+if (shellBase) shellBase.href = projectBase.href;
 const params = new URLSearchParams(location.search);
 export const legacyMode = ['probe', 'bench', 'present', 'tour', 'legacy'].some(key => params.get(key) === '1');
 
@@ -110,7 +114,7 @@ function showProgress() {
 // Fetch with byte counting for the progress bar (13.2 step 7).
 async function fetchBytes(url, {signal, track = legacyMode} = {}) {
   let res;
-  try { res = await fetch(url,{signal}); }
+  try { res = await fetch(new URL(url,projectBase),{signal}); }
   catch (error) {
     if (!signal?.aborted && error instanceof TypeError) error.retryable = true;
     throw error;
@@ -186,6 +190,7 @@ function startupMessage(message) {
 function attachGraphicsRecovery(canvas,config) {
   let fallback;
   let focus;
+  const graphics = new AbortController();
   const root = document.getElementById('workbench');
   const loseContext = viewer.renderer.getContext().getExtension('WEBGL_lose_context');
   canvas.addEventListener('webglcontextlost',event => {
@@ -193,6 +198,7 @@ function attachGraphicsRecovery(canvas,config) {
     if (fallback) return;
     focus = document.activeElement;
     viewer.renderer.setAnimationLoop(null);
+    viewer.workbench.pauseExtraGraphics();
     void viewer.workbench.exitImmersive?.();
     root.hidden = true;
     fallback = showWorkbenchRecovery({config,title:'Graphics interrupted',
@@ -203,16 +209,21 @@ function attachGraphicsRecovery(canvas,config) {
       },
       back:() => location.reload(),
     });
-  });
+  },{signal:graphics.signal});
   canvas.addEventListener('webglcontextrestored',() => {
     if (!fallback) return;
     fallback.close();
     fallback = null;
     root.hidden = false;
+    viewer.frameSurface = null;
     viewer.renderer.setAnimationLoop(frame);
     const target = focus?.isConnected && !focus.closest('[hidden]') ? focus : canvas;
     target.focus();
-  });
+  },{signal:graphics.signal});
+  return () => {
+    graphics.abort();
+    fallback?.close();
+  };
 }
 
 async function showFallback(canvas) {
@@ -613,7 +624,7 @@ async function loadEntities(prof, tile = viewer.tile, sceneDoc = viewer.scene, o
     const b = item.meta.bbox_m;
     const dim = Math.max(...b.max.map((v, i) => v - b.min[i]));
     const scale = item.meta.display.table_size_m / dim; // 0.025 / max(bbox dimensions)
-    entries.forEach((entry, index) => out.push({mesh, index, entry, scale, yTL:0, meta:item.meta,
+    entries.forEach((entry, index) => out.push({mesh, index, entry, scale, yTL:0, meta:item.meta,lod:n,
       selectionId:item.id + '-' + (entry.cell ? entry.cell.join('-') : index)}));
   }
   return out;
@@ -878,6 +889,11 @@ function frame(timestampMs,xrFrame) {
   if (viewer.immersive) return;
   viewer.controls.update();
   if (!viewer.tile || !viewer.look) return;
+  if (!legacyMode && viewer.workbench && !viewer.workbench.isSceneVisible() &&
+      viewer.activeSurfaceId === viewer.frameSurface?.id && !frameObservers.size && !viewer.resourceCapture) {
+    reportSceneEvidence();
+    return;
+  }
   cam.updateMatrixWorld();
   updateStreamingPriority();
   updateStems();
@@ -1014,7 +1030,7 @@ function overdrawFrame() {
 
 async function loadRoom() {
   try {
-    const res = await fetch('assets/room.jpg');
+    const res = await fetch(new URL('assets/room.jpg',projectBase));
     if (!res.ok) return;
     const bmp = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY' });
     const tex = new THREE.Texture(bmp);
@@ -1238,13 +1254,33 @@ function attachWorkbenchScene(tile, sceneDoc, name, prof, stage, coverage) {
 
 function sceneItems(tile, entities = instances) {
   const items = new Map();
+  const names = new Map();
+  const counts = new Map();
+  const ordinals = new Map();
+  for (const {selectionId,meta,entry} of entities) {
+    const name = assetDisplayName(entry.entity,meta.title ?? meta.name);
+    names.set(selectionId,name);
+    counts.set(name,(counts.get(name) ?? 0) + 1);
+  }
   for (const item of entities) {
-    const {selectionId, meta, entry, yTL} = item;
-    const details = {name:assetDisplayName(entry.entity,meta.title ?? meta.name),assetId:entry.entity,
+    const {selectionId,meta,entry,yTL,lod} = item;
+    const name = names.get(selectionId);
+    const ordinal = (ordinals.get(name) ?? 0) + 1;
+    ordinals.set(name,ordinal);
+    const variant = meta.lods.find(row => row.n === lod);
+    const dimensions = meta.bbox_m.max.map((value,index) => (value-meta.bbox_m.min[index]).toFixed(2)).join(' × ');
+    const technicalFacts = [['Placement','Synthetic scene placement'],['Source dimensions',dimensions+' m']];
+    if (meta.revision != null) technicalFacts.push(['Asset revision',String(meta.revision)]);
+    if (Number.isInteger(lod)) technicalFacts.push(['Scene mesh','LOD '+lod]);
+    if (Number.isInteger(variant?.tris)) technicalFacts.push(['Scene mesh triangles',variant.tris.toLocaleString('en-US')]);
+    const source = [meta.provenance?.creator,meta.provenance?.license ?? meta.authoring?.license ?? meta.license].filter(Boolean).join(' · ');
+    const listLabel = counts.get(name) > 1 ? `${name} ${ordinal} of ${counts.get(name)}` : name;
+    const details = {name:listLabel,assetName:name,assetId:entry.entity,
       type:meta.class ?? 'Scene entity', coordinates:`E ${(tile.origin.E0 + entry.x).toFixed(1)} m · N ${(tile.origin.N_top - entry.z).toFixed(1)} m · ${yTL.toFixed(1)} m NAVD88`,
-      source:meta.authoring?.license ?? meta.license ?? 'Tile-local placement'};
-    items.set(selectionId, {id:selectionId, origin:'public', revision:meta.revision, details});
-    if (!items.has(entry.entity)) items.set(entry.entity, {id:entry.entity, origin:'public', revision:meta.revision, details});
+      source:source || 'Tile-local placement',technicalFacts};
+    const placed = {id:selectionId,origin:'public',revision:meta.revision,details,listLabel};
+    items.set(selectionId,placed);
+    if (!items.has(entry.entity)) items.set(entry.entity,{...placed,id:entry.entity,aliasOf:selectionId});
   }
   return [...items.values()];
 }
@@ -1307,7 +1343,7 @@ function contentTextureEstimate() {
   }
 }
 
-function describeContext(tile,aoi,activeSurfaceId,coverage,{transfers,encoded,selectionError,residentBytes}={}) {
+function describeContext(tile,aoi,activeSurfaceId,coverage,{generation,transfers,encoded,selectionError,residentBytes}={}) {
   const error = 'Overview approximation. Site measurements require settled terrain.';
   const received = transfers?.();
   const bytes = value => value.toLocaleString('en-US') + ' B';
@@ -1323,11 +1359,15 @@ function describeContext(tile,aoi,activeSurfaceId,coverage,{transfers,encoded,se
         tile.source.vertical_uncertainty_m + ' m' : 'Unknown',
       coordinateCheck:tile.crs.epsg === 32600 + tile.crs.zone && [10,11].includes(tile.crs.zone) ?
         'Independent zone and MGRS fixtures check horizontal conversion within 2 m of the decoded 1 m cell centre.' : undefined,
-      meshApproximation:tile.terrain_geometry?.version},
-    comparisons:Object.entries(tile.profiles).map(([profile,item]) => ({profile,
-      summary:item.terrain_tris.toLocaleString('en-US') + ' terrain triangles · ' +
-        item.error_px_nominal.toFixed(2) + ' px bound · 4 px boundary' +
-        (PROFILE_INFO[profile]?.projection ? ' · configured target ' + PROFILE_INFO[profile].projection.target_px + ' px' : '')})),
+      meshApproximation:tile.terrain_geometry?.version,
+      sourceGrid:tile.terrain_geometry ? `data/${aoi}/source-grid.json` : null},
+    comparisonContext:{aoi,generation,activeSurfaceId},
+    comparisons:Object.entries(tile.profiles).map(([profile,item]) => {
+      const {budget,projection} = PROFILE_INFO[profile] ?? {};
+      return {profile,triangles:item.terrain_tris,encodedBytes:item.web_payload_bytes,
+        error:item.error_px_nominal,target:projection?.target_px,drawLimit:budget?.draw_calls_max,
+        textureLimit:budget?.texture_bytes_max};
+    }),
     analysisReference:coverage === 'settled' && tile.terrain_geometry ?
       {aoi,sha256:tile.terrain_geometry.grid_sha256} : null,
     replayContext:makeReplayContext(tile),
@@ -1518,7 +1558,7 @@ function setBenchmarkHero(id) {
 async function loadWorkbenchContext(request, {signal,publish}) {
   const {aoi,contentProfile} = request;
   const root = `data/${aoi}/`;
-  const transfers = observeTerrainTransfers(new URL(root,document.baseURI),signal);
+  const transfers = observeTerrainTransfers(new URL(root,projectBase),signal);
   const options = {signal,track:false};
   const [tile,sceneDoc] = await Promise.all([fetchJson(root + 'tile.json',false,options),
     fetchJson(root + 'scene.json',false,options)]);
@@ -1546,7 +1586,7 @@ async function loadWorkbenchContext(request, {signal,publish}) {
     viewer.committedSurface = record;
     coarse = {activeSurfaceId,items:[],assetsBytes:startup.assets_bytes,nominalPixels:startup.projected_nominal_px?.[contentProfile]};
     const overviewReceipt = () => describeContext(tile,aoi,activeSurfaceId,'refining',{
-      transfers,encoded:coarse.assetsBytes,selectionError:coarse.nominalPixels,residentBytes:coarse.residentBytes,
+      generation:request.generation,transfers,encoded:coarse.assetsBytes,selectionError:coarse.nominalPixels,residentBytes:coarse.residentBytes,
     });
     publish({version:++version,activeSurfaceId,coverage:'refining',items:[],...overviewReceipt()});
     await afterSurfaceFrame(activeSurfaceId,signal);
@@ -1601,7 +1641,7 @@ async function loadWorkbenchContext(request, {signal,publish}) {
       if (signal.aborted || viewer.activeSurfaceId !== activeSurfaceId) return;
       const snapshot = {activeSurfaceId,coverage:'settled',items:sceneItems(tile),
         ...describeContext(tile,aoi,activeSurfaceId,'settled',{
-          transfers,encoded:encoded ?? prof.web_payload_bytes,selectionError:prof.error_px_nominal,
+          generation:request.generation,transfers,encoded:encoded ?? prof.web_payload_bytes,selectionError:prof.error_px_nominal,
           residentBytes:contentTextureEstimate(),
         })};
       publish({version:++version,...snapshot});
@@ -1619,7 +1659,7 @@ async function loadWorkbenchContext(request, {signal,publish}) {
         reason:'Fine terrain could not be loaded. Overview remains visible.'}];
       const {activeSurfaceId,assetsBytes,nominalPixels,residentBytes} = coarse;
       const snapshot = describeContext(tile,aoi,activeSurfaceId,'refining',{
-        transfers,encoded:assetsBytes,selectionError:nominalPixels,residentBytes,
+        generation:request.generation,transfers,encoded:assetsBytes,selectionError:nominalPixels,residentBytes,
       });
       snapshot.streaming.unavailable = unavailable;
       retryRefinement = {activeSurfaceId,ids:new Set(unavailable.map(row => row.id)),run:refine,busy:false};
@@ -1870,14 +1910,26 @@ async function boot() {
     const camera = createTerrainView({viewer, canvas, resetView, defaultView:DEFAULT_VIEW});
     viewer.workbench = mountProductionWorkbench({
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
-      resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,
+      resize, fit:camera.fit, view:camera.view,readScale:camera.readScale,pick:pickSceneItem, updateScene:updateWorkbenchScene,
       cancelFit:camera.cancelFit, dispose:camera.dispose,
       projectSelection:projectWorkbenchSelection,retryChunk:retryWorkbenchChunk,
       setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,attachXr:attachWorkbenchXr,
       loadAnalysis:loadWorkbenchAnalysis,getStation:workbenchStation,observeEvidence:observeSceneEvidence,runBenchmark:options=>captureVisitorBenchmark(viewer,options),
     });
     document.getElementById('startup')?.setAttribute('hidden','');
-    attachGraphicsRecovery(canvas,cfg);
+    const detachRecovery = attachGraphicsRecovery(canvas,cfg);
+    function releasePage(event) {
+      if (event.persisted) return;
+      window.removeEventListener('pagehide',releasePage);
+      detachRecovery();
+      renderer.setAnimationLoop(null);
+      viewer.workbench.destroy();
+      viewer.controls.dispose();
+      chunkScheduler.close();
+      renderer.dispose();
+      renderer.forceContextLoss();
+    }
+    window.addEventListener('pagehide',releasePage);
     await viewer.workbench.ready;
     return;
   }

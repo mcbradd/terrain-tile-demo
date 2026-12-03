@@ -86,6 +86,9 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
   let frame;
   let mounted;
   let isRotating = false;
+  let graphicsLost = false;
+  let still;
+  const renderControls = [range.select,background.select,channel.select,left,right,rotate,reset];
 
   const setRotation = value => {
     isRotating = frame?.setRotating(value) ?? false;
@@ -96,9 +99,41 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
     signal, expectedDigest: lod.sha256, maxBytes: lod.bytes,
   });
 
+  function showStill(message) {
+    canvas.hidden = true;
+    fallback.textContent = message;
+    fallback.hidden = false;
+    if (row.thumbnail && !still) {
+      still = element('img',{src:row.thumbnail,class:'wb-studio-still',alt:`${row.title} still preview`});
+      fallback.before(still);
+    }
+    for (const control of renderControls) control.disabled = true;
+    retry.hidden = true;
+  }
+
+  canvas.addEventListener('webglcontextlost',event => {
+    if (!frame || life.signal.aborted) return;
+    event.preventDefault();
+    graphicsLost = true;
+    pending?.abort();
+    setRotation(false);
+    current.replaceChildren();
+    showStill('Turntable graphics interrupted. Asset details and the still preview remain available.');
+  },{signal:life.signal});
+  canvas.addEventListener('webglcontextrestored',() => queueMicrotask(() => {
+    if (!graphicsLost || !frame || life.signal.aborted) return;
+    graphicsLost = false;
+    still?.remove();
+    still = null;
+    canvas.hidden = false;
+    fallback.hidden = true;
+    for (const control of renderControls) control.disabled = false;
+    void load(range.select.value);
+  }),{signal:life.signal});
+
   async function load(choice) {
     const lod = choice === 'auto' ? available[0] : available.find(lod => String(lod.n) === choice);
-    if (!frame || !lod || life.signal.aborted) return;
+    if (!frame || !lod || graphicsLost || life.signal.aborted) return;
     pending?.abort();
     pending = new AbortController();
     const {signal} = pending;
@@ -110,6 +145,8 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
       if (signal.aborted || !await frame.load(bytes, lod, signal) || signal.aborted) return;
       mounted = lod;
       current.replaceChildren(status('neutral', `Showing LOD ${lod.n}`, `${lod.tris} triangles`));
+      const view = frame.captureView?.();
+      if (view) canvas.dataset.lodView = JSON.stringify(view);
       canvas.dataset.lod = String(lod.n);
     } catch {
       if (signal.aborted) return;
@@ -134,6 +171,18 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
     row.sourceUrl ? element('a',{href:row.sourceUrl,download:true},
       row.sourceKind === 'review_copy' ? 'Download Blender review copy' : 'Download source asset') : '',
     httpsLink(provenance.source?.source_url, 'Scan source'), httpsLink(provenance.source?.license_url, 'Source license'));
+  const recording = row.blenderRecordingUrl ? element('a',{href:row.blenderRecordingUrl,target:'_blank',rel:'noopener'},
+    'Recorded Blender validation and export (new tab)') : null;
+  function updateRecordingContext(state) {
+    if (!recording || !state?.renderedContext) return;
+    const {aoi,contentProfile} = state.renderedContext;
+    const item = state.selectedItem?.origin === 'public' ? state.selectedItem.id : '';
+    const target = new URL(row.blenderRecordingUrl);
+    target.searchParams.set('aoi',aoi);
+    target.searchParams.set('profile',contentProfile);
+    if (item) target.searchParams.set('item',item);
+    if (recording.href !== target.href) recording.href = target.href;
+  }
   const evidence = element('div', {class: 'wb-studio-evidence'},
     element('article', {class: 'wb-card'}, element('h2', {}, 'Attribution and downloads'),
       facts([['Usage', descriptor.usage_domain === 'inspection_only' ? 'Inspection only · processed third-party scan' : 'Scene asset · authored original'],
@@ -146,7 +195,7 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
       row.sourceKind === 'review_copy' && /^[a-f0-9]{64}$/.test(row.sourceDigest ?? '') ?
         element('div',{},element('p',{class:'wb-muted'},'Blender review copy digest'),hashDisclosure(row.sourceDigest)) : '',
       row.blenderEvidenceUrl ? element('a',{href:row.blenderEvidenceUrl},'Blender validation evidence') : '',
-      row.blenderRecordingUrl ? element('a', {href: row.blenderRecordingUrl}, 'Recorded Blender validation and export') : '',
+      recording ?? '',
       row.validationUrl ? element('a', {href: row.validationUrl}, 'Source and export validation records') : ''), correction?.element ?? '');
   const view = element('div', {class: 'wb-studio-preview'}, canvas, fallback,
     element('div', {class: 'wb-studio-controls'}, range.element, background.element,
@@ -155,17 +204,14 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
   const inspection = tabs(descriptor.id,[['Material',materials],['Geometry',geometry],['Evidence',evidence]]);
   const studio = element('div',{class:'wb-studio'},view,inspection.element);
 
-  return {element:studio,show:inspection.show,start() {
+  return {element:studio,show:inspection.show,updateRecordingContext,pauseGraphics() {setRotation(false);},start() {
     if (frame || life.signal.aborted) return;
     try {
       frame = inspectRenderer(canvas, descriptor);
       floor.textContent = `Floor grid ${frame.spacing} m spacing · arrow marks front`;
       load(range.select.value);
     } catch {
-      canvas.hidden = true;
-      fallback.hidden = false;
-      if (row.thumbnail) fallback.before(element('img', {src: row.thumbnail, class: 'wb-studio-still', alt: `${row.title} still preview`}));
-      for (const control of [range.select, background.select, channel.select, left, right, rotate, reset]) control.disabled = true;
+      showStill('Interactive rendering is unavailable on this browser.');
     }
   }, captureView: () => frame?.captureView(), dispose() {
     life.abort();

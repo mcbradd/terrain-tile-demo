@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 from tilepipe import config, site
-from tilepipe.report.render import _overdraw
 
 ROOT = Path(__file__).resolve().parents[1]
 AOI = config.default_aoi(ROOT)
@@ -23,28 +22,28 @@ DOC = {"canvas": {"width": 1920, "height": 1080}, "pixel_ratio": 1,
                     "mobile_ar": {"mean_overdraw": 1.5, "fragments": 150, "covered_px": 100}}}
 
 
-def test_overdraw_absent_is_none(tmp_path):
-    assert _overdraw(tmp_path) is None
-
-
-def test_overdraw_rows_and_camera(tmp_path):
-    (tmp_path / "overdraw.json").write_text(json.dumps(DOC), encoding="utf-8")
-    o = _overdraw(tmp_path)
-    assert [(r["name"], r["mean_overdraw"]) for r in o["rows"]] == [("workstation", 1.25), ("mobile_ar", 1.5)]
-    assert o["camera"] == ("default view: target (0, 0.05, 0) m, distance 1.9 m, elevation 32 deg, azimuth 150 deg, "
-                           "vertical FOV 40 deg")
-
-
 @NEEDS_DIST
-def test_report_shows_overdraw_measured_or_not(tmp_path):
+@pytest.mark.parametrize("legacy_capture", [None, DOC, {"profiles": "malformed"}])
+def test_report_does_not_promote_unbound_overdraw(tmp_path, monkeypatch, legacy_capture):
     from tilepipe.report.render import render
+    # An old machine-local diagnostic has no source/content binding. Neither its
+    # presence nor its shape may turn the current report into measured evidence.
+    actual_build_dir = config.build_dir
+    isolated_build = tmp_path / "build"
+    isolated_build.mkdir()
+    for name in ("lod_stats.json", "build_info.json"):
+        original = actual_build_dir(ROOT, AOI) / name
+        if original.exists():
+            shutil.copy2(original, isolated_build / name)
+    if legacy_capture is not None:
+        (isolated_build / "overdraw.json").write_text(json.dumps(legacy_capture), encoding="utf-8")
+    monkeypatch.setattr(config, "build_dir", lambda root, aoi: isolated_build)
     doc = {"schema": 1, "aoi": AOI, "summary": {}, "results": []}
-    html = render(ROOT, AOI, doc, out_dir=tmp_path).read_text(encoding="utf-8")
-    assert "Mean overdraw [MEASURED]" in html
-    if (config.build_dir(ROOT, AOI) / "overdraw.json").exists():
-        assert "Measured in the viewer on the build machine at" in html and "No threshold applies." in html
-    else:
-        assert "Not measured." in html
+    html = render(ROOT, AOI, doc, out_dir=tmp_path / "report").read_text(encoding="utf-8")
+    assert 'id="overdraw">Mean overdraw</h3>' in html
+    assert "Unavailable. No matching overdraw measurement is recorded for this report." in html
+    assert "Mean overdraw [MEASURED]" not in html
+    assert "Measured in the viewer on the build machine at" not in html
 
 
 def test_slope_overlay_is_off_by_default_and_split_at_15_and_30():
@@ -85,8 +84,12 @@ def test_p1_browser_check(p1_run):
 
 @NEEDS_DIST
 @NEEDS_NODE
-def test_p1_overdraw_json_feeds_the_report(p1_run):
-    _, out = p1_run
-    o = _overdraw(out.parent)
-    assert {r["name"] for r in o["rows"]} == set(config.load_profiles(ROOT)) >= {"workstation", "mobile_ar"}  # D-27
-    assert all(r["mean_overdraw"] >= 1 and r["covered_px"] > 0 for r in o["rows"])
+def test_p1_overdraw_raw_diagnostic_is_complete(p1_run):
+    result, out = p1_run
+    assert result.returncode == 0, result.stdout + result.stderr
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    assert set(doc["profiles"]) == set(config.load_profiles(ROOT)) >= {"workstation", "mobile_ar"}
+    assert doc["camera"]["view"] == "default"
+    assert doc["canvas"]["width"] == 1920
+    assert all(row["mean_overdraw"] >= 1 and row["covered_px"] > 0
+               for row in doc["profiles"].values())

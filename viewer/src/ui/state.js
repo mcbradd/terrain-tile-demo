@@ -66,7 +66,11 @@ function startContext(state, aoi, contentProfile, pendingSelection = null) {
 function copyItems(items) {
   return items.filter((item) => (item?.origin === 'public' && isStableId(item.id)) ||
       (item?.origin === 'imported' && typeof item.id === 'string' && item.id.length > 0))
-    .map(({ id, origin, revision, details }) => ({ id, origin, revision, details }));
+    .map(({id,origin,revision,details,aliasOf,listLabel}) => ({
+      id,origin,revision,details,
+      ...(origin === 'public' && isStableId(aliasOf) ? {aliasOf} : {}),
+      ...(origin === 'public' && typeof listLabel === 'string' ? {listLabel} : {}),
+    }));
 }
 
 function select(state, wanted, canRestore = true) {

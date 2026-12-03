@@ -82,7 +82,7 @@ export function createGuideTimeline({
   };
 }
 
-export function createGuide({getContext, capture, restore, runChapter, actions}) {
+export function createGuide({getContext, capture, restore, runChapter, actions,onChapterChange}) {
   let opened = false;
   let launch;
   let origin;
@@ -161,6 +161,7 @@ export function createGuide({getContext, capture, restore, runChapter, actions})
     pause.textContent = playing ? 'Pause' : 'Resume';
     if (chapter === lastChapter) return;
     lastChapter = chapter;
+    onChapterChange?.();
     chapterActions.replaceChildren(...(chapter ? actions(chapter.action,getContext()).map(action => {
       if (action.href) {
         const link = element('a',{href:action.href,target:'_blank',rel:'noopener'},action.label + ' (new tab)');
@@ -171,11 +172,23 @@ export function createGuide({getContext, capture, restore, runChapter, actions})
       return button(action.label,() => {
         if (timeline.read().playing) timeline.toggle();
         changedTask = runChapter(chapter.action,action.value) === true || changedTask;
-      });
+      },{'data-chapter-action':action.value});
     }) : []));
   }
 
-  return {entry,region,live,close() {if (opened) {stop('exit');return true;} return false;}, update() {
+  return {entry,region,live,focusAction(value) {
+    const current = timeline.read();
+    if (!current.track) return;
+    opened = true;
+    draw(current);
+    const target = [...chapterActions.querySelectorAll('button')].find(control => control.dataset.chapterAction === value);
+    (target ?? heading).focus();
+  },startOverview(trigger) {
+    opened = true;
+    launch = trigger;
+    if (!timeline.read().track) start('overview');
+    else {draw(timeline.read());heading.focus();}
+  },close() {if (opened) {stop('exit');return true;} return false;}, update() {
     if (origin && getContext().aoi !== origin.aoi) stop('place-change');
   }, dispose:timeline.dispose};
 }

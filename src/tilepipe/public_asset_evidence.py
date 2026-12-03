@@ -250,6 +250,19 @@ def prepare_public_inputs(lifecycle: Path, perforce: Path, output: Path) -> None
     if output.exists() and any(output.iterdir()):
         raise ReleaseError("stage recorded evidence into an empty directory")
     raw_lifecycle, raw_perforce = (_read(path) for path in (lifecycle, perforce))
+    historical = [row for row in raw_lifecycle["rollback_catalog"]["assets"] if row["current"] is not True]
+    if len(historical) != 1 or historical[0]["id"] != HERO or len(historical[0]["lods"]) != 3:
+        raise ReleaseError("exactly one portable historical generator revision is required")
+    corrected, = historical
+    corrected_files = [corrected["descriptor"], corrected["thumbnail"], *corrected["lods"]]
+    expected = {f"{HERO}/{HERO}.blend": require_digest(raw_lifecycle["diff"]["source_after"])}
+    for ref in corrected_files:
+        name = safe_path(ref["file"])[-1]
+        digest = raw_lifecycle["diff"]["export_descriptor_after"] if ref is corrected["descriptor"] else ref["sha256"]
+        expected[f"{HERO}/export/{name}"] = require_digest(digest)
+    released = raw_perforce["released_inventory"]
+    if not all(released.get(name) == digest for name, digest in expected.items()):
+        raise ReleaseError("Lifecycle and Perforce corrected generator bytes differ")
     artifacts = output / "artifacts"
     revisions, catalog = _lifecycle(raw_lifecycle, artifacts)
     p4, diagram = _perforce(raw_perforce, artifacts)
@@ -278,27 +291,16 @@ def prepare_public_inputs(lifecycle: Path, perforce: Path, output: Path) -> None
         "sha256": digest_file(artifacts / "native-generator.json"),
         "checker_sha256": native["checker_sha256"],
     }
-    history = []
-    for row in raw_lifecycle["rollback_catalog"]["assets"]:
-        if row["current"] is True:
-            continue
-        key = f'{_id(row["id"])}/{_positive(row["revision"])}'
-        prefix = f"revisions/{key}/"
-        refs = [row["descriptor"], row["thumbnail"], *row["lods"]]
-        if row["id"] != HERO or len(row["lods"]) != 3:
-            raise ReleaseError("historical projection allows the authored generator's single recorded revision")
-        for ref in refs:
-            name = ref["file"]
-            safe_path(name)
-            if not name.startswith(prefix) or "/" in name.removeprefix(prefix):
-                raise ReleaseError("historical file lies outside its exact revision")
-            _exact_copy(lifecycle.parent / name, output / name, ref["sha256"])
-        history.append({"id": HERO, "revision": row["revision"], "descriptor": row["descriptor"],
-                        "thumbnail": row["thumbnail"], "lods": [{key: lod[key] for key in ("n", "file", "sha256", "tris")}
-                                                               for lod in row["lods"]]})
-    if len(history) != 1:
-        raise ReleaseError("exactly one portable historical generator revision is required")
-    _write(output / "recorded-catalog.json", {"schema": 1, "revisions": catalog, "historical": history})
+    prefix = f"revisions/{HERO}/{_positive(corrected['revision'])}/"
+    for ref in corrected_files:
+        name = ref["file"]
+        if not name.startswith(prefix) or "/" in name.removeprefix(prefix):
+            raise ReleaseError("historical file lies outside its exact revision")
+        _exact_copy(lifecycle.parent / name, output / name, ref["sha256"])
+    history = {"id": HERO, "revision": corrected["revision"], "descriptor": corrected["descriptor"],
+               "thumbnail": corrected["thumbnail"], "lods": [{key: lod[key] for key in ("n", "file", "sha256", "tris")}
+                                                             for lod in corrected["lods"]]}
+    _write(output / "recorded-catalog.json", {"schema": 1, "revisions": catalog, "historical": [history]})
     if scan_candidate(output)["status"] != "pass":
         raise ReleaseError("selected public workflow files failed privacy screening")
 

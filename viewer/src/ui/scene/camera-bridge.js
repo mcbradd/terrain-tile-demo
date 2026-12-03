@@ -10,6 +10,8 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
   let fitFrame;
   let previousMaxDistance;
   const Z = new THREE.Vector3(0,0,-1);
+  const touchActions = {select:null,orbit:THREE.TOUCH.ROTATE,pan:THREE.TOUCH.PAN};
+  controls.touches.ONE = touchActions.select;
 
   function cancelFit() {
     if (fitFrame === undefined) return;
@@ -166,7 +168,36 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
     controls.update();
   }
 
-  return {fit, cancelFit, dispose() {
+  function reset() {
+    mode = 'perspective';
+    north = false;
+    previousPerspective = null;
+    const damping = controls.enableDamping;
+    controls.enableDamping = false;
+    controls.update();
+    camera.clearViewOffset();
+    orient();
+    resetView(camera,controls,defaultView);
+    controls.enableDamping = damping;
+  }
+
+  // Width of a plane parallel to the viewport through its focal point, expressed in source metres.
+  // Perspective means the same length does not hold across the entire terrain surface.
+  function readScale(cssHeight) {
+    const sourceScale = viewer.tile?.table.scale;
+    if (!(sourceScale > 0) || !(cssHeight > 0)) return null;
+    const depth = camera.position.distanceTo(controls.target);
+    const metresPerPixel = 2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2)
+      * sourceScale / cssHeight;
+    if (!Number.isFinite(metresPerPixel) || metresPerPixel <= 0) return null;
+    const target = 90 * metresPerPixel;
+    const magnitude = 10 ** Math.floor(Math.log10(target));
+    const step = [5,2,1].find(value => value * magnitude <= target);
+    const metres = step * magnitude;
+    return {metres,pixels:Math.round(metres/metresPerPixel)};
+  }
+
+  return {fit, cancelFit, readScale, dispose() {
     cancelFit();
     controls.removeEventListener('start',cancelFit);
     canvas.removeEventListener('webglcontextlost',cancelFit);
@@ -180,6 +211,9 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
       north = action.enabled;
       if (north) setNorth();
       else if (mode === 'perspective') resetView(camera,controls,defaultView);
+    } else if (action.type === 'reset') reset();
+    else if (action.type === 'touch-mode' && Object.hasOwn(touchActions,action.value)) {
+      controls.touches.ONE = touchActions[action.value];
     } else if (action.type === 'step') step(action);
   }};
 }

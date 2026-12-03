@@ -10,4 +10,4 @@ for(const key of ['aoi','profile','item']){
 const controller=new AbortController();
 window.addEventListener('pagehide',()=>controller.abort(),{once:true});
 mountMediaPlayer(document.getElementById('walkthrough'),{
-  projectBase:base,returnTo:query.get('return')??returnTo.href,signal:controller.signal});
+  projectBase:base,returnTo:query.get('return')??returnTo.href,initialChapter:query.get('chapter'),signal:controller.signal});

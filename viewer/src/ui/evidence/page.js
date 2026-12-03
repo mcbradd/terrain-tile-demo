@@ -9,13 +9,14 @@ const OUTCOMES = {pass: 'success', warn: 'warning', fail: 'failure', unavailable
 const ATTEMPT_TONES = {succeeded:'success',failed:'failure',infrastructure_error:'failure'};
 const ACTIONS = 'https://github.com/mcbradd/terrain-tile-demo/actions';
 
-function link(base, path, label) {
+function link(base, path, label, {newTab = false} = {}) {
   try {
     if (!path) return '';
     const directory = path.endsWith('/');
     const url = assetUrl(base, directory ? path.slice(0, -1) : path);
     if (directory) url.pathname += '/';
-    return element('a', {href: url.href}, label);
+    return element('a',{href:url.href,target:newTab?'_blank':null,rel:newTab?'noopener':null},
+      label + (newTab ? ' (new tab)' : ''));
   } catch { return ''; }
 }
 
@@ -128,7 +129,7 @@ function workflow(base, name, id, rows) {
   section.append(element('p', {class: 'wb-muted'}, 'Read-only workflow evidence'), element('ol', {}, ...rows.map(row =>
     element('li', {}, element('strong', {}, row.label), row.detail ? element('p', {}, row.detail) : '',
       row.changelist ? element('p', {class: 'wb-muted'}, `Changelist ${row.changelist}`) : '',
-      link(base, row.artifact, 'Inspect result'), row.digest ? hashDisclosure(row.digest) : ''))));
+      link(base,row.artifact,'Inspect result',{newTab:true}), row.digest ? hashDisclosure(row.digest) : ''))));
   return section;
 }
 
@@ -143,7 +144,7 @@ function workflowDiagram(base,value,records = []) {
   return element('details',{class:'wb-disclosure'},element('summary',{},'Perforce workflow diagram'),
     element('ol',{},...edges.map(row => element('li',{},nodes.get(row.from) + ' → ' + nodes.get(row.to),
       element('p',{},row.operation + (row.change ? ' · changelist ' + row.change : '')),
-      row.record ? link(base,sources.get(row.record),'Open record') : ''))));
+      row.record ? link(base,sources.get(row.record),'Open record',{newTab:true}) : ''))));
 }
 
 /** Render public evidence projections supplied by W02/W04/W07/W08/W12. */
@@ -156,6 +157,7 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
   let currentSurfaceId;
   let surfaceDisclosure;
   let currentProvenance = null;
+  let returnToGuide;
   const heading = element('h1', {id: 'evidence-heading', tabindex: -1}, 'Evidence');
   const summary = element('p', {class: 'wb-muted'});
   const shortcuts = element('nav', {class: 'wb-tool-group', 'aria-label': 'Evidence routes'});
@@ -170,8 +172,18 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
   const renderFacts = element('article',{class:'wb-card wb-evidence-current'},element('h2',{},'Rendered scene'),
     quality.element,resources.element,device.element);
   const provenance = element('article',{class:'wb-card wb-evidence-provenance'});
+  const guideBack = button('Return to guide chapter',() => {
+    const back = returnToGuide;
+    setGuideReturn(null);
+    back?.();
+  },{hidden:true});
   const page = element('section', {class: 'wb-route-page wb-evidence-page', 'aria-labelledby': heading.id},
-    element('header',{},heading,summary,shortcuts),renderFacts,provenance,releaseCard,content);
+    element('header',{},heading,summary,shortcuts,guideBack),renderFacts,provenance,releaseCard,content);
+
+  function setGuideReturn(callback) {
+    returnToGuide = callback;
+    guideBack.hidden = !callback;
+  }
 
   function reveal(sectionId) {
     if (!['asset-revision-history','perforce-workflow'].includes(sectionId)) return;
@@ -222,6 +234,9 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
     const perforce = workflow(projectBase,'Perforce workflow','perforce-workflow',
       workflows?.perforceWorkflow ?? source?.perforceWorkflow);
     if (workflows?.scope && typeof workflows.scope === 'string') perforce.prepend(element('p',{class:'wb-muted'},workflows.scope));
+    if (Array.isArray(workflows?.perforceWorkflow) && workflows.perforceWorkflow.length) {
+      perforce.append(element('p',{class:'wb-muted'},'Recorded Perforce actions with synthetic demo clients.'));
+    }
     perforce.append(workflowDiagram(projectBase,workflows?.perforceDiagram,workflows?.perforceWorkflow));
     const project = source?.projectObservations;
     const projectWide = Array.isArray(project) && project.length ? element('section',
@@ -248,7 +263,11 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
     }
   }
 
-  return {element:page,reveal,update(state,sceneData) {
+  return {element:page,reveal,setGuideReturn,destroy() {
+    pending?.abort();
+    releasePending?.abort();
+    requestedSection = returnToGuide = null;
+  },update(state,sceneData) {
     if (state.taskRoute !== 'evidence') {
       pending?.abort();
       releasePending?.abort();
@@ -280,7 +299,8 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
         ['Transform history',source.transformHistory],['Source uncertainty',source.sourceUncertainty],['Coordinate check',source.coordinateCheck],
         ['Mesh approximation',source.meshApproximation]] : [];
       provenance.replaceChildren(element('h2',{},'Source and provenance'),...(fields.length ?
-        [element('dl',{},...fields.flatMap(([label,value]) => [element('dt',{},label),element('dd',{},value ?? 'Unavailable')]))] :
+        [element('dl',{},...fields.flatMap(([label,value]) => [element('dt',{},label),element('dd',{},value ?? 'Unavailable')])),
+          link(projectBase,source.sourceGrid,'Source grid descriptor')] :
         [status('unavailable','Context source details unavailable')]));
     }
     const contextSummary = `${aoi} · ${profile}${requested ? ' · showing the rendered context while the requested context loads' : ''}`;

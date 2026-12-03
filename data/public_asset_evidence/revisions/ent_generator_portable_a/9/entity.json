@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "0b1f9edb758e3fc4fdb309566fd3e22d9cb3798cdcd0eb6d2428c53c3e090b81"
+    "sha256": "dd960a6ac282bc94f42d15fbdf60c541f03997f1cbd6a44d9e01bdc1c0264d16"
   },
   "class": "generator",
   "display": {
@@ -30,7 +30,7 @@
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "686410a620376658f2ce0472056417c20b724e7b3b2769ac543a3860f24fe765",
+      "sha256": "006d2015efbdf5c31d3ffb4a0aa0c75d4c4d84e9863de3620ad991eda92603bb",
       "texture_bytes": 1048572,
       "tris": 2684,
       "vertices": 3996
@@ -102,9 +102,9 @@
     "kind": "authored",
     "license": "MIT"
   },
-  "revision": 7,
+  "revision": 9,
   "schema": 2,
-  "source_blend_sha256": "5357e393968dfd6e11682d498170d6d63aa0428e42d447df144d5b1b7ee770a1",
+  "source_blend_sha256": "558eee88673e20f8c4134c3e65763da5ca7b2ac4108cd33cb553f0211b8e7bbc",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene"

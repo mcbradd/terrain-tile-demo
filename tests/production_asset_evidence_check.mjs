@@ -49,7 +49,7 @@ try {
   await guide.getByRole('button',{name:'Perforce workflow',exact:true}).click();
   await page.getByText('Perforce workflow diagram',{exact:true}).click();
   assert.equal(await page.locator('#perforce-workflow > ol > li').count(),workflows.perforceWorkflow.length);
-  const diagram = page.getByRole('link',{name:'Open record',exact:true});
+  const diagram = page.getByRole('link',{name:'Open record (new tab)',exact:true});
   assert.ok(await diagram.count() >= 2);
   assert.equal((await fetch(await diagram.first().getAttribute('href'))).ok,true);
   await guide.getByRole('button',{name:'Exit guide'}).click();

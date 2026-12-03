@@ -21,6 +21,21 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
   border-block-end: 1px solid var(--wb-separator);
 }
 .wb-context-brand { display: flex; align-items: center; gap: 9px; font-weight: 650; }
+.wb-help,.wb-touch-tools { position: relative; font-weight: 500; }
+.wb-help > summary,.wb-touch-tools > summary { cursor:pointer; min-block-size:var(--wb-control-height);
+  display:flex; align-items:center; padding-inline:6px; border-radius:var(--wb-control-radius); color:var(--wb-text); }
+.wb-help > summary:is(:hover,:focus-visible),.wb-touch-tools > summary:is(:hover,:focus-visible) { background:var(--wb-raised); }
+.wb-help-card,.wb-touch-card { position:absolute; z-index:5; inline-size:min(320px, calc(100vw - 24px)); font-weight:400; }
+.wb-help:not([open]) > .wb-help-card,.wb-touch-tools:not([open]) > .wb-touch-card { display:none; }
+.wb-help-card { inset-block-start:100%; inset-inline-start:0; }
+.wb-touch-card { inset-block-end:100%; inset-inline-start:0; }
+.wb-shell[data-layout='phone'] :is(.wb-help,.wb-touch-tools) { position:static; }
+.wb-shell[data-layout='phone'] :is(.wb-help-card,.wb-touch-card) { inset-inline-start:12px; }
+.wb-shell[data-layout='phone'] .wb-help-card { inset-block-start:56px; }
+.wb-shell[data-layout='phone'] .wb-touch-card { inset-block-end:72px; }
+.wb-presenter-exit { white-space:normal; }
+.wb-shell[data-presenter='true'] .wb-context-mark { display:none; }
+.wb-shell[data-presenter='true'] .wb-scene-caption h1 { font-size:24px; }
 .wb-brand-compact { display: none; }
 .wb-context-mark { inline-size: 14px; block-size: 14px; border: 2px solid var(--wb-accent); transform: rotate(45deg); }
 .wb-context-actions { display: flex; justify-content: end; gap: 8px; min-inline-size: 0; }
@@ -32,9 +47,20 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 
 .wb-workspace { min-block-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); position: relative; }
 .wb-shell[data-layout='wide'][data-detail-visible='true'] .wb-workspace { grid-template-columns: minmax(0, 1fr) 320px; }
-.wb-scene { min-block-size: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.wb-scene { min-block-size: 0; min-inline-size:0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .wb-scene-title { padding: 18px 20px 0; }
 .wb-scene-title .wb-muted { margin-block-start: 4px; }
+.wb-scene-intro { display:flex; align-items:center; flex-wrap:wrap; gap:4px 16px; }
+.wb-scene-info { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; order:1; }
+.wb-scene-info > .wb-muted:empty, .wb-help-card > .wb-muted:empty { display:none; }
+.wb-intro-actions .wb-button { padding-inline:6px; }
+.wb-scale { display:grid; gap:2px; padding-inline:4px; color:var(--wb-muted); font-size:var(--wb-meta-size);
+  white-space:nowrap; font-variant-numeric:tabular-nums; }
+.wb-scale-rule { display:block; border:1px solid var(--wb-muted); border-block-start:0; block-size:4px; }
+.wb-scene-frame > .wb-scale { position:absolute; inset-inline-start:max(8px,env(safe-area-inset-left));
+  inset-block-end:0; pointer-events:none; }
+.wb-shell[data-layout='phone'] .wb-scene-intro { gap:2px; }
+.wb-shell[data-short='true'] .wb-scene-info > .wb-muted { margin-block-start:0; }
 .wb-scene-caption { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
 .wb-shell[data-layout='wide'] .wb-scene-title:has(.wb-selection-context:not([hidden])) {
   padding-block-start: max(0px, calc(46.8px - var(--wb-control-height)));
@@ -73,6 +99,8 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-scene-controls { display: flex; justify-content: space-between; align-items: end; padding: 0 16px 12px; gap: 8px; }
 .wb-tool-group { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .wb-north-compact { display: none; }
+.wb-touch-compact { display:none; }
+.wb-shell[data-density='comfortable'] :is(.wb-scene-controls .wb-button, .wb-help > summary, .wb-touch-tools > summary) { min-inline-size:44px; }
 
 .wb-detail { min-inline-size: 0; min-block-size: 0; background: var(--wb-surface); border-inline-start: 1px solid var(--wb-separator); overflow: auto; }
 .wb-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px;
@@ -154,16 +182,30 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-shell[data-short='true'] .wb-scene-title { padding-block-start: 8px; }
 .wb-shell[data-short='true'] .wb-scene-controls { padding-block-end: 6px; }
 .wb-shell[data-short='true'] .wb-route-page { padding-block: 12px; }
+.wb-shell[data-layout='phone'][data-short='true'] .wb-scene-controls > .wb-tool-group { flex-wrap:nowrap; }
+.wb-short-quality { min-inline-size:0; overflow-wrap:anywhere; }
+
+@media (max-width: 500px) {
+  .wb-shell[data-layout='phone'] .wb-scene-controls { padding-inline:8px; }
+  .wb-shell[data-layout='phone'] .wb-scene-controls > .wb-tool-group { gap:4px; }
+  .wb-shell[data-layout='phone'] .wb-scene-controls .wb-button { padding-inline:6px; }
+  .wb-shell[data-layout='phone'] :is(.wb-north-wide,.wb-touch-wide) { display:none; }
+  .wb-shell[data-layout='phone'] :is(.wb-north-compact,.wb-touch-compact) { display:inline; }
+}
 
 @media (max-width: 350px) {
   .wb-brand-wide { display: none; }
   .wb-brand-compact { display: inline; }
   .wb-shell[data-layout='phone'] .wb-scene-title { padding-block-start: 8px; }
   .wb-shell[data-layout='phone'] .wb-scene-controls { gap: 4px; padding-inline: 8px; flex-wrap: wrap; }
+  .wb-shell[data-layout='phone'] .wb-status-bar { gap:6px; }
+  .wb-shell[data-layout='phone'] .wb-status-source { display:inline; min-inline-size:0; white-space:normal; line-height:1.1; }
+  .wb-shell[data-layout='phone'] .wb-status-bar :is(.wb-status-source,.wb-status) { font-size:var(--wb-meta-size); }
   .wb-shell[data-layout='phone'] .wb-scene-controls :is(.wb-tool-group, .wb-choice-options) { flex-wrap: nowrap; gap: 4px; }
   .wb-shell[data-layout='phone'] .wb-scene-controls :is(.wb-button, .wb-choice > span) {
     padding-inline: 6px; min-inline-size: 44px; justify-content: center;
   }
+  .wb-shell[data-layout='phone'] .wb-touch-tools > summary { max-inline-size:66px; white-space:normal; }
   .wb-shell[data-layout='phone'] .wb-north-wide { display: none; }
   .wb-shell[data-layout='phone'] .wb-north-compact { display: inline; }
 }
@@ -195,7 +237,6 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 #workbench[hidden],.wb-startup[hidden] { display:none; }
 
 
-.wb-budget-comparison ul { display:grid; gap:6px; padding-inline-start:18px; margin-block:8px 0; }
 .wb-status-bar .wb-status-detail { display:none; }
 .wb-status-cluster .wb-status { white-space:nowrap; }
 .wb-shell[data-layout='phone'] .wb-status-resources { display:none; }

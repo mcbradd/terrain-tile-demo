@@ -110,6 +110,7 @@ def entry(root: Path, ent: str, gates: dict | None = None, profiles: dict | None
     errs = lod_errors([d / lod["file"] for lod in doc["lods"]], largest_m(doc), lods_cfg)
     return {
         "id": ent, "name": meta.get("name", ent), "class": doc["class"], "version": meta.get("version", 0),
+        "usage_domain": doc.get("usage_domain", "scene"),
         "entity_json": f"{ent}/entity.json", "content_sha256": sha256_file(d / "entity.json"),
         "thumbnail": f"{ent}/{thumb.name}" if thumb.exists() else None,
         "thumbnail_sha256": sha256_file(thumb) if thumb.exists() else None,

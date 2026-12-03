@@ -16,7 +16,7 @@ from tilepipe.hashing import sha256_file
 
 _PYTHON_CHECKER_FILES = (
     "asset_checks.py", "asset_contract.py", "asset_stage.py", "config.py", "entities.py", "evidence.py",
-    "glb.py", "hashing.py", "portable_pbr.py", "validate/common.py", "validate/registry.py",
+    "glb.py", "hashing.py", "library.py", "portable_pbr.py", "validate/common.py", "validate/registry.py",
     "validate/rules_entd.py", "validate/rules_tex.py", "schema/assets/staged-tree.schema.json",
     "schema/entity.schema.json", "schema/entity/v2.schema.json", "schema/profile.schema.json",
 )

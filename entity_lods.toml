@@ -41,7 +41,7 @@ version = 1
 
 [library.ent_generator_portable_a]
 name = "Portable generator"
-version = 6
+version = 8
 
 [library.ent_scan_avocado_a]
 name = "3D Avocado 001"

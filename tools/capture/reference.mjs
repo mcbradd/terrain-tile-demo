@@ -12,6 +12,7 @@ import {REFERENCE_LAYOUT,deviceEvidence,displayEvidence,qualifyReference,referen
 import {bindCaptureBrowser,validateBinding,verifyServedRuntime} from './performance/content_binding.mjs';
 import {referenceWatchdogMs} from './performance/session.mjs';
 import {prepareWorkbench} from './performance/workbench_setup.mjs';
+import {observeCaptureLifecycle,readCaptureOutcome} from './performance/capture_transport.mjs';
 
 const {values:o} = parseArgs({options:{base:{type:'string'},aoi:{type:'string'},profile:{type:'string'},
   workload:{type:'string'},out:{type:'string'},device:{type:'string'},suite:{type:'string',default:'functional'},
@@ -39,7 +40,8 @@ await mkdir(dirname(output),{recursive:true});
 await mkdir(output,{recursive:false}); // Never overwrite a prior observation.
 const software=o.suite==='functional';
 const errors=[];
-let browser,environment,browserBinding;
+let browser,environment,browserBinding,captureLifecycle;
+let phase='setup';
 
 async function fetchBytes(url,limit) {
   const response=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(60000)});
@@ -84,6 +86,7 @@ try{
   browser=await chromium.launch(referenceBrowserOptions(software));
   const {width,height,dpr}=REFERENCE_LAYOUT.viewport;
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr,serviceWorkers:'block'});
+  captureLifecycle=observeCaptureLifecycle(browser,page,()=>phase);
   browserBinding=binding?.contentManifestSha256?bindCaptureBrowser(page,base,binding):null;
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console', message=>{
@@ -120,7 +123,8 @@ try{
     drawingBuffer:software?observed.drawingBuffer:REFERENCE_LAYOUT.drawingBuffer};
   await page.evaluate(bundle.outputFiles[0].text);
   await browserBinding?.beginTiming(o.aoi);
-  const outcome=await page.evaluate(async({environment,expected,durationMs,timeoutMs})=>{
+  phase='capture';
+  const handle=await page.evaluateHandle(async({environment,expected,durationMs,timeoutMs})=>{
     const inventory=TerrainCapture.createResourceInventory();
     if(window.tilepipe.resourceCapture)throw new Error('Resource collector already occupied');
     window.tilepipe.resourceCapture=inventory;
@@ -137,7 +141,15 @@ try{
     }
     return {...result,jsHeap:{before,after:TerrainCapture.observeJsHeap()}};
   },{environment,expected,durationMs:seconds*1000,timeoutMs:referenceWatchdogMs(seconds*1000)});
-  const boundBrowser=browserBinding?.endTiming()??null;
+  phase='result-transfer';
+  let outcome,boundBrowser;
+  try {
+    boundBrowser=browserBinding?.endTiming()??null;
+    outcome=await readCaptureOutcome(handle);
+  } finally {
+    await handle.dispose();
+  }
+  phase='verification';
   if(boundBrowser?.duringTimingRequests){
     outcome.error={code:'runtime_io_during_timing',message:'Reference timing overlaps new network requests'};
   }
@@ -158,6 +170,8 @@ try{
   console.log(JSON.stringify({output,frames:captured.trace.frames.length,timing:result.timing.status,scope:o.suite}));
   if(errors.length||(!software&&result.timing.status!=='pass'))process.exitCode=1;
 }catch(error){
-  await writeFile(resolve(output,'failure.json'),JSON.stringify({status:'failed',reason:error.message,environment,errors})+'\n');
+  await writeFile(resolve(output,'failure.json'),JSON.stringify({
+    status:'failed',reason:error.message,phase,environment,errors,lifecycle:captureLifecycle?.(),
+  })+'\n');
   throw error;
 }finally{browserBinding?.dispose();await browser?.close();}

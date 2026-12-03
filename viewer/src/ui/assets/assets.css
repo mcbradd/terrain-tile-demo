@@ -10,6 +10,7 @@
   font: inherit;
   padding-inline: 10px;
 }
+.wb-assets-filters input { min-inline-size:0; inline-size:100%; }
 .wb-assets-browse { display: grid; gap: 16px; }
 .wb-assets-browse > [role='status']:empty { display: none; }
 .wb-asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 16px; }
@@ -34,7 +35,7 @@
 .wb-revision-history > button { justify-self: start; }
 
 @media (max-width: 760px) {
-  .wb-assets-filters { grid-template-columns: 1fr 1fr; }
+  .wb-assets-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .wb-studio { grid-template-columns: minmax(0, 1fr); }
 }
 

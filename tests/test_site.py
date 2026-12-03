@@ -64,6 +64,7 @@ def test_site_tree_matches_13_9(served):
     hosted = sorted(d.name for d in (out / "data").iterdir() if (d / "tile.json").is_file())
     assert sorted(cfg["aois"]) == hosted, "every hosted AOI is offered in the HUD switch (D-22)"
     html = (out / "index.html").read_text(encoding="utf-8")
+    assert html.count("<base href=") == 1 and '<base href="./">' in html
     assert "default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'" in html
     assert "__TILEPIPE_PROFILES__" not in (out / "app.js").read_text(encoding="utf-8")
 
@@ -330,3 +331,14 @@ def test_site_report_matches_final_validation_json(served):
         assert cells() == {p: verdict_text(doc["summary"][f"profile:{p}"]) for p in profiles}
     finally:
         site.build(ROOT, AOI)
+
+
+@NEEDS_DIST
+def test_technical_reports_label_unavailable_overdraw_on_both_routes_and_alias(served):
+    reports = [f"technical-{aoi}.html" for aoi in AOIS] + ["technical.html"]
+    for report in reports:
+        with urllib.request.urlopen(f"{served}/report/{report}", timeout=10) as response:
+            html = response.read().decode("utf-8")
+        assert '<h3 id="overdraw">Mean overdraw</h3>' in html, report
+        assert "No matching overdraw measurement is recorded for this report." in html, report
+        assert "Mean overdraw [MEASURED]" not in html, report
