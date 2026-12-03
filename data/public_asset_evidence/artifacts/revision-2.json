@@ -1,0 +1,1 @@
+{"action":"promote","asset":"ent_generator_portable_a","checker_sha256":"a36d6552b226dd717e1db042549d49315b92762d40cdf29a296173d386f7e86e","detail":"The attempted revision had no eligible registered result. The active revision stayed selected.","event":8,"kind":"recorded-asset-lifecycle-step","schema":1,"status":"FAIL"}

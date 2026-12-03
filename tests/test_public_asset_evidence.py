@@ -1,0 +1,92 @@
+"""Release asset evidence resolves to exact published files and recorded operations."""
+
+from collections import Counter
+from pathlib import Path
+import shutil
+
+import pytest
+
+from tilepipe import config, entities
+from tilepipe.evidence import parse_json
+from tilepipe.public_asset_evidence import HERO, INPUT_DIRECTORY, SCAN, publish_asset_evidence
+from tilepipe.release_archive import ReleaseError, digest_file
+from tilepipe.release_privacy import scan_candidate
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _read(path):
+    return parse_json(path.read_bytes())
+
+
+@pytest.fixture
+def catalog(tmp_path):
+    site = tmp_path / "site"
+    lods = config.load_entity_lods(ROOT)
+    limit = min(profile["budget"]["max_texture_dim"] for profile in config.load_profiles(ROOT).values())
+    entries = []
+    for source in sorted((ROOT / "assets/entities").glob("ent_*")):
+        target = site / "data/entities" / source.name
+        asset = entities.complete(source / "export", target, entity_lods=lods, max_texture_dim=limit)
+        meta = lods["library"][source.name]
+        thumb = f"{source.name}_thumb.png"
+        entries.append({"id": source.name, "name": meta["name"], "version": meta["version"],
+                        "entity_json": f"{source.name}/entity.json", "content_sha256": digest_file(target / "entity.json"),
+                        "thumbnail": f"{source.name}/{thumb}", "thumbnail_sha256": digest_file(target / thumb),
+                        "lods": [{**lod, "file": f'{source.name}/{lod["file"]}'} for lod in asset["lods"]],
+                        "gates": {"source": "SKIP", "deliverable": "PASS"}})
+    config.write_json(site / "data/entities/library.json", {"schema": 1, "entities": entries})
+    return site
+
+
+def test_current_catalog_and_recorded_history_are_separate_and_links_rehash(catalog):
+    assert publish_asset_evidence(ROOT, catalog) == {"asset_revisions": True, "asset_workflows": True}
+    rows = _read(catalog / "data/entities/revisions.json")["assets"]
+    current = [row for row in rows if row["current"]]
+    historic, = [row for row in rows if not row["current"]]
+    assert len(current) == 8 and historic["status"] == "Historical demonstration" and not historic["direct_uses"]
+    hero = next(row for row in current if row["id"] == HERO)
+    assert hero["revision"] == 4 and historic["revision"] == 5
+    assert hero["validation"]["status"] == "recorded"
+    assert hero["validation"]["native_checker_sha256"] and hero["demonstration"]["transitive_uses"]
+    assert not hero["dependencies"]
+    scan = next(row for row in current if row["id"] == SCAN)
+    assert not scan["compatibility"]["scene"] and not scan["direct_uses"]
+    locations = Counter()
+    for row in current:
+        for use in row["direct_uses"]:
+            locations[use["id"]] += use["placement_count"]
+    assert locations == {"anza_borrego_01": 25, "st_helens_01": 25}
+    for row in rows:
+        for ref in (row["descriptor"], row["thumbnail"], *row["lods"]):
+            assert digest_file(catalog / "data/entities" / ref["file"]) == ref["sha256"]
+        if row.get("downloads"):
+            assert digest_file(catalog / row["downloads"]["source"]) == row["source_refs"][0]["sha256"]
+    assert scan_candidate(catalog)["status"] == "pass"
+
+
+def test_real_workflow_projection_binds_rejected_and_corrected_steps(catalog):
+    publish_asset_evidence(ROOT, catalog)
+    data = _read(catalog / "data/workflows.json")
+    history = [_read(catalog / row["artifact"]) for row in data["revisionHistory"]]
+    assert [row["status"] for row in history] == ["FAIL", "FAIL", "PASS", "PASS", "PASS"]
+    assert [entry["after"] for entry in history[3]["impact"]] == ["broken", "broken"]
+    assert [entry["after"] for entry in history[4]["impact"]] == ["active", "active"]
+    for row in [*data["revisionHistory"], *data["perforceWorkflow"]]:
+        assert digest_file(catalog / row["artifact"]) == row["digest"]
+    p4 = {Path(row["artifact"]).stem: _read(catalog / row["artifact"])["result"] for row in data["perforceWorkflow"]}
+    rejected, corrected = p4["perforce-rejected"], p4["perforce-corrected"]
+    assert rejected["workspace_sha256"] != rejected["staged_portable_sha256"]
+    assert rejected["pending_change"] == corrected["submitted_change"]
+    assert rejected["checker_sha256"] == corrected["checker_sha256"]
+    assert p4["perforce-pinned"]["head_sha256"] != p4["perforce-pinned"]["pinned_sha256"]
+    assert [edge["change"] for edge in data["perforceDiagram"]["edges"]] == [2, 6, 7]
+
+
+def test_changed_public_proof_archive_is_rejected(catalog, tmp_path):
+    root = tmp_path / "changed"
+    shutil.copytree(ROOT / INPUT_DIRECTORY, root / INPUT_DIRECTORY)
+    path = root / INPUT_DIRECTORY / "artifacts/revision-1.json"
+    path.write_bytes(path.read_bytes() + b"\n")
+    with pytest.raises(ReleaseError, match="captured identity"):
+        publish_asset_evidence(root, catalog)
