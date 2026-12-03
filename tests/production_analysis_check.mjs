@@ -13,6 +13,14 @@ try {
   page.on('request',request => requested.push(request.url()));
   page.on('pageerror',error => errors.push(error.message));
   const field = label => page.getByRole('spinbutton',{name:label,exact:true});
+  async function enterCoordinate(label,value) {
+    const input = field(label);
+    // The Firefox driver can append to an existing number or drop its leading minus with fill().
+    await input.press('ControlOrMeta+a');
+    await input.pressSequentially(String(value));
+    await input.press('Tab');
+    assert.equal(await input.evaluate(control => control.valueAsNumber),value,label);
+  }
   for (const aoi of Object.keys(config.aois)) {
     const data = new URL('data/' + aoi + '/',base);
     const tile = await fetch(new URL('tile.json',data)).then(response => response.json());
@@ -34,10 +42,10 @@ try {
     const z = Number(await field('Start South Z (m)').inputValue());
     const y = Number(await field('Start Elevation Y (m)').inputValue());
     assert.ok(x > 0 && z > 0 && y > tile.height.min && y < tile.height.max);
-    await field('Start Elevation Y (m)').fill('5000');
-    await field('End East X (m)').fill(String(x < 10190 ? x + 50 : x - 50));
-    await field('End South Z (m)').fill(String(z));
-    await field('End Elevation Y (m)').fill('5000');
+    await enterCoordinate('Start Elevation Y (m)',5000);
+    await enterCoordinate('End East X (m)',x < 10190 ? x + 50 : x - 50);
+    await enterCoordinate('End South Z (m)',z);
+    await enterCoordinate('End Elevation Y (m)',5000);
     await page.getByRole('button',{name:'Analyze terrain',exact:true}).click();
     await page.getByText('Terrain-only result · clear',{exact:true}).waitFor();
     await page.getByText('Source vertical uncertainty unknown.',{exact:true}).waitFor();
@@ -46,7 +54,7 @@ try {
     const steps = first.map(text => Number(text.split(' ')[0]));
     assert.ok(steps.slice(1).every((value,i) => value - steps[i] <= 5.01));
     assert.equal(new URL(page.url()).searchParams.get('item'),selection);
-    await field('End East X (m)').fill('-15');
+    await enterCoordinate('End East X (m)',-15);
     await page.getByRole('button',{name:'Analyze terrain',exact:true}).click();
     await page.getByText('An endpoint is outside source coverage.',{exact:true}).waitFor();
   }
