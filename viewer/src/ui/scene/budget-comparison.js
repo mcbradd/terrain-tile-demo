@@ -1,5 +1,6 @@
 import {button,element} from '../components/controls.js';
 
+const PROFILE_ORDER = ['workstation','integrated_laptop','mobile_ar'];
 const DEFAULT_LABELS = {workstation:'Workstation',integrated_laptop:'Laptop',mobile_ar:'Mobile AR'};
 const number = (value,unit='') => Number.isFinite(value)
   ? value.toLocaleString('en-US',{maximumFractionDigits:2})+unit : 'Unavailable';
@@ -9,7 +10,7 @@ const compact = value => Number.isFinite(value)
 export function createBudgetComparison({onUse,onEvidence,profileLabels=DEFAULT_LABELS,placeLabels={}}) {
   const points = element('div',{class:'wb-budget-points',role:'group','aria-label':'Reference budget presets'});
   const place = element('p',{class:'wb-muted wb-budget-place'});
-  const condition = element('p',{class:'wb-muted'},'Prepared reference at the same nominal view. Projection warning boundary: 4 px.');
+  const condition = element('p',{class:'wb-muted'},"Prepared reference using each profile's nominal projection. Warning boundary: 4 px.");
   const heading = element('h3',{});
   const scope = element('p',{class:'wb-muted'});
   const facts = element('dl',{class:'wb-budget-facts'});
@@ -88,7 +89,8 @@ export function createBudgetComparison({onUse,onEvidence,profileLabels=DEFAULT_L
     sourceAoi=typeof sourceContext?.aoi === 'string' ? sourceContext.aoi : null;
     if (reference!==sceneData.comparisons) {
       reference=sceneData.comparisons;
-      rows=Array.isArray(reference)?reference:[];
+      rows=Array.isArray(reference)?[...reference].sort((a,b)=>
+        (PROFILE_ORDER.indexOf(a.profile)+1 || 99)-(PROFILE_ORDER.indexOf(b.profile)+1 || 99)):[];
       if (!rows.some(row=>row.profile===selected)) selected=state.renderedContext?.contentProfile ?? rows[0]?.profile;
       const keys=rows.map(row=>row.profile).join('|');
       if (controls.map(entry=>entry.profile).join('|')!==keys) {

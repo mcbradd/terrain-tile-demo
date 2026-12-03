@@ -18,13 +18,14 @@ test('compact comparison keeps all presets visible and fences retained AOI actio
  await page.evaluate(async()=>{
   const {createBudgetComparison}=await import('/ui/scene/budget-comparison.js');
   window.calls=[];window.rows=['workstation','integrated_laptop','mobile_ar'].map((profile,i)=>({profile,triangles:200000-i*70000,encodedBytes:2500000-i*500000,error:.5+i,target:4-i,drawLimit:40-i*10,textureLimit:33554432}));
-  window.scene={comparisons:rows,comparisonContext:{aoi:'A',generation:1,activeSurfaceId:'surface-a'}};window.state={aoi:'A',contentProfile:'integrated_laptop',contextRequest:{status:'ready'},renderedContext:{aoi:'A',generation:1,activeSurfaceId:'surface-a',contentProfile:'integrated_laptop',coverage:'settled'},inputCapabilities:{}};
+  window.scene={comparisons:[rows[1],rows[2],rows[0]],comparisonContext:{aoi:'A',generation:1,activeSurfaceId:'surface-a'}};window.state={aoi:'A',contentProfile:'integrated_laptop',contextRequest:{status:'ready'},renderedContext:{aoi:'A',generation:1,activeSurfaceId:'surface-a',contentProfile:'integrated_laptop',coverage:'settled'},inputCapabilities:{}};
   window.comparison=createBudgetComparison({onUse:(...args)=>calls.push(['use',...args]),onEvidence:(...args)=>calls.push(['evidence',...args]),placeLabels:{A:'Alpha',B:'Beta'}});
   document.querySelector('main').append(comparison.element);comparison.update(scene,state);
  });
  await page.getByText('Compare budgets',{exact:true}).click();
  const points=page.getByRole('group',{name:'Reference budget presets'});
  assert.equal(await points.getByRole('button').count(),3);
+ assert.deepEqual(await points.getByRole('button').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label'))),['Workstation reference','Laptop reference','Mobile AR reference']);
  const rects=await points.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
  assert.ok(rects.every(r=>r.width>=44 && r.height>=44 && r.left>=0 && r.right<=320));
  assert.ok(Math.max(...rects.map(r=>r.top))-Math.min(...rects.map(r=>r.top))<1);
