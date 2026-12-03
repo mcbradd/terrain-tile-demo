@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "platform": "Windows x64",
+  "release": "2025.2",
+  "revision": "3148719",
+  "checksums": "https://ftp.perforce.com/perforce/r25.2/bin.ntx64/SHA256SUMS",
+  "license": "https://www.perforce.com/products/p4/pricing",
+  "binaries": {
+    "p4.exe": {
+      "url": "https://ftp.perforce.com/perforce/r25.2/bin.ntx64/p4.exe",
+      "sha256": "4abb6451677842c74a1fd003f591bcbc9ee6781f70c44217a35322453dd0d8b9"
+    },
+    "p4d.exe": {
+      "url": "https://ftp.perforce.com/perforce/r25.2/bin.ntx64/p4d.exe",
+      "sha256": "78ba7467477a381a8048d90e7d5269add2ba93cd7470a429747f4a80c0ca5d34"
+    }
+  }
+}
