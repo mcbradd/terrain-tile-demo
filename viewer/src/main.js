@@ -21,6 +21,7 @@ import { mountProductionWorkbench } from './ui/production.js';
 import { createBackdropTexture } from './ui/display/backdrop-texture.js';
 import { createTerrainView } from './ui/scene/camera-bridge.js';
 import { ChunkScheduler } from './streaming.js';
+import { parseReplay } from './replay.js';
 
 const params = new URLSearchParams(location.search);
 export const legacyMode = ['probe', 'bench', 'present', 'tour', 'legacy'].some(key => params.get(key) === '1');
@@ -222,7 +223,7 @@ export const viewer = {
   profile: null,
   look: null,
   exaggeration: 1.5,
-  toggles: { contours: true, grid: true, entities: true, slope: false, scatter: false, classes: false, layers: false }, // slope: P1.5; scatter, classes: D-23; layers: D-26
+  toggles: { contours: true, grid: true, entities: true, slope: false, scatter: false, classes: false, layers: false, state:false }, // slope: P1.5; scatter, classes: D-23; layers: D-26
   debug: 'none', // none | wireframe | lod | overdraw (P1.3)
   groundDiscEnabled: true,
   groundDisc: { tris: 96, draws: 1 }, // drawn in the opaque look; no rule counts it, the HUD says so (X6)
@@ -291,6 +292,9 @@ let wireMat;
 let stemMat;
 let discMesh;
 let featureMarker;
+let replayMarker;
+let currentReplay = null;
+let benchmarkHero = null;
 let stems = null; // { mesh, items: [{ instance, x, z }] }
 let instances = []; // { mesh, index, entry, yTL, scale }
 let rt;
@@ -438,6 +442,9 @@ function placeInstances() {
     touched.add(it.mesh);
   }
   for (const mesh of touched) {
+    mesh.count = mesh.instanceMatrix.count;
+    mesh.visible = benchmarkHero === null || benchmarkHero === mesh.name;
+    if (benchmarkHero !== null && mesh.name === benchmarkHero) mesh.count = 1;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
   }
@@ -736,7 +743,7 @@ function announceFrame(timestampMs,cpuStart,mode) {
     entities:viewer.entitySubmissions.map(record => ({...record})),
     effective:{baseMap:toggles.classes && scatter.loaded ? 'surface' : toggles.slope ? 'slope' : 'terrain',
       overlays:{contours:toggles.contours, grid:toggles.grid, entities:toggles.entities,
-        streams:toggles.layers && layers.loaded && !toggles.classes, scatter:toggles.scatter && scatter.loaded},
+        streams:toggles.layers && layers.loaded && !toggles.classes, scatter:toggles.scatter && scatter.loaded,state:replayMarker.visible},
       display:display?.recipe?.id ?? viewer.look,
       actualSessionBlend:display?.source === 'runtime' ? display.treatment.blend : null},
     drawingBuffer:{width,height,dpr:r.getPixelRatio()},
@@ -1002,7 +1009,11 @@ function buildPasses() {
     new THREE.MeshBasicMaterial({color:'#92e2eb',depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
   featureMarker.name = 'selected_scene_feature';
   featureMarker.visible = false;
-  scene.add(featureMarker);
+  replayMarker = new THREE.Mesh(new THREE.SphereGeometry(0.008,12,8),
+    new THREE.MeshBasicMaterial({color:'#82aee2',toneMapped:false}));
+  replayMarker.name = 'replay_state_marker';
+  replayMarker.visible = false;
+  scene.add(featureMarker,replayMarker);
   discMesh.frustumCulled = false;
   discMesh.renderOrder = -1;
   scene.add(discMesh);
@@ -1071,6 +1082,8 @@ function attachWorkbenchScene(tile, sceneDoc, name, prof, stage, coverage) {
   const oldTile = viewer.tile;
   const oldHeight = U.u_height.value;
   const oldNao = U.u_nao.value;
+  replayMarker.visible = false;
+  currentReplay = null;
   Object.assign(viewer, {tile, scene:sceneDoc, validation:null, cpu:stage.cpu, coverage,
     textureBytesLoaded:Object.values(stage.textures).reduce((sum, tex) => sum + tex.mipmaps.reduce((bytes, level) => bytes + level.data.length, 0), 0)});
   if (oldTile?.tile_id !== tile.tile_id) viewer.exaggeration = tile.table.exaggeration_default;
@@ -1100,6 +1113,11 @@ function sceneItems(tile, entities = instances) {
   return [...items.values()];
 }
 
+function makeReplayContext(tile) {
+  return {aoiId:tile.tile_id,crs:'EPSG:' + tile.crs.epsg,verticalDatum:'NAVD88',
+    bounds:{x:[0,tile.extent_m],y:[tile.height.min,tile.height.max],z:[0,tile.extent_m]}};
+}
+
 function describeContext(tile,aoi,activeSurfaceId,coverage,receivedBytes,selectionError) {
   const error = 'Overview approximation. Site measurements require settled terrain.';
   return {
@@ -1108,8 +1126,7 @@ function describeContext(tile,aoi,activeSurfaceId,coverage,receivedBytes,selecti
     provenance:{horizontalCrs:tile.crs?.epsg ? 'EPSG:' + tile.crs.epsg : 'UTM',
       horizontalUnits:'Metres', verticalDatum:'NAVD88', verticalUnits:'Metres', cellSpacing:tile.cell_m + ' m',
       meshApproximation:tile.terrain_geometry?.version},
-    replayContext:{aoiId:aoi,crs:'EPSG:' + tile.crs.epsg,verticalDatum:'NAVD88',
-      bounds:{x:[0,tile.extent_m],y:[tile.height.min,tile.height.max],z:[0,tile.extent_m]}},
+    replayContext:makeReplayContext(tile),
     evidence:{activeSurfaceId,quality:{tone:coverage === 'settled' ? 'neutral' : 'warning',
       label:coverage === 'settled' ? 'Terrain settled' : 'Overview terrain', detail:coverage === 'settled' ? null : error},
       device:{tone:'unavailable',label:'Device timing unmeasured'}},
@@ -1214,6 +1231,55 @@ async function stageChunks(request,tile,prof,selected,signal) {
   }
 }
 
+async function loadSyntheticReplay(tile,root,cpu,signal) {
+  if (!tile.layers?.track?.synthetic) return undefined;
+  try {
+    const bytes = await matchedBytes(root,tile.layers.track,{signal,track:false});
+    const rows = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const count = tile.layers.track.points;
+    if (rows.byteLength !== count * 12) throw new Error('Synthetic track inventory mismatch');
+    const events = [];
+    const epoch = Date.UTC(2026,0,1);
+    for (let sequence = 0; sequence < count; sequence += 1) {
+      const offset = sequence * 12;
+      const seconds = rows.getFloat32(offset,true);
+      const x = rows.getFloat32(offset + 4,true);
+      const z = rows.getFloat32(offset + 8,true);
+      const y = viewer.hud.heightAt(cpu,tile,x,z);
+      events.push({sourceId:'synthetic-track',sequence,timestamp:new Date(epoch + seconds * 1000).toISOString(),
+        entityId:'course-marker',payload:{x,y,z,label:'Synthetic course'}});
+    }
+    const context = makeReplayContext(tile);
+    const text = JSON.stringify({version:1,aoiId:tile.tile_id,crs:context.crs,verticalDatum:context.verticalDatum,
+      units:'m',events});
+    return parseReplay(text,context);
+  } catch {return undefined;}
+}
+
+function updateWorkbenchReplay(frame,context) {
+  if (viewer.activeSurfaceId !== context?.activeSurfaceId) return;
+  currentReplay = context.coverage === 'settled' ? frame?.selected ?? null : null;
+  placeReplayMarker();
+}
+
+function placeReplayMarker() {
+  const point = currentReplay?.payload;
+  replayMarker.visible = !!point && viewer.toggles.state;
+  if (!point) return;
+  const {extent_m,table} = viewer.tile;
+  replayMarker.position.set((point.x-extent_m/2)/table.scale,tableY(point.y)+0.012,(point.z-extent_m/2)/table.scale);
+  replayMarker.material.color.set(currentReplay.freshness === 'stale' ? '#ffd17a' : '#82aee2');
+}
+
+// The capture harness deliberately requests a single real scene asset. Frame/entity
+// submission records allow the harness to verify the one retained instance.
+function setBenchmarkHero(id) {
+  if (id !== null && !instances.some(item => item.mesh.name === id)) return false;
+  benchmarkHero = id;
+  if (viewer.tile) placeInstances();
+  return true;
+}
+
 async function loadWorkbenchContext(request, {signal,publish}) {
   const {aoi,contentProfile} = request;
   const root = `data/${aoi}/`;
@@ -1289,8 +1355,13 @@ async function loadWorkbenchContext(request, {signal,publish}) {
       }
       adopted = true;
       retryRefinement = null;
-      publish({version:++version,activeSurfaceId:viewer.activeSurfaceId,coverage:'settled',items:sceneItems(tile),
-        ...describeContext(tile,aoi,viewer.activeSurfaceId,'settled',transferred ?? prof.web_payload_bytes)});
+      const snapshot = {activeSurfaceId:viewer.activeSurfaceId,coverage:'settled',items:sceneItems(tile),
+        ...describeContext(tile,aoi,viewer.activeSurfaceId,'settled',transferred ?? prof.web_payload_bytes)};
+      publish({version:++version,...snapshot});
+      const syntheticReplay = await loadSyntheticReplay(tile,root,stage.cpu.height,signal);
+      if (syntheticReplay && !signal.aborted && viewer.activeSurfaceId === snapshot.activeSurfaceId) {
+        publish({version:++version,...snapshot,items:undefined,syntheticReplay});
+      }
     } catch (error) {
       if (adopted) throw error;
       if (chunks?.geometries && stage?.geometries !== chunks.geometries) chunks.geometries.forEach(geometry => geometry.dispose());
@@ -1339,7 +1410,8 @@ function updateWorkbenchScene({baseMap,overlays,selectedItem,renderedContext}) {
       (selected.entry.z - half) / scale);
   }
   setToggles({contours:overlays.contours,grid:overlays.grid,entities:overlays.entities,scatter:overlays.scatter,
-    layers:overlays.streams,slope:baseMap === 'slope',classes:baseMap === 'surface'});
+    layers:overlays.streams,slope:baseMap === 'slope',classes:baseMap === 'surface',state:overlays.state});
+  placeReplayMarker();
 }
 
 function applyDisplayTreatment(display) {
@@ -1401,7 +1473,7 @@ async function boot() {
     viewer.workbench = mountProductionWorkbench({
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
       resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,retryChunk:retryWorkbenchChunk,
-      setDisplay:applyDisplayTreatment,
+      setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,
     });
     await viewer.workbench.ready;
     return;
@@ -1448,7 +1520,7 @@ async function boot() {
 }
 
 Object.assign(viewer, { setProfile, setLook, setExaggeration, setToggles, setDebug, setGroundDisc, measureOverdraw,
-  terrainUniforms: U, observeFrames, scatter, scatterReady: Promise.resolve(false),
+  terrainUniforms: U, observeFrames, setBenchmarkHero, scatter, scatterReady: Promise.resolve(false),
   layers, layersReady: Promise.resolve(false),
   resetCamera: () => resetView(viewer.camera, viewer.controls) });
 window.tilepipe = viewer;

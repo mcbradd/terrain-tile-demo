@@ -79,6 +79,21 @@ try {
     frame.whole.calls > frame.scene.calls && frame.effective.display === 'flat-opaque'));
   assert.ok(frames[1].timestampMs > frames[0].timestampMs);
 
+  await page.getByText('Replay',{exact:true}).click();
+  await page.getByText('Synthetic replay',{exact:true}).waitFor();
+  await page.getByRole('checkbox',{name:'Replay marker'}).check();
+  const replayAndHero = await page.evaluate(() => new Promise(resolve => {
+    const viewer = window.tilepipe;
+    const hero = 'ent_generator_portable_a';
+    const accepted = viewer.setBenchmarkHero(hero);
+    const stop = viewer.observeFrames(sample => {stop(); viewer.setBenchmarkHero(null); resolve({accepted,sample});});
+  }));
+  assert.equal(replayAndHero.accepted,true);
+  assert.equal(replayAndHero.sample.effective.overlays.state,true);
+  assert.equal(replayAndHero.sample.entities.length,1);
+  assert.equal(replayAndHero.sample.entities[0].id,'ent_generator_portable_a');
+  assert.equal(replayAndHero.sample.entities[0].count,1);
+
   const other = Object.keys(config.aois).find(id => id !== aoi);
   hold = new Promise(resolve => {release = resolve;});
   await page.getByLabel('Place',{exact:true}).selectOption(other);

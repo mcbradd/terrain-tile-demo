@@ -122,3 +122,5 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
   .wb-shell[data-layout='phone'] .wb-north-wide { display: none; }
   .wb-shell[data-layout='phone'] .wb-north-compact { display: inline; }
 }
+
+.wb-layer-swatch--state { background: var(--wb-stream); }

@@ -11,7 +11,7 @@ export const CONTENT_BUDGETS = [
 ];
 const PREVIEWS = [['flat-opaque', 'Flat opaque'], ['opaque-xr', 'Opaque immersive XR preview'],
   ['video-passthrough', 'Video-passthrough preview'], ['optical-additive', 'Optical additive preview']];
-const LAYERS = [['contours', 'Contours'], ['grid', 'Grid'], ['streams', 'Streams'], ['entities', 'Entities'], ['scatter', 'Scatter']];
+const LAYERS = [['contours', 'Contours'], ['grid', 'Grid'], ['streams', 'Streams'], ['entities', 'Entities'], ['scatter', 'Scatter'], ['state', 'Replay marker']];
 const NAV_LABELS = [['scene', 'Scene'], ['assets', 'Assets'], ['evidence', 'Evidence']];
 const VIEW_KEYS = new Map([['ArrowLeft', 'left'], ['ArrowRight', 'right'], ['ArrowUp', 'up'],
   ['ArrowDown', 'down'], ['+', 'zoom-in'], ['-', 'zoom-out']]);

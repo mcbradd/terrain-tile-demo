@@ -1,4 +1,4 @@
-const layerLabels = {entities:'Entities', contours:'Contours', grid:'Grid', streams:'Streams', scatter:'Scatter'};
+const layerLabels = {entities:'Entities', contours:'Contours', grid:'Grid', streams:'Streams', scatter:'Scatter', state:'Replay marker'};
 function tool(id, label, action, options = {}) {
   return {id, label, action, ...options};
 }
