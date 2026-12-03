@@ -23,7 +23,7 @@ _HERO = "ent_generator_portable_a"
 REFERENCE_CHECKER_FILES = (
     "tools/capture/capture.mjs", "tools/capture/reference.mjs",
     *(f"tools/capture/performance/{name}.mjs" for name in (
-        "archive", "content_binding", "queries", "raw_acceptance", "reference_environment",
+        "archive", "capture_transport", "content_binding", "queries", "raw_acceptance", "reference_environment",
         "resources", "session", "timing", "validation", "workbench_setup", "workloads",
     )),
     "tools/release/check_measurements.py", "tools/release/check_performance.mjs",

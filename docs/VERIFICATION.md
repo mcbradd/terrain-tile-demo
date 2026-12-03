@@ -2,9 +2,11 @@
 
 ## Open verification failures
 
-Hosted [run 47134049156](https://github.com/mcbradd/terrain-tile-demo/actions/runs/47134049156), source `a640229`, finished with 833 passing tests, 12 declared skips and one report-reload timeout. A local rerun also exposed a test assumption about when a nested report URL becomes canonical. The corrected test retains the release-state assertions and waits for the requested rendered context; it still needs hosted confirmation.
+Hosted core CI on source `9770031` finished with 837 passing tests and 12 declared skips. The earlier run on `a640229` had 833 passing tests, 12 declared skips and a report-reload timeout. The corrected test waits for the requested rendered context before checking the canonical URL. [Passing run](https://github.com/mcbradd/terrain-tile-demo/actions/runs/47147201281) · [Earlier run](https://github.com/mcbradd/terrain-tile-demo/actions/runs/47134049156)
 
-The same source's Unity startup timing screenshot showed the engine splash. That receipt does not establish usable-scene startup. A presentation-fenced correction is undergoing fresh build and image verification. These failures remain release holds; successful component checks do not establish final deployment readiness.
+Unity on `a640229` signaled readiness during its splash. The `9770031` software check captured a usable scene. Reference and production verification remain open.
+
+All 30 short reference captures on frozen `9770031` passed independent checks. The first five-minute run yielded no admissible result. A headless replay reproduced the Playwright transfer failure without navigation. Bounded post-capture transport passed the 18,000-frame count, order and checksum test. The successor needs fresh measurements.
 
 ## Agent checks on 2026-12-03
 
