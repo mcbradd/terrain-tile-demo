@@ -29,6 +29,10 @@ def _texture(d: Path, id_: str, file: str, fmt: str, mips: int, filt: str, chann
 
 
 def _chunks(d: Path, stats: dict) -> list[dict]:
+    modern = stats.get("geometry") is not None
+    if modern and (stats["geometry"].get("version") != "edge-constrained-delaunay-v1" or
+                   stats["geometry"].get("checker") != "triangle-overlay-v1"):
+        raise config.UsageError("unsupported terrain geometry/checker; rebuild terrain")
     out = []
     for cx, cz, cid in chunk_ids():
         lods, lo, hi = [], None, None
@@ -40,10 +44,17 @@ def _chunks(d: Path, stats: dict) -> list[dict]:
             q = 256 >> k
             _, verts, tris = lod_counts(k)
             c = stats["chunks"][cid]
-            lods.append({"k": k, "file": f, "vertices": verts, "tris_surface": 2 * q * q, "tris_skirt": 8 * q,
+            metrics = c["lods"][k] if modern else {}
+            if modern:
+                verts, tris = metrics["vertices"], metrics["tris"]
+            record = {"k": k, "file": f, "vertices": verts, "tris_surface": metrics.get("tris_surface", 2 * q * q),
+                         "tris_skirt": metrics.get("tris_skirt", 8 * q),
                          "tris": tris, "index_type": "uint16" if verts <= 65535 else "uint32",
                          "bytes": (d / f).stat().st_size, "e_max_m": c["e_max_m"][k], "e_rms_m": c["e_rms_m"][k],
-                         "skirt_depth_m": stats["skirt_depth_m"][k], "sha256": hashing.sha256_file(d / f)})
+                         "skirt_depth_m": stats["skirt_depth_m"][k], "sha256": hashing.sha256_file(d / f)}
+            if modern:
+                record.update({key: metrics[key] for key in ("surface_vertices", "edge_counts", "edge_sha256")})
+            lods.append(record)
         out.append({"id": cid, "cx": cx, "cz": cz,
                     "aabb": {"min": [float(v) for v in lo], "max": [float(v) for v in hi]}, "lods": lods})
     return out
@@ -98,6 +109,8 @@ def run(root: Path, aoi: str) -> None:
         "textures": textures, "chunks": _chunks(d, stats), "profiles": profiles,
         "entities": list(ENTITIES), "scene": "scene.json", "looks": sorted(config.load_looks(root)),
     }
+    if "geometry" in stats:
+        doc["terrain_geometry"] = stats["geometry"]
     if (b / "scatter.json").exists():   # extension stage `scatter` (Deviation D-23); optional in tile.json
         sc = _load(b / "scatter.json")
         doc["scatter"] = sc["tile"]
