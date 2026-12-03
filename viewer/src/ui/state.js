@@ -1,0 +1,216 @@
+import { isStableId, TASK_ROUTES } from './routes.js';
+
+export const UI_STATE_CONTRACT_VERSION = 1;
+export const BASE_MAPS = Object.freeze(['terrain', 'slope', 'surface']);
+export const DISPLAY_PREVIEWS = Object.freeze(['flat-opaque', 'opaque-xr', 'video-passthrough', 'optical-additive']);
+const SESSION_BLENDS = ['opaque', 'alpha-blend', 'additive'];
+const LAYOUT_CLASSES = ['wide', 'medium', 'phone', 'spatial'];
+const DENSITIES = ['auto', 'compact', 'comfortable'];
+const COVERAGE_STATES = ['refining', 'settled', 'unavailable'];
+const FOCUS_TARGETS = ['route-heading', 'place-picker', 'profile-picker', 'item-list', 'inspector-heading',
+  'scene-return', 'guide-entry', 'xr-entry'];
+const INPUTS = ['finePointer', 'coarsePointer', 'keyboard', 'touch', 'ray', 'hand'];
+const DEFAULT_OVERLAYS = Object.freeze({ contours: true, grid: true, entities: true, streams: false, scatter: false });
+
+function makeInputs(capabilities) {
+  return Object.fromEntries(INPUTS.map((key) => [key, capabilities?.[key] === true]));
+}
+
+function request(generation, aoi, contentProfile) {
+  return { generation, aoi, contentProfile, status: 'loading', reason: null };
+}
+
+export function createUiState(routes, address) {
+  const route = routes.read(address);
+  return {
+    aoi: route.aoi,
+    contentProfile: route.contentProfile,
+    taskRoute: route.taskRoute,
+    contextRequest: request(1, route.aoi, route.contentProfile),
+    renderedContext: null,
+    selectedItem: null,
+    selectableItems: [],
+    inventoryVersion: 0,
+    selectionEpoch: 0,
+    pendingSelection: route.selectedItem ? { item: route.selectedItem } : null,
+    selectionNotice: null,
+    routeNotices: route.notices,
+    baseMap: 'terrain',
+    overlays: { ...DEFAULT_OVERLAYS },
+    displayPreview: 'flat-opaque',
+    actualSessionBlend: null,
+    sessionId: null,
+    inputCapabilities: makeInputs(),
+    layoutClass: 'wide',
+    densityPreference: 'auto',
+    replayState: null,
+    evidenceState: null,
+    focusRequest: null,
+    focusSequence: 0,
+  };
+}
+
+function focus(state, target) {
+  if (!FOCUS_TARGETS.includes(target)) return state;
+  const id = state.focusSequence + 1;
+  return { ...state, focusSequence: id, focusRequest: { id, target, taskRoute: state.taskRoute } };
+}
+
+function startContext(state, aoi, contentProfile, pendingSelection = null) {
+  return {
+    ...state, aoi, contentProfile, pendingSelection, selectionNotice: null,
+    contextRequest: request(state.contextRequest.generation + 1, aoi, contentProfile),
+  };
+}
+
+function copyItems(items) {
+  return items.filter((item) => (item?.origin === 'public' && isStableId(item.id)) ||
+      (item?.origin === 'imported' && typeof item.id === 'string' && item.id.length > 0))
+    .map(({ id, origin, revision, details }) => ({ id, origin, revision, details }));
+}
+
+function select(state, wanted, canRestore = true) {
+  const matches = wanted && canRestore
+    ? state.selectableItems.filter((item) => item.id === wanted.id && item.origin === wanted.origin) : [];
+  const selectedItem = matches.length === 1 ? matches[0] : null;
+  const selectionNotice = wanted && !selectedItem ? {
+    code: 'item-unavailable', recovery: ['item-list', 'previous-context'],
+  } : null;
+
+  if (selectedItem === state.selectedItem && !selectionNotice && !state.selectionNotice) return state;
+  return {
+    ...state, selectedItem, selectionNotice, selectionEpoch: state.selectionEpoch + 1, evidenceState: null,
+  };
+}
+
+function restoreRoute(state, route) {
+  const keepImported = !route.selectedItem && state.selectedItem?.origin === 'imported' &&
+    state.renderedContext?.aoi === route.aoi;
+  const requestedSelection = keepImported ? null : { item: route.selectedItem };
+  const scoped = { ...state, taskRoute: route.taskRoute, routeNotices: route.notices };
+
+  if (route.aoi !== state.aoi || route.contentProfile !== state.contentProfile) {
+    return focus(startContext(scoped, route.aoi, route.contentProfile, requestedSelection), 'route-heading');
+  }
+  if (state.renderedContext?.generation !== state.contextRequest.generation) {
+    return focus({ ...scoped, pendingSelection: requestedSelection }, 'route-heading');
+  }
+  return focus(keepImported ? scoped : select(scoped, route.selectedItem), 'route-heading');
+}
+
+function matchesRequest(current, action) {
+  return current.generation === action.generation && current.aoi === action.aoi &&
+    current.contentProfile === action.contentProfile;
+}
+
+function newerVersion(value, previous) {
+  return Number.isSafeInteger(value) && value > previous;
+}
+
+// 'version' orders rendered updates within one requested context. Initial commits include the
+// complete selectable inventory. Later refinements keep it until the inventory adapter replaces it.
+function commitContext(state, action) {
+  if (!matchesRequest(state.contextRequest, action) || state.contextRequest.status === 'failed') return state;
+  const previous = state.renderedContext;
+  const newContext = previous?.generation !== action.generation;
+  const { aoi, contentProfile, generation, version, activeSurfaceId, coverage, items } = action;
+  const validSurface = isStableId(activeSurfaceId) || (activeSurfaceId === null && coverage === 'unavailable');
+  if (!newerVersion(version, newContext ? 0 : previous.version) || !validSurface ||
+      !COVERAGE_STATES.includes(coverage) || (newContext && !Array.isArray(items))) return state;
+
+  const changedPlace = previous && previous.aoi !== aoi;
+  const wanted = state.pendingSelection ? state.pendingSelection.item : state.selectedItem;
+  const next = {
+    ...state,
+    contextRequest: { ...state.contextRequest, status: 'ready' },
+    renderedContext: { aoi, contentProfile, generation, version, activeSurfaceId, coverage },
+    pendingSelection: null,
+    replayState: changedPlace ? null : state.replayState,
+    evidenceState: null,
+  };
+  if (!newContext) return next;
+
+  next.selectableItems = copyItems(items);
+  next.inventoryVersion = 0;
+  // A different place cannot inherit an imported entity through a coincident identifier.
+  return select(next, wanted, !changedPlace || wanted?.origin !== 'imported');
+}
+
+function updateInventory(state, action) {
+  if (!state.renderedContext || state.renderedContext.generation !== action.generation ||
+      !newerVersion(action.version, state.inventoryVersion) || !Array.isArray(action.items)) return state;
+  const next = { ...state, selectableItems: copyItems(action.items), inventoryVersion: action.version };
+  return select(next, state.selectedItem);
+}
+
+const AXIS_ACTIONS = new Map([
+  ['base-map/change', ['baseMap', BASE_MAPS]],
+  ['display/preview', ['displayPreview', DISPLAY_PREVIEWS]],
+  ['layout/change', ['layoutClass', LAYOUT_CLASSES]],
+  ['density/change', ['densityPreference', DENSITIES]],
+]);
+
+function updateEvidence(state, action) {
+  const rendered = state.renderedContext;
+  if (!rendered || rendered.generation !== action.generation || rendered.version !== action.renderVersion ||
+      !rendered.activeSurfaceId || rendered.activeSurfaceId !== action.activeSurfaceId ||
+      state.selectionEpoch !== action.selectionEpoch) return state;
+  return { ...state, evidenceState: action.value };
+}
+
+export function createUiReducer(routes) {
+  return function reduceUiState(state, action) {
+    const axis = AXIS_ACTIONS.get(action.type);
+    if (axis) {
+      const [key, values] = axis;
+      return values.includes(action.value) && state[key] !== action.value ? { ...state, [key]: action.value } : state;
+    }
+    switch (action.type) {
+      case 'navigation/route':
+        return TASK_ROUTES.includes(action.taskRoute)
+          ? focus({ ...state, taskRoute: action.taskRoute }, action.focusTarget ?? 'route-heading') : state;
+      case 'navigation/restore':
+        return restoreRoute(state, routes.read(action.url));
+      case 'content/request': {
+        const { aoi, contentProfile } = action;
+        if (!routes.supportsContext(aoi, contentProfile)) return state;
+        if (aoi === state.aoi && contentProfile === state.contentProfile && state.contextRequest.status !== 'failed') {
+          return state;
+        }
+        return startContext(state, aoi, contentProfile);
+      }
+      case 'content/commit':
+        return commitContext(state, action);
+      case 'content/fail':
+        if (!matchesRequest(state.contextRequest, action) || state.contextRequest.status !== 'loading') return state;
+        return { ...state, contextRequest: { ...state.contextRequest, status: 'failed', reason: action.reason } };
+      case 'selection/change':
+        return select({ ...state, pendingSelection: null }, action.item);
+      case 'selection/inventory':
+        return updateInventory(state, action);
+      case 'overlay/change':
+        if (!Object.hasOwn(state.overlays, action.overlay) || typeof action.value !== 'boolean' ||
+            state.overlays[action.overlay] === action.value) return state;
+        return { ...state, overlays: { ...state.overlays, [action.overlay]: action.value } };
+      case 'session/start':
+        if (state.sessionId !== null || !isStableId(action.sessionId) || !SESSION_BLENDS.includes(action.blend)) return state;
+        return { ...state, sessionId: action.sessionId, actualSessionBlend: action.blend };
+      case 'session/end':
+        if (state.sessionId === null || state.sessionId !== action.sessionId) return state;
+        return { ...state, sessionId: null, actualSessionBlend: null };
+      case 'input/change':
+        return { ...state, inputCapabilities: makeInputs(action.capabilities) };
+      case 'replay/update':
+        return state.renderedContext && state.renderedContext.generation === action.generation
+          ? { ...state, replayState: action.value } : state;
+      case 'evidence/update':
+        return updateEvidence(state, action);
+      case 'focus/request':
+        return focus(state, action.target);
+      case 'focus/handled':
+        return state.focusRequest && state.focusRequest.id === action.id ? { ...state, focusRequest: null } : state;
+      default:
+        return state;
+    }
+  };
+}
