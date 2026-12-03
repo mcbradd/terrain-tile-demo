@@ -2,6 +2,8 @@
 
 GitHub Pages serves the root of the `gh-pages` branch at `/terrain-tile-demo/`. The runtime freezer, candidate finalizer, attempt observer, and authenticated publisher have separate jobs.
 
+Hosted core CI and the freezer run `tilepipe preflight --scope core`: native Blender binary/export checks are explicitly outside that scope, while Node, pinned Python/npm packages, a committed GLB and disk/media prerequisites are checked. The default `tilepipe preflight` retains the full native authoring checks. Native Blender acceptance remains a separate required release proof.
+
 ## Freeze the runtime
 
 Target a specific main commit and prepare the four licensed Unity input files in a fresh unpublished draft. Inspect the draft and asset IDs before dispatching `freeze-runtime.yml` on main. The intake job reads only the selected draft release and approved asset IDs. The build job independently stages the portable inputs for both AOIs, verifies the Editor and package fingerprints, checks the complete Unity Web archive, exercises the exact player in Chromium, and freezes a single combined runtime.

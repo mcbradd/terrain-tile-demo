@@ -40,6 +40,8 @@ jobs:
         run: npx --no-install playwright install chromium
       - name: Require media encoding verification tools
         run: Get-Command ffmpeg, ffprobe -ErrorAction Stop
+      - name: Preflight the declared hosted core toolchain
+        run: uv run tilepipe preflight --scope core
       - name: Record verification environment
         run: |
           New-Item -ItemType Directory -Force -Path build/verification | Out-Null
@@ -114,5 +116,7 @@ jobs:
           name: core-verification
           path: |
             build/verification/
+            build/preflight.json
+            build/logs/preflight.log
             dist/*/validation.json
             build/*/validation.junit.xml
