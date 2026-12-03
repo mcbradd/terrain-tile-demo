@@ -32,7 +32,6 @@ test('inspector preserves selection identity through lazy previews, failures, hi
  await page.getByRole('button',{name:'Beta',exact:true}).click();
  await page.waitForFunction(()=>pending.length===2);
  assert.equal(await page.evaluate(()=>pending[0].signal.aborted),true);
- await page.evaluate(()=>pending[0].resolve({url:'/preview.svg',alt:'Old Alpha'}));
  assert.equal(await page.getByRole('img',{name:'Old Alpha'}).count(),0);
  await page.evaluate(()=>pending[1].resolve({url:'/preview.svg',alt:'Actual Beta',caption:'Released geometry'}));
  await page.getByRole('img',{name:'Actual Beta'}).waitFor();
@@ -40,6 +39,12 @@ test('inspector preserves selection identity through lazy previews, failures, hi
  const summary=page.getByText('Technical details',{exact:true}); await summary.focus();await page.keyboard.press('Enter');
  assert.equal(await page.locator('details').getAttribute('open'),'');
  assert.equal(await page.getByText('42',{exact:true}).isVisible(),true);
+ await page.evaluate(()=>pending[0].resolve({url:'/preview.svg',alt:'Old Alpha'}));
+ await page.evaluate(()=>new Promise(requestAnimationFrame));
+ assert.equal(await page.getByRole('img',{name:'Actual Beta'}).isVisible(),true);
+ assert.equal(await page.getByRole('img',{name:'Old Alpha'}).count(),0);
+ assert.equal(await page.locator('details').getAttribute('open'),'');
+ assert.equal(await summary.evaluate(node=>node===document.activeElement),true);
  await page.getByRole('button',{name:'Inspect asset',exact:true}).click();
  assert.deepEqual(await page.evaluate(()=>inspected),['Beta']);
  await page.getByRole('button',{name:'Gamma',exact:true}).click();await page.waitForFunction(()=>pending.length===3);
