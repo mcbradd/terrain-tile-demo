@@ -5,7 +5,7 @@ import {basename,dirname,resolve,relative,isAbsolute,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 import {chromium} from 'playwright';
-import {presentedCanvasProof,selectUnityFrame,waitForUnityFrame} from '../../integrations/unity/tools/presentation.mjs';
+import {captureUnityCanvas,selectUnityFrame,waitForUnityFrame} from '../../integrations/unity/tools/presentation.mjs';
 import {deviceEvidence,displayEvidence,qualifyReference} from '../capture/performance/reference_environment.mjs';
 import {inspectCandidate,projectBase,sha256} from './experience_identity.mjs';
 import {launchStableBrowser,STABLE_BROWSERS} from './stable_browser.mjs';
@@ -149,11 +149,9 @@ async function unity(page,base,identity,name,transport,reference) {
   const started=performance.now();
   await page.getByRole('button',{name:'Load Unity',exact:true}).click();
   const firstFrame=await waitForUnityFrame(page,{aoi:AOIS[0],view:'workbench',material:'terrain'});
-  const canvas=page.locator('#unity');
-  const firstPixels=await canvas.screenshot();
-  const firstInteractiveMs=Math.round(performance.now()-started);
+  const {capturedAt,proof:firstFrameProof}=await captureUnityCanvas(page,firstFrame);
+  const firstInteractiveMs=Math.round(capturedAt-started);
   assert(firstInteractiveMs<=60000);
-  const firstFrameProof=await presentedCanvasProof(page,firstPixels,firstFrame);
   const hardware=reference?await deviceEvidence(page.context().browser()):null;
   const displays=reference?await displayEvidence():null;
   const startedOn=reference?await unityHardware(page,hardware,displays,reference):null;
@@ -166,13 +164,13 @@ async function unity(page,base,identity,name,transport,reference) {
     ['SelectMaterial','terrain',AOIS[1],'terrain'],
   ]) {
     const frame=await selectUnityFrame(page,method,value,{aoi,material,view:'workbench'});
-    switchFrames.push(await presentedCanvasProof(page,await canvas.screenshot(),frame));
+    switchFrames.push((await captureUnityCanvas(page,frame)).proof);
   }
   const comparisonFrames=[];
   if(reference) {
     for(const comparison of ['studio','workbench']) {
       const frame=await selectUnityFrame(page,'SelectComparison',comparison,{aoi:AOIS[1],view:comparison,material:'terrain'});
-      comparisonFrames.push(await presentedCanvasProof(page,await canvas.screenshot(),frame));
+      comparisonFrames.push((await captureUnityCanvas(page,frame)).proof);
     }
   }
   const switchedOn=reference?await unityHardware(page,hardware,displays,reference):null;
