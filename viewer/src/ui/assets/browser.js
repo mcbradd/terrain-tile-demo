@@ -24,7 +24,6 @@ function catalogRows(rows, assetBase, projectBase) {
     sourceKind:row.downloads?.source_kind,
     sourceDigest:row.downloads?.source_sha256,
     sourceRefs: Array.isArray(row.source_refs) ? row.source_refs.filter(ref => typeof ref?.file === 'string') : [],
-    blenderRecordingUrl: safeAsset(projectBase, row.validation?.blenderRecording),
     validationUrl: safeAsset(projectBase, row.validation?.file),
     dependencies: Array.isArray(row.dependencies) ? row.dependencies : [],
     uses: [...(Array.isArray(row.direct_uses) ? row.direct_uses : []), ...(Array.isArray(row.transitive_uses) ? row.transitive_uses : [])],
@@ -45,10 +44,11 @@ function useText(value) {
 /** Catalog and revision results come from an independent W07 producer. Catalog load is opt-in through Assets. */
 export function createAssetsPage({projectBase, assetBase = new URL('data/entities/', projectBase), selectItem = () => {},
   loadCatalog = async ({signal}) => parseAssetJson(await fetchAsset(assetUrl(assetBase, 'library.json'), {signal})).entities,
-  loadRevisions,loadBlenderEvidence} = {}) {
+  loadRevisions,loadBlenderEvidence,loadBlenderRecording} = {}) {
   let rows;
   let revisionRows;
   let selected;
+  let activeState;
   let fetchIndex;
   let fetchRevision;
   let inspection;
@@ -206,6 +206,9 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
       const [bytes,revisionSource,blenderEvidenceUrl] = await Promise.all([fetchAsset(row.descriptorUrl,{signal,
         expectedDigest:row.descriptorDigest,maxBytes:128*1024}),supplemental,native]);
       if (signal.aborted) return;
+      const blenderRecordingUrl = blenderEvidenceUrl && loadBlenderRecording
+        ? await loadBlenderRecording({signal}).catch(() => null) : null;
+      if (signal.aborted) return;
       if (revisionSource && !revisionRows) revisionRows = revisionSource;
       const enriched = revisionRows?.find(item => item.id === row.id && item.revision === row.revision &&
         item.descriptorDigest === row.descriptorDigest);
@@ -213,7 +216,8 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
       const descriptor = parseAssetJson(bytes);
       if (descriptor.id !== row.id) throw new Error('Descriptor belongs to another asset');
       if (descriptor.schema === 2) {
-        studio = createAssetStudio({descriptor,descriptorUrl:row.descriptorUrl,row:{...row,blenderEvidenceUrl}});
+        studio = createAssetStudio({descriptor,descriptorUrl:row.descriptorUrl,row:{...row,blenderEvidenceUrl,blenderRecordingUrl}});
+        studio.updateRecordingContext(activeState);
         detail.replaceChildren(studio.element);
         studio.start();
         if (section) studio.show(section);
@@ -269,6 +273,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
     requestedInspection = {id,section,focusNative};
     openRequested();
   }, update(state) {
+    activeState = state;
     if (state.taskRoute !== 'assets') {
       if (!active) return;
       active = false;
@@ -279,6 +284,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
     }
     const requestedId = state.selectedItem?.origin === 'public' ? state.selectedItem.details?.assetId ?? state.selectedItem.id : null;
     if (active) {
+      studio?.updateRecordingContext(state);
       if (requestedId && !selected && requestedId !== lastSelectedId) {
         lastSelectedId = requestedId;
         openRequested();

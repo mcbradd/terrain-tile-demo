@@ -40,7 +40,7 @@ function el(tag,text,attributes={}) {
   return node;
 }
 
-export async function mountMediaPlayer(root,{projectBase,returnTo,signal,fetchImpl=fetch}={}) {
+export async function mountMediaPlayer(root,{projectBase,returnTo,initialChapter,signal,fetchImpl=fetch}={}) {
   const base=new URL(projectBase);
   if(!['http:','https:'].includes(base.protocol)||!base.pathname.endsWith('/')||base.search||base.hash||base.username||base.password)
     throw new Error('Invalid project base');
@@ -55,15 +55,20 @@ export async function mountMediaPlayer(root,{projectBase,returnTo,signal,fetchIm
     async function json(path) {
       const response=await fetchImpl(new URL(path,base),{signal,mode:'same-origin'});
       if(!response.ok)throw new Error('Walkthrough metadata unavailable');
-      const text=await response.text();
-      if(text.length>4*1024*1024)throw new Error('Walkthrough metadata too large');
-      return JSON.parse(text);
+      const bytes=await response.arrayBuffer();
+      if(bytes.byteLength>4*1024*1024)throw new Error('Walkthrough metadata too large');
+      return {bytes,value:JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))};
     }
     const [manifest,capture,chapterDoc]=await Promise.all([
       json('content-manifest.json'),json('media/capture.json'),json('media/chapters.json')]);
+    const chaptersDigest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',chapterDoc.bytes))]
+      .map(value=>value.toString(16).padStart(2,'0')).join('');
     if(disposed)return {dispose};
-    const checked=validateMedia(capture,chapterDoc,manifest?.kind==='content'?manifest.content_id:null);
-    status.textContent='Current release walkthrough. Silent video with captions.';
+    const checked=validateMedia(capture.value,chapterDoc.value,manifest.value?.kind==='content'?manifest.value.content_id:null);
+    if(checked.capture.files['media/chapters.json']!==chaptersDigest)throw new Error('Chapter index differs from the current capture');
+    const selected=checked.chapters.find(chapter=>chapter.id===initialChapter);
+    status.textContent=selected ? `Selected chapter: ${selected.title}. Silent video with captions.` :
+      'Current release walkthrough. Silent video with captions.';
     video=el('video',null,{controls:'',preload:'none',playsinline:'',poster:new URL('media/poster.jpg',base),
       'aria-label':'Release walkthrough'});
     video.muted=true;
@@ -94,10 +99,11 @@ export async function mountMediaPlayer(root,{projectBase,returnTo,signal,fetchIm
       try {await video.play();status.textContent='Playing silent walkthrough. Captions are available in the video controls.';}
       catch {status.textContent='Playback did not start. Use Play or read the transcript.';}
     }
-    play.addEventListener('click',()=>start(video.currentTime||0));
+    play.addEventListener('click',()=>start(video.hasAttribute('src') ? video.currentTime : selected?.start ?? 0));
     const nav=el('nav',null,{'aria-label':'Walkthrough chapters'}),list=el('ol');
     for(const chapter of checked.chapters){
       const item=el('li'),button=el('button',chapter.title,{type:'button'});
+      if(chapter===selected)button.setAttribute('aria-current','true');
       button.addEventListener('click',()=>start(chapter.start));item.append(button);list.append(item);
     }
     nav.append(list);
@@ -105,7 +111,7 @@ export async function mountMediaPlayer(root,{projectBase,returnTo,signal,fetchIm
     transcriptUrl.searchParams.set('returnTo',safeReturn(base,returnTo));
     const links=el('p');links.append(el('a','Read transcript',{href:transcriptUrl}),
       document.createTextNode(' · '),el('a','Download video',{href:new URL('media/walkthrough.mp4',base),download:'walkthrough.mp4'}));
-    root.append(play,captionToggle,video,nav,links,el('p','Release '+manifest.content_id,{class:'media-identity'}));
+    root.append(play,captionToggle,video,nav,links,el('p','Release '+manifest.value.content_id,{class:'media-identity'}));
     return {dispose,video};
   } catch(error) {
     if(!disposed)status.textContent='Current walkthrough unavailable. The terrain, assets and evidence remain available.';

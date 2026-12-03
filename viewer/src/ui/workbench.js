@@ -33,7 +33,7 @@ function defaultPage(task, label, body) {
  */
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
   name = 'Terrain workbench', compactName = name, sceneDescription = '', compactSceneDescription = sceneDescription,
-  sourceLabel = '', extraPages = () => ({}),
+  sourceLabel = '', compactSourceLabel = sourceLabel, extraPages = () => ({}),
   presentation,guideOptions,runBenchmark,loadPreview,displayHint = 'Preview · physical readability unmeasured'} = {}) {
   const reduce = createUiReducer(routes);
   const names = new Map(places);
@@ -404,8 +404,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const qualityHome = element('span',{},quality);
   const device = element('span',{class:'wb-status-secondary'},deviceReadout.element);
   const statusExplore = element('div',{class:'wb-status-explore',hidden:true});
+  const statusSource = element('span',{class:'wb-status-source wb-muted'},sourceLabel);
   const statusBar = element('footer', {class: 'wb-status-bar'}, element('div',{class:'wb-status-cluster'},qualityHome,resources,device),
-    element('span', {class: 'wb-status-source wb-muted'}, sourceLabel),statusExplore);
+    statusSource,statusExplore);
   const workspace = element('main', {class: 'wb-workspace'}, scene, panel, assets, evidence);
   root.classList.add('wb-shell');
   root.replaceChildren(header,workspace,statusBar,guide?.region ?? '',guide?.live ?? '',benchmark?.element ?? '');
@@ -491,6 +492,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     const exploreParent = phoneIntro ? statusExplore : introActions;
     if (explore.parentNode !== exploreParent) exploreParent.prepend(explore);
     statusExplore.hidden = !phoneIntro;
+    const sourceCaption = tinyPhone ? compactSourceLabel : sourceLabel;
+    if (statusSource.textContent !== sourceCaption) statusSource.textContent = sourceCaption;
     compactPurpose.hidden = !phoneIntro || tinyPhone || !compactSceneDescription;
     const resetParent = layout.layoutClass === 'phone' && layout.shortHeight ? helpCard : cameraTools;
     if (resetButton.parentNode !== resetParent) {

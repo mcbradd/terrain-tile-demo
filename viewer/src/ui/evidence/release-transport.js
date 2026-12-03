@@ -1,4 +1,5 @@
 import {projectAttemptRecord,projectVerifiedRecord} from '../release_status.js';
+import {validateMedia} from '../../media/player.js';
 
 const sha = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const commit = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
@@ -69,7 +70,8 @@ export async function loadViewedRelease(base,options) {
       bound.get('release-info.json') !== infoHash || bound.get('content-manifest.json') !== contentHash ||
       infoDoc?.schema !== 1 || infoDoc.contentId !== contentId || !commit(infoDoc.sourceCommit) ||
       !Number.isSafeInteger(infoDoc.freezeRunId) || infoDoc.freezeRunId <= 0) return null;
-  return {contentId,releaseId,sourceCommit:infoDoc.sourceCommit,evidenceSha256:bound.get('data/evidence.json')};
+  return {contentId,releaseId,sourceCommit:infoDoc.sourceCommit,evidenceSha256:bound.get('data/evidence.json'),
+    captureSha256:bound.get('media/capture.json'),chaptersSha256:bound.get('media/chapters.json')};
 }
 
 async function loadBoundEvidence(base,viewed,options) {
@@ -171,7 +173,8 @@ export function createReleaseTransport(projectBase,{fetchImpl=globalThis.fetch,c
     const contexts = Object.values(index.contexts).flatMap(profiles => Object.values(profiles));
     const observations = [...index.projectObservations,...contexts.flatMap(row => row?.observations ?? [])];
     const matches = observations.filter(item => item?.role === 'w05-blender' && item.applicability === 'current' &&
-      sha(item.observationId) && item.record?.content_id === viewed.contentId && item.record.kind === 'agent_visual_review' &&
+      sha(item.observationId) && item.record?.content_id === viewed.contentId && item.record.source_commit === viewed.sourceCommit &&
+      item.record.kind === 'agent_visual_review' &&
       item.record.status === 'pass');
     if (matches.length !== 1 || !Array.isArray(matches[0].record.artifacts)) return null;
     const path = 'evidence/native/blender.json';
@@ -179,6 +182,24 @@ export function createReleaseTransport(projectBase,{fetchImpl=globalThis.fetch,c
     if (!artifact) return null;
     const bytes = await get(base,path,{signal,fetchImpl});
     return await digest(bytes.bytes) === artifact.sha256 ? new URL(path,base).href : null;
+  }
+
+  async function loadBlenderRecording({signal}) {
+    const viewed = await readViewed();
+    signal.throwIfAborted();
+    if (!sha(viewed?.captureSha256) || !sha(viewed?.chaptersSha256)) return null;
+    const options = {signal,fetchImpl,maxBytes:65536};
+    const [capture,chapters] = await Promise.all([
+      get(base,'media/capture.json',options),get(base,'media/chapters.json',options),
+    ]);
+    if (await digest(capture.bytes) !== viewed.captureSha256 || await digest(chapters.bytes) !== viewed.chaptersSha256) return null;
+    const captureRecord = decode(capture);
+    if (captureRecord.files?.['media/chapters.json'] !== viewed.chaptersSha256) return null;
+    const {chapters:entries} = validateMedia(captureRecord,decode(chapters),viewed.contentId);
+    if (!entries.some(chapter => chapter.id === 'asset-workflow')) return null;
+    const url = new URL('walkthrough/',base);
+    url.searchParams.set('chapter','asset-workflow');
+    return url.href;
   }
 
   async function loadRelease({signal}) {
@@ -215,5 +236,5 @@ export function createReleaseTransport(projectBase,{fetchImpl=globalThis.fetch,c
       deployment:projectDeployment(freshDeployment,viewed,currentVerified),
     };
   }
-  return {loadRelease,loadEvidence,loadBlenderEvidence};
+  return {loadRelease,loadEvidence,loadBlenderEvidence,loadBlenderRecording};
 }

@@ -136,6 +136,18 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
     row.sourceUrl ? element('a',{href:row.sourceUrl,download:true},
       row.sourceKind === 'review_copy' ? 'Download Blender review copy' : 'Download source asset') : '',
     httpsLink(provenance.source?.source_url, 'Scan source'), httpsLink(provenance.source?.license_url, 'Source license'));
+  const recording = row.blenderRecordingUrl ? element('a',{href:row.blenderRecordingUrl,target:'_blank',rel:'noopener'},
+    'Recorded Blender validation and export (new tab)') : null;
+  function updateRecordingContext(state) {
+    if (!recording || !state?.renderedContext) return;
+    const {aoi,contentProfile} = state.renderedContext;
+    const item = state.selectedItem?.origin === 'public' ? state.selectedItem.id : '';
+    const target = new URL(row.blenderRecordingUrl);
+    target.searchParams.set('aoi',aoi);
+    target.searchParams.set('profile',contentProfile);
+    if (item) target.searchParams.set('item',item);
+    if (recording.href !== target.href) recording.href = target.href;
+  }
   const evidence = element('div', {class: 'wb-studio-evidence'},
     element('article', {class: 'wb-card'}, element('h2', {}, 'Attribution and downloads'),
       facts([['Usage', descriptor.usage_domain === 'inspection_only' ? 'Inspection only · processed third-party scan' : 'Scene asset · authored original'],
@@ -148,7 +160,7 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
       row.sourceKind === 'review_copy' && /^[a-f0-9]{64}$/.test(row.sourceDigest ?? '') ?
         element('div',{},element('p',{class:'wb-muted'},'Blender review copy digest'),hashDisclosure(row.sourceDigest)) : '',
       row.blenderEvidenceUrl ? element('a',{href:row.blenderEvidenceUrl},'Blender validation evidence') : '',
-      row.blenderRecordingUrl ? element('a', {href: row.blenderRecordingUrl}, 'Recorded Blender validation and export') : '',
+      recording ?? '',
       row.validationUrl ? element('a', {href: row.validationUrl}, 'Source and export validation records') : ''), correction?.element ?? '');
   const view = element('div', {class: 'wb-studio-preview'}, canvas, fallback,
     element('div', {class: 'wb-studio-controls'}, range.element, background.element,
@@ -157,7 +169,7 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
   const inspection = tabs(descriptor.id,[['Material',materials],['Geometry',geometry],['Evidence',evidence]]);
   const studio = element('div',{class:'wb-studio'},view,inspection.element);
 
-  return {element:studio,show:inspection.show,start() {
+  return {element:studio,show:inspection.show,updateRecordingContext,start() {
     if (frame || life.signal.aborted) return;
     try {
       frame = inspectRenderer(canvas, descriptor);

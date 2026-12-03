@@ -77,7 +77,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
 
   const app = mountWorkbench(root, {
     canvas,routes,places:Object.entries(aois),address:location.href,history:window.history,
-    name:'Terrain workbench',compactName:'Terrain',sourceLabel:'USGS elevation',
+    name:'Terrain workbench',compactName:'Terrain',sourceLabel:'USGS elevation',compactSourceLabel:'USGS terrain in 3D',
     sceneDescription:'Explore how public elevation data becomes interactive terrain.',
     compactSceneDescription:'Terrain from USGS elevation.',loadPreview,
     guideOptions:{actions:(action,state) => guideActions(action,config,base,state)},
@@ -131,6 +131,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
         selectItem(item);
       },
         loadBlenderEvidence:release?.loadBlenderEvidence,
+        loadBlenderRecording:release?.loadBlenderRecording,
         loadRevisions:config.asset_revisions === true ? async ({signal}) => {
           const result = await json(base,'data/entities/revisions.json',{signal});
           if (result.schema !== 1 || !Array.isArray(result.assets)) throw new Error('Revision list unavailable');
