@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { setTimeout as pause } from 'node:timers/promises';
 import { aggregate, coreCases, makeManifest } from './functional_matrix.mjs';
 import { measurementOutcome, runProcess } from './verification_process.mjs';
 
@@ -85,3 +88,52 @@ test('a timed-out child cannot suppress unrelated cases, and its output identifi
   assert.equal(collected.cases[1].status, 'passed');
   assert.match(readFileSync(join(output, 'hung.stderr.log'), 'utf8'), /functional hung/);
 });
+
+test('Windows browser watchdog stops the actual Chromium process beneath a hung Node runner',
+  {skip: process.platform !== 'win32'}, async (t) => {
+    const marker = join(artifacts(t), 'chromium.pid');
+    const tag = 'terrain-watchdog-probe-' + randomUUID();
+    const script = `
+      import {chromium} from 'playwright';
+      import {writeFileSync} from 'node:fs';
+      const server = await chromium.launchServer({timeout:6000,args:[${JSON.stringify('--'+tag)}]});
+      const pid = server.process().pid;
+      writeFileSync(${JSON.stringify(marker)},String(pid));
+      console.log('Chromium ready',pid);
+      setInterval(() => {},1000);
+    `;
+    function alive(pid) {
+      try {
+        process.kill(pid,0);
+        return true;
+      } catch (error) {
+        if (error.code !== 'ESRCH') throw error;
+        return false;
+      }
+    }
+    try {
+      const result = await runProcess(process.execPath,['tools/release/browser_watchdog.mjs','8000',
+        '--input-type=module','-e',script],{timeoutMs:16000});
+      assert.equal(result.timedOut,false,'outer guard was not needed');
+      assert.equal(result.exitCode,124,result.stdout + result.stderr);
+      assert.match(result.stderr,/Browser watchdog expired after 8000 ms/);
+      const pid = Number(readFileSync(marker,'utf8'));
+      assert.ok(Number.isSafeInteger(pid) && pid > 0);
+      assert.match(result.stdout,new RegExp('Chromium ready '+pid+'\\b'));
+      for (let attempt=0; attempt<20 && alive(pid); attempt++) await pause(100);
+      assert.equal(alive(pid),false,'the reported Chromium descendant is still alive');
+    } finally {
+      if (existsSync(marker)) {
+        const pid = Number(readFileSync(marker,'utf8'));
+        if (Number.isSafeInteger(pid) && pid > 0 && alive(pid)) {
+          // Confirm the unique launch argument before cleanup in case Windows reused the PID.
+          const query = spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',
+            `(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine`],
+          {encoding:'utf8',windowsHide:true,timeout:5000});
+          if (query.status === 0 && query.stdout.includes(tag)) {
+            spawnSync('taskkill',['/PID',String(pid),'/T','/F'],{windowsHide:true,timeout:5000});
+          }
+        }
+      }
+    }
+  });
