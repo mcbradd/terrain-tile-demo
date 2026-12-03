@@ -44,9 +44,27 @@ export function createSelectionInspector(onSelect,onInspect) {
 
 const TONES = ['success', 'warning', 'failure', 'unavailable', 'loading', 'neutral'];
 
-export function evidenceStatus(value, fallback) {
-  if (TONES.includes(value?.tone) && typeof value.label === 'string' && value.label) {
-    return status(value.tone, value.label, typeof value.detail === 'string' ? value.detail : undefined);
-  }
-  return status('unavailable', fallback);
+export function createEvidenceStatus(fallback) {
+  let tone = 'unavailable';
+  let label = fallback;
+  let detail = '';
+  const badge = status(tone, label);
+  const [mark, text] = badge.children;
+  return {element:badge, update(value) {
+    const available = TONES.includes(value?.tone) && typeof value.label === 'string' && value.label;
+    const nextTone = available ? value.tone : 'unavailable';
+    const nextLabel = available ? value.label : fallback;
+    const nextDetail = available && typeof value.detail === 'string' ? value.detail : '';
+    if (tone === nextTone && label === nextLabel && detail === nextDetail) return;
+    const next = status(nextTone, nextLabel, nextDetail);
+    if (tone !== nextTone) {
+      badge.className = next.className;
+      mark.textContent = next.firstElementChild.textContent;
+    }
+    if (label !== nextLabel) text.textContent = nextLabel;
+    if (detail !== nextDetail) badge.lastChild.replaceWith(next.lastChild);
+    tone = nextTone;
+    label = nextLabel;
+    detail = nextDetail;
+  }};
 }

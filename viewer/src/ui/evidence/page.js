@@ -1,7 +1,7 @@
 import {button, element, hashDisclosure, status} from '../components/controls.js';
 import {assetUrl} from '../assets/files.js';
 import {releaseStatus} from '../release_status.js';
-import {evidenceStatus} from '../scene/inspector.js';
+import {createEvidenceStatus} from '../scene/inspector.js';
 
 const KINDS = {measured: 'Measured', deterministic_check: 'Deterministic check', agent_visual_review: 'Agent visual review',
   synthetic_fixture: 'Synthetic fixture', assumption: 'Assumption', historical: 'Historical observation', unavailable: 'Unavailable'};
@@ -153,7 +153,8 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
   let pending;
   let requestedSection;
   let releasePending;
-  let currentNotice;
+  let currentSurfaceId;
+  let surfaceDisclosure;
   let currentProvenance = null;
   const heading = element('h1', {id: 'evidence-heading', tabindex: -1}, 'Evidence');
   const summary = element('p', {class: 'wb-muted'});
@@ -163,7 +164,11 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
   const refresh = loadRelease ? button('Refresh release status',() => refreshRelease()) : '';
   const releaseCard = element('article',{class:'wb-card',id:'release-status'},
     element('h2',{},'Release status'),refresh,releaseContent);
-  const renderFacts = element('article',{class:'wb-card wb-evidence-current'});
+  const quality = createEvidenceStatus('Current quality unavailable');
+  const resources = createEvidenceStatus('Resource evidence unavailable');
+  const device = createEvidenceStatus('Device timing unmeasured');
+  const renderFacts = element('article',{class:'wb-card wb-evidence-current'},element('h2',{},'Rendered scene'),
+    quality.element,resources.element,device.element);
   const provenance = element('article',{class:'wb-card wb-evidence-provenance'});
   const page = element('section', {class: 'wb-route-page wb-evidence-page', 'aria-labelledby': heading.id},
     element('header',{},heading,summary,shortcuts),renderFacts,provenance,releaseCard,content);
@@ -257,13 +262,14 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
     const context = {aoi, profile, publicSelection, surfaceId: state.renderedContext?.activeSurfaceId ?? null};
     const requested = aoi !== state.aoi || profile !== state.contentProfile;
     const activeReceipt = state.evidenceState?.activeSurfaceId === context.surfaceId ? state.evidenceState : null;
-    if (activeReceipt !== currentNotice) {
-      currentNotice = activeReceipt;
-      renderFacts.replaceChildren(element('h2',{},'Rendered scene'),
-        evidenceStatus(activeReceipt?.quality,'Current quality unavailable'),
-        evidenceStatus(activeReceipt?.resources,'Resource evidence unavailable'),
-        evidenceStatus(activeReceipt?.device,'Device timing unmeasured'),
-        /^[a-f0-9]{64}$/.test(context.surfaceId ?? '') ? hashDisclosure(context.surfaceId) : '');
+    quality.update(activeReceipt?.quality);
+    resources.update(activeReceipt?.resources);
+    device.update(activeReceipt?.device);
+    if (context.surfaceId !== currentSurfaceId) {
+      currentSurfaceId = context.surfaceId;
+      surfaceDisclosure?.remove();
+      surfaceDisclosure = /^[a-f0-9]{64}$/.test(currentSurfaceId ?? '') ? hashDisclosure(currentSurfaceId) : null;
+      if (surfaceDisclosure) renderFacts.append(surfaceDisclosure);
     }
     const source = sceneData?.provenance;
     if (source !== currentProvenance) {
@@ -277,7 +283,8 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
         [element('dl',{},...fields.flatMap(([label,value]) => [element('dt',{},label),element('dd',{},value ?? 'Unavailable')]))] :
         [status('unavailable','Context source details unavailable')]));
     }
-    summary.textContent = `${aoi} · ${profile}${requested ? ' · showing the rendered context while the requested context loads' : ''}`;
+    const contextSummary = `${aoi} · ${profile}${requested ? ' · showing the rendered context while the requested context loads' : ''}`;
+    if (summary.textContent !== contextSummary) summary.textContent = contextSummary;
     const key = JSON.stringify(context);
     if (currentKey === key) return;
     if (currentKey == null) void refreshRelease();

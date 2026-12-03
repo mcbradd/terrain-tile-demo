@@ -62,18 +62,23 @@ async function setup(t) {
         const studio = createAssetStudio({descriptor, descriptorUrl, row: rows[0]});
         root.append(studio.element); studio.start(); window.takeView = studio.captureView;
       } else {
-        const routes = createRouteCodec({baseUrl:base,defaultAoi:'alpha',places:{alpha:{profiles:['desktop'],defaultProfile:'desktop'}}});
-        mountWorkbench(root,{canvas:document.createElement('canvas'),routes,places:[['alpha','Test place']],address:location.href,
+        const routes = createRouteCodec({baseUrl:base,defaultAoi:'alpha',places:{alpha:{profiles:['desktop','mobile'],defaultProfile:'desktop'}}});
+        const pending = new Map();
+        let report;
+        const publishSurface = (profile, activeSurfaceId, evidence) => pending.get(profile)({version:1,activeSurfaceId,evidence,
+          coverage:'settled',items:rows.map(row=>({id:row.id,origin:'public'}))});
+        const app = mountWorkbench(root,{canvas:document.createElement('canvas'),routes,places:[['alpha','Test place']],address:location.href,
           bridge:{loadContext(request,{publish}){
-            publish({version:1,activeSurfaceId:'${observed.measurement_scope.active_surface_id}',coverage:'settled',
-              items:rows.map(row=>({id:row.id,origin:'public'}))});
-          }},extraPages({selectItem}){
+            pending.set(request.contentProfile,publish);
+            if (request.contentProfile === 'desktop') publishSurface('desktop','${observed.measurement_scope.active_surface_id}');
+          },observeEvidence(listener){report = listener;}},extraPages({selectItem}){
             const a=createAssetsPage({projectBase:base,selectItem,loadRevisions:async()=>[{
               id:'${generator}',title:'Portable generator',class:'generator',revision:rows[0].version,current:true,status:'active',
               descriptor:{file:'${generator}/entity.json',sha256:rows[0].content_sha256},direct_uses:[{type:'scene',id:'anza_borrego_01'}]}]});
             const e=createEvidencePage({projectBase:base,loadEvidence:async()=>(${JSON.stringify(evidence)}),reportPath:()=> 'reports/alpha/index.html'});
             return {assets:a.element,evidence:e.element,update:state=>{a.update(state);e.update(state);}};
           }});
+        window.sceneFixture = {app,pending,publishSurface,report};
       }
     `}});
   const css = ['viewer/src/ui/theme.css', 'viewer/src/ui/components/components.css', 'viewer/src/ui/scene/workbench.css',
@@ -190,4 +195,60 @@ test('evidence preserves project-base links and separates pending, verified and 
   await page.getByText('Read-only workflow evidence', {exact: true}).waitFor();
   assert.equal(await page.locator('.wb-evidence-page').evaluate(node => node.scrollWidth <= node.clientWidth), true);
   await capture(page, 'evidence-phone.png');
+});
+
+test('scene evidence only rewrites changed readouts and rejects uncommitted or superseded surface receipts', async t => {
+  const {browser, base} = await setup(t);
+  const page = await browser.newPage();
+  await page.goto(`${base}report/`);
+  await page.waitForFunction(() => window.sceneFixture?.app.getState().renderedContext?.coverage === 'settled');
+  const observations = await page.evaluate(async () => {
+    const {app,pending,publishSurface,report} = window.sceneFixture;
+    const first = app.getState().renderedContext.activeSurfaceId;
+    const second = '9'.repeat(64);
+    const fact = (label,detail) => ({tone:'neutral',label,detail});
+    const initial = {activeSurfaceId:first,quality:fact('Quality · 2.00 px','40.00 m'),
+      resources:fact('10 triangles','4 draws'),device:fact('Device timing unmeasured')};
+    report(initial);
+    const selectors = ['.wb-status-cluster button > .wb-status','.wb-status-resources > .wb-status',
+      '.wb-status-secondary > .wb-status','.wb-evidence-current > .wb-status:nth-of-type(1)',
+      '.wb-evidence-current > .wb-status:nth-of-type(2)','.wb-evidence-current > .wb-status:nth-of-type(3)'];
+    const names = ['footer quality','footer resources','footer device','Evidence quality','Evidence resources','Evidence device'];
+    const hash = document.querySelector('.wb-evidence-current details');
+    hash.open = true;
+    function capture(action) {
+      const before = selectors.map(selector => document.querySelector(selector));
+      const watchers = before.map(node => {
+        const watcher = new MutationObserver(() => {});
+        watcher.observe(node,{childList:true,attributes:true,subtree:true,characterData:true});
+        return watcher;
+      });
+      action();
+      return names.filter((_,i) => {
+        const changed = before[i] !== document.querySelector(selectors[i]) || watchers[i].takeRecords().length > 0;
+        watchers[i].disconnect();
+        return changed;
+      });
+    }
+    const resources = {...initial,resources:fact('20 triangles','9 draws')};
+    const resourceChanges = capture(() => report(structuredClone(resources)));
+    const quality = {...resources,quality:fact('Quality · 2.01 px','39.99 m')};
+    const qualityChanges = capture(() => report(structuredClone(quality)));
+    const identical = capture(() => report(structuredClone(quality)));
+    const keepsHash = document.querySelector('.wb-evidence-current details') === hash && hash.open;
+    app.dispatch({type:'content/request',aoi:'alpha',contentProfile:'mobile'});
+    await Promise.resolve();
+    if (!pending.has('mobile')) throw new Error('Fixture did not start its second generation');
+    const next = {...quality,activeSurfaceId:second,quality:fact('Quality · 3.00 px','25.00 m')};
+    const premature = capture(() => report(next));
+    // Commit the new surface while an earlier renderer publication would still be throttled.
+    const committed = capture(() => publishSurface('mobile',second,next));
+    const stale = capture(() => report(initial));
+    return {resourceChanges,qualityChanges,identical,keepsHash,premature,committed,stale,
+      currentSurface:app.getState().renderedContext.activeSurfaceId,
+      currentQuality: document.querySelector(selectors[0]).textContent};
+  });
+  assert.deepEqual(observations,{resourceChanges:['footer resources','Evidence resources'],
+    qualityChanges:['footer quality','Evidence quality'],identical:[],keepsHash:true,premature:[],
+    committed:['footer quality','Evidence quality'],stale:[],currentSurface:'9'.repeat(64),currentQuality:'•Quality · 3.00 px25.00 m'});
 });
