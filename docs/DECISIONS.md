@@ -277,8 +277,8 @@ None recorded.
 ### D-21 (P1) Slope uniform and overdraw input
 
 - Spec section: 10.1, 10.2, 14.1.
-- Change: shader uniform `u_slopeClasses` (P1.5); report reads `build/<aoi>/overdraw.json` (P1.3), since `bench.json` is frozen.
-- Why: keeps frozen contracts intact.
+- Change: `u_slopeClasses` controls slope tint. Report overdraw now reads unavailable, superseding local-file import.
+- Why: `overdraw.json` lacks source/content binding; viewer diagnostics remain available.
 
 ### D-22 (P1.1) AOI picker
 
