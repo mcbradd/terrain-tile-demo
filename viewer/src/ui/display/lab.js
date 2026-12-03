@@ -50,18 +50,20 @@ export function createXrEntryControls(controller, {fixture = false} = {}) {
     void controller.enter(mode.id);
   }, {'aria-describedby':'wb-xr-notice wb-xr-status', 'data-xr-entry':mode.id})}));
   let lastEntry = modes[0].id;
+  let ready = true;
   const check = button('Check support again', () => void controller.probe(), {'aria-describedby':'wb-xr-status'});
   const exit = button('Exit immersive view', () => void controller.exit(), {variant:'primary'});
   const recenter = button('Recenter', () => controller.recenter());
   const group = element('div', {class:'wb-display-actions'}, ...modes.map(mode => mode.control), check, recenter, exit);
   const controls = element('section', {class:'wb-display-entry', tabindex:'-1', 'aria-label':'Immersive view'},
     title, notice, message, group);
-  const unsubscribe = controller.subscribe(status => {
+  function update(status) {
     const active = status.phase === 'active';
     const transitioning = status.phase === 'requesting' || status.phase === 'ending';
     const supported = modes.filter(({id}) => status.available[id] === true);
     for (const {id, control} of modes) {
       control.hidden = active || transitioning || status.available[id] !== true;
+      control.disabled = !ready;
     }
     const summary = [];
     if (active) {
@@ -72,6 +74,7 @@ export function createXrEntryControls(controller, {fixture = false} = {}) {
         (status.referenceSpace === 'local-floor' ? 'local floor origin.' : 'local tracking origin.') + ' Room surfaces unverified.');
     }
     if (status.message) summary.push(status.message);
+    if (!active && supported.length && !ready) summary.push('Immersive placement is available after terrain settles.');
     if (!active && !transitioning && supported.length === 1) {
       summary.push(supported[0].id === 'immersive-vr' ? 'Immersive AR unavailable.' : 'Immersive VR unavailable.');
     }
@@ -81,10 +84,12 @@ export function createXrEntryControls(controller, {fixture = false} = {}) {
     exit.disabled = status.phase === 'ending';
     exit.textContent = status.phase === 'requesting' ? 'Cancel entry' : 'Exit immersive view';
     recenter.hidden = !active || !status.recenterAvailable;
-  });
+  }
+  const unsubscribe = controller.subscribe(update);
 
   return {
     element:controls,
+    setReady(next) { if (ready !== next) {ready = next; update(controller.getStatus());} },
     focusEntry() {
       const entry = modes.find(mode => mode.id === lastEntry && !mode.control.hidden) ??
         modes.find(mode => !mode.control.hidden);

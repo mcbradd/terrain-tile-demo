@@ -18,6 +18,7 @@ import { createScatter } from './scatter.js';
 import { createLayers } from './layers.js';
 import { createEntityLighting, disposeEntityMaterial, loadPbrEntity } from './entity_materials.js';
 import { mountProductionWorkbench } from './ui/production.js';
+import { createXrPresentation } from './ui/display/xr-presentation.js';
 import { createBackdropTexture } from './ui/display/backdrop-texture.js';
 import { createTerrainView } from './ui/scene/camera-bridge.js';
 import { ChunkScheduler } from './streaming.js';
@@ -51,12 +52,27 @@ const vec3Linear = (hex) => new THREE.Vector3(...srgbHexToLinear(hex));
 // itself for `glslVersion: THREE.GLSL3`, so it is removed here to avoid a duplicate directive.
 const glsl3 = (src) => src.replace(/^#version 300 es\r?\n/, '');
 
-function rawMaterial(vertexShader, fragmentShader, uniforms, extra = {}) {
+const xrSrgb = {value:0};
+function xrOutputFragment(source) {
+  return source.replace('void main()', 'void shadeScene()') + `
+uniform float u_xrSrgb;
+vec3 encodeSrgb(vec3 value) {
+  vec3 rgb = clamp(value, 0.0, 1.0);
+  return mix(rgb * 12.92, 1.055 * pow(rgb, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), rgb));
+}
+void main() {
+  shadeScene();
+  if (u_xrSrgb > 0.5) fragColor.rgb = encodeSrgb(fragColor.rgb);
+}
+`;
+}
+
+function rawMaterial(vertexShader, fragmentShader, uniforms, {xrOutput = false,...extra} = {}) {
   return new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
     vertexShader: glsl3(vertexShader),
-    fragmentShader: glsl3(fragmentShader),
-    uniforms,
+    fragmentShader:glsl3(xrOutput ? xrOutputFragment(fragmentShader) : fragmentShader),
+    uniforms:xrOutput ? {...uniforms,u_xrSrgb:xrSrgb} : uniforms,
     side: THREE.FrontSide,
     depthTest: true,
     depthWrite: true,
@@ -245,7 +261,6 @@ export const viewer = {
 
 const U = {
   // terrain uniforms (10.2)
-  u_viewProj: { value: new THREE.Matrix4() },
   u_tableFromTL: { value: new THREE.Matrix4() },
   u_height: { value: null },
   u_nao: { value: null },
@@ -279,11 +294,13 @@ const U = {
 };
 
 const scene = new THREE.Scene();
+const tableSpace = new THREE.Group();
+scene.add(tableSpace);
 const terrainGroup = new THREE.Group();
 const wireGroup = new THREE.Group();
 const entityGroup = new THREE.Group();
-scene.add(terrainGroup, wireGroup, entityGroup);
-scene.add(createEntityLighting());
+tableSpace.add(terrainGroup, wireGroup, entityGroup);
+tableSpace.add(createEntityLighting());
 terrainGroup.matrixAutoUpdate = false;
 wireGroup.matrixAutoUpdate = false;
 
@@ -310,19 +327,18 @@ let odStemMat;
 let overdrawFrames = 0;
 // D-23: surface classes and scatter meshes, fetched on first use; scene.add below
 const scatter = createScatter({ U, rawMaterial, entityMaterial, srgbHexToLinear });
-scene.add(scatter.group);
+tableSpace.add(scatter.group);
 // D-26: map layers (streams, synthetic track), fetched on first use. The marker height reads the HUD's CPU height copy.
 const layers = createLayers({ U, rawMaterial, srgbHexToLinear, terrainVert, terrainFrag,
   heightAt: (x, z) => viewer.hud.heightAt(viewer.cpu.height, viewer.tile, x, z) });
-scene.add(layers.group);
+tableSpace.add(layers.group);
 
 function entityMaterial(hex, extra = {}) {
   return rawMaterial(entityVert, entityFrag, {
-    u_viewProj: U.u_viewProj,
     u_lightDir: U.u_lightDir,
     u_additive: U.u_additive,
     u_baseColor: { value: vec3Linear(hex) },
-  }, extra);
+  }, {xrOutput:true,...extra});
 }
 
 // TL to table (6.1): Xt = (x - E/2) / S, Yt = (y - h_min) * V / S + 0.010, Zt = (z - E/2) / S.
@@ -384,7 +400,7 @@ function applyUniformsFromLook() {
   U.u_slopeClasses.value = viewer.toggles.slope ? 1 : 0;
   wireGroup.visible = viewer.debug === 'wireframe' || viewer.debug === 'both';
   scatter.apply(viewer.toggles, terrainGroup, terrainMat);
-  layers.apply(viewer.toggles, terrainGroup);
+  layers.apply(viewer.toggles,terrainGroup,scatter.classMaterial);
 }
 
 export function setLook(name) {
@@ -464,7 +480,7 @@ function applyTable(k = viewer.rise) {
   for (const g of [terrainGroup, wireGroup]) {
     g.matrix.copy(U.u_tableFromTL.value);
     g.matrixWorldNeedsUpdate = true;
-    g.updateMatrixWorld(true);
+    g.updateWorldMatrix(true,true);
   }
   placeInstances();
 }
@@ -708,6 +724,7 @@ export function profileLabel(name) {
 
 function resize(rect) {
   const r = viewer.renderer;
+  if (r.xr.isPresenting) return;
   const width = Math.max(1, rect?.width ?? window.innerWidth);
   const height = Math.max(1, rect?.height ?? window.innerHeight);
   r.setPixelRatio(Math.min(rect?.dpr ?? (window.devicePixelRatio || 1), 2));
@@ -743,7 +760,8 @@ function announceFrame(timestampMs,cpuStart,mode) {
     entities:viewer.entitySubmissions.map(record => ({...record})),
     effective:{baseMap:toggles.classes && scatter.loaded ? 'surface' : toggles.slope ? 'slope' : 'terrain',
       overlays:{contours:toggles.contours, grid:toggles.grid, entities:toggles.entities,
-        streams:toggles.layers && layers.loaded && !toggles.classes, scatter:toggles.scatter && scatter.loaded,state:replayMarker.visible},
+        streams:toggles.layers && layers.loaded,scatter:toggles.scatter && scatter.loaded,
+        state:viewer.stateSubmissionFrame === viewer.frameId},
       display:display?.recipe?.id ?? viewer.look,
       actualSessionBlend:display?.source === 'runtime' ? display.treatment.blend : null},
     drawingBuffer:{width,height,dpr:r.getPixelRatio()},
@@ -753,16 +771,20 @@ function announceFrame(timestampMs,cpuStart,mode) {
   }
 }
 
-function frame(timestampMs) {
+function frame(timestampMs,xrFrame) {
   const cpuStart = frameObservers.size ? performance.now() : 0;
   const r = viewer.renderer;
   viewer.frameId++;
   viewer.entitySubmissions = [];
   const cam = viewer.camera;
+  if (r.xr.isPresenting) {
+    if (xrFrame && viewer.immersive) renderImmersive(r,cam,xrFrame,timestampMs,cpuStart);
+    return;
+  }
+  if (viewer.immersive) return;
   viewer.controls.update();
   if (!viewer.tile || !viewer.look) return;
   cam.updateMatrixWorld();
-  U.u_viewProj.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
   updateStems();
   layers.tick(performance.now()); // D-26 track replay
   if (viewer.debug === 'overdraw') {
@@ -833,6 +855,8 @@ function countPass(target) {
     alpha: r.getClearAlpha() };
   wireGroup.visible = false;
   discMesh.visible = false;
+  const keepReplay = replayMarker.visible;
+  replayMarker.visible = false;
   const keepLayers = layers.group.visible; // D-26: the track marker point is left out, like the wireframe
   layers.group.visible = false;
   r.setClearColor(0x000000, 0);
@@ -844,6 +868,7 @@ function countPass(target) {
   wireGroup.visible = keep.wire;
   discMesh.visible = keep.disc;
   layers.group.visible = keepLayers;
+  replayMarker.visible = keepReplay;
   for (const [o, m] of swaps) o.material = m;
 }
 
@@ -977,10 +1002,9 @@ function buildPasses() {
   // overdraw (P1.3): additive one-per-fragment count, then a heat ramp to the screen
   const count = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor,
     blendDst: THREE.OneFactor, depthTest: false, depthWrite: false };
-  odTerrainMat = rawMaterial(terrainVert, overdrawCountFrag, { u_viewProj: U.u_viewProj,
-    u_tableFromTL: U.u_tableFromTL }, count);
-  odEntityMat = rawMaterial(entityVert, overdrawCountFrag, { u_viewProj: U.u_viewProj }, count);
-  odStemMat = rawMaterial(entityVert, overdrawCountFrag, { u_viewProj: U.u_viewProj },
+  odTerrainMat = rawMaterial(terrainVert,overdrawCountFrag,{},count);
+  odEntityMat = rawMaterial(entityVert,overdrawCountFrag,{},count);
+  odStemMat = rawMaterial(entityVert,overdrawCountFrag,{},
     { ...count, side: THREE.DoubleSide });
   const heat = new THREE.Mesh(tri, rawMaterial(compositeVert, overdrawHeatFrag, { u_count: { value: null } },
     { depthTest: false, depthWrite: false }));
@@ -990,14 +1014,12 @@ function buildPasses() {
 
   // polygon offset pushes the surface back so the wireframe lines win the depth test
   terrainMat = rawMaterial(terrainVert, terrainFrag, U, {
-    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+    polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1, xrOutput:true,
   });
   wireMat = rawMaterial(terrainVert, lineFrag, {
-    u_viewProj: U.u_viewProj,
-    u_tableFromTL: U.u_tableFromTL,
     u_color: { value: vec3Linear(ACCENT) },
     u_alpha: { value: 0.35 },
-  }, { wireframe: true, transparent: true, blending: THREE.NormalBlending, depthWrite: false });
+  }, {wireframe:true,transparent:true,blending:THREE.NormalBlending,depthWrite:false,xrOutput:true});
   stemMat = entityMaterial('#000000', { side: THREE.DoubleSide });
 
   // Ground disc, opaque look only (13.3): flat, normal up, so the entity shader returns its color unchanged.
@@ -1012,11 +1034,12 @@ function buildPasses() {
   replayMarker = new THREE.Mesh(new THREE.SphereGeometry(0.008,12,8),
     new THREE.MeshBasicMaterial({color:'#82aee2',toneMapped:false}));
   replayMarker.name = 'replay_state_marker';
+  replayMarker.onBeforeRender = () => {viewer.stateSubmissionFrame = viewer.frameId;};
   replayMarker.visible = false;
-  scene.add(featureMarker,replayMarker);
+  tableSpace.add(featureMarker,replayMarker);
   discMesh.frustumCulled = false;
   discMesh.renderOrder = -1;
-  scene.add(discMesh);
+  tableSpace.add(discMesh);
 }
 
 // ---------- workbench renderer bridge ----------
@@ -1428,6 +1451,96 @@ function applyDisplayTreatment(display) {
   setLook(display.treatment.blend === 'additive' ? 'additive' : 'opaque');
 }
 
+function renderImmersive(renderer, camera, frame, timestampMs, cpuStart) {
+  renderer.info.reset();
+  renderer.xr.updateCamera(camera);
+  const xrCamera = renderer.xr.getCamera();
+  tableSpace.updateMatrixWorld(true);
+  viewer.immersive.frame(frame,xrCamera);
+  renderer.clear(true,true,false);
+  renderer.render(scene,camera);
+  viewer.sceneInfo = {triangles:renderer.info.render.triangles,calls:renderer.info.render.calls};
+  renderer.getContext().flush();
+  announceFrame(timestampMs,cpuStart,'xr');
+  viewer.onFrame?.();
+}
+
+async function attachWorkbenchXr(args) {
+  const {session,referenceSpace,referenceSpaceType,signal,onCleanup} = args;
+  const {renderer,controls,camera} = viewer;
+  if (viewer.coverage !== 'settled' || renderer.xr.isPresenting) throw new Error('A settled scene is required for immersive placement');
+  const original = {target:controls.target.clone(), controls:controls.enabled, position:camera.position.clone(),
+    facing:camera.quaternion.clone(),up:camera.up.clone(),view:camera.view ? {...camera.view} : null,
+    near:camera.near,far:camera.far, colorSpace:renderer.outputColorSpace};
+  const presentation = createXrPresentation({...args,scene,
+    placeTable({viewerPosition,orientation,basis}) {
+      const offset = new THREE.Vector3(-0.25,-0.62,-1.30).applyQuaternion(orientation);
+      tableSpace.position.copy(viewerPosition).add(offset);
+      if (basis === 'local-floor') tableSpace.position.y = Math.max(0.30,tableSpace.position.y);
+      tableSpace.quaternion.copy(orientation);
+      tableSpace.updateMatrixWorld(true);
+    },
+    getMarkers(state) {
+      if (!state.overlays.entities) return [];
+      const selectedId = state.selectedItem?.id;
+      const {tile} = viewer;
+      const half = tile.extent_m / 2;
+      const selected = instances.find(item => item.selectionId === selectedId || item.entry.entity === selectedId);
+      const marked = instances.map(item => {
+        const {entry,meta,selectionId,yTL} = item;
+        const position = new THREE.Vector3((entry.x-half)/tile.table.scale,tableY(yTL)+entry.hover_table_m,
+          (entry.z-half)/tile.table.scale);
+        return {id:selectionId,label:meta.title ?? meta.name ?? entry.entity,
+          selected:item === selected,anchor:tableSpace.localToWorld(position).toArray()};
+      });
+      return marked.sort((left,right) => Number(right.selected)-Number(left.selected)).slice(0,12);
+    },
+    occluded(_anchor,position,cameras) {
+      const ray = new THREE.Raycaster();
+      return cameras.some(eye => {
+        const origin = eye.getWorldPosition(new THREE.Vector3());
+        const delta = position.clone().sub(origin);
+        ray.far = Math.max(0,delta.length()-0.007);
+        ray.set(origin,delta.normalize());
+        return ray.intersectObjects(terrainGroup.children,false).length > 0;
+      });
+    },
+  });
+  onCleanup(() => {
+    presentation.dispose();
+    viewer.immersive = null;
+    renderer.xr.enabled = false;
+    renderer.outputColorSpace = original.colorSpace;
+    xrSrgb.value = 0;
+    tableSpace.position.set(0,0,0);
+    tableSpace.quaternion.identity();
+    tableSpace.updateMatrixWorld(true);
+    controls.target.copy(original.target);
+    controls.enabled = original.controls;
+    camera.position.copy(original.position);
+    camera.quaternion.copy(original.facing);
+    camera.up.copy(original.up);
+    camera.view = original.view;
+    camera.near = original.near;
+    camera.far = original.far;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  });
+  controls.enabled = false;
+  camera.near = 0.05;
+  camera.far = 20;
+  camera.updateProjectionMatrix();
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  xrSrgb.value = 1;
+  renderer.xr.enabled = true;
+  renderer.xr.setReferenceSpaceType(referenceSpaceType);
+  await renderer.xr.setSession(session);
+  signal.throwIfAborted();
+  renderer.xr.setReferenceSpace(referenceSpace);
+  viewer.immersive = presentation;
+  return {recenter:presentation.recenter,referenceReset:presentation.referenceReset};
+}
+
 // ---------- boot (13.2) ----------
 
 function chooseProfile(profiles) {
@@ -1473,7 +1586,7 @@ async function boot() {
     viewer.workbench = mountProductionWorkbench({
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
       resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,retryChunk:retryWorkbenchChunk,
-      setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,
+      setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,attachXr:attachWorkbenchXr,
     });
     await viewer.workbench.ready;
     return;

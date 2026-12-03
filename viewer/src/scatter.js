@@ -6,7 +6,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import terrainVert from './shaders/terrain.vert.glsl';
-import classFrag from './shaders/scatter_class.frag.glsl';
+import terrainFrag from './shaders/terrain.frag.glsl';
+import {composeSurfaceFrag} from './surface_shader.js';
+export const surfaceFrag = composeSurfaceFrag(terrainFrag);
 
 const MAX_CLASSES = 8; // u_classColor in scatter_class.frag.glsl
 const FLOATS = 5; // per instance: x, y, z (TL m), heading_deg, scale
@@ -49,11 +51,10 @@ export function createScatter(deps) {
       minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter, needsUpdate:true });
     const colors = Array.from({length:MAX_CLASSES}, (_, i) => new THREE.Vector3(
       ...deps.srgbHexToLinear(s.classes[Math.min(i, s.classes.length - 1)].color_srgb)));
-    const classMat = deps.rawMaterial(terrainVert, classFrag, {
-      u_viewProj:deps.U.u_viewProj, u_tableFromTL:deps.U.u_tableFromTL, u_nao:deps.U.u_nao,
-      u_extent:deps.U.u_extent, u_lightDir:deps.U.u_lightDir, u_class:{value:tex},
+    const classMat = deps.rawMaterial(terrainVert,surfaceFrag,{
+      ...deps.U,u_class:{value:tex},
       u_classColor:{value:colors},
-    }, {polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1});
+    }, {polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1,xrOutput:true});
     const meshes = [];
     const loader = new GLTFLoader();
     try {
@@ -95,6 +96,7 @@ export function createScatter(deps) {
   return {
     group,
     get loaded() { return state.meshes.length > 0; },
+    get classMaterial() { return state.classMat; },
     setTile(tile) {
       if (state.tile?.tile_id === tile?.tile_id) { state.tile = tile; return; }
       state.controller.abort();

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { composeLayerFrag } from '../viewer/src/layer_shader.js';
+import {composeSurfaceFrag} from '../viewer/src/surface_shader.js';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'viewer', 'src', 'shaders');
 const PAIRS = [
@@ -22,6 +23,8 @@ const PAIRS = [
 const read = (f) => readFileSync(join(dir, f), 'utf8');
 const src = Object.fromEntries(PAIRS.flat().filter((f) => f.endsWith('.glsl')).map((f) => [f, read(f)]));
 src['terrain+layers_overlay'] = composeLayerFrag(read('terrain.frag.glsl'), read('layers_overlay.glsl'));
+src['terrain+surface'] = composeSurfaceFrag(read('terrain.frag.glsl'));
+src['terrain+surface+layers_overlay'] = composeLayerFrag(src['terrain+surface'],read('layers_overlay.glsl'));
 
 let chromium;
 try {

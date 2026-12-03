@@ -121,6 +121,13 @@ def test_production_coarse_frame_and_stream_recovery(served):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+@pytest.mark.functional
+def test_production_immersive_renderer_simulation(served):
+    result = subprocess.run(["node", "tests/production_xr_check.mjs", served + "/"], cwd=ROOT,
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def node_check(*args, timeout=130):
     return subprocess.run(["node", *args], cwd=ROOT, capture_output=True, encoding="utf-8",
                           errors="replace", timeout=timeout)

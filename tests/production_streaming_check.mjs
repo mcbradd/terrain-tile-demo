@@ -82,6 +82,10 @@ try {
   await page.getByText('Replay',{exact:true}).click();
   await page.getByText('Synthetic replay',{exact:true}).waitFor();
   await page.getByRole('checkbox',{name:'Replay marker'}).check();
+  await page.getByRole('radio',{name:'Surface'}).check();
+  await page.getByRole('checkbox',{name:'Streams'}).check();
+  await page.getByRole('checkbox',{name:'Scatter'}).check();
+  await page.waitForFunction(async () => (await window.tilepipe.scatterReady) && (await window.tilepipe.layersReady));
   const replayAndHero = await page.evaluate(() => new Promise(resolve => {
     const viewer = window.tilepipe;
     const hero = 'ent_generator_portable_a';
@@ -90,6 +94,10 @@ try {
   }));
   assert.equal(replayAndHero.accepted,true);
   assert.equal(replayAndHero.sample.effective.overlays.state,true);
+  assert.equal(replayAndHero.sample.effective.baseMap,'surface');
+  for (const overlay of ['streams','scatter','contours','grid']) {
+    assert.equal(replayAndHero.sample.effective.overlays[overlay],true,overlay);
+  }
   assert.equal(replayAndHero.sample.entities.length,1);
   assert.equal(replayAndHero.sample.entities[0].id,'ent_generator_portable_a');
   assert.equal(replayAndHero.sample.entities[0].count,1);

@@ -1,5 +1,7 @@
 import {createAssetsPage} from './assets/browser.js';
-import {createDisplayLab} from './display/lab.js';
+import {createDisplayLab, createXrEntryControls, createXrOverlay} from './display/lab.js';
+import {createXrSessionController} from './display/xr-session.js';
+import {element} from './components/controls.js';
 import {createEvidencePage} from './evidence/page.js';
 import {createRouteCodec} from './routes.js';
 import {mountWorkbench} from './workbench.js';
@@ -14,7 +16,7 @@ async function json(base, path, {signal} = {}) {
 }
 
 export function mountProductionWorkbench({canvas, config, profileInfo, loadContext, resize, fit, view, pick,
-  updateScene, setDisplay, retryChunk, updateReplay}) {
+  updateScene, setDisplay, retryChunk, updateReplay, attachXr}) {
   const {aoi,aois,contexts} = config ?? {};
   if (!aoi || !aois || !Object.hasOwn(aois,aoi)) throw new Error('Hosted places unavailable');
   const base = new URL('.', document.baseURI);
@@ -27,6 +29,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
   const root = document.getElementById('workbench');
   let ready;
   const first = new Promise(resolve => {ready = resolve;});
+  let xr;
   document.body.classList.add('workbench-mode');
 
   const app = mountWorkbench(root, {
@@ -34,6 +37,8 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
     name:'Terrain workbench',compactName:'Terrain',sourceLabel:'USGS terrain',
     bridge:{resize,fit,view,pick,updateScene,retryChunk,updateReplay,async loadContext(request,{signal,publish}) {
       try {
+        if (xr?.getStatus().phase === 'active' || xr?.getStatus().phase === 'requesting') await xr.exit();
+        if (signal.aborted) return;
         await loadContext(request,{signal,publish:snapshot => {
           publish(snapshot);
           ready();
@@ -43,9 +48,28 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
         throw error;
       }
     }},
-    presentation({dispatch}) {
+    presentation({dispatch,getState}) {
       const display = createDisplayLab({dispatch,onTreatment:setDisplay});
-      return {element:display.element, update:display.update};
+      const overlay = createXrOverlay();
+      document.body.append(overlay.root);
+      xr = createXrSessionController({getState,dispatch,overlayRoot:overlay.root,
+        desktopInputs:()=>({keyboard:true,finePointer:matchMedia('(pointer:fine)').matches,
+          coarsePointer:matchMedia('(pointer:coarse)').matches,touch:navigator.maxTouchPoints > 0}),
+        restoreSelection:action => dispatch({...action,transient:true}),
+        attach:args => attachXr({...args,getState,dispatch,exit:()=>xr.exit(),overlay:overlay.tools}),
+      });
+      const entry = createXrEntryControls(xr);
+      entry.setReady(false);
+      void xr.probe();
+      return {
+        element:element('div',{class:'wb-views'},display.element,entry.element),
+        update(state) {
+          display.update(state);
+          entry.setReady(state.renderedContext?.coverage === 'settled');
+        },
+        focusEntry:entry.focusEntry,
+        destroy() {entry.destroy(); void xr.destroy().finally(() => overlay.root.remove());},
+      };
     },
     extraPages({selectItem}) {
       const assets = createAssetsPage({projectBase:base,selectItem,
