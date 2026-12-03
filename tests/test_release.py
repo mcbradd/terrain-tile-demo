@@ -186,6 +186,13 @@ def test_freeze_finalize_exact_runtime_and_outer_only_revisions(tmp_path, frozen
     verified = verify_candidate_archive(tmp_path / "first/candidate", tmp_path / "restored",
                                         trusted_finalize={"id": 72, "attempt": 1, "source_sha": frozen_tree[-1]})
     assert verified == first
+    info = parse_json((tmp_path / "restored/release-info.json").read_bytes())
+    assert info == {"schema": 1, "contentId": first["content_id"],
+                    "sourceCommit": frozen_tree[-1], "freezeRunId": 61}
+    index = parse_json((tmp_path / "restored/data/evidence.json").read_bytes())
+    manifest = parse_json((tmp_path / "restored/release-manifest.json").read_bytes())
+    assert {"data/evidence.json", "release-info.json"} <= {row["path"] for row in manifest["files"]}
+    assert index["schema"] == 1 and len(index["contexts"]) == 2
     second = finalize(frozen_tree, tmp_path / "second", caption=b"corrected caption")
     assert first["release_id"] != second["release_id"]
     assert first["content_id"] == second["content_id"]

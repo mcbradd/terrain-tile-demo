@@ -48,7 +48,7 @@ def _freeze(site: Path, intake: Path, output: Path, commit: str):
         # after measurement; until then the UI reports it as unavailable.
         config_path = site / "config.json"
         config = parse_json(config_path.read_bytes())
-        config.update(unity_path="unity/", evidence=True)
+        config.update(unity_path="unity/", evidence=True, sourceCommit=commit)
         config_path.write_bytes(canonical_bytes(config))
         hosted = scratch / "hosted-browser"
         _run("node", project / "tools/verify-web.mjs", "--directory", site / "unity",

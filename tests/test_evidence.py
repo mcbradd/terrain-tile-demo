@@ -132,9 +132,10 @@ def test_runtime_bytes_and_new_unlisted_files_cannot_hide_in_verified_manifest(t
         evidence.verify_release_manifest(vector["release"], trees[1])
 
 
-def test_mutable_status_cannot_be_staged_even_as_an_exclusion(trees, vector):
-    write_file(trees[1], "status/attempt.json", '{"status":"pending"}')
-    vector["policy"]["runtime"]["status/attempt.json"] = "observation"
+@pytest.mark.parametrize("path", ["status/attempt.json", "status/verified-release.json", "status/deployed.json"])
+def test_mutable_status_cannot_be_staged_even_as_an_exclusion(trees, vector, path):
+    write_file(trees[1], path, '{"status":"pending"}')
+    vector["policy"]["runtime"][path] = "observation"
     with pytest.raises(EvidenceError, match="non-immutable"):
         build_content(trees, vector)
     with pytest.raises(EvidenceError, match="non-immutable"):

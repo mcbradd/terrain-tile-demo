@@ -23,7 +23,7 @@ RELEASE_DETACHED = {
     "release-manifest.json": "detached-release-manifest",
     "release-manifest.sha256": "detached-release-digest",
 }
-_MUTABLE = {"status/attempt.json", "status/verified-release.json"}
+_MUTABLE = {"status/attempt.json", "status/verified-release.json", "status/deployed.json"}
 _CONTENT_EXCLUSION_REASONS = {
     "observation", "report", "media", "caption", "transcript", "documentation", "verification-only",
 }

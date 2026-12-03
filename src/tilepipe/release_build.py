@@ -18,6 +18,7 @@ from tilepipe.release_github import FINALIZE_WORKFLOW, FREEZE_WORKFLOW, REPOSITO
 from tilepipe.release_images import IMAGE_PATH, MAX_ENCODED_BYTES, validate_image
 from tilepipe.release_state import APP_POINTERS
 from tilepipe.release_unity import AOIS, UNITY_FILES
+from tilepipe.evidence_index import build_evidence_index, release_info
 
 MAX_RUNTIME_FILES = 5_000
 MAX_RUNTIME_BYTES = 1024 * MIB
@@ -245,7 +246,7 @@ def finalize_release(repo: Path, source_inputs: Path, frozen: Path, supplement: 
         page = scratch / "site"
         witness = verify_frozen(frozen, source_inputs, page, manifest_sha=runtime_manifest_sha, trusted=trusted_freeze)
         evidence = scratch / "evidence"
-        _supplement(supplement, evidence, manifest_sha=evidence_manifest_sha, frozen=witness, plan=plan)
+        supplement_doc = _supplement(supplement, evidence, manifest_sha=evidence_manifest_sha, frozen=witness, plan=plan)
         runtime_inventory = {entry["path"]: entry for entry in witness["runtime_files"]}
         for entry in tree_files(evidence):
             relative = entry["path"]
@@ -260,6 +261,19 @@ def finalize_release(repo: Path, source_inputs: Path, frozen: Path, supplement: 
                 raise ReleaseError(f"public documentation would overwrite runtime: {name}")
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(_git(repo, "show", f"{commit}:{name}"))
+        projections = {
+            "data/evidence.json": build_evidence_index(page, supplement_doc["observations"], plan,
+                                                       content_id=witness["content_id"]),
+            "release-info.json": release_info(content_id=witness["content_id"],
+                                               source_commit=witness["source_sha"],
+                                               freeze_run_id=witness["producer"]["run_id"]),
+        }
+        for name, value in projections.items():
+            target = page / name
+            if target.exists():
+                raise ReleaseError(f"evidence projection would overwrite runtime: {name}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            _json(target, value)
         before_gate = tree_files(page)
         gate = check_candidate(page, witness)
         if gate != {f"G{n}": "pass" for n in range(7)}:
