@@ -2,6 +2,8 @@
 .wb-evidence-page a { color: var(--wb-accent); text-underline-offset: .15em; overflow-wrap: anywhere; }
 .wb-evidence-page nav { column-gap: 16px; }
 .wb-evidence-sections { display: grid; gap: 16px; }
+#release-status { margin-block-end: 16px; }
+.wb-evidence-release { display: grid; gap: 12px; }
 .wb-evidence-release-row { display: grid; gap: 4px; border-block-start: 1px solid var(--wb-separator); padding-block-start: 8px; }
 .wb-evidence-release-row h3 { margin: 0; font-size: var(--wb-body-size); }
 .wb-evidence-release-row details { margin-block-start: 4px; }

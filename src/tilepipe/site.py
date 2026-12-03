@@ -64,7 +64,7 @@ def _copy(src: Path, dst: Path) -> None:
     shutil.copy2(src, dst)
 
 
-def _workbench(root: Path, out: Path) -> None:
+def _workbench(root: Path, out: Path, hosted: dict) -> None:
     """Share one shell across root, Assets and Evidence routes."""
     source = root / "viewer" / "src" / "ui"
     styles = ("theme.css", "components/components.css", "scene/workbench.css", "assets/assets.css",
@@ -72,10 +72,12 @@ def _workbench(root: Path, out: Path) -> None:
     styles_text = "\n".join((source / name).read_text(encoding="utf-8") for name in styles)
     (out / "workbench.css").write_text(styles_text, encoding="utf-8", newline="\n")
     shell = (out / "index.html").read_text(encoding="utf-8")
-    for route in ("library", "report"):
+    for route in ("library", "report", *(f"report/{aoi}" for aoi in hosted)):
         target = out / route / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(shell.replace("<head>", '<head>\n<base href="../">', 1), encoding="utf-8", newline="\n")
+        base = "../" * (route.count("/") + 1)
+        target.write_text(shell.replace("<head>", f'<head>\n<base href="{base}">', 1),
+                          encoding="utf-8", newline="\n")
 
 
 def _gallery(root: Path, out: Path) -> None:
@@ -158,6 +160,8 @@ def build(root: Path, aoi: str) -> None:
     hosted = {a: tile["name"] for a, tile in hosted_tiles.items()}
     contexts = {a: sorted(tile["profiles"]) for a, tile in hosted_tiles.items()}
     reports = {a: f"report/technical-{a}.html" for a in hosted if (dist / a / "validation.json").is_file()}
+    for publication_only in ("evidence", "sourceCommit", "unity_path"):
+        cfg.pop(publication_only, None)
     public_config = {**cfg, "aoi": aoi, "aois": hosted, "contexts": contexts, "reports": reports,
                      "walkthrough_path": "walkthrough/", "room": (root / "assets" / "room.jpg").exists(),
                      "asset_revisions": False, "asset_workflows": False}
@@ -209,7 +213,7 @@ def build(root: Path, aoi: str) -> None:
     from tilepipe.public_asset_evidence import publish_asset_evidence
     public_config.update(publish_asset_evidence(root, out))
     config.write_json(cfg_path, public_config)
-    _workbench(root, out)
+    _workbench(root, out, hosted)
     print(f"site: wrote {out.name}/")
 
 

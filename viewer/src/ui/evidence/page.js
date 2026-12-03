@@ -6,6 +6,7 @@ import {evidenceStatus} from '../scene/inspector.js';
 const KINDS = {measured: 'Measured', deterministic_check: 'Deterministic check', agent_visual_review: 'Agent visual review',
   synthetic_fixture: 'Synthetic fixture', assumption: 'Assumption', historical: 'Historical observation', unavailable: 'Unavailable'};
 const OUTCOMES = {pass: 'success', warn: 'warning', fail: 'failure', unavailable: 'unavailable', skipped: 'unavailable', informational: 'neutral'};
+const ATTEMPT_TONES = {succeeded:'success',failed:'failure',infrastructure_error:'failure'};
 const ACTIONS = 'https://github.com/mcbradd/terrain-tile-demo/actions';
 
 function link(base, path, label) {
@@ -37,43 +38,51 @@ function time(value) {
   return value ? element('time', {datetime: value}, value) : '';
 }
 
-function releaseCard(input) {
-  const card = element('article', {class: 'wb-card'}, element('h2', {}, 'Release status'));
+function releaseRows(input) {
   let release;
   try { release = input ? releaseStatus(input) : null; } catch { release = null; }
-  if (!release) {
-    card.append(status('unavailable', 'Current release verification unavailable'),
-      element('a', {href: ACTIONS}, 'Authoritative Actions record'));
-    return card;
-  }
-  const {viewed, lastVerified, latestAttempt} = release;
-  const deploymentMatches = input.deployment?.releaseId === viewed.releaseId &&
-    Number.isSafeInteger(input.deployment.generation) && input.deployment.generation > 0;
-  const pending = deploymentMatches && input.deployment.state === 'pending';
-  const verified = deploymentMatches && input.deployment.state === 'verified' && viewed.state === 'verified';
-  card.append(element('section', {class: 'wb-evidence-release-row'}, element('h3', {}, 'Release you are viewing'),
-    status(verified ? 'success' : 'neutral', verified ? 'Verified' : pending ? 'Verification pending' : 'Unverified'),
-    hashDisclosure(viewed.releaseId)),
-  element('section', {class: 'wb-evidence-release-row'}, element('h3', {}, 'Last verified release'), lastVerified
-    ? element('div', {}, time(lastVerified.verifiedAt), hashDisclosure(lastVerified.releaseId)) : status('unavailable', 'No verified release record')),
-  element('section', {class: 'wb-evidence-release-row'}, element('h3', {}, 'Latest attempt'),
-    latestAttempt.state === 'current' ? status(OUTCOMES[latestAttempt.outcome] ?? 'neutral', latestAttempt.outcome.replaceAll('_', ' ')) :
-      status('unavailable', latestAttempt.state === 'cached_stale' ? 'Latest attempt unavailable · last known result' : 'Latest attempt unavailable'),
-    time(latestAttempt.capturedAt), element('p', {}, element('a', {href: release.actionsUrl}, 'Authoritative Actions record'))));
-  return card;
+  const {viewed,lastVerified,latestAttempt} = release ?? {latestAttempt:{state:'unavailable'}};
+  const deployment = input?.deployment;
+  const matched = viewed && deployment?.releaseId === viewed.releaseId &&
+    Number.isSafeInteger(deployment.generation) && deployment.generation > 0;
+  const verified = matched && deployment.state === 'verified' && viewed.state === 'verified';
+  const labels = {pending:'Verification pending',restoring:'Restoration pending'};
+  const viewLabel = verified ? 'Verified' : (matched && labels[deployment.state]) || 'Current release verification unavailable';
+  const cached = latestAttempt.state === 'cached_stale';
+  const outcome = latestAttempt.outcome?.replaceAll('_',' ');
+  const latest = latestAttempt.state === 'current' ? status(ATTEMPT_TONES[latestAttempt.outcome] ?? 'neutral',outcome) :
+    status('unavailable',cached ? 'Latest attempt unavailable · last known result' :
+      latestAttempt.state === 'ambiguous' ? 'Latest attempt unavailable · conflicting records' : 'Latest attempt unavailable');
+  return [
+    element('section',{class:'wb-evidence-release-row'},element('h3',{},'Release you are viewing'),
+      status(verified ? 'success' : matched && labels[deployment.state] ? 'neutral' : 'unavailable',viewLabel),
+      viewed ? hashDisclosure(viewed.releaseId) : '',
+      matched ? element('p',{class:'wb-muted'},'Deployment generation ' + deployment.generation) : ''),
+    element('section',{class:'wb-evidence-release-row'},element('h3',{},'Last verified release'),lastVerified
+      ? element('div',{},lastVerified.cached ? status('unavailable','Verification endpoint unavailable · cached record') : '',
+        time(lastVerified.verifiedAt),hashDisclosure(lastVerified.releaseId))
+      : status('unavailable','No verified release record')),
+    element('section',{class:'wb-evidence-release-row'},element('h3',{},'Latest attempt'),latest,
+      cached ? element('p',{},'Last known outcome: ' + outcome) : '',
+      time(latestAttempt.capturedAt),
+      outcome && latestAttempt.runUrl ? element('p',{},element('a',{href:latestAttempt.runUrl},'Attempt run details')) : '',
+      element('p',{},element('a',{href:release?.actionsUrl ?? ACTIONS},'Authoritative Actions record'))),
+  ];
 }
 
-function observationCard(base, envelope, context, input) {
+function observationCard(base,envelope,context,input,{projectWide=false,bound=false} = {}) {
   const record = input?.record;
   const heading = typeof input?.label === 'string' ? input.label : 'Observation';
-  const card = element('article', {class: 'wb-card'}, element('h2', {}, heading));
-  if (!record || record.schema !== 1 || !Object.hasOwn(KINDS, record.kind) || !Object.hasOwn(OUTCOMES, record.status) ||
-      record.aoi !== context.aoi || record.profile !== context.profile || record.content_id !== envelope.contentId) {
+  const card = element('article',{class:'wb-card'},element(projectWide ? 'h3' : 'h2',{},heading));
+  if (!record || record.schema !== 1 || !Object.hasOwn(KINDS,record.kind) || !Object.hasOwn(OUTCOMES,record.status) ||
+      (!projectWide && (record.aoi !== context.aoi || record.profile !== context.profile)) ||
+      record.content_id !== envelope.contentId || (bound && !/^[a-f0-9]{64}$/.test(input.observationId))) {
     card.append(status('unavailable', 'No matching observation'));
     return card;
   }
   const surface = record.measurement_scope?.active_surface_id;
-  const surfaceMatches = !context.surfaceId || surface === context.surfaceId;
+  const surfaceMatches = projectWide || (bound ? !!context.surfaceId && surface === context.surfaceId
+    : !context.surfaceId || surface === context.surfaceId);
   const current = input.applicability === 'current' && surfaceMatches;
   const matchesCurrentSource = current && !['synthetic_fixture', 'historical', 'unavailable', 'assumption'].includes(record.kind);
   const classification = current ? KINDS[record.kind] : `${KINDS[record.kind]} · reference only`;
@@ -83,8 +92,9 @@ function observationCard(base, envelope, context, input) {
     card.append(status('unavailable', 'Current measurement unavailable'));
     return card;
   }
+  if (projectWide) card.append(element('p',{class:'wb-muted'},record.aoi + ' · ' + record.profile));
   const artifact = Array.isArray(record.artifacts) ? record.artifacts[0]?.path : undefined;
-  const source = link(base, artifact, 'Source record');
+  const source = link(base,input.path ?? artifact,'Source record');
   if (!source) {
     card.append(status('unavailable', 'Source record unavailable'));
     return card;
@@ -104,6 +114,7 @@ function observationCard(base, envelope, context, input) {
     return [element('dt', {}, key), element('dd', {}, `${value}${unit}`, threshold, ' ', link(base, artifact, 'Source'))];
   })));
   card.append(source);
+  if (input.path && artifact && input.path !== artifact) card.append(' ',link(base,artifact,'Supporting artifact'));
   if (record.measurement_scope?.boundary) card.append(element('p', {class: 'wb-muted'}, `Measurement scope · ${record.measurement_scope.boundary}`));
   return card;
 }
@@ -136,21 +147,26 @@ function workflowDiagram(base,value,records = []) {
 }
 
 /** Render public evidence projections supplied by W02/W04/W07/W08/W12. */
-export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,reportPath = () => 'report/technical.html',
+export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRelease,reportPath = () => 'report/technical.html',
   unityPath,videoPath,localBenchmarkPath,localBenchmarkAction} = {}) {
   let currentKey;
   let pending;
   let requestedSection;
+  let releasePending;
   let currentNotice;
   let currentProvenance = null;
   const heading = element('h1', {id: 'evidence-heading', tabindex: -1}, 'Evidence');
   const summary = element('p', {class: 'wb-muted'});
   const shortcuts = element('nav', {class: 'wb-tool-group', 'aria-label': 'Evidence routes'});
   const content = element('div',{class:'wb-evidence-sections'});
+  const releaseContent = element('div',{class:'wb-evidence-release','aria-live':'polite'},...releaseRows());
+  const refresh = loadRelease ? button('Refresh release status',() => refreshRelease()) : '';
+  const releaseCard = element('article',{class:'wb-card',id:'release-status'},
+    element('h2',{},'Release status'),refresh,releaseContent);
   const renderFacts = element('article',{class:'wb-card wb-evidence-current'});
   const provenance = element('article',{class:'wb-card wb-evidence-provenance'});
   const page = element('section', {class: 'wb-route-page wb-evidence-page', 'aria-labelledby': heading.id},
-    element('header',{},heading,summary,shortcuts),renderFacts,provenance,content);
+    element('header',{},heading,summary,shortcuts),renderFacts,provenance,releaseCard,content);
 
   function reveal(sectionId) {
     if (!['asset-revision-history','perforce-workflow'].includes(sectionId)) return;
@@ -172,13 +188,29 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,report
     return control;
   }
 
+  async function refreshRelease() {
+    if (!loadRelease) return;
+    releasePending?.abort();
+    releasePending = new AbortController();
+    const {signal} = releasePending;
+    refresh.setAttribute('aria-busy','true');
+    try {
+      const result = await loadRelease({signal});
+      if (!signal.aborted) releaseContent.replaceChildren(...releaseRows(result));
+    } catch {
+      if (!signal.aborted) releaseContent.replaceChildren(...releaseRows());
+    } finally {
+      if (!signal.aborted) refresh.removeAttribute('aria-busy');
+    }
+  }
+
   function render(context,envelope,workflows) {
     const matches = envelope?.schema === 1 && envelope.aoi === context.aoi && envelope.profile === context.profile &&
       /^[a-f0-9]{64}$/.test(envelope.contentId);
     const source = matches ? envelope : null;
     const values = source?.observations ?? [];
     const observations = element('section', {class: 'wb-cards'}, ...(values.length ? values.map(item =>
-      observationCard(projectBase, source, context, item)) : [element('article', {class: 'wb-card'}, element('h2', {}, 'Current observations'),
+      observationCard(projectBase,source,context,item,{bound:!!loadRelease})) : [element('article', {class: 'wb-card'}, element('h2', {}, 'Current observations'),
       status('unavailable', 'No matching evidence records'))]));
     const revisions = workflow(projectBase,'Asset revision history','asset-revision-history',
       workflows?.revisionHistory ?? source?.revisionHistory);
@@ -186,7 +218,12 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,report
       workflows?.perforceWorkflow ?? source?.perforceWorkflow);
     if (workflows?.scope && typeof workflows.scope === 'string') perforce.prepend(element('p',{class:'wb-muted'},workflows.scope));
     perforce.append(workflowDiagram(projectBase,workflows?.perforceDiagram,workflows?.perforceWorkflow));
-    content.replaceChildren(observations,releaseCard(source?.release),revisions,perforce);
+    const project = source?.projectObservations;
+    const projectWide = Array.isArray(project) && project.length ? element('section',
+      {class:'wb-cards','aria-label':'Project-wide evidence'},element('h2',{},'Project-wide evidence'),
+      ...project.map(item => observationCard(projectBase,source,context,item,{projectWide:true,bound:!!loadRelease}))) : '';
+    if (!loadRelease) releaseContent.replaceChildren(...releaseRows(source?.release));
+    content.replaceChildren(observations,projectWide,revisions,perforce);
     if (requestedSection) reveal(requestedSection);
   }
 
@@ -209,6 +246,7 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,report
   return {element:page,reveal,update(state,sceneData) {
     if (state.taskRoute !== 'evidence') {
       pending?.abort();
+      releasePending?.abort();
       currentKey = null;
       return;
     }
@@ -242,6 +280,7 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,report
     summary.textContent = `${aoi} · ${profile}${requested ? ' · showing the rendered context while the requested context loads' : ''}`;
     const key = JSON.stringify(context);
     if (currentKey === key) return;
+    if (currentKey == null) void refreshRelease();
     currentKey = key;
     shortcuts.replaceChildren(contextLink(projectBase, reportPath(aoi), context, 'Full report'),
       link(projectBase, 'gallery/', 'Component gallery'),

@@ -57,8 +57,11 @@ def test_site_tree_matches_13_9(served):
     assert (out / "library" / "catalog.html").is_file()
     for route in ("library", "report"):
         assert '<base href="../">' in (out / route / "index.html").read_text(encoding="utf-8")
+    for aoi in cfg["aois"]:
+        assert '<base href="../../">' in (out / "report" / aoi / "index.html").read_text(encoding="utf-8")
+    assert not {"sourceCommit", "unity_path", "evidence"} & cfg.keys()
     assert cfg["aois"][AOI] == tile["name"]
-    hosted = sorted(d.name for d in (out / "data").iterdir() if d.name != "entities")
+    hosted = sorted(d.name for d in (out / "data").iterdir() if (d / "tile.json").is_file())
     assert sorted(cfg["aois"]) == hosted, "every hosted AOI is offered in the HUD switch (D-22)"
     html = (out / "index.html").read_text(encoding="utf-8")
     assert "default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'" in html
@@ -111,6 +114,13 @@ def test_integrated_pbr_scene_and_target_lifetime(served):
 def test_production_workbench_routes(served):
     result = subprocess.run(["node", "tests/production_workbench_check.mjs", served + "/"], cwd=ROOT,
                             capture_output=True, text=True, timeout=45)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.functional
+def test_production_release_status_with_simulated_endpoints(served):
+    result = subprocess.run(["node", "tests/production_release_status_check.mjs", served + "/"], cwd=ROOT,
+                            capture_output=True, text=True, timeout=90)
     assert result.returncode == 0, result.stdout + result.stderr
 
 

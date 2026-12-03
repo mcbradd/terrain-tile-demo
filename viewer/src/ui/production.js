@@ -3,10 +3,10 @@ import {createDisplayLab, createXrEntryControls, createXrOverlay} from './displa
 import {createXrSessionController} from './display/xr-session.js';
 import {element} from './components/controls.js';
 import {createEvidencePage} from './evidence/page.js';
+import {createReleaseTransport} from './evidence/release-transport.js';
 import {createRouteCodec} from './routes.js';
 import {mountWorkbench} from './workbench.js';
 
-const hash = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const GENERATOR = 'ent_generator_portable_a';
 const pathname = (path, base) => new URL(path, base);
 
@@ -44,7 +44,8 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
   updateScene, setDisplay, retryChunk, updateReplay, attachXr, loadAnalysis, getStation, observeEvidence, runBenchmark}) {
   const {aoi,aois,contexts} = config ?? {};
   if (!aoi || !aois || !Object.hasOwn(aois,aoi)) throw new Error('Hosted places unavailable');
-  const base = new URL('.', document.baseURI);
+  const base = new URL('.',document.baseURI);
+  const release = config.evidence === true ? createReleaseTransport(base,{sourceCommit:config.sourceCommit ?? null}) : null;
   const profiles = Object.keys(profileInfo);
   const profileCatalog = Object.fromEntries(Object.keys(aois).map(id => {
     const supported = Array.isArray(contexts?.[id]) ? contexts[id].filter(profile => profiles.includes(profile)) : profiles;
@@ -114,11 +115,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
         reportPath:id => config.reports?.[id],
         unityPath:config.unity_path,videoPath:config.walkthrough_path,localBenchmarkAction:openBenchmark,
         loadWorkflow:config.asset_workflows === true ? ({signal}) => json(base,'data/workflows.json',{signal}) : undefined,
-        loadEvidence:config.evidence === true ? async (context,{signal}) => {
-          const projection = await json(base,'data/evidence.json',{signal});
-          const result = projection.contexts?.[context.aoi]?.[context.profile];
-          return hash(result?.contentId) ? result : null;
-        } : undefined});
+        loadEvidence:release?.loadEvidence,loadRelease:release?.loadRelease});
       return {assets:assets.element,evidence:evidence.element,openAsset:assets.open,revealEvidence:evidence.reveal,update(state,sceneData) {
         assets.update(state);
         evidence.update(state,sceneData);
