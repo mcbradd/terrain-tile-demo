@@ -1,0 +1,193 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {mkdir, readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {basename, resolve} from 'node:path';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const generator = 'ent_generator_portable_a';
+const scan = 'ent_scan_avocado_a';
+const prefix = '/terrain-tile-demo/';
+
+async function capture(page, name) {
+  const directory = process.env.UI_ASSET_CAPTURE_DIR;
+  if (!directory) return;
+  await mkdir(directory, {recursive: true});
+  await page.screenshot({path: resolve(directory, name), fullPage: true});
+}
+
+async function setup(t) {
+  const playground = await import(process.env.UI_PLAYWRIGHT_MODULE ?? 'playwright');
+  const esbuild = await import(process.env.UI_ESBUILD_MODULE ?? 'esbuild');
+  const browser = await playground.chromium.launch({...(process.env.UI_BROWSER_CHANNEL ? {channel: process.env.UI_BROWSER_CHANNEL} : {}),
+    args: ['--enable-unsafe-swiftshader']});
+  t.after(() => browser.close());
+  const assetNames = [[generator, 'Portable generator'], [scan, 'Avocado scan']];
+  const descriptors = new Map();
+  const rows = await Promise.all(assetNames.map(async ([id, name]) => {
+    const bytes = await readFile(resolve(root, `assets/entities/${id}/export/entity.json`));
+    const descriptor = JSON.parse(bytes);
+    descriptors.set(id, descriptor);
+    return {id, name, class: descriptor.class, version: descriptor.revision, entity_json: `${id}/entity.json`,
+      content_sha256: sha256(bytes), thumbnail: `${id}/${descriptor.preview.file}`, usage_domain: descriptor.usage_domain,
+      status: 'Published'};
+  }));
+  const evidenceFixture = JSON.parse(await readFile(resolve(root, 'tests/fixtures/evidence/v1/contract.json')));
+  const {record: observed, observation_id: observationId} = evidenceFixture.observations[0];
+  const evidence = {schema: 1, aoi: observed.aoi, profile: observed.profile, contentId: observed.content_id,
+    observations: [{label: 'Reference desktop frame interval', observationId, record: observed, applicability: 'current'},
+      {label: 'Unrelated device', record: {...observed, aoi: 'beta'}, applicability: 'current'}],
+    release: {viewed: {contentId: observed.content_id, releaseId: 'b'.repeat(64), sourceCommit: 'b'.repeat(40)},
+      deployment: {releaseId: 'b'.repeat(64), state: 'pending', generation: 2},
+      lastVerified: {contentId: observed.content_id, releaseId: 'a'.repeat(64), sourceCommit: 'a'.repeat(40),
+        verifiedAt: '2026-12-01T00:00:00Z'}, nowMs: Date.parse('2026-12-03T00:00:00Z')},
+    revisionHistory: [{label: 'Rejected revision fixture', detail: 'Synthetic workflow result', artifact: 'reports/alpha/index.html'}],
+  };
+  const bundled = await esbuild.build({write: false, bundle: true, format: 'esm', platform: 'browser',
+    nodePaths: process.env.UI_NODE_MODULES ? [process.env.UI_NODE_MODULES] : [], stdin: {resolveDir: root, contents: `
+      import {createAssetsPage} from './viewer/src/ui/assets/browser.js';
+      import {createAssetStudio} from './viewer/src/ui/assets/studio.js';
+      import {createEvidencePage} from './viewer/src/ui/evidence/page.js';
+      import {createRouteCodec} from './viewer/src/ui/routes.js';
+      import {mountWorkbench} from './viewer/src/ui/workbench.js';
+      const base = new URL('/terrain-tile-demo/', location.origin);
+      const root = document.getElementById('experiment');
+      const rows = ${JSON.stringify(rows)};
+      if (location.pathname.endsWith('/studio/')) {
+        const descriptor = ${JSON.stringify(descriptors.get(generator))};
+        const descriptorUrl = new URL('data/entities/${generator}/entity.json', base);
+        const studio = createAssetStudio({descriptor, descriptorUrl, row: rows[0]});
+        root.append(studio.element); studio.start(); window.takeView = studio.captureView;
+      } else {
+        const routes = createRouteCodec({baseUrl:base,defaultAoi:'alpha',places:{alpha:{profiles:['desktop'],defaultProfile:'desktop'}}});
+        mountWorkbench(root,{canvas:document.createElement('canvas'),routes,places:[['alpha','Test place']],address:location.href,
+          bridge:{loadContext(request,{publish}){
+            publish({version:1,activeSurfaceId:'${observed.measurement_scope.active_surface_id}',coverage:'settled',
+              items:rows.map(row=>({id:row.id,origin:'public'}))});
+          }},extraPages({selectItem}){
+            const a=createAssetsPage({projectBase:base,selectItem,loadRevisions:async()=>[{
+              id:'${generator}',title:'Portable generator',class:'generator',revision:2,current:true,status:'current',
+              descriptor:{file:'${generator}/entity.json',sha256:rows[0].content_sha256},direct_uses:[{type:'scene',id:'anza_borrego_01'}]}]});
+            const e=createEvidencePage({projectBase:base,loadEvidence:async()=>(${JSON.stringify(evidence)}),reportPath:()=> 'reports/alpha/index.html'});
+            return {assets:a.element,evidence:e.element,update:state=>{a.update(state);e.update(state);}};
+          }});
+      }
+    `}});
+  const css = ['viewer/src/ui/theme.css', 'viewer/src/ui/components/components.css', 'viewer/src/ui/scene/workbench.css',
+    'viewer/src/ui/assets/assets.css', 'viewer/src/ui/evidence/evidence.css'];
+  const stylesheet = (await Promise.all(css.map(path => readFile(resolve(root, path), 'utf8')))).join('\n');
+  const types = {'.json': 'application/json', '.png': 'image/png', '.glb': 'model/gltf-binary', '.md': 'text/markdown'};
+  const server = createServer(async (request, response) => {
+    const path = new URL(request.url, 'http://localhost').pathname;
+    if (path === `${prefix}fixture.mjs`) return response.writeHead(200, {'Content-Type': 'text/javascript'}).end(bundled.outputFiles[0].contents);
+    if (path === `${prefix}fixture.css`) return response.writeHead(200, {'Content-Type': 'text/css'}).end(stylesheet);
+    if (path === `${prefix}data/entities/library.json`) {
+      return response.writeHead(200, {'Content-Type': 'application/json'}).end(JSON.stringify({entities: rows}));
+    }
+    const match = /^\/terrain-tile-demo\/data\/entities\/([a-z_]+)\/([A-Za-z0-9_.-]+)$/.exec(path);
+    if (match && descriptors.has(match[1])) {
+      const name = match[2];
+      const type = types[name.slice(name.lastIndexOf('.'))];
+      if (type) {
+        try {
+          const bytes = await readFile(resolve(root, 'assets/entities', match[1], 'export', basename(name)));
+          return response.writeHead(200, {'Content-Type': type}).end(bytes);
+        } catch { /* Unknown fixture assets are unavailable. */ }
+      }
+    }
+    if ([prefix, `${prefix}library/`, `${prefix}report/`, `${prefix}studio/`].includes(path)) {
+      return response.writeHead(200, {'Content-Type': 'text/html'}).end(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="icon" href="data:,"><link rel="stylesheet" href="${prefix}fixture.css">
+        <main class="wb-shell" id="experiment"></main><script type="module" src="${prefix}fixture.mjs"></script>`);
+    }
+    return response.writeHead(404).end();
+  });
+  await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  return {browser, base: `http://127.0.0.1:${server.address().port}${prefix}`, descriptors};
+}
+
+test('own assets browse and actual portable rule exercise immutable fixture bytes', async t => {
+  const {browser, base, descriptors} = await setup(t);
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}});
+  const requests = [];
+  const errors = [];
+  page.on('request', request => requests.push(request.url()));
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(base);
+  assert.equal(requests.some(url => url.endsWith('library.json')), false);
+  await page.getByRole('button', {name: 'Assets', exact: true}).click();
+  await page.getByRole('button', {name: 'Inspect Portable generator'}).waitFor();
+  await page.getByLabel('Search assets').fill('no matching fixture');
+  await page.getByText('No matching assets').waitFor();
+  await page.getByLabel('Search assets').clear();
+  await page.getByRole('button', {name: 'Inspect Portable generator'}).click();
+  await page.locator('canvas[data-lod="0"]').waitFor();
+  assert.equal(await page.getByRole('button', {name: 'Start rotation'}).getAttribute('aria-pressed'), 'false');
+  await page.getByRole('tab', {name: 'Evidence'}).click();
+  await page.getByRole('button', {name: 'Run validation'}).click();
+  await page.getByText(/401 \/ 400 triangles/).waitFor();
+  await capture(page, 'generator-validation.png');
+  await page.getByRole('button', {name: 'Use corrected fixture'}).click();
+  await page.getByRole('button', {name: 'Run validation'}).click();
+  await page.getByText(/400 \/ 400 triangles/).waitFor();
+  const lod2 = descriptors.get(generator).lods.find(lod => lod.n === 2);
+  const download = await page.request.get(`${base}data/entities/${generator}/${lod2.file}`);
+  assert.equal(sha256(await download.body()), lod2.sha256);
+  await page.getByRole('button', {name: 'Show revision history'}).click();
+  await page.getByText('Where used · scene: anza_borrego_01').waitFor();
+  await page.getByRole('button', {name: 'Back to assets'}).click();
+  await page.getByRole('button', {name: 'Inspect Avocado scan'}).click();
+  await page.locator('canvas[data-lod="0"]').waitFor();
+  await page.getByRole('tab', {name: 'Evidence'}).click();
+  await page.getByText('Inspection only · processed third-party scan').waitFor();
+  await page.getByRole('link', {name: 'Scan source'}).waitFor();
+  await page.locator('.wb-studio-preview').getByText(/Width × height × depth.*0.118 m/).waitFor();
+  await capture(page, 'scan-attribution.png');
+  assert.deepEqual(errors, []);
+});
+
+test('real turntable preserves camera and lighting when comparing LODs or diagnostic textures', async t => {
+  const {browser, base} = await setup(t);
+  const page = await browser.newPage({viewport: {width: 1280, height: 800}});
+  const errors = [];
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto(`${base}studio/`);
+  await page.locator('canvas[data-lod="0"]').waitFor();
+  const original = await page.evaluate(() => window.takeView());
+  assert.equal(original.spinning, false);
+  await page.getByLabel('LOD').selectOption('2');
+  await page.locator('canvas[data-lod="2"]').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.takeView()), original);
+  const lit = await page.locator('canvas').screenshot();
+  await page.getByLabel('Diagnostic channel').selectOption('normal');
+  const normal = await page.locator('canvas').screenshot();
+  assert.notEqual(sha256(normal), sha256(lit));
+  assert.deepEqual(await page.evaluate(() => window.takeView()), original);
+  await page.locator('canvas').focus();
+  await page.keyboard.press('ArrowLeft');
+  assert.notDeepEqual((await page.evaluate(() => window.takeView())).camera, original.camera);
+  await page.getByRole('button', {name: 'Reset view'}).click();
+  assert.deepEqual(await page.evaluate(() => window.takeView()), original);
+  assert.deepEqual(errors, []);
+});
+
+test('evidence preserves project-base links and separates pending, verified and unavailable identities', async t => {
+  const {browser, base} = await setup(t);
+  const page = await browser.newPage({viewport: {width: 320, height: 568}, hasTouch: true});
+  await page.goto(`${base}report/?aoi=alpha&profile=desktop&item=${generator}`);
+  await page.getByText('Verification pending', {exact: true}).waitFor();
+  await page.getByText('Last verified release', {exact: true}).waitFor();
+  await page.getByText('Latest attempt unavailable', {exact: true}).waitFor();
+  await page.getByText('No matching observation', {exact: true}).waitFor();
+  await page.getByText('16.667 ms').waitFor();
+  assert.equal(await page.getByRole('link', {name: 'Full report'}).getAttribute('href'),
+    `${base}reports/alpha/index.html?aoi=alpha&profile=desktop&item=${generator}`);
+  assert.equal(await page.getByRole('link', {name: 'Component gallery'}).getAttribute('href'), `${base}gallery/`);
+  await page.getByText('Read-only workflow evidence', {exact: true}).waitFor();
+  assert.equal(await page.locator('.wb-evidence-page').evaluate(node => node.scrollWidth <= node.clientWidth), true);
+  await capture(page, 'evidence-phone.png');
+});

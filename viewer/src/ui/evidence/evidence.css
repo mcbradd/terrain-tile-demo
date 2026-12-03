@@ -1,0 +1,11 @@
+.wb-evidence-page { padding-inline: max(16px, calc((100% - 1000px) / 2)); }
+.wb-evidence-page a { color: var(--wb-accent); text-underline-offset: .15em; overflow-wrap: anywhere; }
+.wb-evidence-page nav { column-gap: 16px; }
+.wb-evidence-sections { display: grid; gap: 16px; }
+.wb-evidence-release-row { display: grid; gap: 4px; border-block-start: 1px solid var(--wb-separator); padding-block-start: 8px; }
+.wb-evidence-release-row h3 { margin: 0; font-size: var(--wb-body-size); }
+.wb-evidence-release-row details { margin-block-start: 4px; }
+.wb-evidence-values { font-variant-numeric: tabular-nums; }
+.wb-evidence-values dd a { margin-inline-start: 4px; font-size: var(--wb-meta-size); }
+.wb-evidence-sections ol { margin: 0; padding-inline-start: 24px; }
+.wb-evidence-sections li + li { margin-block-start: 8px; }
