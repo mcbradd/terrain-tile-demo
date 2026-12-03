@@ -1,0 +1,100 @@
+name: Release candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact current main SHA
+        required: true
+        type: string
+      runtime_run_id:
+        description: Successful trusted runtime freeze run ID
+        required: true
+        type: string
+      runtime_manifest_sha256:
+        description: Exact frozen content-manifest.json SHA-256
+        required: true
+        type: string
+      evidence_release_id:
+        description: Numeric supplemental input draft release ID
+        required: true
+        type: string
+      evidence_manifest_sha256:
+        description: Exact supplemental manifest SHA-256
+        required: true
+        type: string
+
+permissions: {}
+
+env:
+  INPUT_SOURCE_SHA: ${{ inputs.source_sha }}
+  INPUT_RUNTIME_RUN_ID: ${{ inputs.runtime_run_id }}
+  INPUT_RUNTIME_SHA256: ${{ inputs.runtime_manifest_sha256 }}
+  INPUT_EVIDENCE_DRAFT_ID: ${{ inputs.evidence_release_id }}
+  INPUT_EVIDENCE_SHA256: ${{ inputs.evidence_manifest_sha256 }}
+
+jobs:
+  intake:
+    name: Read trusted inputs
+    if: github.repository == 'mcbradd/terrain-tile-demo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Authenticate prior freeze and supplemental draft
+        run: python3 tools/release/intake.py finalize --out build/release/intake
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: finalize-intake
+          path: build/release/intake/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+  finalize:
+    name: Verify and seal candidate
+    needs: intake
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          version: "0.11.8"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24.16.0"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: finalize-intake
+          path: build/release/intake
+      - run: uv sync --locked --no-build
+      - run: npm ci
+      - run: npx --no-install playwright install chromium firefox
+      - name: Assemble only outer evidence and check frozen bytes
+        run: uv run --locked python tools/release/build.py finalize --intake build/release/intake --out build/release/candidate
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: checked-pages-candidate
+          path: build/release/candidate/
+          compression-level: 0
+          retention-days: 90
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: attempt-identity
+          path: build/release/candidate/candidate-receipt.json
+          retention-days: 90
+          if-no-files-found: error

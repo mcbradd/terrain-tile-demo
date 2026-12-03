@@ -1,0 +1,36 @@
+name: Release terminal attempt
+
+on:
+  workflow_run:
+    workflows: ["Release candidate"]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: terrain-pages-status
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: >-
+      github.repository == 'mcbradd/terrain-tile-demo' &&
+      github.event.workflow_run.head_repository.full_name == 'mcbradd/terrain-tile-demo' &&
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+      pages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Authenticate terminal event and record only the attempt pointer
+        run: python3 tools/release/observe_attempt.py --event "$GITHUB_EVENT_PATH" --publish
+        env:
+          GH_TOKEN: ${{ github.token }}
