@@ -7,7 +7,7 @@ import {inspectCandidate,projectBase,sha256} from './experience_identity.mjs';
 import {liveSelection,PAGES_BASE} from './live_experience_identity.mjs';
 import {checkLiveStatus} from './live_status_check.mjs';
 import {launchStableBrowser} from './stable_browser.mjs';
-import {observeUiTiming} from './ui_timing_check.mjs';
+import {observeFit,observeUiTiming} from './ui_timing_check.mjs';
 
 const {values} = parseArgs({options:{candidate:{type:'string'},'base-url':{type:'string'},'manifest-sha256':{type:'string'},
   'release-id':{type:'string'},'candidate-sha256':{type:'string'},browser:{type:'string'},version:{type:'string'},
@@ -81,7 +81,7 @@ try {
     });
     if (values.case === 'S01') result = {S01:await routes(page)};
     else if (values.case === 'S02') result = {S02:await checkLiveStatus(page,base,{...binding,aoi:identity.config.aoi})};
-    else if (values.case === 'timing') result = {timing:await observeUiTiming(page,base)};
+    else if (values.case === 'timing') result = {timing:await observeUiTiming(page,base),fit:await observeFit(browser,values.browser,base)};
     else throw new Error('Unknown live case');
     await context.close();
   }

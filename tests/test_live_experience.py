@@ -6,8 +6,8 @@ import subprocess
 import pytest
 
 from tilepipe.release_archive import ReleaseError, digest_file
-from tools.release.live_experience import BROWSERS, summarize_cases, verify_shard, verify_status_rehearsal, verify_ui_timing
-from tools.release.publish_checked import _run_node, ObservedPagesPublisher, PagesPublisher
+from tools.release.live_experience import BROWSERS, summarize_cases, verify_fit_motion, verify_shard, verify_status_rehearsal, verify_ui_timing
+from tools.release.publish_checked import _run_node, LostSelection, ObservedPagesPublisher, PagesPublisher
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -142,3 +142,48 @@ def test_observer_runs_under_base_guard_and_reentry_cannot_reuse_failed_selectio
     assert calls == [("base-verify",4),("browser",4)]
     with pytest.raises(ReleaseError, match="outside its guarded selection"):
         publisher._observe_selection(None,"pages",4)
+
+
+@pytest.mark.parametrize("base_fails", [False, True])
+def test_post_verify_s02_keeps_failure_and_rechecks_selection_after_last_browser(tmp_path, monkeypatch, base_fails):
+    def base_status(*_args, **_kwargs):
+        if base_fails:
+            raise LostSelection("Selected baseline changed")
+        return {"commit": "7"*40}
+
+    def extra(_content, _base, _directory, _case, browser, _version, _identity, _sha, _runner):
+        seen.append(browser)
+        return {"observed": browser}
+
+    seen = []
+    state = {"generation": 4, "active": {"releaseId": IDENTITY["releaseId"], "deploymentCommit": IDENTITY["deploymentCommit"], "transition": "verified"}}
+    state_c = {"generation": 5, "active": {"releaseId": "8"*64, "deploymentCommit": "9"*40, "transition": "pending"}}
+    publisher = ObservedPagesPublisher(None,None,retained=lambda _:None,diagnostics=tmp_path)
+    monkeypatch.setattr(PagesPublisher,"_check_status_live",base_status)
+    monkeypatch.setattr(publisher,"_latest_state",lambda:(None,None,state_c))
+    monkeypatch.setattr("tools.release.publish_checked._binding",lambda *_args,**_kwargs:IDENTITY)
+    monkeypatch.setattr("tools.release.publish_checked._browser_versions",lambda _:VERSIONS)
+    monkeypatch.setattr("tools.release.publish_checked.observe_extra",extra)
+    monkeypatch.setattr("tools.release.publish_checked.verify_extra_result",lambda *_:None)
+    with pytest.raises(LostSelection):
+        publisher._check_status_live(state,None)
+    summary = json.loads(next(tmp_path.glob("*/summary.json")).read_bytes())
+    assert summary["status"] == "stale"
+    assert seen == ([] if base_fails else list(BROWSERS))
+    assert summary["stage"] == ("verified-pointer-baseline" if base_fails else "verified-pointer-recheck")
+    assert len(summary["browsers"]) == len(seen)
+
+
+def test_fit_receipts_distinguish_native_reduced_motion_and_live_driver_limits():
+    animated = {"start": [0]*8, "end": [1]*8, "durationMs": 300, "movingFrames": 10}
+    reduced = {**animated,"durationMs":0,"movingFrames":0}
+    interruptions = ["keyboard", "orientation", "resize", "route", "place", "destroy"]
+    gecko = {"animated":animated,"sheet":animated,"repeated":animated,"reduced":reduced,
+             "interruptions":interruptions,"livePreferenceChange":"unavailable in Firefox BiDi"}
+    verify_fit_motion(gecko,"firefox")
+    chrome = {**gecko,"interruptions":[*interruptions,"motion preference"],"livePreferenceChange":"verified"}
+    verify_fit_motion(chrome,"chrome")
+    with pytest.raises(ReleaseError, match="difference|preference"):
+        verify_fit_motion(chrome,"firefox")
+    with pytest.raises(ReleaseError, match="motion preference"):
+        verify_fit_motion({**chrome,"animated":{**animated,"durationMs":351}},"chrome")

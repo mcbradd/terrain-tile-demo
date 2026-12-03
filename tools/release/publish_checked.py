@@ -15,8 +15,8 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from tilepipe.evidence import canonical_bytes, parse_json
 from tilepipe.release_archive import ReleaseError, digest_file
 from tilepipe.release_github import FINALIZE_WORKFLOW, GitHub, exact_sha, numeric_id, trusted_run
-from tilepipe.release_publish import PagesBranch, PagesPublisher, PublicationFailed, load_checked
-from tilepipe.release_state import PROJECT_BASE, release_identity, terminal_attempt
+from tilepipe.release_publish import LostSelection, PagesBranch, PagesPublisher, PublicationFailed, load_checked
+from tilepipe.release_state import PROJECT_BASE, release_identity, terminal_attempt, token
 from tools.release.live_experience import BROWSERS, observe_extra, run_live_experience, verify_extra_result, verify_status_rehearsal
 from tools.release.observe_attempt import JOBS
 from tools.release.retain_checked import MAX_WRAPPER, retain, workflow_artifact
@@ -183,16 +183,22 @@ class ObservedPagesPublisher(PagesPublisher):
             self._selected_state = None
 
     def _check_status_live(self, state, content, *, restored=False):
-        receipt = super()._check_status_live(state,content,restored=restored)
         identity = _binding(content,state,transition="verified")
-        versions = _browser_versions(content)
         directory = Path(mkdtemp(dir=self.diagnostics, prefix=f"verified-ui-{state['generation']}-"))
+        output = directory / "summary.json"
+        try:
+            receipt = super()._check_status_live(state,content,restored=restored)
+            versions = _browser_versions(content)
+        except (ReleaseError, OSError, KeyError, TypeError, ValueError) as error:
+            output.write_bytes(canonical_bytes({"schema": 1, "phase": "live", **identity,
+                "status": "stale" if isinstance(error,LostSelection) else "fail",
+                "stage": "verified-pointer-baseline", "reason": str(error), "browsers": []}))
+            raise
         plan = directory / "expected.json"
         plan.write_bytes(canonical_bytes({"schema": 1, "phase": "live", "case": "W10F.3:S02:verified-deployment",
                                          **identity, "browserVersions": versions, "observedPagesCommit": receipt["commit"]}))
         plan_sha = digest_file(plan)
         completed = []
-        output = directory / "summary.json"
         summary = {"schema": 1, "phase": "live", "expectedManifestSha256": plan_sha,
                    **identity, "observedPagesCommit": receipt["commit"], "browsers": completed}
         try:
@@ -200,6 +206,13 @@ class ObservedPagesPublisher(PagesPublisher):
                 row = observe_extra(content, PROJECT_BASE, directory / name, "S02", name, versions[name], identity, plan_sha, _run_node)
                 verify_extra_result("S02", row, identity)
                 completed.append({"browser": name, **row})
+            _, _, latest = self._latest_state()
+            if (token(latest) != token(state) or latest["active"]["transition"] != "verified" or
+                    latest["active"]["deploymentCommit"] != identity["deploymentCommit"]):
+                raise LostSelection("A newer selection superseded the browser-observed verified pointer")
+        except LostSelection as error:
+            output.write_bytes(canonical_bytes({**summary, "status": "stale", "stage": "verified-pointer-recheck", "reason": str(error)}))
+            raise
         except (ReleaseError, OSError, KeyError, TypeError, ValueError) as error:
             output.write_bytes(canonical_bytes({**summary, "status": "fail", "browser": name, "reason": str(error)}))
             raise ReleaseError(f"Verified pointer UI observation did not complete. See {output}") from error
