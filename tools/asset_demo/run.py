@@ -90,7 +90,7 @@ def run(out: Path) -> dict:
         scratch = Path(temp)
         blender = Path(blender_exe())
         gate = AssetGate(ROOT, blender)
-        store = AssetStore(scratch / "revisions.db")
+        store = AssetStore(scratch / "revisions.db", gate)
         placement = scene_uses(ROOT)
         assets = ROOT / "assets/entities"
         prior_revision = json.loads((assets / GENERATOR / "asset.json").read_text(encoding="utf-8"))["revision"]
@@ -105,7 +105,7 @@ def run(out: Path) -> dict:
             stage = scratch / label
             stage.mkdir()
             write_staged_tree(stage, candidate[0]["id"], [candidate, *dependencies])
-            return store.register(stage, gate)
+            return store.register(stage)
 
         require(register("prior", parent, dependency, prior))
         require(register("scan", scan))

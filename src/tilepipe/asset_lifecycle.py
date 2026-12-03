@@ -21,6 +21,11 @@ CREATE TABLE IF NOT EXISTS current (id TEXT PRIMARY KEY, revision INTEGER NOT NU
 CREATE TABLE IF NOT EXISTS deprecated (id TEXT NOT NULL, revision INTEGER NOT NULL, replacement TEXT,
                                        PRIMARY KEY (id, revision));
 CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, result BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS validation_proofs (
+    sequence INTEGER PRIMARY KEY, id TEXT NOT NULL, revision INTEGER NOT NULL,
+    checker_sha256 TEXT NOT NULL, status TEXT NOT NULL, proof BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS validation_checker ON validation_proofs (checker_sha256, sequence);
 """
 
 
@@ -29,8 +34,9 @@ def _output(action: str, asset: str | None, status: str, **details) -> dict:
 
 
 class AssetStore:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, gate):
         self.path = path
+        self.gate = gate
         with closing(self._connect()) as db:
             db.executescript(_SCHEMA)
 
@@ -67,14 +73,45 @@ class AssetStore:
     def _ref(row):
         return {key: row[key] for key in ("id", "revision", "digest")}
 
-    def register(self, staged: Path, gate) -> dict:
-        verdict, assets = validate_candidate(staged, gate)
+    def _checker(self):
+        try:
+            return self.gate.checker_identity()
+        except (OSError, RuntimeError):
+            return None
+
+    @staticmethod
+    def _proofs(db, checker):
+        latest = {}
+        for row in db.execute("SELECT * FROM validation_proofs WHERE checker_sha256=? ORDER BY sequence", (checker,)):
+            key = (row["id"], row["revision"])
+            if row["status"] == "PASS":
+                latest[key] = parse_json(row["proof"])
+            else:
+                latest.pop(key, None)
+        return latest
+
+    @staticmethod
+    def _record_proof(db, asset, checker, status, proof):
+        db.execute("INSERT INTO validation_proofs(id, revision, checker_sha256, status, proof) VALUES (?, ?, ?, ?, ?)",
+                   (asset["id"], asset["revision"], checker, status, canonical_bytes(proof)))
+
+    def register(self, staged: Path) -> dict:
+        verdict, assets = validate_candidate(staged, self.gate)
         candidate = verdict["candidate"]
         asset_id = candidate["id"] if candidate else None
         with self._transaction(write=True) as db:
-            if verdict["status"] != "PASS":
-                return self._event(db, _output("register", asset_id, "FAIL", reason="validation_rejected", validation=verdict))
+            checker = verdict.get("checker_sha256")
+            current_checker = self._checker()
             existing = self._revisions(db)
+            if verdict["status"] != "PASS":
+                row = existing.get((asset_id, candidate["revision"])) if candidate else None
+                failure = verdict.get("failure", {}).get("code")
+                if (row and row["digest"] == candidate["digest"] and checker and checker == current_checker
+                        and failure in {"asset_gate_failure", "inspection_dependency_in_scene"}):
+                    self._record_proof(db, candidate, checker, "FAIL", verdict)
+                return self._event(db, _output("register", asset_id, "FAIL", reason="validation_rejected", validation=verdict))
+            if not checker or checker != current_checker:
+                return self._event(db, _output("register", asset_id, "FAIL", reason="stale_validation"))
             for asset in assets:
                 row = existing.get((asset.id, asset.record["revision"]))
                 if row and row["digest"] != asset.digest:
@@ -85,14 +122,16 @@ class AssetStore:
                 files = {name: digest_bytes(data) for name, data in asset.files.items()}
                 for name, data in asset.files.items():
                     db.execute("INSERT OR IGNORE INTO blobs VALUES (?, ?)", (files[name], data))
+                entry = {"id": proof, "result": check["result"], "checker_sha256": checker}
                 db.execute("INSERT OR IGNORE INTO revisions VALUES (?, ?, ?, ?, ?, ?)",
                            (asset.id, asset.record["revision"], asset.digest, canonical_bytes(asset.record),
-                            canonical_bytes(files), canonical_bytes({"id": proof, "result": check["result"]})))
+                            canonical_bytes(files), canonical_bytes(entry)))
+                self._record_proof(db, asset.record, checker, "PASS", entry)
             return self._event(db, _output("register", asset_id, "PASS", revision=candidate, proof=proof,
-                                           staged_digest=verdict["staged_digest"]))
+                                           checker_sha256=checker, staged_digest=verdict["staged_digest"]))
 
     @staticmethod
-    def _status(active, rows, deprecated):
+    def _status(active, rows, deprecated, proofs):
         statuses = {}
 
         def assess(asset):
@@ -104,6 +143,8 @@ class AssetStore:
                 statuses[asset] = "deprecated"
                 return statuses[asset]
             statuses[asset] = "broken"  # Fail closed if an invalid active cycle is encountered.
+            if key not in proofs:
+                return statuses[asset]
             for ref in parse_json(row["metadata"])["dependencies"]:
                 dep = ref["id"]
                 if (active.get(dep) != ref["revision"] or rows[dep, active[dep]]["digest"] != ref["digest"]
@@ -167,29 +208,37 @@ class AssetStore:
                 return reject("deprecated_revision")
 
             row = rows[key]
-            proof = parse_json(row["proof"])["result"]
+            checker = self._checker()
+            proofs = self._proofs(db, checker)
+            if key not in proofs:
+                return reject("stale_validation")
+            proof = proofs[key]["result"]
             if proof["portable"]["descriptor"]["schema"] not in schemas or proof["usage_domain"] != usage_domain:
                 return reject("incompatible_consumer")
-            before = self._status(active, rows, deprecated)
+            before = self._status(active, rows, deprecated, proofs)
             updated = {**active, asset: revision}
-            after = self._status(updated, rows, deprecated)
+            after = self._status(updated, rows, deprecated, proofs)
             if after[asset] != "active" or not self._availability(db, rows, deprecated, row, set()):
                 return reject("broken_revision")
+            if self._checker() != checker:
+                return reject("stale_validation")
             db.execute("INSERT INTO current VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision",
                        (asset, revision))
-            changes = self._impact(before, after, updated, rows)
+            changes = self._impact(before, after, updated, rows, proofs)
             return self._event(db, _output(action, asset, "PASS", previous=previous, revision=self._ref(row),
+                                           checker_sha256=checker, proof=proofs[key]["id"],
                                            compatibility={"descriptor_schemas": sorted(schemas), "usage_domain": usage_domain},
                                            impact=changes))
 
     @staticmethod
-    def _impact(before, after, active, rows):
+    def _impact(before, after, active, rows, proofs):
         changes = []
         for asset in sorted(before.keys() & after.keys()):
             if before[asset] == after[asset]:
                 continue
-            row = rows[asset, active[asset]]
-            proof = parse_json(row["proof"])
+            key = (asset, active[asset])
+            row = rows[key]
+            proof = proofs.get(key) or parse_json(row["proof"])
             changes.append({"revision": AssetStore._ref(row), "before": before[asset], "after": after[asset],
                             "export_sha256": proof["result"]["portable"]["sha256"],
                             "validation_id": proof["id"]})
@@ -220,22 +269,23 @@ class AssetStore:
                 reason = "unknown_revision"
             elif key in deprecated:
                 reason = "deprecated_revision"
-            before = self._status(active, rows, deprecated)
+            proofs = self._proofs(db, self._checker())
+            before = self._status(active, rows, deprecated, proofs)
             if replacement is not None and reason is None:
                 if replacement == asset or before.get(replacement) != "active":
                     reason = "invalid_replacement"
                 else:
                     source = parse_json(rows[key]["proof"])["result"]
-                    target = parse_json(rows[replacement, active[replacement]]["proof"])["result"]
+                    target = proofs[replacement, active[replacement]]["result"]
                     if (source["usage_domain"], source["portable"]["descriptor"]["class"]) != (
                             target["usage_domain"], target["portable"]["descriptor"]["class"]):
                         reason = "incompatible_replacement"
             if reason:
                 return self._event(db, _output("deprecate", asset, "FAIL", reason=reason))
             db.execute("INSERT INTO deprecated VALUES (?, ?, ?)", (asset, revision, replacement))
-            after = self._status(active, rows, {**deprecated, key: replacement})
+            after = self._status(active, rows, {**deprecated, key: replacement}, proofs)
             return self._event(db, _output("deprecate", asset, "PASS", revision=self._ref(rows[key]), replacement=replacement,
-                                           impact=self._impact(before, after, active, rows)))
+                                           impact=self._impact(before, after, active, rows, proofs)))
 
     @staticmethod
     def _used_by(rows, active):
@@ -278,12 +328,13 @@ class AssetStore:
         with self._transaction() as db:
             active, rows, deprecated = self._current(db), self._revisions(db), self._deprecated(db)
             graph = self._used_by(rows, active)
-            statuses = self._status(active, rows, deprecated)
+            proofs = self._proofs(db, self._checker())
+            statuses = self._status(active, rows, deprecated, proofs)
             entries = []
             for key, row in rows.items():
                 asset_id, revision = key
                 current = active.get(asset_id) == revision
-                proof = parse_json(row["proof"])
+                proof = proofs.get(key) or parse_json(row["proof"])
                 checks = proof["result"]
                 portable = checks["portable"]["descriptor"]
                 metadata = parse_json(row["metadata"])
@@ -302,7 +353,8 @@ class AssetStore:
                     "bbox_m": bounds, "units": "m", "replacement": deprecated.get(key),
                     "source_refs": [{"file": checks["source"]["file"], "sha256": checks["source"]["sha256"]}],
                     "provenance": portable.get("provenance", {"kind": "legacy", "license": metadata["license"]}),
-                    "validation": {"id": proof["id"], "status": "PASS" if status != "broken" else "stale"},
+                    "validation": {"id": proof["id"], "status": "PASS" if key in proofs and status != "broken" else "stale",
+                                   "checker_sha256": proof.get("checker_sha256")},
                     **self._uses(asset_id, graph if current else {}, scene_uses or {} if current else {}),
                 })
             return {"schema": 1, "kind": "asset-revisions", "assets": entries}

@@ -35,15 +35,61 @@ def fixture_gate(asset):
                          "sha256": digest_bytes(data)}}
 
 
+class FixtureGate:
+    def __init__(self, rules=Path(__file__)):
+        self.rules = rules
+
+    def checker_identity(self):
+        return digest_bytes(self.rules.read_bytes())
+
+    def __call__(self, revision):
+        return fixture_gate(revision)
+
+
+def test_changed_checker_requires_new_proof_for_promotion_and_rollback(tmp_path):
+    rules = tmp_path / "checker.py"
+    rules.write_text("# original trusted check\n", encoding="utf-8")
+    store = AssetStore(tmp_path / "assets.db", FixtureGate(rules))
+
+    def stage(number):
+        location = tmp_path / f"check-{number}"
+        location.mkdir()
+        write_staged_tree(location, LEAF, [asset(revision=number)])
+        return location
+
+    first, second = stage(1), stage(2)
+    original = store.register(first)
+    assert store.promote(LEAF, 1, None)["status"] == "PASS"
+    assert store.register(second)["status"] == "PASS"
+    immutable = store.revision_bytes(LEAF, 1)
+
+    rules.write_text("# updated trusted check\n", encoding="utf-8")
+    assert store.promote(LEAF, 2, 1)["reason"] == "stale_validation"
+    assert store.register(second)["status"] == "PASS"
+    assert store.promote(LEAF, 2, 1)["status"] == "PASS"
+    assert store.rollback(LEAF, 1, 2)["reason"] == "stale_validation"
+    renewed = store.register(first)
+    assert renewed["proof"] != original["proof"]
+    assert renewed["revision"] == original["revision"]
+    assert store.rollback(LEAF, 1, 2)["status"] == "PASS"
+    assert store.revision_bytes(LEAF, 1) == immutable
+    first_row = next(item for item in store.catalog()["assets"] if item["revision"] == 1)
+    assert first_row["validation"]["id"] == renewed["proof"]
+    assert [event["proof"] for event in store.events()
+            if event["action"] == "register" and event["revision"]["revision"] == 1] == [
+        original["proof"], renewed["proof"],
+    ]
+
+
 def register(store, tmp_path, candidate, *dependencies):
     stage = tmp_path / f"stage-{len(list(tmp_path.glob('stage-*')))}"
     stage.mkdir()
     write_staged_tree(stage, candidate[0]["id"], [candidate, *dependencies])
-    return store.register(stage, fixture_gate)
+    return store.register(stage)
 
 
 def test_immutable_history_and_transitive_invalidation(tmp_path):
-    store = AssetStore(tmp_path / "assets.db")
+    store = AssetStore(tmp_path / "assets.db", FixtureGate())
     leaf = asset()
     bridge = asset(BRIDGE, parents=[leaf])
     parent = asset(PARENT, parents=[bridge])
@@ -80,7 +126,7 @@ def test_immutable_history_and_transitive_invalidation(tmp_path):
 
 
 def test_inspection_revision_cannot_satisfy_scene_dependency(tmp_path):
-    store = AssetStore(tmp_path / "assets.db")
+    store = AssetStore(tmp_path / "assets.db", FixtureGate())
     scan = asset(data=b"scan")
     assert register(store, tmp_path, scan)["status"] == "PASS"
     assert store.promote(LEAF, 1, None)["reason"] == "incompatible_consumer"
@@ -90,7 +136,7 @@ def test_inspection_revision_cannot_satisfy_scene_dependency(tmp_path):
 
 
 def test_deprecated_and_damaged_old_revisions_cannot_be_selected(tmp_path):
-    store = AssetStore(tmp_path / "assets.db")
+    store = AssetStore(tmp_path / "assets.db", FixtureGate())
     for revision in range(1, 4):
         assert register(store, tmp_path, asset(revision=revision))["status"] == "PASS"
     assert store.promote(LEAF, 1, None)["status"] == "PASS"
@@ -106,7 +152,7 @@ def test_deprecated_and_damaged_old_revisions_cannot_be_selected(tmp_path):
 
 
 def test_two_os_processes_compare_and_swap_only_one_promotes(tmp_path):
-    store = AssetStore(tmp_path / "assets.db")
+    store = AssetStore(tmp_path / "assets.db", FixtureGate())
     for revision in range(1, 4):
         assert register(store, tmp_path, asset(revision=revision))["status"] == "PASS"
     assert store.promote(LEAF, 1, None)["status"] == "PASS"
@@ -118,8 +164,12 @@ import sys
 import time
 from pathlib import Path
 from tilepipe.asset_lifecycle import AssetStore
-db, asset, revision, ready, start = sys.argv[1:]
-store = AssetStore(Path(db))
+db, asset, revision, ready, start, checker = sys.argv[1:]
+from tilepipe.asset_stage import digest_bytes
+class Gate:
+    def checker_identity(self):
+        return digest_bytes(Path(checker).read_bytes())
+store = AssetStore(Path(db), Gate())
 Path(ready).touch()
 until = time.monotonic() + 15
 while not Path(start).exists() and time.monotonic() < until:
@@ -134,7 +184,8 @@ print(json.dumps(store.promote(asset, int(revision), 1)))
     try:
         for revision in (2, 3):
             ready = tmp_path / f"ready-{revision}"
-            command = [sys.executable, "-c", program, str(store.path), LEAF, str(revision), str(ready), str(start)]
+            command = [sys.executable, "-c", program, str(store.path), LEAF, str(revision), str(ready), str(start),
+                       str(Path(__file__).resolve())]
             workers.append((ready, subprocess.Popen(command, env=env, stdout=subprocess.PIPE,
                                                     stderr=subprocess.PIPE, text=True)))
         deadline = time.monotonic() + 15

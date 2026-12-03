@@ -43,14 +43,14 @@ def run(args, root: Path) -> int:
     from tilepipe.cli import blender_exe
 
     action = args.asset_command
+    gate = AssetGate(root, Path(blender_exe()))
     if action == "validate":
-        gate = AssetGate(root, Path(blender_exe()))
         result, _ = validate_candidate(args.stage, gate)
     else:
         args.store.parent.mkdir(parents=True, exist_ok=True)
-        store = AssetStore(args.store)
+        store = AssetStore(args.store, gate)
         if action == "register":
-            result = store.register(args.stage, AssetGate(root, Path(blender_exe())))
+            result = store.register(args.stage)
         elif action == "where-used":
             result = store.where_used(args.id, scene_uses(root))
         elif action == "deprecate":

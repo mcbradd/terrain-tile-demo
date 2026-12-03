@@ -4,11 +4,30 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 from tilepipe import asset_contract, config, entities
 from tilepipe.asset_stage import StageError, StagedAsset, digest_bytes, validate_staged_tree
 from tilepipe.evidence import canonical_bytes, parse_json
+from tilepipe.hashing import sha256_file
+
+_PYTHON_CHECKER_FILES = (
+    "asset_checks.py", "asset_contract.py", "asset_stage.py", "config.py", "entities.py", "evidence.py",
+    "glb.py", "hashing.py", "portable_pbr.py", "validate/common.py", "validate/registry.py",
+    "validate/rules_entd.py", "validate/rules_tex.py", "schema/assets/staged-tree.schema.json",
+    "schema/entity.schema.json", "schema/entity/v2.schema.json", "schema/profile.schema.json",
+)
+_BLENDER_CHECKER_FILES = ("scripts/validate_blend.py", "tilepipe_tools/__init__.py",
+                         "tilepipe_tools/pipeline.py", "tilepipe_tools/rules.py")
+_CHECKER_MODULE_ROOT = Path(__file__).resolve().parent
+
+
+def _python_checks() -> dict[str, str]:
+    return {name: sha256_file(_CHECKER_MODULE_ROOT / name) for name in _PYTHON_CHECKER_FILES}
+
+
+_LOADED_PYTHON_CHECKS = _python_checks()
 
 
 class AssetGate:
@@ -21,6 +40,33 @@ class AssetGate:
         self.profiles = config.load_profiles(self.tool_root)
         self.lods = config.load_entity_lods(self.tool_root)
         self.max_texture_dim = min(profile["budget"]["max_texture_dim"] for profile in self.profiles.values())
+
+    def checker_identity(self) -> str:
+        from tilepipe.validate.rules_tex import GLTF_TOOL
+
+        if self.profiles != config.load_profiles(self.tool_root) or self.lods != config.load_entity_lods(self.tool_root):
+            raise RuntimeError("Asset checker policy changed since load")
+        node = shutil.which("node")
+        if node is None:
+            raise FileNotFoundError("Node is unavailable")
+        python_checks = _python_checks()
+        if python_checks != _LOADED_PYTHON_CHECKS:
+            raise RuntimeError("Loaded asset checker code changed on disk")
+        gltf_module = GLTF_TOOL.parents[1] / "node_modules/gltf-validator"
+        payload = {
+            "kind": "asset-checker-v1",
+            "timeout_seconds": self.timeout,
+            "python_checks": python_checks,
+            "blender_checks": {name: sha256_file(self.tool_root / "blender" / name) for name in _BLENDER_CHECKER_FILES},
+            "profiles": {path.name: sha256_file(path) for path in sorted((self.tool_root / "profiles").glob("*.toml"))},
+            "entity_lods": sha256_file(self.tool_root / "entity_lods.toml"),
+            "gltf_checker": sha256_file(GLTF_TOOL),
+            "gltf_package": {name: sha256_file(gltf_module / name)
+                             for name in ("package.json", "index.js", "module.mjs", "gltf_validator.dart.js")},
+            "executables": {"blender": sha256_file(self.blender), "node": sha256_file(Path(node)),
+                            "python": sha256_file(Path(sys.executable))},
+        }
+        return digest_bytes(canonical_bytes(payload))
 
     def _source_checks(self, scratch: Path, blend: Path, asset_id: str) -> list[dict]:
         from tilepipe.validate.registry import CATALOG
@@ -140,7 +186,21 @@ class AssetGate:
 
 def validate_candidate(root: Path, gate: AssetGate) -> tuple[dict, list[StagedAsset]]:
     """Require both native and portable checks and enforce scene usage across the closure."""
+    try:
+        checker = gate.checker_identity()
+    except (OSError, RuntimeError):
+        return {"schema": 1, "status": "FAIL", "staged_digest": None, "candidate": None, "checks": [],
+                "failure": {"code": "checker_unavailable"}}, []
     result, assets = validate_staged_tree(root, gate)
+    try:
+        current = gate.checker_identity()
+    except (OSError, RuntimeError):
+        current = None
+    if checker != current:
+        result["status"] = "FAIL"
+        result["failure"] = {"code": "checker_changed"}
+        return result, []
+    result["checker_sha256"] = checker
     if result["status"] == "PASS":
         domains = {check["id"]: check["result"]["usage_domain"] for check in result["checks"]}
         for asset in assets:
