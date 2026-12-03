@@ -154,6 +154,7 @@ def run(out: Path, *, revision_output: Path | None = None) -> dict:
                   "diff": {"before": before_doc["revision"], "after": after_doc["revision"],
                            "triangle_delta": [b["tris"] - a["tris"] for a, b in zip(before_doc["lods"], after_doc["lods"])],
                            "source_before": before_doc["source_blend_sha256"], "source_after": after_doc["source_blend_sha256"],
+                           "export_descriptor_after": digest_bytes(changed[1]["export/entity.json"]),
                            "material_before": before, "material_after": after},
                   "promotion_catalog": broken, "rollback_catalog": current}
         publish(store, current, out)

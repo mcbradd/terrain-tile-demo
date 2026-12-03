@@ -258,7 +258,8 @@ def prepare_public_inputs(lifecycle: Path, perforce: Path, output: Path) -> None
     expected = {f"{HERO}/{HERO}.blend": require_digest(raw_lifecycle["diff"]["source_after"])}
     for ref in corrected_files:
         name = safe_path(ref["file"])[-1]
-        expected[f"{HERO}/export/{name}"] = require_digest(ref["sha256"])
+        digest = raw_lifecycle["diff"]["export_descriptor_after"] if ref is corrected["descriptor"] else ref["sha256"]
+        expected[f"{HERO}/export/{name}"] = require_digest(digest)
     released = raw_perforce["released_inventory"]
     if not all(released.get(name) == digest for name, digest in expected.items()):
         raise ReleaseError("Lifecycle and Perforce corrected generator bytes differ")

@@ -104,7 +104,7 @@ def test_public_projection_rejects_different_corrected_bytes_before_copying(tmp_
     perforce = tmp_path / "perforce.json"
     out = tmp_path / "public"
     config.write_json(lifecycle, {
-        "diff": {"source_after": source},
+        "diff": {"source_after": source, "export_descriptor_after": descriptor["sha256"]},
         "rollback_catalog": {"assets": [
             {"id": HERO, "current": False, "descriptor": descriptor, "thumbnail": thumbnail, "lods": lods}
         ]},
