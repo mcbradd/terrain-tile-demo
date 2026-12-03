@@ -41,6 +41,14 @@ The setup file supplies schema 1 and these fields before measurement:
 
 The command derives the workload hashes, budgets, selected surfaces, required asset paths and checker fingerprints. It does not launch a browser or qualify a device. Select each sustained case from independently evaluated short traces using the fixed timing ranking. Build the six sustained observation contexts from those choices.
 
+Capture interactive movement, rapid switching and debug views separately from the 30 short timing cases. Use the disposal plan's first AOI/profile, alternate profile and checker hash. Supply the authenticated detached manifest and digest. Store the resulting `streaming-diagnostics.json` under `evidence/samples/w04-switching-streaming/` alongside the 20-cycle `resource-disposal.json`; declare both as raw samples in the same C01 role.
+
+```powershell
+node tools/capture/streaming_diagnostics.mjs --base <served-project-url> --aoi <first-aoi> --profile <first-profile> --alternate-profile <second-profile> --content-manifest <manifest.json> --content-manifest-sha256 <manifest-digest> --checker-hash <disposal-checker-hash> --out <fresh-diagnostics-directory>
+```
+
+The diagnostic producer uses a software-rendered browser for interactive ordering, renderer counts and residency. It records both movement cases, rapid supersession, and separate wireframe and LOD tint frames. These traces do not supply reference-device timing.
+
 `tools/release/check_candidate.py` runs the browser and full-artifact gates against the assembled candidate. Its CLI accepts `--candidate`, `--source-inputs`, `--source-commit`, `--freeze-receipt`, `--project-base`, and `--out`. It authenticates terminal core CI, rechecks source/runtime/evidence joins, geometry and art, native Blender, Unity replay, lifecycle and Perforce, the complete experience matrix, raw reference measurements, encoded media, and privacy. It emits exactly G0 through G6 only after every check passes. Outputs and diagnostic traces remain outside the publication tree.
 
 The finalizer seals the candidate before browser verification, so Evidence can check its identity during tests. It verifies that the gates leave every byte unchanged. This seal does not imply deployment or live verification: mutable attempt, deployed and verified pointers remain separate. The finalization workflow retains failure diagnostics and provisions a hash-pinned native Firefox for stable-browser checks.

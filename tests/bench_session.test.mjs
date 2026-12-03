@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {captureSession} from '../tools/capture/performance/session.mjs';
+import {captureSession, referenceWatchdogMs} from '../tools/capture/performance/session.mjs';
+
+test('reference watchdog includes declared warmup, short/sustained sample and sixty seconds',()=>{
+  assert.equal(referenceWatchdogMs(0),71_000);
+  assert.equal(referenceWatchdogMs(300_000),361_000);
+});
 
 function viewerFixture() {
   let listener;

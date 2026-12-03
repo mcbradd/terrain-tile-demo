@@ -4,6 +4,7 @@ import {evaluateRawCapture} from '../capture/performance/raw_acceptance.mjs';
 import {restoreCapture} from '../capture/performance/archive.mjs';
 import {rankSustainedWorkloads} from '../capture/performance/timing.mjs';
 import {checkPerformanceSurface} from './check_performance_surface.mjs';
+import {hasJsHeapObservation} from './check_streaming_diagnostics.mjs';
 async function boundedJson(path,maximum){
   const info=await stat(path);
   if(!info.isFile()||info.size>maximum)throw new Error('Input exceeds bounded JSON size');
@@ -22,6 +23,7 @@ if(values.rank&&values.out&&!values.raw&&!values.plan){
   result=evaluateRawCapture(raw,plan);
   if(result.status==='pass'){
     result.errors.push(...checkPerformanceSurface(raw,plan));
+    if(!hasJsHeapObservation(raw.jsHeap))result.errors.push('missing_separate_js_heap_observation');
     if(result.errors.length)result.status='fail';
   }
 }

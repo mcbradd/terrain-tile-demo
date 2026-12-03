@@ -10,6 +10,7 @@ import {AOIS,PROFILES,WORKLOADS} from './performance/workloads.mjs';
 import {evaluateTimingTrace,evaluateSustainedTrace} from './performance/timing.mjs';
 import {REFERENCE_LAYOUT,deviceEvidence,displayEvidence,qualifyReference} from './performance/reference_environment.mjs';
 import {bindCaptureBrowser,validateBinding,verifyServedRuntime} from './performance/content_binding.mjs';
+import {referenceWatchdogMs} from './performance/session.mjs';
 
 const {values:o} = parseArgs({options:{base:{type:'string'},aoi:{type:'string'},profile:{type:'string'},
   workload:{type:'string'},out:{type:'string'},device:{type:'string'},suite:{type:'string',default:'functional'},
@@ -76,6 +77,7 @@ try{
   const bindingBefore=binding?await verifyServedRuntime(base,binding,fetchBytes):null;
   const bundle=await build({stdin:{resolveDir:process.cwd(),contents:
     "export {captureSession} from './tools/capture/performance/session.mjs';\n"+
+    "export {observeJsHeap} from './viewer/src/streaming_telemetry.js';\n"+
     "export {createResourceInventory} from './viewer/src/resource_inventory.js';"},bundle:true,format:'iife',
     globalName:'TerrainCapture',write:false});
   browser=await chromium.launch({headless:software,args:software?
@@ -133,21 +135,23 @@ try{
     drawingBuffer:software?observed.drawingBuffer:REFERENCE_LAYOUT.drawingBuffer};
   await page.evaluate(bundle.outputFiles[0].text);
   await browserBinding?.beginTiming(o.aoi);
-  const outcome=await page.evaluate(async({environment,expected,durationMs})=>{
+  const outcome=await page.evaluate(async({environment,expected,durationMs,timeoutMs})=>{
     const inventory=TerrainCapture.createResourceInventory();
     if(window.tilepipe.resourceCapture)throw new Error('Resource collector already occupied');
     window.tilepipe.resourceCapture=inventory;
+    const before=TerrainCapture.observeJsHeap();
+    let result;
     try {
-      return {capture:await TerrainCapture.captureSession(window.tilepipe,
-        {environment,expected,durationMs,timeoutMs:durationMs+240000})};
+      result={capture:await TerrainCapture.captureSession(window.tilepipe,{environment,expected,durationMs,timeoutMs})};
     } catch (error) {
-      return {capture:error.capture,error:{code:error.code ?? 'capture_failed',message:error.message,
+      result={capture:error.capture,error:{code:error.code ?? 'capture_failed',message:error.message,
         cleanupErrors:error.cleanupErrors ?? []}};
     } finally {
       window.tilepipe.resourceCapture=null;
       inventory.dispose();
     }
-  },{environment,expected,durationMs:seconds*1000});
+    return {...result,jsHeap:{before,after:TerrainCapture.observeJsHeap()}};
+  },{environment,expected,durationMs:seconds*1000,timeoutMs:referenceWatchdogMs(seconds*1000)});
   const boundBrowser=browserBinding?.endTiming()??null;
   if(boundBrowser?.duringTimingRequests){
     outcome.error={code:'runtime_io_during_timing',message:'Reference timing overlaps new network requests'};
@@ -158,7 +162,7 @@ try{
     contentId:binding?.contentId??null,checkerHash:binding?.checkerHash??null,
     contentBinding:{before:bindingBefore,after:bindingAfter,browser:boundBrowser},
     aoi:o.aoi,profile:o.profile,workload,workloadHash:createHash('sha256').update(JSON.stringify(workload)).digest('hex'),
-    scope:o.suite,activeSurfaceId:observed.surface.active_surface_id,errors,...captured,
+    scope:o.suite,activeSurfaceId:observed.surface.active_surface_id,errors,...captured,jsHeap:outcome.jsHeap,
     captureFailure:outcome.error,
     timing:outcome.error?{status:'unavailable',unavailable:[outcome.error.code]}:
       seconds?evaluateSustainedTrace(captured.trace):evaluateTimingTrace(captured.trace),

@@ -27,12 +27,16 @@ REFERENCE_CHECKER_FILES = (
         "resources", "session", "timing", "validation", "workloads",
     )),
     "tools/release/check_measurements.py", "tools/release/check_performance.mjs",
-    "tools/release/check_performance_surface.mjs", "viewer/src/resource_inventory.js",
+    "tools/release/check_performance_surface.mjs", "tools/release/check_streaming_diagnostics.mjs",
+    "viewer/src/resource_inventory.js",
+    "viewer/src/streaming_telemetry.js",
 )
 DISPOSAL_CHECKER_FILES = (
     "tests/verify_resource_disposal.mjs", "tools/capture/performance/content_binding.mjs",
     "tools/capture/performance/resources.mjs", "tools/capture/performance/validation.mjs",
     "tools/release/check_disposal.mjs", "viewer/src/resource_inventory.js",
+    "tools/capture/streaming_diagnostics.mjs", "tools/release/check_streaming_diagnostics.mjs",
+    "viewer/src/streaming_telemetry.js",
 )
 
 
@@ -253,11 +257,12 @@ def _disposal_plan(candidate, performance):
     _check(manifest["kind"] == "content" and manifest["content_id"] == plan["contentId"],
            "G6 disposal plan does not identify the verified frozen content")
     plan["runtimeFiles"] = sum(row["scope"] == "runtime" for row in manifest["files"])
+    plan["contentManifestSha256"] = digest_file(candidate / "content-manifest.json")
     first, second = plan["first"], plan["second"]
     _check(first["aoi"] != second["aoi"] and first["profile"] != second["profile"],
            "G6 disposal probe must switch both AOI and profile")
     plan["contexts"] = {}
-    for context in (first, second):
+    for context in (first, second, {**first, "profile": second["profile"]}):
         aoi, profile = context["aoi"], context["profile"]
         _check(aoi in AOIS and profile in PROFILES, "G6 disposal plan has an unexpected context")
         root = candidate / "data" / aoi
@@ -268,8 +273,12 @@ def _disposal_plan(candidate, performance):
                    for chunk in tile["chunks"]]
         refining = [chunk for batch in overview["batches"] for chunk in batch["chunks"]]
         budget = tomllib.loads((ROOT / "profiles" / f"{profile}.toml").read_text(encoding="utf-8"))["budget"]
-        plan["contexts"][f"{aoi}/{profile}"] = {"budget": budget, "settled": sorted(settled, key=lambda row: row["id"]),
-                                                "refining": sorted(refining, key=lambda row: row["id"])}
+        plan["contexts"][f"{aoi}/{profile}"] = {
+            "budget": budget, "settled": sorted(settled, key=lambda row: row["id"]),
+            "refining": sorted(refining, key=lambda row: row["id"]),
+            "settledTextures": [row["sha256"] for row in tile["textures"]],
+            "refiningTextures": [row["sha256"] for row in overview["textures"]],
+        }
     return plan
 
 
@@ -292,6 +301,10 @@ def check_measurements(candidate: Path, observations: dict, performance_plan: di
         path = scratch / "disposal-plan.json"
         path.write_bytes(canonical_bytes(plan))
         disposal = _run_node("check_disposal.mjs", ["--raw", raw, "--plan", path], scratch / "disposal.json")
-        return {"status": "pass", "short": short, "sustained": sustained, "iteration": iteration, "disposal": disposal}
+        raw, _ = _raw(candidate, observations, "w04-switching-streaming", "streaming-diagnostics.json")
+        diagnostics = _run_node("check_streaming_diagnostics.mjs", ["--raw", raw, "--plan", path],
+                                scratch / "streaming-diagnostics.json")
+        return {"status": "pass", "short": short, "sustained": sustained, "iteration": iteration,
+                "disposal": disposal, "streaming_diagnostics": diagnostics}
     except (EvidenceError, KeyError, TypeError, AttributeError, OSError, StopIteration, subprocess.TimeoutExpired) as exc:
         raise ReleaseError("G6 data is missing, malformed or failed its bounded checker") from exc

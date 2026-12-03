@@ -9,6 +9,10 @@ function matchesSurface(sample, expected) {
     matchFields(sample.context, expected.context) && matchFields(sample.drawingBuffer, expected.drawingBuffer);
 }
 
+export function referenceWatchdogMs(durationMs, {warmupFrames=60, measuredFrames=600, refreshHz=60}={}) {
+  return Math.ceil(warmupFrames / refreshHz * 1000 + Math.max(durationMs, measuredFrames / refreshHz * 1000)) + 60_000;
+}
+
 // Explicit invocation only. Returns raw observations; never certifies its own environment.
 export function captureSession(viewer, {environment, expected, warmupFrames = 60, measuredFrames = 600,
   durationMs = 0, drainMs = 2000, timeoutMs = 420000, signal,
