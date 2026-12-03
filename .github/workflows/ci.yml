@@ -39,7 +39,7 @@ jobs:
       - name: Install pinned functional browser
         run: npx --no-install playwright install chromium
       - name: Require media encoding verification tools
-        run: Get-Command ffmpeg, ffprobe -ErrorAction Stop
+        run: ./tools/media/install_ffmpeg.ps1 -Out (Join-Path $env:RUNNER_TEMP 'terrain-ffmpeg')
       - name: Preflight the declared hosted core toolchain
         run: uv run tilepipe preflight --scope core
       - name: Record verification environment

@@ -85,11 +85,11 @@ jobs:
       - run: uv sync --locked --no-build
       - run: npm ci
       - run: npx --no-install playwright install chromium firefox
-      - name: Install pinned native Firefox and require media decoders
+      - name: Install pinned native Firefox and media decoders
         run: |
           $firefox = & tools/browser/install_firefox.ps1 -Out (Join-Path $env:RUNNER_TEMP 'terrain-firefox-161.0.1')
           "TERRAIN_FIREFOX_BINARY=$firefox" >> $env:GITHUB_ENV
-          Get-Command ffprobe, ffmpeg -ErrorAction Stop
+          ./tools/media/install_ffmpeg.ps1 -Out (Join-Path $env:RUNNER_TEMP 'terrain-ffmpeg')
       - name: Assemble only outer evidence and check frozen bytes
         run: uv run --locked python tools/release/build.py finalize --intake build/release/intake --out build/release/candidate
         env:
