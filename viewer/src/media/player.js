@@ -101,7 +101,9 @@ export async function mountMediaPlayer(root,{projectBase,returnTo,signal,fetchIm
       button.addEventListener('click',()=>start(chapter.start));item.append(button);list.append(item);
     }
     nav.append(list);
-    const links=el('p');links.append(el('a','Read transcript',{href:new URL('media/transcript.html',base)}),
+    const transcriptUrl=new URL('media/transcript.html',base);
+    transcriptUrl.searchParams.set('returnTo',safeReturn(base,returnTo));
+    const links=el('p');links.append(el('a','Read transcript',{href:transcriptUrl}),
       document.createTextNode(' · '),el('a','Download video',{href:new URL('media/walkthrough.mp4',base),download:'walkthrough.mp4'}));
     root.append(play,captionToggle,video,nav,links,el('p','Release '+manifest.content_id,{class:'media-identity'}));
     return {dispose,video};

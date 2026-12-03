@@ -103,6 +103,7 @@ def _walkthrough(root: Path, out: Path) -> None:
     target = out / "walkthrough"
     _copy(source / "index.html", target / "index.html")
     _copy(source / "player.css", target / "player.css")
+    _copy(source / "transcript.js", target / "transcript.js")
     opts = {"entryPoints": [str(source / "entry.js")], "outfile": str(target / "player.js")}
     result = subprocess.run([shutil.which("node"), "--input-type=module", "-e", _BUNDLE_JS], cwd=root,
                             input=json.dumps(opts), capture_output=True, text=True)
@@ -154,7 +155,7 @@ def build(root: Path, aoi: str) -> None:
     (out / ".nojekyll").write_bytes(b"")
     cfg_path = out / "config.json"  # the viewer reads `aoi` from here when the URL has no ?aoi= (17.14, D-16),
     # and fetches assets/room.jpg only when `room` is true
-    cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {"video_url": "", "repo_url": ""}
+    cfg = {"video_url": "", "repo_url": "", **(json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {})}
     # The normal workbench resolves route defaults from exactly this hosted catalog.
     hosted_tiles = {a: json.loads((dist / a / "tile.json").read_text(encoding="utf-8"))
                     for a, files in todo.items() if files is not None}

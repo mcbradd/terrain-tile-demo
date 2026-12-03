@@ -59,7 +59,7 @@ def check_candidate(candidate, source_inputs, witness, roles, policy, scratch, *
                     project_base="/terrain-tile-demo/", api=None):
     """No mutation of candidate bytes; no missing producer or unavailable gate is a pass."""
     from tools.release.check_unity import check_unity
-    from tilepipe.release_experience import check_experience
+    from tilepipe.release_experience import check_experience, check_frozen_task_observation
 
     if {role: row["kind"] for role, row in roles.items()} != REQUIRED_ROLES:
         raise ReleaseError("Candidate roles differ from independent verifier policy")
@@ -85,6 +85,10 @@ def check_candidate(candidate, source_inputs, witness, roles, policy, scratch, *
     results["art"] = passed(check_art_review(candidate, observations, roles, **identity), "Technical art review")
     results["operations"] = passed(check_operations(candidate, observations, roles, **identity,
         pins=parse_json((ROOT / "tools/p4_demo/pins.json").read_bytes())), "Asset and Perforce operations")
+    results["frozen_tasks"] = passed(check_frozen_task_observation(candidate,
+        observations["w10-candidate-tasks"], roles["w10-candidate-tasks"], **identity,
+        content_manifest_sha256=witness["content_manifest_sha256"],
+        browser_versions=policy["experience"]["browser_versions"]), "Frozen runtime tasks")
     with candidate_server(candidate, project_base) as viewer_base:
         core = scratch / "core"
         core.mkdir()

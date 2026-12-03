@@ -140,10 +140,16 @@ def assemble(plan: dict, candidate: Path, output: Path, *, ffmpeg="ffmpeg", ffpr
         paragraphs = "".join("<p>" + escape(cue["text"]) + "</p>" for cue in timeline["cues"]
                              if chapter["start"] <= cue["start"] < chapter["end"])
         sections.append(f'<section id="{chapter["id"]}"><h2>{escape(chapter["title"])}</h2>{paragraphs}</section>')
-    transcript = ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-                  '<title>Walkthrough transcript</title><main><h1>Walkthrough transcript</h1>'
-                  '<a href="../walkthrough/">Back to walkthrough</a>' + "".join(sections)
-                  + f"<footer>Content {content_id}</footer></main></html>")
+    contents = '<nav aria-label="Transcript chapters"><ol>' + "".join(
+        f'<li><a href="#{chapter["id"]}">{escape(chapter["title"])}</a></li>' for chapter in timeline["chapters"]) + '</ol></nav>'
+    transcript = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+                  '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                  '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\'; script-src \'self\'">'
+                  '<title>Walkthrough transcript · Terrain workbench</title><link rel="stylesheet" href="../walkthrough/player.css">'
+                  '</head><body><main class="media-transcript"><h1>Walkthrough transcript</h1>'
+                  '<a id="back-to-walkthrough" href="../walkthrough/">Back to walkthrough</a>' + contents + "".join(sections)
+                  + f'<footer class="media-identity">Content {content_id}</footer></main>'
+                  '<script src="../walkthrough/transcript.js"></script></body></html>')
     (media / "transcript.html").write_bytes(transcript.encode())
     check_chapters(chapter_doc, transcript, captions(vtt, duration, content_id), duration=duration, content_id=content_id)
     files = {"media/" + path.name: digest_file(path) for path in sorted(media.iterdir())}

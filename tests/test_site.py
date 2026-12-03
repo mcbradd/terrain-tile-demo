@@ -255,7 +255,7 @@ def test_config_json_holds_built_aoi_and_keeps_other_keys(served):
         authored = {"aoi": "stale", "video_url": "https://example.test/v", "extra": 1}
         path.write_text(json.dumps(authored), encoding="utf-8")
         site.build(ROOT, AOI)
-        assert json.loads(path.read_bytes()) == {**authored, **assembly}
+        assert json.loads(path.read_bytes()) == {"repo_url": "", **authored, **assembly}
         path.unlink()
         site.build(ROOT, AOI)
         assert json.loads(path.read_bytes()) == {**assembly, "video_url": "", "repo_url": ""}

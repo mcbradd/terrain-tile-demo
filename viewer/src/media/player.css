@@ -8,5 +8,8 @@ button{font:inherit;color:#e8edf4;background:#1a293c;border:1px solid #4d657d;bo
 button:hover{background:#263e56}video{display:block;width:100%;aspect-ratio:16/9;background:#05080d;
   border:1px solid #344457;border-radius:12px;margin:8px 0 24px}
 nav{display:flex;flex-wrap:wrap;gap:8px}nav button{margin:0}.media-identity{font-size:12px;overflow-wrap:anywhere}
+.media-transcript{max-width:800px}.media-transcript section{padding:20px 0;border-top:1px solid #344457;scroll-margin-top:20px}
+.media-transcript h2{font-size:24px;margin:0 0 12px}.media-transcript nav{display:block;margin:24px 0}
+.media-transcript nav a{display:inline-flex;align-items:center;min-height:44px}.media-transcript footer{padding-top:24px;color:#b7c5d7}
 @media(max-width:480px){main{padding:20px 16px}nav{display:grid}nav button{text-align:left;width:100%}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
