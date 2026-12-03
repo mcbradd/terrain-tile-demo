@@ -27,7 +27,7 @@ function defaultPage(task, label, body) {
 /**
  * Mount the DOM adapter. loadContext(request, {signal, publish}) publishes ordered surface snapshots.
  * The renderer owns canvas input and must discard aborted requests before attaching renderer data.
- * resize(rect), fit(rect, {margin, reducedMotion}), view(action), updateScene(state) and pick(point)
+ * resize(rect), fit(rect, {margin, deliberate, reducedMotion}), view(action), updateScene(state) and pick(point)
  * receive CSS-pixel geometry and stable identities. Usable canvas bounds exclude the shell and dock.
  */
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
@@ -63,13 +63,13 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     const {left, top, width, height} = canvas.getBoundingClientRect();
     return {left, top, width, height, dpr: window.devicePixelRatio || 1};
   };
-  const motion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function fit() {
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function fit(deliberate = false) {
     tracksOverview = true;
     const canvasRect = getRect();
     const sheet = wantsPanel() && layout.detail === 'sheet' ? panel.getBoundingClientRect() : null;
     const rect = unobscuredSceneRect(canvasRect, sheet);
-    if (rect.width > 0 && rect.height > 0) bridge.fit?.(rect, {canvasRect, margin: 24, reducedMotion: motion()});
+    if (rect.width > 0 && rect.height > 0) bridge.fit?.(rect, {canvasRect, margin: 24, deliberate, reducedMotion: motion.matches});
   }
   function measure() {
     if (events.signal.aborted) return;
@@ -78,6 +78,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     const resized = !rectBefore || Object.keys(rect).some(key => rect[key] !== rectBefore[key]);
     if (resized) {
       rectBefore = rect;
+      bridge.cancelFit?.();
       bridge.resize?.(rect);
     }
     const fitLayout = [viewport.width,viewport.height,layout.detail === 'dock' && wantsPanel()].join(':');
@@ -106,6 +107,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     const previous = state;
     state = reduce(state, action);
     if (state === previous) return;
+    if (state.taskRoute !== previous.taskRoute || state.sessionId !== previous.sessionId) bridge.cancelFit?.();
     if (state.contextRequest.generation !== previous.contextRequest.generation) startLoad();
     if (state.baseMap !== previous.baseMap || state.overlays !== previous.overlays ||
         state.displayPreview !== previous.displayPreview || state.selectedItem !== previous.selectedItem) notifyRenderer();
@@ -140,6 +142,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   }
 
   function startLoad() {
+    bridge.cancelFit?.();
     requestAbort?.abort();
     requestAbort = new AbortController();
     const {signal} = requestAbort;
@@ -208,7 +211,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const heading = element('h1', {id: 'workbench-place-heading', tabindex: -1});
   const loadStatus = element('div', {class: 'wb-loading', role: 'status'});
   const retry = button('Retry terrain', () => requestContext(state.aoi, state.contentProfile), {hidden: true});
-  const fitButton = button('Fit', fit);
+  const fitButton = button('Fit', () => fit(true));
   const north = button('', () => {
     northUp = !northUp;
     bridge.view?.({type: 'north-up', enabled: northUp});
@@ -248,7 +251,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
 
   const panelTitle = element('h2', {id: 'workbench-detail-heading', tabindex: -1}, 'Scene controls');
   const back = button('Close', () => setPanel(false));
-  const fitSheet = button('Fit visible area', fit, {hidden: true});
+  const fitSheet = button('Fit visible area', () => fit(true), {hidden: true});
   const baseMap = choices('Base map', 'base-map', [['terrain', 'Terrain'], ['slope', 'Slope'], ['surface', 'Surface']],
     state.baseMap, value => dispatch({type: 'base-map/change', value}));
   const layerRows = new Map(LAYERS.map(([id, label]) => {
@@ -498,6 +501,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   listen(window, 'resize', updateLayout);
   listen(window.visualViewport, 'resize', updateLayout);
   listen(coarse, 'change', readInput);
+  listen(motion, 'change', () => { if (motion.matches) bridge.cancelFit?.(); });
   if (history) listen(window, 'popstate', () => dispatch({type: 'navigation/restore', url: window.location.href}));
   const observer = new ResizeObserver(measure);
   observer.observe(canvas);

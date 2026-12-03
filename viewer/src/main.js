@@ -1871,6 +1871,7 @@ async function boot() {
     viewer.workbench = mountProductionWorkbench({
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
       resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,
+      cancelFit:camera.cancelFit, dispose:camera.dispose,
       projectSelection:projectWorkbenchSelection,retryChunk:retryWorkbenchChunk,
       setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,attachXr:attachWorkbenchXr,
       loadAnalysis:loadWorkbenchAnalysis,getStation:workbenchStation,observeEvidence:observeSceneEvidence,runBenchmark:options=>captureVisitorBenchmark(viewer,options),
