@@ -1,5 +1,6 @@
 import {createAssetsPage} from './assets/browser.js';
 import {createDisplayLab, createXrEntryControls, createXrOverlay} from './display/lab.js';
+import {assetUrl} from './assets/files.js';
 import {createXrSessionController} from './display/xr-session.js';
 import {element} from './components/controls.js';
 import {createEvidencePage} from './evidence/page.js';
@@ -19,7 +20,8 @@ async function json(base, path, {signal} = {}) {
 function guideActions(action,config,base,state) {
   if (action === 'provenance') return [{label:'Show source and provenance'}];
   if (action === 'generator') return [{label:'Open portable generator',value:GENERATOR}];
-  if (action === 'validation') return [{label:'Open portable validation',value:GENERATOR}];
+  if (action === 'validation') return [{label:'Open portable validation',value:GENERATOR},
+    {label:'Show Blender validation evidence',value:'native-blender'}];
   if (action === 'evidence') return [{label:'Open Evidence'}];
   if (action === 'replay') return [{label:'Open replay'}];
   if (action === 'revision') return [{label:'Asset revision history',value:'asset-revision-history'},
@@ -41,10 +43,24 @@ function guideActions(action,config,base,state) {
 }
 
 export function mountProductionWorkbench({canvas, config, profileInfo, loadContext, resize, fit, cancelFit, dispose, view, pick,
-  updateScene, projectSelection, setDisplay, retryChunk, updateReplay, attachXr, loadAnalysis, getStation, observeEvidence, runBenchmark}) {
+  updateScene, projectSelection, setDisplay, retryChunk, updateReplay, attachXr, loadAnalysis, getStation, observeEvidence, runBenchmark,readScale}) {
   const {aoi,aois,contexts} = config ?? {};
   if (!aoi || !aois || !Object.hasOwn(aois,aoi)) throw new Error('Hosted places unavailable');
   const base = new URL('.',document.baseURI);
+  const assetBase = new URL('data/entities/',base);
+  let previewRows;
+  async function loadPreview(item,{signal}) {
+    if (item.origin !== 'public' || !item.details?.assetId) return null;
+    if (!previewRows) {
+      const catalog = await json(assetBase,'library.json',{signal});
+      if (!Array.isArray(catalog.entities)) throw new Error('Asset preview catalog unavailable');
+      previewRows = catalog.entities;
+    }
+    const row = previewRows.find(entry => entry.id === item.details.assetId &&
+      (item.revision == null || entry.version === item.revision));
+    if (!row?.thumbnail) return null;
+    return {url:assetUrl(assetBase,row.thumbnail).href,alt:`${item.details.name} from the asset library`,caption:'Published asset preview'};
+  }
   const release = config.evidence === true ? createReleaseTransport(base,{sourceCommit:config.sourceCommit ?? null}) : null;
   const profiles = Object.keys(profileInfo);
   const profileCatalog = Object.fromEntries(Object.keys(aois).map(id => {
@@ -60,10 +76,12 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
 
   const app = mountWorkbench(root, {
     canvas,routes,places:Object.entries(aois),address:location.href,history:window.history,
-    name:'Terrain workbench',compactName:'Terrain',sourceLabel:'USGS terrain',
+    name:'Terrain workbench',compactName:'Terrain',sourceLabel:'USGS elevation',
+    sceneDescription:'Explore how public elevation data becomes interactive terrain.',
+    compactSceneDescription:'Terrain from USGS elevation.',loadPreview,
     guideOptions:{actions:(action,state) => guideActions(action,config,base,state)},
     runBenchmark:runBenchmark ? options => runBenchmark({...options,projectBase:base}) : undefined,
-    bridge:{resize,fit,cancelFit,dispose,view,pick,updateScene,projectSelection,retryChunk,updateReplay,loadAnalysis,getStation,observeEvidence,async loadContext(request,{signal,publish}) {
+    bridge:{resize,fit,cancelFit,dispose,view,pick,updateScene,projectSelection,retryChunk,updateReplay,loadAnalysis,getStation,observeEvidence,readScale,async loadContext(request,{signal,publish}) {
       try {
         if (xr?.getStatus().phase === 'active' || xr?.getStatus().phase === 'requesting') await xr.exit();
         if (signal.aborted) return;
@@ -122,7 +140,8 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
         unityPath:config.unity_path,videoPath:config.walkthrough_path,localBenchmarkAction:openBenchmark,
         loadWorkflow:config.asset_workflows === true ? ({signal}) => json(base,'data/workflows.json',{signal}) : undefined,
         loadEvidence:release?.loadEvidence,loadRelease:release?.loadRelease});
-      return {assets:assets.element,evidence:evidence.element,openAsset:assets.open,revealEvidence:evidence.reveal,update(state,sceneData) {
+      return {assets:assets.element,evidence:evidence.element,openAsset:assets.open,revealEvidence:evidence.reveal,
+        setGuideReturn:evidence.setGuideReturn,update(state,sceneData) {
         assets.update(state);
         evidence.update(state,sceneData);
       }};

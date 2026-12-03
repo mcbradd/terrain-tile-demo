@@ -613,7 +613,7 @@ async function loadEntities(prof, tile = viewer.tile, sceneDoc = viewer.scene, o
     const b = item.meta.bbox_m;
     const dim = Math.max(...b.max.map((v, i) => v - b.min[i]));
     const scale = item.meta.display.table_size_m / dim; // 0.025 / max(bbox dimensions)
-    entries.forEach((entry, index) => out.push({mesh, index, entry, scale, yTL:0, meta:item.meta,
+    entries.forEach((entry, index) => out.push({mesh, index, entry, scale, yTL:0, meta:item.meta,lod:n,
       selectionId:item.id + '-' + (entry.cell ? entry.cell.join('-') : index)}));
   }
   return out;
@@ -1238,13 +1238,33 @@ function attachWorkbenchScene(tile, sceneDoc, name, prof, stage, coverage) {
 
 function sceneItems(tile, entities = instances) {
   const items = new Map();
+  const names = new Map();
+  const counts = new Map();
+  const ordinals = new Map();
+  for (const {selectionId,meta,entry} of entities) {
+    const name = assetDisplayName(entry.entity,meta.title ?? meta.name);
+    names.set(selectionId,name);
+    counts.set(name,(counts.get(name) ?? 0) + 1);
+  }
   for (const item of entities) {
-    const {selectionId, meta, entry, yTL} = item;
-    const details = {name:assetDisplayName(entry.entity,meta.title ?? meta.name),assetId:entry.entity,
+    const {selectionId,meta,entry,yTL,lod} = item;
+    const name = names.get(selectionId);
+    const ordinal = (ordinals.get(name) ?? 0) + 1;
+    ordinals.set(name,ordinal);
+    const variant = meta.lods.find(row => row.n === lod);
+    const dimensions = meta.bbox_m.max.map((value,index) => (value-meta.bbox_m.min[index]).toFixed(2)).join(' × ');
+    const technicalFacts = [['Placement','Synthetic scene placement'],['Source dimensions',dimensions+' m']];
+    if (meta.revision != null) technicalFacts.push(['Asset revision',String(meta.revision)]);
+    if (Number.isInteger(lod)) technicalFacts.push(['Scene mesh','LOD '+lod]);
+    if (Number.isInteger(variant?.tris)) technicalFacts.push(['Scene mesh triangles',variant.tris.toLocaleString('en-US')]);
+    const source = [meta.provenance?.creator,meta.provenance?.license ?? meta.authoring?.license ?? meta.license].filter(Boolean).join(' · ');
+    const details = {name,assetId:entry.entity,
       type:meta.class ?? 'Scene entity', coordinates:`E ${(tile.origin.E0 + entry.x).toFixed(1)} m · N ${(tile.origin.N_top - entry.z).toFixed(1)} m · ${yTL.toFixed(1)} m NAVD88`,
-      source:meta.authoring?.license ?? meta.license ?? 'Tile-local placement'};
-    items.set(selectionId, {id:selectionId, origin:'public', revision:meta.revision, details});
-    if (!items.has(entry.entity)) items.set(entry.entity, {id:entry.entity, origin:'public', revision:meta.revision, details});
+      source:source || 'Tile-local placement',technicalFacts};
+    const listLabel = counts.get(name) > 1 ? `${name} ${ordinal} of ${counts.get(name)}` : name;
+    const placed = {id:selectionId,origin:'public',revision:meta.revision,details,listLabel};
+    items.set(selectionId,placed);
+    if (!items.has(entry.entity)) items.set(entry.entity,{...placed,id:entry.entity,aliasOf:selectionId});
   }
   return [...items.values()];
 }
@@ -1324,10 +1344,12 @@ function describeContext(tile,aoi,activeSurfaceId,coverage,{transfers,encoded,se
       coordinateCheck:tile.crs.epsg === 32600 + tile.crs.zone && [10,11].includes(tile.crs.zone) ?
         'Independent zone and MGRS fixtures check horizontal conversion within 2 m of the decoded 1 m cell centre.' : undefined,
       meshApproximation:tile.terrain_geometry?.version},
-    comparisons:Object.entries(tile.profiles).map(([profile,item]) => ({profile,
-      summary:item.terrain_tris.toLocaleString('en-US') + ' terrain triangles · ' +
-        item.error_px_nominal.toFixed(2) + ' px bound · 4 px boundary' +
-        (PROFILE_INFO[profile]?.projection ? ' · configured target ' + PROFILE_INFO[profile].projection.target_px + ' px' : '')})),
+    comparisons:Object.entries(tile.profiles).map(([profile,item]) => {
+      const {budget,projection} = PROFILE_INFO[profile] ?? {};
+      return {profile,triangles:item.terrain_tris,encodedBytes:item.web_payload_bytes,
+        error:item.error_px_nominal,target:projection?.target_px,drawLimit:budget?.draw_calls_max,
+        textureLimit:budget?.texture_bytes_max};
+    }),
     analysisReference:coverage === 'settled' && tile.terrain_geometry ?
       {aoi,sha256:tile.terrain_geometry.grid_sha256} : null,
     replayContext:makeReplayContext(tile),
@@ -1870,7 +1892,7 @@ async function boot() {
     const camera = createTerrainView({viewer, canvas, resetView, defaultView:DEFAULT_VIEW});
     viewer.workbench = mountProductionWorkbench({
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
-      resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,
+      resize, fit:camera.fit, view:camera.view,readScale:camera.readScale,pick:pickSceneItem, updateScene:updateWorkbenchScene,
       cancelFit:camera.cancelFit, dispose:camera.dispose,
       projectSelection:projectWorkbenchSelection,retryChunk:retryWorkbenchChunk,
       setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,attachXr:attachWorkbenchXr,

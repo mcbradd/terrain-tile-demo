@@ -170,7 +170,19 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
     }
   }
 
-  async function inspect(row,{focus = false,section = null,selectScene = true} = {}) {
+  function focusNativeProof() {
+    const link = [...detail.querySelectorAll('a')].find(node => node.textContent === 'Blender validation evidence');
+    if (link) link.focus();
+    else {
+      const note = element('p',{class:'wb-muted',tabindex:-1},'Current Blender validation evidence is unavailable.');
+      detail.querySelector('.wb-native-proof-status')?.remove();
+      note.classList.add('wb-native-proof-status');
+      detail.prepend(note);
+      note.focus();
+    }
+  }
+
+  async function inspect(row,{focus = false,section = null,selectScene = true,focusNative = false} = {}) {
     inspection?.abort();
     fetchRevision?.abort();
     studio?.dispose();
@@ -205,6 +217,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
         detail.replaceChildren(studio.element);
         studio.start();
         if (section) studio.show(section);
+        if (focusNative) focusNativeProof();
       } else if (descriptor.schema === 1) {
         detail.replaceChildren(element('article', {class: 'wb-card'}, element('h2', {}, 'Legacy asset'),
           element('p', {class: 'wb-muted'}, 'Preview and portable descriptor.'),
@@ -218,7 +231,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
       }
     } catch {
       if (!signal.aborted) detail.replaceChildren(status('failure', 'Asset details unavailable'),
-        button('Retry asset download', () => inspect(row,{focus:true,section,selectScene})));
+        button('Retry asset download', () => inspect(row,{focus:true,section,selectScene,focusNative})));
     }
   }
 
@@ -241,17 +254,19 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
     const row = mergedRows().find(item => item.id === (request?.id ?? lastSelectedId));
     requestedInspection = null;
     if (row) {
-      if (request && selected?.id === row.id && studio) studio.show(request.section);
-      else void inspect(row,{focus:!!request,section:request?.section,selectScene:false});
+      if (request && selected?.id === row.id && studio) {
+        studio.show(request.section);
+        if (request.focusNative) focusNativeProof();
+      } else void inspect(row,{focus:!!request,section:request?.section,selectScene:false,focusNative:request?.focusNative});
     } else {
       if (selected) returnToBrowse();
       result.replaceChildren(status('unavailable','Selected asset is unavailable in this catalog'));
     }
   }
 
-  return {element:page,open(id,section) {
+  return {element:page,open(id,section,{focusNative=false}={}) {
     if (!isStableId(id)) return;
-    requestedInspection = {id,section};
+    requestedInspection = {id,section,focusNative};
     openRequested();
   }, update(state) {
     if (state.taskRoute !== 'assets') {

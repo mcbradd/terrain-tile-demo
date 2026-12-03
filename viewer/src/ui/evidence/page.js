@@ -156,6 +156,7 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
   let currentSurfaceId;
   let surfaceDisclosure;
   let currentProvenance = null;
+  let returnToGuide;
   const heading = element('h1', {id: 'evidence-heading', tabindex: -1}, 'Evidence');
   const summary = element('p', {class: 'wb-muted'});
   const shortcuts = element('nav', {class: 'wb-tool-group', 'aria-label': 'Evidence routes'});
@@ -170,8 +171,18 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
   const renderFacts = element('article',{class:'wb-card wb-evidence-current'},element('h2',{},'Rendered scene'),
     quality.element,resources.element,device.element);
   const provenance = element('article',{class:'wb-card wb-evidence-provenance'});
+  const guideBack = button('Return to guide chapter',() => {
+    const back = returnToGuide;
+    setGuideReturn(null);
+    back?.();
+  },{hidden:true});
   const page = element('section', {class: 'wb-route-page wb-evidence-page', 'aria-labelledby': heading.id},
-    element('header',{},heading,summary,shortcuts),renderFacts,provenance,releaseCard,content);
+    element('header',{},heading,summary,shortcuts,guideBack),renderFacts,provenance,releaseCard,content);
+
+  function setGuideReturn(callback) {
+    returnToGuide = callback;
+    guideBack.hidden = !callback;
+  }
 
   function reveal(sectionId) {
     if (!['asset-revision-history','perforce-workflow'].includes(sectionId)) return;
@@ -248,7 +259,7 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
     }
   }
 
-  return {element:page,reveal,update(state,sceneData) {
+  return {element:page,reveal,setGuideReturn,update(state,sceneData) {
     if (state.taskRoute !== 'evidence') {
       pending?.abort();
       releasePending?.abort();

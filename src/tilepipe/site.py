@@ -71,7 +71,7 @@ def _copy(src: Path, dst: Path) -> None:
 def _workbench(root: Path, out: Path, hosted: dict) -> None:
     """Share one shell across root, Assets and Evidence routes."""
     source = root / "viewer" / "src" / "ui"
-    styles = ("theme.css", "components/components.css", "scene/workbench.css", "assets/assets.css",
+    styles = ("theme.css", "components/components.css", "scene/workbench.css", "scene/inspector.css", "assets/assets.css",
               "evidence/evidence.css", "display/display.css")
     styles_text = "\n".join((source / name).read_text(encoding="utf-8") for name in styles)
     (out / "workbench.css").write_text(styles_text, encoding="utf-8", newline="\n")
@@ -89,7 +89,7 @@ def _gallery(root: Path, out: Path) -> None:
     source = root / "viewer" / "src" / "ui"
     destination = out / "gallery"
     _copy(source / "gallery.html", destination / "index.html")
-    for name in ("theme.css", "components/components.css", "scene/workbench.css"):
+    for name in ("theme.css", "components/components.css", "scene/workbench.css", "scene/inspector.css"):
         _copy(source / name, destination / name)
     opts = {"entryPoints": [str(source / "gallery.js")], "outfile": str(destination / "gallery.js"),
             "format": "esm"}

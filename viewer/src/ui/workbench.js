@@ -31,8 +31,9 @@ function defaultPage(task, label, body) {
  * receive CSS-pixel geometry and stable identities. Usable canvas bounds exclude the shell and dock.
  */
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
-  name = 'Terrain workbench', compactName = name, sceneDescription = '', sourceLabel = '', extraPages = () => ({}),
-  presentation,guideOptions,runBenchmark,displayHint = 'Preview · physical readability unmeasured'} = {}) {
+  name = 'Terrain workbench', compactName = name, sceneDescription = '', compactSceneDescription = sceneDescription,
+  sourceLabel = '', extraPages = () => ({}),
+  presentation,guideOptions,runBenchmark,loadPreview,displayHint = 'Preview · physical readability unmeasured'} = {}) {
   const reduce = createUiReducer(routes);
   const names = new Map(places);
   const budgets = new Map(CONTENT_BUDGETS);
@@ -42,7 +43,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   let viewport;
   let compactToolbar = false;
   let panelPreference = null;
-  let pointerActive = false;
+  const activePointers = new Set();
   let layoutPending = false;
   let requestAbort;
   let sceneData = {};
@@ -57,6 +58,12 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   let selectedView = 'perspective';
   let northUp = false;
   let panelReturn;
+  let touchMode = 'select';
+  let presenter = false;
+  let savedPanelPreference;
+  let guideOriginRoute;
+  let nextScaleUpdate = 0;
+  let shownScale;
 
   const wantsPanel = () => state.taskRoute === 'scene' && (panelPreference ?? layout?.detail === 'dock');
   const getRect = () => {
@@ -168,9 +175,15 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   picker.element.classList.add('wb-place-select');
   picker.select.setAttribute('aria-label', 'Place');
   const guide = guideOptions ? createGuide({getContext:()=>state,
+    onChapterChange() {
+      guideOriginRoute = null;
+      extras.setGuideReturn?.(null);
+    },
     capture:()=>({aoi:state.aoi,profile:state.contentProfile,taskRoute:state.taskRoute,selectedItem:state.selectedItem,focused:document.activeElement,panelPreference,
       provenanceOpen:panel.querySelector('[data-wb-provenance]').open,replayOpen:panel.querySelector('[data-wb-replay]').open}),
     restore(snapshot) {
+      guideOriginRoute = null;
+      extras.setGuideReturn?.(null);
       panelPreference = snapshot.panelPreference;
       panel.querySelector('[data-wb-provenance]').open = snapshot.provenanceOpen;
       panel.querySelector('[data-wb-replay]').open = snapshot.replayOpen;
@@ -193,27 +206,67 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       if (action === 'generator' || action === 'validation') {
         const moved = state.taskRoute !== 'assets';
         if (moved) navigate('assets',true);
-        extras.openAsset?.(value,action === 'validation' ? 'Evidence' : 'Material');
+        const focusNative = value === 'native-blender';
+        const assetId = focusNative ? 'ent_generator_portable_a' : value;
+        extras.openAsset?.(assetId,action === 'validation' ? 'Evidence' : 'Material',{focusNative});
         return moved;
       }
       if (action === 'evidence' || action === 'revision') {
         const moved = state.taskRoute !== 'evidence';
+        if (action === 'revision') guideOriginRoute ??= state.taskRoute;
         if (moved) navigate('evidence',true);
-        if (value) extras.revealEvidence?.(value);
+        if (value) {
+          extras.setGuideReturn?.(() => {
+            navigate(guideOriginRoute ?? 'scene',true);
+            guideOriginRoute = null;
+            guide.focusAction(value);
+          });
+          extras.revealEvidence?.(value);
+        }
         return moved;
       }
       return false;
     },
   }) : null;
+  const helpSummary = element('summary',{},'Help');
+  const presenterEntry = button('Presenter view',() => setPresenter(true));
+  const presenterExit = button('Exit presenter',() => setPresenter(false),{hidden:true,class:'wb-button wb-presenter-exit'});
+  const helpCard = element('div',{class:'wb-card wb-help-card'},
+    element('p',{},sourceLabel),
+    element('p',{},'Drag to orbit. Use arrow keys to orbit, Shift with arrows to pan, and plus or minus to zoom.'),
+    element('p',{},'On touch, tap a feature to select. Use two fingers to pan or pinch, or open Touch tools for Orbit, Pan and zoom.'),
+    presenterEntry);
+  const help = element('details',{class:'wb-help'},helpSummary,helpCard);
+  function setPresenter(enabled) {
+    presenter = enabled;
+    if (enabled) {
+      savedPanelPreference = panelPreference;
+      panelPreference = false;
+    } else panelPreference = savedPanelPreference;
+    help.open = false;
+    presenterExit.hidden = !enabled;
+    help.hidden = enabled;
+    render();
+    (enabled ? presenterExit : helpSummary).focus();
+  }
+  const contextActions = element('div',{class:'wb-context-actions'},guide?.entry ?? '',picker.element);
   const header = element('header', {class: 'wb-context'},
-    element('span', {class: 'wb-context-brand'}, element('span', {class: 'wb-context-mark', 'aria-hidden': 'true'}),
-      element('span', {class: 'wb-brand-wide'}, name), element('span', {class: 'wb-brand-compact'}, compactName)),
-    navigation, element('div',{class:'wb-context-actions'},guide?.entry ?? '',picker.element));
+    element('div', {class: 'wb-context-brand'}, element('span', {class: 'wb-context-mark', 'aria-hidden': 'true'}),
+      element('span', {class: 'wb-brand-wide'}, name), element('span', {class: 'wb-brand-compact'}, compactName),help,presenterExit),
+    navigation,contextActions);
 
   const heading = element('h1', {id: 'workbench-place-heading', tabindex: -1});
   const loadStatus = element('div', {class: 'wb-loading', role: 'status'});
   const retry = button('Retry terrain', () => requestContext(state.aoi, state.contentProfile), {hidden: true});
   const fitButton = button('Fit', () => fit(true));
+  const resetButton = button('Reset', () => {
+    selectedView = 'perspective';
+    northUp = false;
+    orientation.setValue(selectedView);
+    bridge.view?.({type:'reset'});
+    fit();
+    north.setAttribute('aria-pressed','false');
+  },{'aria-label':'Reset view'});
   const north = button('', () => {
     northUp = !northUp;
     bridge.view?.({type: 'north-up', enabled: northUp});
@@ -231,6 +284,32 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const shortQuality = element('div',{class:'wb-short-quality',hidden:true});
   const orientationInPanel = element('div', {hidden: true});
   const layers = button('Layers', () => setPanel(!wantsPanel()), {'aria-controls': 'workbench-detail'});
+  const fromIntro = control => {
+    if (!help.contains(control)) return control;
+    help.open = false;
+    return helpSummary;
+  };
+  const explore = button('Explore', () => setPanel(true,fromIntro(explore)));
+  const tour = guide ? button('Take the 30-second tour',() => guide.startOverview(fromIntro(tour))) : '';
+  const scaleText = element('span',{});
+  const scaleRule = element('span',{class:'wb-scale-rule','aria-hidden':'true'});
+  const scale = element('div',{class:'wb-scale',hidden:true,'aria-label':'Scene scale at the focal point'},scaleRule,scaleText);
+  const touchToolsSummary = element('summary',{'aria-label':'Touch tools'},
+    element('span',{class:'wb-touch-wide','aria-hidden':'true'},'Touch tools'),
+    element('span',{class:'wb-touch-compact','aria-hidden':'true'},'Touch'));
+  const touchControls = choices('Touch action','scene-touch-action',[['select','Select'],['orbit','Orbit'],['pan','Pan']],touchMode,value => {
+    touchMode = value;
+    bridge.view?.({type:'touch-mode',value});
+  });
+  function zoom(action) {
+    tracksOverview = false;
+    bridge.view?.({type:'step',action});
+  }
+  const touchTools = element('details',{class:'wb-touch-tools',hidden:true},touchToolsSummary,
+    element('div',{class:'wb-card wb-touch-card'},touchControls.element,
+      element('div',{class:'wb-tool-group'},button('Zoom in',()=>zoom('zoom-in')),button('Zoom out',()=>zoom('zoom-out'))),
+      element('p',{class:'wb-muted'},'Use two fingers to pan or pinch.'),
+      button('Close touch tools',() => {touchTools.open = false;touchToolsSummary.focus();})));
   const annotation = createSelectionAnnotation({
     inspect() {
       setPanel(true,annotation.details);
@@ -244,12 +323,18 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   canvas.classList.add('wb-terrain');
   if (!canvas.hasAttribute('aria-label')) canvas.setAttribute('aria-label','Terrain canvas. Arrow keys orbit; plus and minus zoom.');
   if (canvas.getAttribute('tabindex') === null) canvas.tabIndex = 0;
+  const purpose = element('p',{class:'wb-muted'},sceneDescription);
+  const sceneInfo = element('div',{class:'wb-scene-info'},purpose,scale);
+  const introActions = element('div',{class:'wb-tool-group wb-intro-actions'},explore,tour);
+  const sceneIntro = element('div',{class:'wb-scene-intro'},sceneInfo,introActions);
+  const compactPurpose = element('p',{class:'wb-compact-purpose wb-muted',hidden:true},compactSceneDescription);
+  const sceneCaption = element('div',{class:'wb-scene-caption'},heading,annotation.context);
+  const sceneFrame = element('div',{class:'wb-scene-frame'},canvas,annotation.sceneOverlay);
+  const cameraTools = element('div',{class:'wb-tool-group'},layers,fitButton,north,resetButton,touchTools);
   const scene = element('section', {class: 'wb-scene', 'aria-labelledby': heading.id},
-    element('header', {class: 'wb-scene-title'}, element('div',{class:'wb-scene-caption'},heading,annotation.context),
-      element('p', {class: 'wb-muted'}, sceneDescription), loadStatus, retry),
-    element('div',{class:'wb-scene-frame'},canvas,annotation.sceneOverlay),
-    element('div', {class: 'wb-scene-controls'},
-      element('div',{class:'wb-tool-group'},layers,fitButton,north),orientationHome,shortQuality));
+    element('header', {class: 'wb-scene-title'},sceneCaption,sceneIntro,compactPurpose,loadStatus,retry),
+    sceneFrame,
+    element('div', {class: 'wb-scene-controls'},cameraTools,orientationHome,shortQuality));
 
   const panelTitle = element('h2', {id: 'workbench-detail-heading', tabindex: -1}, 'Scene controls');
   const back = button('Close', () => setPanel(false));
@@ -265,8 +350,53 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const budget = selectField('Content budget', CONTENT_BUDGETS, state.contentProfile, profile => requestContext(state.aoi, profile));
   const customPresentation = presentation?.({dispatch, getState:() => state});
   const preview = selectField('Display preview', PREVIEWS, state.displayPreview, value => dispatch({type: 'display/preview', value}));
-  const comparisons = element('details',{class:'wb-disclosure wb-detail-tool'},
+  const comparisons = element('details',{class:'wb-disclosure wb-detail-tool',hidden:true},
     element('summary',{},'Compare budgets'),element('div',{class:'wb-budget-comparison'}));
+  const comparisonScope = element('p',{class:'wb-muted'});
+  let comparisonChoices = [];
+  function compareBudgets() {
+    if (sceneData.comparisons !== comparisonReference) {
+      comparisonReference = sceneData.comparisons;
+      comparisonChoices = (comparisonReference ?? []).map(row => {
+        const aoi = state.renderedContext.aoi;
+        const label = budgets.get(row.profile) ?? row.profile;
+        const facts = [['Terrain triangles',row.triangles,''],['Encoded content',row.encodedBytes,' B'],
+          ['Nominal projection bound',row.error,' px'],['Configured projection target',row.target,' px'],
+          ['Draw limit',row.drawLimit,''],['Texture limit',row.textureLimit,' B']];
+        const numbers = facts.filter(([,value]) => Number.isFinite(value)).flatMap(([key,value,unit]) =>
+          [element('dt',{},key),element('dd',{},value.toLocaleString('en-US',{maximumFractionDigits:2})+unit)]);
+        const scope = element('p',{class:'wb-muted'});
+        const choose = button('Use '+label,() => requestContext(aoi,row.profile));
+        const evidence = button('Evidence for '+label,() => {
+          if (state.contentProfile !== row.profile) requestContext(aoi,row.profile);
+          navigate('evidence');
+        });
+        return {aoi,profile:row.profile,scope,choose,evidence,item:element('li',{},element('strong',{},label),scope,
+          element('dl',{class:'wb-facts'},...numbers),element('div',{class:'wb-tool-group'},choose,evidence))};
+      });
+      comparisons.hidden = comparisonChoices.length === 0;
+      comparisons.lastChild.replaceChildren(comparisonScope,element('p',{class:'wb-muted'},
+        'Prepared reference at the same nominal distance and view. Projection warning boundary: 4 px.'),
+      element('ul',{},...comparisonChoices.map(({item})=>item)));
+    }
+    const contextPlace = state.renderedContext?.aoi;
+    const samePlace = contextPlace === state.aoi;
+    if (comparisonChoices.length) {
+      const scope = samePlace ? `Reference for ${names.get(contextPlace)}.` :
+        `Showing numbers for ${names.get(contextPlace)}. Wait for ${names.get(state.aoi)} to change this comparison.`;
+      if (comparisonScope.textContent !== scope) comparisonScope.textContent = scope;
+    }
+    for (const row of comparisonChoices) {
+      const requested = row.aoi === state.aoi && row.profile === state.contentProfile;
+      const rendered = row.aoi === contextPlace && row.profile === state.renderedContext?.contentProfile;
+      const scope = requested && state.contextRequest.status === 'failed' ? 'Requested · unable to load' :
+        rendered ? 'Active profile · ' + state.renderedContext.coverage :
+        requested && state.contextRequest.status === 'loading' ? 'Requested · loading' : 'Reference comparison';
+      if (row.scope.textContent !== scope) row.scope.textContent = scope;
+      if (row.choose.disabled === samePlace) row.choose.disabled = row.evidence.disabled = !samePlace;
+      if (row.choose.getAttribute('aria-pressed') !== String(requested)) row.choose.setAttribute('aria-pressed',String(requested));
+    }
+  }
   const theme = selectField('Theme', [['dark', 'Dark studio'], ['light', 'Light mineral']], 'dark', value => {
     document.documentElement.dataset.theme = value;
   });
@@ -276,7 +406,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const inspector = createSelectionInspector(selectItem,item => {
     navigate('assets');
     extras.openAsset?.(item.details.assetId,'Material');
-  });
+  },{loadPreview});
   const replayPanel = createReplayPanel(frame => {
     const rendered = state.renderedContext;
     if (!rendered) return;
@@ -312,23 +442,39 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const resources = element('span',{class:'wb-status-resources'},resourceReadout.element);
   const qualityHome = element('span',{},quality);
   const device = element('span',{class:'wb-status-secondary'},deviceReadout.element);
+  const statusExplore = element('div',{class:'wb-status-explore',hidden:true});
   const statusBar = element('footer', {class: 'wb-status-bar'}, element('div',{class:'wb-status-cluster'},qualityHome,resources,device),
-    element('span', {class: 'wb-status-source wb-muted'}, sourceLabel));
+    element('span', {class: 'wb-status-source wb-muted'}, sourceLabel),statusExplore);
   const workspace = element('main', {class: 'wb-workspace'}, scene, panel, assets, evidence);
   root.classList.add('wb-shell');
   root.replaceChildren(header,workspace,statusBar,guide?.region ?? '',guide?.live ?? '',benchmark?.element ?? '');
 
   function setPanel(open,returnTo = layers) {
     if (open) panelReturn = returnTo;
+    if (open) touchTools.open = false;
     panelPreference = open;
     render();
     if (!open) (panelReturn?.closest('[hidden]') ? layers : panelReturn ?? layers).focus();
     else (layout.detail === 'focused' ? back : panelTitle).focus();
   }
 
-  function positionSelection(timestamp) {
-    if (events.signal.aborted || !bridge.projectSelection || scene.hidden || !state.selectedItem ||
-        state.actualSessionBlend || !state.overlays.entities) return;
+  function positionSelection(timestamp = performance.now()) {
+    if (events.signal.aborted || scene.hidden || state.actualSessionBlend) return;
+    if (bridge.readScale && timestamp >= nextScaleUpdate) {
+      const current = bridge.readScale(rectBefore?.height);
+      nextScaleUpdate = performance.now() + 100;
+      if (Boolean(current) !== Boolean(shownScale) ||
+          current && (current.metres !== shownScale?.metres || current.pixels !== shownScale?.pixels)) {
+        shownScale = current;
+        scale.hidden = !current;
+        if (current) {
+          const {metres,pixels} = current;
+          scaleRule.style.inlineSize = `${pixels}px`;
+          scaleText.textContent = metres >= 1000 ? `${metres/1000} km at focus` : `${metres} m at focus`;
+        }
+      }
+    }
+    if (!bridge.projectSelection || !state.selectedItem || !state.overlays.entities) return;
     updateAnnotation();
     const rect = getRect();
     if (rect.width <= 0 || rect.height <= 0) return;
@@ -346,7 +492,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   }
 
   function updateLayout() {
-    if (pointerActive) { layoutPending = true; return; }
+    if (activePointers.size) { layoutPending = true; return; }
     layoutPending = false;
     const visualViewport = window.visualViewport;
     const width = visualViewport?.width ?? window.innerWidth;
@@ -356,7 +502,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (focusWithinInspector) panelPreference = true;
     layout = sceneLayout({width,height,actualSessionBlend:state.actualSessionBlend,
       inputCapabilities: state.inputCapabilities, densityPreference: state.densityPreference});
-    compactToolbar = layout.layoutClass === 'phone' && (width <= 350 || layout.shortHeight);
+    compactToolbar = layout.layoutClass === 'phone' && (width <= 500 || layout.shortHeight);
     state = reduce(state, {type: 'layout/change', value: layout.layoutClass});
     root.style.setProperty('--wb-viewport-height', `${height}px`);
     root.style.setProperty('--wb-phone-sheet-height', `${Math.floor(height * .45)}px`);
@@ -368,8 +514,36 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     const visible = wantsPanel();
     const focused = visible && layout.detail === 'focused';
     const orientationFocus = orientation.element.contains(document.activeElement) ? document.activeElement : null;
+    const introFocus = document.activeElement === explore || document.activeElement === tour ? document.activeElement : null;
+    const compactIntro = layout.layoutClass === 'phone' || layout.shortHeight;
+    const phoneIntro = layout.layoutClass === 'phone' && !layout.shortHeight;
+    const tinyPhone = phoneIntro && viewport.width <= 350;
+    const headerIntro = layout.layoutClass === 'wide' && viewport.width >= 1440;
+    const actionParent = compactIntro ? helpCard : headerIntro ? contextActions : sceneIntro;
+    const infoParent = headerIntro ? sceneCaption : sceneIntro;
+    const purposeParent = compactIntro ? helpCard : sceneInfo;
+    const scaleParent = compactIntro ? sceneFrame : sceneInfo;
+    if (introActions.parentNode !== actionParent) actionParent.append(introActions);
+    if (sceneInfo.parentNode !== infoParent) infoParent.prepend(sceneInfo);
+    if (purpose.parentNode !== purposeParent) purposeParent.prepend(purpose);
+    if (scale.parentNode !== scaleParent) scaleParent.append(scale);
+    const exploreParent = phoneIntro ? statusExplore : introActions;
+    if (explore.parentNode !== exploreParent) exploreParent.prepend(explore);
+    statusExplore.hidden = !phoneIntro;
+    compactPurpose.hidden = !phoneIntro || tinyPhone || !compactSceneDescription;
+    const resetParent = layout.layoutClass === 'phone' && layout.shortHeight ? helpCard : cameraTools;
+    if (resetButton.parentNode !== resetParent) {
+      const resetFocused = document.activeElement === resetButton;
+      resetParent.insertBefore(resetButton,resetParent === cameraTools ? touchTools : presenterEntry);
+      if (resetFocused) (resetParent === helpCard && !help.open ? helpSummary : resetButton).focus();
+    }
+    sceneIntro.hidden = headerIntro || compactIntro;
+    introActions.hidden = state.taskRoute !== 'scene' || focused;
+    if (introFocus && document.activeElement !== introFocus && state.taskRoute === 'scene' && !focused) {
+      (help.contains(introFocus) && !help.open ? helpSummary : introFocus).focus();
+    }
     Object.assign(root.dataset, {layout: layout.layoutClass, detail: layout.detail, detailVisible: String(visible),
-      density: layout.density, short: String(layout.shortHeight)});
+      density: layout.density, short: String(layout.shortHeight),presenter:String(presenter)});
     for (const [id, control] of routeButtons) {
       if (id === state.taskRoute) control.setAttribute('aria-current', 'page');
       else control.removeAttribute('aria-current');
@@ -396,7 +570,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       failed ? `Unable to load ${names.get(state.aoi)} · ${budgets.get(state.contentProfile)}.${prior}` : '';
     if (loadStatus.textContent !== message) loadStatus.textContent = message;
     retry.hidden = !failed;
-    inspector.update(state.selectableItems,state.selectedItem,state.selectionNotice);
+    inspector.update(state.selectableItems,state.selectedItem,state.selectionNotice,{visible});
+    touchTools.hidden = !state.inputCapabilities.touch && !state.inputCapabilities.coarsePointer;
     diagnostics.setStation(bridge.getStation?.(state.selectedItem,state.renderedContext));
     const sceneEvidence = rendered?.activeSurfaceId === rendererEvidence?.activeSurfaceId && rendererEvidence ?
       rendererEvidence : sceneData.evidence ?? null;
@@ -408,15 +583,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       fallbackQuality.update(sceneEvidence?.quality);
       fallbackDevice.update(sceneEvidence?.device);
     }
-    if (sceneData.comparisons !== comparisonReference) {
-      comparisonReference = sceneData.comparisons;
-      const rows = (comparisonReference ?? []).map(row => element('li',{},
-        element('strong',{},budgets.get(row.profile) ?? row.profile),
-        element('p',{class:'wb-muted'},row.summary)));
-      comparisons.hidden = rows.length === 0;
-      comparisons.lastChild.replaceChildren(element('p',{class:'wb-muted'},
-        'Prepared reference · same nominal distance and view setup'),element('ul',{},...rows));
-    }
+    compareBudgets();
     north.setAttribute('aria-pressed', String(northUp));
     layers.setAttribute('aria-expanded', String(visible));
     back.textContent = focused ? 'Back' : 'Close';
@@ -456,29 +623,47 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   }
 
   const coarse = window.matchMedia('(pointer: coarse)');
-  const listen = (target, type, action) => target?.addEventListener(type, action, {signal: events.signal});
+  const listen = (target, type, action, options = {}) => target?.addEventListener(type, action, {...options,signal: events.signal});
   const readInput = () => {
     state = reduce(state, {type: 'input/change', capabilities: {coarsePointer: coarse.matches,
       finePointer: window.matchMedia('(pointer: fine)').matches, keyboard: true, touch: navigator.maxTouchPoints > 0}});
     updateLayout();
   };
-  listen(root, 'pointerdown', () => { pointerActive = true; });
-  listen(canvas,'pointerdown',event => {pointerStart={x:event.clientX,y:event.clientY};});
+  listen(root,'pointerdown',event => activePointers.add(event.pointerId),{capture:true});
+  listen(canvas,'pointerdown',event => {
+    if (activePointers.size > 1) {pointerStart = null;return;}
+    if (event.button !== 0 || event.pointerType === 'touch' && touchMode !== 'select') return;
+    pointerStart={id:event.pointerId,x:event.clientX,y:event.clientY};
+  });
   listen(canvas,'pointermove',event => {
-    if (pointerStart && Math.hypot(pointerStart.x-event.clientX,pointerStart.y-event.clientY) > 5) tracksOverview=false;
+    if (pointerStart?.id === event.pointerId && Math.hypot(pointerStart.x-event.clientX,pointerStart.y-event.clientY) > 5) {
+      if (event.pointerType !== 'touch') tracksOverview=false;
+      pointerStart = null;
+    }
+    if (event.pointerType === 'touch' && (touchMode !== 'select' || activePointers.size > 1)) tracksOverview=false;
   });
   listen(canvas,'wheel',() => {tracksOverview=false;});
-  function finishPointer() {
-    pointerActive = false;
-    if (layoutPending) updateLayout();
+  function finishPointer(event) {
+    activePointers.delete(event.pointerId);
+    if (!activePointers.size && layoutPending) updateLayout();
   }
   listen(window, 'pointerup', finishPointer);
-  listen(window, 'pointercancel', () => { pointerStart = null; finishPointer(); });
-  listen(window, 'blur', () => { pointerStart = null; finishPointer(); });
-  listen(canvas, 'click', async event => {
+  function cancelPointer(event) {
+    if (pointerStart?.id === event.pointerId) pointerStart = null;
+    finishPointer(event);
+  }
+  listen(window,'pointercancel',cancelPointer);
+  listen(root,'lostpointercapture',cancelPointer);
+  listen(window,'blur',() => {
+    pointerStart = null;
+    activePointers.clear();
+    if (layoutPending) updateLayout();
+  });
+  listen(canvas,'pointerup',async event => {
     const start = pointerStart;
     pointerStart = null;
-    if (!bridge.pick || !start || event.button !== 0 || Math.hypot(start.x - event.clientX, start.y - event.clientY) > 5) return;
+    if (!bridge.pick || start?.id !== event.pointerId || event.button !== 0 ||
+        Math.hypot(start.x - event.clientX,start.y - event.clientY) > 5) return;
     const epoch = ++pickEpoch;
     const rendered = state.renderedContext;
     const selectionEpoch = state.selectionEpoch;
@@ -502,7 +687,10 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   });
   listen(root, 'keydown', event => {
     if (event.key !== 'Escape' || event.target.tagName === 'SELECT') return;
+    if (help.open) {help.open = false;helpSummary.focus();event.preventDefault();return;}
+    if (touchTools.open) {touchTools.open = false;touchToolsSummary.focus();event.preventDefault();return;}
     if (benchmark?.dismiss() || guide?.close()) {event.preventDefault();return;}
+    if (presenter) {setPresenter(false);event.preventDefault();return;}
     if (wantsPanel()) setPanel(false);
   });
   listen(window, 'resize', updateLayout);
@@ -532,6 +720,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     guide?.dispose();
     benchmark?.dispose();
     unsubscribeEvidence?.();
+    inspector.dispose?.();
     diagnostics.dispose();
     customPresentation?.destroy?.();
     bridge.dispose?.();
