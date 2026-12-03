@@ -2,7 +2,7 @@ import {mkdir,readFile,realpath,writeFile} from 'node:fs/promises';
 import {dirname,isAbsolute,relative,resolve,sep} from 'node:path';
 import {parseArgs} from 'node:util';
 import {chromium} from 'playwright';
-import {REFERENCE_LAYOUT,deviceEvidence,displayEvidence} from '../capture/performance/reference_environment.mjs';
+import {REFERENCE_LAYOUT,deviceEvidence,displayEvidence,referenceBrowserOptions} from '../capture/performance/reference_environment.mjs';
 import {digest,inspectCandidate,projectBase,sha256} from './experience_identity.mjs';
 import {STARTUP_AOIS,STARTUP_KIND,STARTUP_NETWORK,STARTUP_PROFILE,checkStartupCase,prePresentationBytes,
   requiredStartupFiles,startupContract} from './startup_observation.mjs';
@@ -218,8 +218,7 @@ for (const aoi of STARTUP_AOIS) {
   await Promise.all(requiredStartupFiles(aoi,descriptor).map(identity.runtime));
 }
 
-const browser = await chromium.launch({headless:!!values.fixture,
-  args:values.fixture ? ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] : []});
+const browser = await chromium.launch(referenceBrowserOptions(!!values.fixture));
 const cases = [];
 try {
   const environment = {device:reference?.device ?? 'Software fixture',browser:'Chromium',browserVersion:browser.version(),

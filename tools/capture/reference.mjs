@@ -8,7 +8,7 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {AOIS,PROFILES,WORKLOADS} from './performance/workloads.mjs';
 import {evaluateTimingTrace,evaluateSustainedTrace} from './performance/timing.mjs';
-import {REFERENCE_LAYOUT,deviceEvidence,displayEvidence,qualifyReference} from './performance/reference_environment.mjs';
+import {REFERENCE_LAYOUT,deviceEvidence,displayEvidence,qualifyReference,referenceBrowserOptions} from './performance/reference_environment.mjs';
 import {bindCaptureBrowser,validateBinding,verifyServedRuntime} from './performance/content_binding.mjs';
 import {referenceWatchdogMs} from './performance/session.mjs';
 import {prepareWorkbench} from './performance/workbench_setup.mjs';
@@ -81,8 +81,7 @@ try{
     "export {observeJsHeap} from './viewer/src/streaming_telemetry.js';\n"+
     "export {createResourceInventory} from './viewer/src/resource_inventory.js';"},bundle:true,format:'iife',
     globalName:'TerrainCapture',write:false});
-  browser=await chromium.launch({headless:software,args:software?
-    ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]});
+  browser=await chromium.launch(referenceBrowserOptions(software));
   const {width,height,dpr}=REFERENCE_LAYOUT.viewport;
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr,serviceWorkers:'block'});
   browserBinding=binding?.contentManifestSha256?bindCaptureBrowser(page,base,binding):null;

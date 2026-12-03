@@ -16,13 +16,18 @@ function rendererWithoutCdpDriver(renderer,primary) {
   return parts[1]+')';
 }
 
-
 // Keep the workbench controls in the viewport. The observed scene buffer is
 // a separate load and must match the dimensions of this versioned layout.
 export const REFERENCE_LAYOUT = Object.freeze({
   viewport:Object.freeze({width:1920,height:1080,dpr:1}),
   drawingBuffer:Object.freeze({width:1600,height:889,dpr:1}),
 });
+
+export function referenceBrowserOptions(software) {
+  return {headless:software,args:software
+    ? ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
+    : ['--force-device-scale-factor=1']};
+}
 
 export async function deviceEvidence(browser) {
   const session = await browser.newBrowserCDPSession();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {qualifyReference, REFERENCE_LAYOUT} from '../tools/capture/performance/reference_environment.mjs';
+import {qualifyReference, referenceBrowserOptions, REFERENCE_LAYOUT} from '../tools/capture/performance/reference_environment.mjs';
 
 const adapter = {vendorId:0x10de,deviceId:0x2684,name:'RTX 4090'};
 const fixture = {
@@ -52,4 +52,12 @@ test('rejects raw CDP adapter, backend and driver discrepancies despite a canoni
   ];
   for(const device of replacements)
     assert.equal(qualifyReference({...fixture,device,observed:{...fixture.observed,renderer:webRenderer}}).hardware,false);
+});
+
+test('reference Chromium requests a literal scale of one while software mode stays separate',()=>{
+  assert.deepEqual(referenceBrowserOptions(false),{headless:false,args:['--force-device-scale-factor=1']});
+  assert.deepEqual(referenceBrowserOptions(true),{headless:true,
+    args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  for(const dpr of [1.0000000521540642,1.01,1.25])
+    assert.equal(qualifyReference({...fixture,observed:{...fixture.observed,dpr}}).viewport,false);
 });
