@@ -3,7 +3,7 @@
 import pytest
 
 from tilepipe.evidence import build_observation, canonical_bytes, parse_json
-from tilepipe.public_asset_evidence import publish_asset_evidence
+from tilepipe.public_asset_evidence import HERO, publish_asset_evidence
 from tilepipe.release_archive import ReleaseError, digest_file
 from tilepipe.release_operations import NATIVE, REVISIONS, WORKFLOWS, check_operations
 from test_public_asset_evidence import ROOT, catalog  # noqa: F401
@@ -64,7 +64,9 @@ def resign(path, observation, role):
 def test_actual_projected_operation_inventories_bind_release_bytes(operation_proof):
     result = check(operation_proof)
     revision, p4 = result["results"].values()
-    assert revision == {"events": [7, 8, 9, 10, 11], "prior_revision": 6, "changed_revision": 7, "dependents": 2}
+    authored = read(ROOT / "assets/entities" / HERO / "asset.json")["revision"]
+    assert revision == {"events": [7, 8, 9, 10, 11], "prior_revision": authored,
+                        "changed_revision": authored + 1, "dependents": 2}
     assert p4 == {"changes": [2, 5, 6, 7, 10], "rejected_pending_change": 5, "released_files": 16}
 
 

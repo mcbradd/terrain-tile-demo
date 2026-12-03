@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "0b1f9edb758e3fc4fdb309566fd3e22d9cb3798cdcd0eb6d2428c53c3e090b81"
+    "sha256": "dd960a6ac282bc94f42d15fbdf60c541f03997f1cbd6a44d9e01bdc1c0264d16"
   },
   "class": "generator",
   "display": {
@@ -102,9 +102,9 @@
     "kind": "authored",
     "license": "MIT"
   },
-  "revision": 7,
+  "revision": 9,
   "schema": 2,
-  "source_blend_sha256": "5357e393968dfd6e11682d498170d6d63aa0428e42d447df144d5b1b7ee770a1",
+  "source_blend_sha256": "4b35d506b46fe525048a03ae430a0c6c884a10aff02440faa80e829baa17b3f2",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene"
