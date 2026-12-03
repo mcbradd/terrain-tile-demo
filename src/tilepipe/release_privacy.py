@@ -5,6 +5,7 @@ from io import BytesIO
 from pathlib import Path
 import re
 from zipfile import BadZipFile, ZipFile
+import zstandard
 
 from tilepipe.release_archive import ReleaseError, safe_path, tree_files
 from tilepipe.evidence import canonical_bytes
@@ -81,6 +82,32 @@ def scan_candidate(root: Path, *, forbidden_text=(), max_expanded_bytes=512 * 10
                 visit(path + "!gzip", decoded, depth + 1)
             except (OSError, EOFError) as exc:
                 raise ReleaseError("privacy scan cannot decode compressed member") from exc
+        elif data.startswith(b"\x28\xb5\x2f\xfd"):
+            # Blender writes concatenated Zstandard frames. Validate each EOF;
+            # bounded streaming alone can otherwise hide a truncated final frame.
+            remaining, parts, total = data, [], 0
+            limit = max_expanded_bytes - expanded
+            try:
+                while remaining:
+                    parameters = zstandard.get_frame_parameters(remaining)
+                    if parameters.window_size > limit:
+                        raise ReleaseError("privacy scan Zstandard window limit exceeded")
+                    decoder = zstandard.ZstdDecompressor().decompressobj()
+                    cursor = 0
+                    while cursor < len(remaining) and not decoder.eof:
+                        chunk = decoder.decompress(remaining[cursor:cursor + 64])
+                        cursor += 64
+                        total += len(chunk)
+                        if total > limit:
+                            raise ReleaseError("privacy scan Zstandard expansion limit exceeded")
+                        if chunk:
+                            parts.append(chunk)
+                    if not decoder.eof:
+                        raise ReleaseError("privacy scan found truncated Zstandard frame")
+                    remaining = decoder.unused_data + remaining[cursor:]
+                visit(path + "!zstd", b"".join(parts), depth + 1)
+            except zstandard.ZstdError as exc:
+                raise ReleaseError("privacy scan cannot decode Zstandard member") from exc
 
     files = tree_files(root)
     for entry in files:

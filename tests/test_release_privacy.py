@@ -4,6 +4,7 @@ from io import BytesIO
 from zipfile import ZipFile
 
 import pytest
+import zstandard
 
 from tilepipe.release_archive import ReleaseError
 from tilepipe.release_privacy import scan_candidate
@@ -47,3 +48,20 @@ def test_public_credits_and_relative_sources_are_allowed(tmp_path):
     result = scan_candidate(tmp_path)
     assert result["status"] == "pass"
     assert "visual/audio review required" in result["scope"]
+
+
+def test_concatenated_blender_frames_and_truncation(tmp_path):
+    compress = zstandard.ZstdCompressor().compress
+    data = compress(b"BLENDER fixture safe") + compress(b"C:/Users/Example/secret")
+    path = tmp_path / "source.blend"
+    path.write_bytes(data)
+    assert scan_candidate(tmp_path)["status"] == "fail"
+    path.write_bytes(data[:-2])
+    with pytest.raises(ReleaseError, match="truncated"):
+        scan_candidate(tmp_path)
+
+
+def test_zstandard_expansion_is_bounded(tmp_path):
+    (tmp_path / "source.blend").write_bytes(zstandard.ZstdCompressor().compress(b"a" * 100000))
+    with pytest.raises(ReleaseError, match="limit"):
+        scan_candidate(tmp_path, max_expanded_bytes=1000)
