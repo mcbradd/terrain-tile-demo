@@ -2,7 +2,7 @@ import gzip
 from hashlib import sha256
 import json
 from io import BytesIO
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 import zstandard
@@ -77,3 +77,35 @@ def test_packed_filepath_suffix_after_nul_is_private(tmp_path):
     assert result["status"] == "fail"
     assert {"location_sha256": sha256(b"source.blend!zstd").hexdigest(),
             "rule": "local-temp-path"} in result["findings"]
+
+_VIRTUAL_HOME = 'FS.mkdir("/home");FS.mkdir("/home/web_user"); var env={"PWD":"/","HOME":"/home/web_user","LANG":lang};'
+
+
+@pytest.mark.parametrize("archive", [False, True])
+def test_unity_wasm_virtual_home_is_not_a_host_user_path(tmp_path, archive):
+    if archive:
+        with ZipFile(tmp_path / "unity-web.zip", "w", compression=ZIP_DEFLATED) as output:
+            output.writestr("Build/web.framework.js", _VIRTUAL_HOME)
+    else:
+        path = tmp_path / "unity/Build/web.framework.js"
+        path.parent.mkdir(parents=True)
+        path.write_text(_VIRTUAL_HOME, encoding="utf-8")
+    assert scan_candidate(tmp_path)["status"] == "pass"
+
+
+@pytest.mark.parametrize("path,body", [
+    ("unity/Build/web.framework.js", _VIRTUAL_HOME + 'var leak="C:/Users/Example/private";'),
+    ("unity/Build/web.framework.js", _VIRTUAL_HOME + 'var leak="/home/example/private";'),
+    ("unity/Build/web.framework.js", _VIRTUAL_HOME + 'var leak="/home/web_user/private";'),
+    ("unity/Build/web.framework.js", _VIRTUAL_HOME + 'var leak="/home/web_user";'),
+    ("unity/Build/web.framework.js", 'FS.mkdir("/home");FS.mkdir("/home/web_user/private");'),
+    ("unity/Build/web.framework.js", 'var env={"PWD":"/","HOME":"/home/web_user/private","LANG":lang};'),
+    ("report.json", _VIRTUAL_HOME),
+])
+def test_unity_home_exception_does_not_hide_real_or_unattributed_paths(tmp_path, path, body):
+    file = tmp_path / path
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(body, encoding="utf-8")
+    result = scan_candidate(tmp_path)
+    assert result["status"] == "fail"
+    assert result["findings"] == [{"location_sha256": sha256(path.encode()).hexdigest(), "rule": "local-user-path"}]
