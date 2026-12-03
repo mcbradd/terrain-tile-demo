@@ -19,7 +19,7 @@ node integrations/unity/tools/verify-recovery.mjs
 To prepare the four files for trusted release intake, run the local packer against the same staged input, compiled player and evidence:
 
 ```powershell
-python integrations/unity/tools/pack_candidate.py `
+uv run --locked python integrations/unity/tools/pack_candidate.py `
   --input integrations/unity/Build/input/input-manifest.json --lock integrations/unity/Packages/packages-lock.json `
   --build integrations/unity/Build/candidate/editor-evidence.json --test integrations/unity/Build/tests/editmode-evidence.json `
   --browser integrations/unity/Build/browser/web-smoke.json --web integrations/unity/Build/candidate/web `
@@ -32,7 +32,7 @@ The companion page displays the complete hashed player download size. Start opts
 
 For the matched views, also pass `--viewer-base <served-project-base>/` and `--input integrations/unity/Build/input/input-manifest.json` to the browser check. Serve the matching viewer build with both validated AOIs and the same authored generator. The test checks the terrain grid digests and camera pose, captures Relief and Surface classes for both AOIs, and captures the LOD0 generator studio. The browser Studio uses an orbit of .68 rad azimuth, .32 rad elevation and 37° vertical FOV. Its floor grid, front arrow, contact cue and extra fill light are part of its browser presentation. The Unity studio uses the same source scale, camera pose and directional key with URP's lighting model.
 
-The player tests four exact packed height and class samples and 64 linear channel values in a small unlit render target. The maximum allowed linear error is 1/255. The fixture uses the same channel functions as the terrain and PBR passes. To exercise a missing variant, build into a separate output with `-StripParityFixture` and run the browser check there with `--expect-stripped-parity`. The packer refuses that candidate.
+The player tests four exact packed height and class samples and 64 linear channel values in a small unlit render target. The maximum allowed linear error is 1/255. The fixture uses the same channel functions as the terrain and PBR passes. Release intake independently checks the raw samples and the byte, cancellation, retry and return observations against the built player. To exercise a missing variant, build into a separate output with `-StripParityFixture` and run the browser check there with `--expect-stripped-parity`. The packer refuses that candidate.
 
 ## Portable coordinates and textures
 

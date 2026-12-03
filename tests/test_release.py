@@ -6,6 +6,7 @@ import stat
 import struct
 import subprocess
 import zlib
+import sys
 from zipfile import ZipFile, ZipInfo
 
 import pytest
@@ -316,17 +317,40 @@ def unity_inputs(tmp_path):
     files = pack_tree(player, archive)
     total = sum(row["bytes"] for row in files)
     inv = sha(canonical_bytes(files))
+    prefix = "/terrain-tile-demo/releases/candidate/unity/"
+    destination = "/terrain-tile-demo/releases/candidate/?aoi=anza_borrego_01&profile=workstation&item=generator"
+    mime = {".js": "text/javascript", ".html": "text/html", ".data": "application/octet-stream", ".wasm": "application/wasm"}
+    startup = [{"path": row["path"], "bytes": row["bytes"], "status": 200, "mime": mime[Path(row["path"]).suffix]}
+               for row in files]
+    rgba = [
+        18, 52, 5, 255, 222, 176, 2, 255, 161, 70, 4, 255, 73, 229, 1, 255,
+        73, 90, 5, 255, 175, 152, 2, 255, 144, 99, 4, 255, 100, 178, 1, 255,
+        2, 216, 200, 255, 1, 123, 220, 255, 2, 202, 242, 255, 0, 83, 254, 255,
+        1, 20, 154, 255, 3, 116, 1, 255, 152, 9, 30, 255, 54, 27, 242, 255,
+        23, 128, 55, 33, 231, 179, 181, 115, 171, 221, 53, 203, 70, 166, 235, 251,
+    ]
+    browser = {
+        "inputManifestSha256": input_sha, "webInventorySha256": inv, "aois": AOIS,
+        "materials": ["terrain", "class"], "wasmMime": "application/wasm",
+        "checkedWebFiles": len(files), "fullWebBytes": total, "uniqueRequestedBytes": total, "firstInteractiveMs": 200,
+        "shaping": {"downloadBitsPerSecond": 20_000_000, "latencyMs": 100, "cache": "disabled"},
+        "prefix": prefix, "requestLedger": {"beforeStart": ["index.html"], "startup": startup, "postSwitch": []},
+        "startupEncodedBytes": total, "totalEncodedBytes": total, "postSwitchEncodedBytes": 0,
+        "returnNavigation": {"href": destination, "arrived": destination, "status": 200},
+        "cancelProbe": {"serverResponse": {"path": "Build/web.data", "bytesSent": 4, "ended": False},
+                        "state": "cancelled", "focusedControl": "start", "canvases": 0, "playerPresent": False,
+                        "browserFailure": "net::ERR_ABORTED", "retry": {"state": "interactive", "aoi": AOIS[1], "canvases": 1}},
+        "negativeVariantFixture": False,
+        "parity": {"contract": "portable-linear-swatches-v1", "variant": "PARITY_SWATCH", "passed": True,
+                   "packedSamples": 4, "linearChannels": 64, "maxLinearError": .0019607843137255943, "rgba": rgba, "failure": ""},
+    }
     evidence = {"schema": 1, "archive_file": "unity-web.zip", "editor": "6000.3.9f1", "web_built": True,
                 "build_environment": "locally licensed Editor", "checks": 8, "source_sha": A, "aois": AOIS,
+                "parity_variant_stripped": False,
                 "input_manifest_sha256": input_sha, "package_lock_sha256": lock_sha, "project_source": project_id,
                 "editmode": {"editor": "6000.3.9f1", "package_lock_sha256": lock_sha,
                              "project_source_sha256": project_id["sha256"], "passed": 1, "failed": 0, "skipped": 0},
-                "web_files": files, "web_inventory_sha256": inv, "web_download_bytes": total,
-                "browser": {"inputManifestSha256": input_sha, "webInventorySha256": inv, "aois": AOIS,
-                            "materials": ["terrain", "class"], "wasmMime": "application/wasm",
-                            "checkedWebFiles": len(files), "fullWebBytes": total, "uniqueRequestedBytes": total,
-                            "firstInteractiveMs": 200, "shaping": {
-                                "downloadBitsPerSecond": 20_000_000, "latencyMs": 100, "cache": "disabled"}},
+                "web_files": files, "web_inventory_sha256": inv, "web_download_bytes": total, "browser": browser,
                 "archive_sha256": digest_file(archive), "archive_bytes": archive.stat().st_size}
     doc(draft, "unity-editor-evidence.json", evidence)
     return draft, expected, project, input_sha, evidence
@@ -365,3 +389,62 @@ def test_unity_draft_rejects_tampered_inputs(tmp_path, unity_inputs, change, why
     doc(draft, "unity-editor-evidence.json", evidence)
     with pytest.raises(ReleaseError, match=why):
         verify_unity_draft(draft, expected, project, tmp_path / "unity", commit=A, manifest_sha=input_sha)
+
+
+@pytest.mark.parametrize(("change", "why"), [
+    ("missing", "malformed"), ("opt-in", "before opt-in"), ("post-switch", "after switches"),
+    ("transfers", "inventory"), ("return", "same project"), ("cancel", "cancelled HTTP"),
+    ("retry", "alternate-AOI"), ("cropped", "shader parity"), ("packed", "packed shader"),
+    ("linear", "linear shader"), ("claimed", "reported error"),
+])
+def test_unity_draft_reconciles_raw_browser_proof(tmp_path, unity_inputs, change, why):
+    draft, expected, project, input_sha, evidence = unity_inputs
+    browser = evidence["browser"]
+    if change == "missing":
+        del browser["requestLedger"]
+    elif change == "opt-in":
+        browser["requestLedger"]["beforeStart"].append("Build/web.wasm")
+    elif change == "post-switch":
+        browser["requestLedger"]["postSwitch"] = browser["requestLedger"]["startup"][:1]
+    elif change == "transfers":
+        browser["requestLedger"]["startup"][0]["bytes"] += 1
+    elif change == "return":
+        browser["returnNavigation"]["arrived"] = "/foreign/"
+    elif change == "cancel":
+        browser["cancelProbe"]["serverResponse"]["ended"] = True
+    elif change == "retry":
+        browser["cancelProbe"]["retry"]["aoi"] = AOIS[0]
+    elif change == "cropped":
+        browser["parity"]["rgba"].pop()
+    elif change == "packed":
+        browser["parity"]["rgba"][0] += 1
+    elif change == "linear":
+        browser["parity"]["rgba"][48] += 8
+    elif change == "claimed":
+        browser["parity"]["maxLinearError"] = 0
+    doc(draft, "unity-editor-evidence.json", evidence)
+    with pytest.raises(ReleaseError, match=why):
+        verify_unity_draft(draft, expected, project, tmp_path / "unity", commit=A, manifest_sha=input_sha)
+
+
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_local_unity_packer_uses_same_release_proof(tmp_path, unity_inputs, corrupt):
+    draft, expected, project, input_sha, evidence = unity_inputs
+    if corrupt:
+        evidence["browser"]["cancelProbe"]["serverResponse"]["ended"] = True
+    editor = doc(tmp_path, "editor.json", evidence)
+    test = doc(tmp_path, "editmode.json", evidence["editmode"])
+    browser = doc(tmp_path, "browser.json", evidence["browser"])
+    packaged = tmp_path / "packaged"
+    command = Path(__file__).resolve().parents[1] / "integrations/unity/tools/pack_candidate.py"
+    result = subprocess.run([sys.executable, str(command), "--input", str(draft / "unity-input-manifest.json"),
+                             "--lock", str(project / "Packages/packages-lock.json"), "--build", str(editor),
+                             "--test", str(test), "--browser", str(browser), "--web", str(tmp_path / "unity-player"),
+                             "--out", str(packaged)], capture_output=True, text=True, timeout=10)
+    if corrupt:
+        assert result.returncode != 0
+        assert "cancelled HTTP" in result.stderr
+        assert not packaged.exists()
+    else:
+        assert result.returncode == 0, result.stderr
+        assert verify_unity_draft(packaged, expected, project, tmp_path / "accepted", commit=A, manifest_sha=input_sha)

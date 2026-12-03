@@ -1,6 +1,7 @@
 """Verify the licensed Unity input draft against an independent portable build."""
 
 from hashlib import sha256
+import math
 from pathlib import Path
 import re
 
@@ -16,6 +17,16 @@ FULL_UNITY_BYTES = 64 * MIB
 _PROJECT_DIRS = ("Assets/Editor", "Assets/Plugins", "Assets/TerrainCompanion", "Assets/Tests",
                  "Assets/WebGLTemplates", "Packages", "tools")
 _SHA = re.compile(r"[a-f0-9]{40}")
+_PLAYER_PREFIX = re.compile(r"/(?:[a-zA-Z0-9_-]+/)+unity/")
+_MIME = {
+    "index.html": "text/html",
+    "Build/web.loader.js": "text/javascript",
+    "Build/web.framework.js": "text/javascript",
+    "Build/web.data": "application/octet-stream",
+    "Build/web.wasm": "application/wasm",
+}
+_PACKED_SWATCHES = [(18, 52, 5, 33), (222, 176, 2, 115), (161, 70, 4, 203), (73, 229, 1, 251)]
+_SRGB_SWATCHES = [(12, 80, 204), (31, 180, 11), (203, 52, 97), (127, 91, 249)]
 
 
 def source_sha(value) -> str:
@@ -52,12 +63,80 @@ def _check(condition: bool, reason: str) -> None:
         raise ReleaseError(reason)
 
 
+def _linear_srgb(byte: int) -> float:
+    value = byte / 255
+    return value / 12.92 if value <= .04045 else ((value + .055) / 1.055) ** 2.4
+
+
+def _check_shader_swatches(browser: dict) -> None:
+    parity = browser["parity"]
+    rgba = parity["rgba"]
+    _check(browser["negativeVariantFixture"] is False and parity["contract"] == "portable-linear-swatches-v1" and
+           parity["variant"] == "PARITY_SWATCH" and parity["passed"] is True and parity["failure"] == "" and
+           parity["packedSamples"] == 4 and parity["linearChannels"] == 64 and isinstance(rgba, list) and
+           len(rgba) == 80 and all(type(byte) is int and 0 <= byte <= 255 for byte in rgba),
+           "Unity shader parity proof is missing or incomplete")
+    errors = []
+    for i, ((high, low, category, mask), color) in enumerate(zip(_PACKED_SWATCHES, _SRGB_SWATCHES)):
+        _check(rgba[4 * i:4 * i + 4] == [high, low, category, 255], "Unity packed shader swatch differs")
+        x, z = high / 127.5 - 1, low / 127.5 - 1
+        y = math.sqrt(max(0, 1 - x * x - z * z))
+        length = math.sqrt(2.25 * (x * x + z * z) + y * y)
+        expected = (
+            (.25 + high / 510, .25 + low / 510, category / 255, 1),
+            (category / 510, 1 - .75 * low / 255, .75 + mask / 1020, 1),
+            (*map(_linear_srgb, color), 1),
+            (.5 + .75 * x / length, .5 + .5 * y / length, .5 + .75 * z / length, mask / 255),
+        )
+        for row, channels in enumerate(expected, 1):
+            offset = 4 * (4 * row + i)
+            errors.extend(abs(actual / 255 - target) for actual, target in zip(rgba[offset:offset + 4], channels))
+    worst = max(errors)
+    _check(worst <= 1 / 255 and type(parity["maxLinearError"]) in (float, int) and
+           math.isclose(parity["maxLinearError"], worst, rel_tol=0, abs_tol=1e-12),
+           "Unity linear shader swatches exceed tolerance or differ from the reported error")
+
+
+def verify_browser_evidence(browser: dict, entries: dict[str, dict], *, manifest_sha: str, inventory_sha: str) -> None:
+    """Reconcile the local browser trace with the exact licensed player inventory."""
+    counted = sum(entry["bytes"] for entry in entries.values())
+    _check(browser["inputManifestSha256"] == manifest_sha and browser["webInventorySha256"] == inventory_sha and
+           browser["aois"] == AOIS and browser["materials"] == ["terrain", "class"], "Unity browser result is stale or incomplete")
+    _check(browser["wasmMime"] == "application/wasm" and browser["checkedWebFiles"] == len(entries) and
+           browser["fullWebBytes"] == browser["uniqueRequestedBytes"] == counted and
+           type(browser["firstInteractiveMs"]) is int and 0 < browser["firstInteractiveMs"] <= 60_000 and
+           browser["shaping"] == {"downloadBitsPerSecond": 20_000_000, "latencyMs": 100, "cache": "disabled"},
+           "Unity browser proof misses the required size, startup or serving conditions")
+    ledger = browser["requestLedger"]
+    _check(ledger["beforeStart"] == ["index.html"] and ledger["postSwitch"] == [],
+           "Unity requested player files before opt-in or unexpected files after switches")
+    expected = [{"path": name, "bytes": row["bytes"], "status": 200, "mime": _MIME[name]} for name, row in sorted(entries.items())]
+    _check(isinstance(ledger["startup"], list) and sorted(ledger["startup"], key=lambda row: row["path"]) == expected and
+           browser["startupEncodedBytes"] == browser["totalEncodedBytes"] == counted and browser["postSwitchEncodedBytes"] == 0,
+           "Unity browser transfers differ from the complete player inventory")
+    prefix = browser["prefix"]
+    _check(isinstance(prefix, str) and _PLAYER_PREFIX.fullmatch(prefix) is not None, "Unity browser base path is invalid")
+    destination = prefix.removesuffix("unity/") + "?aoi=anza_borrego_01&profile=workstation&item=generator"
+    _check(browser["returnNavigation"] == {"href": destination, "arrived": destination, "status": 200},
+           "Unity browser did not return to the same project and selection")
+    cancel = browser["cancelProbe"]
+    response = cancel["serverResponse"]
+    _check(response["path"] == "Build/web.data" and type(response["bytesSent"]) is int and
+           0 < response["bytesSent"] < entries["Build/web.data"]["bytes"] and response["ended"] is False and
+           cancel["browserFailure"] == "net::ERR_ABORTED" and cancel["state"] == "cancelled" and
+           cancel["focusedControl"] == "start" and cancel["canvases"] == 0 and cancel["playerPresent"] is False and
+           cancel["retry"] == {"state": "interactive", "aoi": AOIS[1], "canvases": 1},
+           "Unity browser lacked a cancelled HTTP response and successful alternate-AOI retry")
+    _check_shader_swatches(browser)
+
+
 def _receipts(evidence, raw_manifest, manifest_sha, lock_sha, project) -> list[dict]:
     _check(type(evidence["schema"]) is int and evidence["schema"] == 1 and evidence["archive_file"] == "unity-web.zip",
            "unsupported Unity Editor receipt schema")
     _check(evidence["editor"] == UNITY_EDITOR and evidence["web_built"] is True and
            evidence["build_environment"] == "locally licensed Editor" and type(evidence["checks"]) is int
-           and evidence["checks"] > 0, "licensed Unity Web build proof is missing")
+           and evidence["checks"] > 0 and evidence["parity_variant_stripped"] is False,
+           "licensed Unity Web build proof is missing or shader variant was stripped")
     _check(evidence["source_sha"] == raw_manifest["source_sha"] and evidence["aois"] == AOIS,
            "Unity receipt belongs to a different source or AOI set")
     _check(evidence["input_manifest_sha256"] == manifest_sha and evidence["package_lock_sha256"] == lock_sha and
@@ -73,14 +152,7 @@ def _receipts(evidence, raw_manifest, manifest_sha, lock_sha, project) -> list[d
     inventory_sha = sha256(canonical_bytes(files)).hexdigest()
     _check(evidence["web_inventory_sha256"] == inventory_sha and evidence["web_download_bytes"] == counted,
            "Unity Web size or inventory proof differs")
-    browser = evidence["browser"]
-    _check(browser["inputManifestSha256"] == manifest_sha and browser["webInventorySha256"] == inventory_sha and
-           browser["aois"] == AOIS and browser["materials"] == ["terrain", "class"], "Unity browser result is stale or incomplete")
-    _check(browser["wasmMime"] == "application/wasm" and browser["checkedWebFiles"] == len(entries) and
-           browser["fullWebBytes"] == browser["uniqueRequestedBytes"] == counted and
-           0 < browser["firstInteractiveMs"] <= 60_000 and
-           browser["shaping"] == {"downloadBitsPerSecond": 20_000_000, "latencyMs": 100, "cache": "disabled"},
-           "Unity browser proof misses the required size, startup or serving conditions")
+    verify_browser_evidence(evidence["browser"], entries, manifest_sha=manifest_sha, inventory_sha=inventory_sha)
     return files
 
 

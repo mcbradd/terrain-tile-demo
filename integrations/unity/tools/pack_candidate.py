@@ -5,10 +5,13 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 import zipfile
+import sys
 
-EDITOR = "6000.3.9f1"
-AOIS = ["anza_borrego_01", "st_helens_01"]
-MAX_WEB_BYTES = 64 * 1024 * 1024
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+
+from tilepipe.release_archive import inventory
+from tilepipe.release_unity import AOIS, FULL_UNITY_BYTES, UNITY_EDITOR, UNITY_FILES, verify_browser_evidence
+
 SAFE_PATH = re.compile(r"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
 
 
@@ -34,7 +37,7 @@ def player_files(web, entries):
                 f"Missing or linked player file: {name}")
         data = path.read_bytes()
         total += len(data)
-        require(total <= MAX_WEB_BYTES, "Complete player exceeds 64 MiB")
+        require(total <= FULL_UNITY_BYTES, "Complete player exceeds 64 MiB")
         require(len(data) == entry["bytes"] and sha(data) == entry["sha256"], f"Player file changed: {name}")
         observed.add(name.casefold())
         yield name, data
@@ -48,26 +51,21 @@ def run(args):
     build = json.loads(args.build.read_bytes())
     test = json.loads(args.test.read_bytes())
     browser = json.loads(args.browser.read_bytes())
-    require(build["web_built"] and build["editor"] == test["editor"] == EDITOR and
+    require(build["web_built"] is True and build["editor"] == test["editor"] == UNITY_EDITOR and
             build["aois"] == browser["aois"] == AOIS, "Missing licensed build or both-AOI browser evidence")
     require(build["source_sha"] == json.loads(inputs)["source_sha"] and
             build["input_manifest_sha256"] == browser["inputManifestSha256"] == sha(inputs), "Portable input changed")
     require(build["package_lock_sha256"] == test["package_lock_sha256"] == sha(lock), "Package lock changed")
     require(build["project_source"]["sha256"] == test["project_source_sha256"], "Unity project source changed")
     require(test["passed"] > 0 and test["failed"] == test["skipped"] == 0, "EditMode results are incomplete")
-    require(browser["firstInteractiveMs"] <= 60000 and browser["wasmMime"] == "application/wasm",
-            "Web player loading checks failed")
-    parity = browser["parity"]
-    require(build["parity_variant_stripped"] is False and browser["negativeVariantFixture"] is False and
-            parity["passed"] is True and parity["contract"] == "portable-linear-swatches-v1" and
-            parity["packedSamples"] == 4 and parity["linearChannels"] == 64 and 0 <= parity["maxLinearError"] <= 1 / 255,
-            "Built player did not pass the portable shader swatches")
+    require(build["parity_variant_stripped"] is False, "Unity shader parity variant was stripped")
+    entries = inventory(build["web_files"], max_files=len(UNITY_FILES), max_bytes=FULL_UNITY_BYTES)
+    require(entries.keys() == UNITY_FILES, "Unity Web runtime file set differs from its approved layout")
+    inventory_sha = sha(json.dumps(build["web_files"], sort_keys=True, separators=(",", ":")).encode())
+    verify_browser_evidence(browser, entries, manifest_sha=sha(inputs), inventory_sha=inventory_sha)
     files = list(player_files(args.web, build["web_files"]))
     total = sum(len(data) for _, data in files)
-    require(total == build["web_download_bytes"] == browser["fullWebBytes"] and
-            len(files) == browser["checkedWebFiles"], "Web smoke evidence disagrees with the player inventory")
-    inventory_sha = sha(json.dumps(build["web_files"], sort_keys=True, separators=(",", ":")).encode())
-    require(browser["webInventorySha256"] == inventory_sha, "Browser evidence belongs to another player")
+    require(total == build["web_download_bytes"], "Web evidence disagrees with the player inventory")
     args.out.mkdir(parents=True, exist_ok=True)
     require(not any(args.out.iterdir()), "Use a fresh staging directory")
     archive = args.out / "unity-web.zip"

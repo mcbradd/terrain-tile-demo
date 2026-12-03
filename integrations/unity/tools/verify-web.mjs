@@ -57,6 +57,9 @@ const observed = (await readdir(directory, { withFileTypes: true, recursive: tru
     return relative(directory, join(entry.parentPath, entry.name)).replaceAll('\\', '/');
   });
 assert.deepEqual(observed.sort(), [...assets.keys()].sort(), 'unlisted player files');
+const cancelDataFile = 'Build/web.data';
+const cancelBytes = 65_536;
+let holdDataResponse;
 const server = createServer((req, res) => {
   const path = req.url.split('?')[0];
   if (path === projectPath || path === projectPath + 'report/') {
@@ -71,11 +74,61 @@ const server = createServer((req, res) => {
     'Content-Length': fileLengths.get(name),
     'Cache-Control': 'no-store',
   });
+  if (name === cancelDataFile && holdDataResponse) {
+    const record = holdDataResponse;
+    const stream = createReadStream(file, { end: cancelBytes - 1 });
+    let bytesSent = 0;
+    stream.on('data', chunk => { bytesSent += chunk.byteLength; });
+    res.once('close', () => {
+      record({ path: name, bytesSent, ended: res.writableFinished });
+      stream.destroy();
+    });
+    stream.pipe(res, { end: false });
+    return;
+  }
   createReadStream(file).pipe(res);
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = 'http://127.0.0.1:' + server.address().port;
 const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+
+async function checkCancelAndRetry() {
+  const page = await browser.newPage();
+  try {
+    await page.goto(base + prefix + '?aoi=st_helens_01&profile=workstation&item=generator');
+    const closed = new Promise(resolve => { holdDataResponse = resolve; });
+    const responding = page.waitForResponse(response => response.url() === base + prefix + cancelDataFile);
+    await page.locator('#start').click();
+    await page.waitForFunction(() => {
+      const progress = document.querySelector('#progress');
+      return progress.value > 0 && progress.value < progress.max;
+    });
+    // Ensure the deliberately held file has reached the browser before clicking Cancel.
+    await responding;
+    const cancelled = page.waitForEvent('requestfailed', request => request.url() === base + prefix + cancelDataFile);
+    await page.locator('#cancel').click();
+    const [request, serverResponse] = await Promise.all([cancelled, closed]);
+    const state = await page.evaluate(() => ({
+      state: document.documentElement.dataset.unityState,
+      focusedControl: document.activeElement.id,
+      canvases: document.querySelectorAll('canvas').length,
+      playerPresent: Boolean(window.terrainCompanion),
+    }));
+    assert.deepEqual(serverResponse, { path: cancelDataFile, bytesSent: cancelBytes, ended: false });
+    assert.deepEqual(state, { state: 'cancelled', focusedControl: 'start', canvases: 0, playerPresent: false });
+    holdDataResponse = undefined;
+    await page.locator('#start').click();
+    await page.locator('html[data-unity-state=interactive][data-unity-aoi=st_helens_01]').waitFor({ timeout: 60_000 });
+    await page.waitForFunction(() => window.terrainCompanion);
+    const retry = await page.evaluate(() => ({ state: document.documentElement.dataset.unityState,
+      aoi: document.documentElement.dataset.unityAoi, canvases: document.querySelectorAll('canvas').length }));
+    return { serverResponse, browserFailure: request.failure().errorText, ...state, retry };
+  } finally {
+    holdDataResponse = undefined;
+    await page.close();
+  }
+}
+
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 760 }, deviceScaleFactor: 1 });
   const cdp = await page.context().newCDPSession(page);
@@ -99,6 +152,7 @@ try {
   const query = '?aoi=anza_borrego_01&profile=workstation&item=generator&return=./';
   await page.goto(base + prefix + query);
   assert.equal(requests.length, 1, 'companion files loaded before opt-in');
+  const beforeStart = [...requests];
   assert.equal(await page.locator('main').getAttribute('data-player-bytes'),
     String(bytes).padStart(8, '0'), 'displayed transfer size matches the hashed receipt');
   const started = performance.now();
@@ -134,12 +188,22 @@ try {
   assert.equal(mime.wasm, 'application/wasm');
   const switchedRequests = [...requests];
   assert(switchedRequests.every(request => request.url().startsWith(base + prefix)));
-  const names = switchedRequests.map(request => new URL(request.url()).pathname.slice(prefix.length) || 'index.html');
+  const nameOf = request => new URL(request.url()).pathname.slice(prefix.length) || 'index.html';
+  const names = switchedRequests.map(nameOf);
   assert.deepEqual(names.sort(), [...assets.keys()].sort(), 'each companion file is requested exactly once');
-  const wireBytes = async entries => (await Promise.all(entries.map(request => request.sizes())))
-    .reduce((sum, size) => sum + size.responseBodySize, 0);
-  const startupEncodedBytes = await wireBytes(startupRequests);
-  const postSwitchEncodedBytes = await wireBytes(switchedRequests.slice(startupRequests.length));
+  const responseLedger = entries => Promise.all(entries.map(async request => {
+    const response = await request.response();
+    return { path: nameOf(request), bytes: (await request.sizes()).responseBodySize, status: response.status(),
+      mime: response.headers()['content-type'] };
+  }));
+  const requestLedger = {
+    beforeStart: beforeStart.map(nameOf),
+    startup: await responseLedger(startupRequests),
+    postSwitch: await responseLedger(switchedRequests.slice(startupRequests.length)),
+  };
+  const sum = entries => entries.reduce((bytes, item) => bytes + item.bytes, 0);
+  const startupEncodedBytes = sum(requestLedger.startup);
+  const postSwitchEncodedBytes = sum(requestLedger.postSwitch);
   assert.equal(startupEncodedBytes, bytes, 'local uncompressed server sends the exact five files');
   assert.equal(postSwitchEncodedBytes, 0, 'alternate AOI and both variants load from the same payload');
   const matched = comparisonInput && !negative ?
@@ -148,15 +212,20 @@ try {
   const uniqueRequested = new Set(names);
   const uniqueRequestedBytes = receipt.web_files.reduce((sum, entry) =>
     sum + (uniqueRequested.has(entry.path) ? entry.bytes : 0), 0);
-  await Promise.all([
+  const returnHref = await page.locator('#back').getAttribute('href');
+  const [, returned] = await Promise.all([
     page.waitForURL(base + projectPath + '?aoi=anza_borrego_01&profile=workstation&item=generator'),
+    page.waitForResponse(response => response.request().isNavigationRequest()),
     page.locator('#back').click(),
   ]);
+  const returnNavigation = { href: returnHref.slice(base.length), arrived: page.url().slice(base.length),
+    status: returned.status() };
+  const cancelProbe = negative ? undefined : await checkCancelAndRetry();
   const observation = {
     browser: browser.version(), kind: 'local software WebGL smoke', fullWebBytes: bytes, uniqueRequestedBytes,
     firstInteractiveMs,
     startupEncodedBytes, postSwitchEncodedBytes, totalEncodedBytes: startupEncodedBytes + postSwitchEncodedBytes,
-    prefix, returnNavigationPassed: true,
+    prefix, requestLedger, returnNavigation, cancelProbe,
     shaping: { downloadBitsPerSecond: 20_000_000, latencyMs: 100, cache: 'disabled' },
     aois: receipt.aois, materials: ['terrain', 'class'], wasmMime: mime.wasm,
     inputManifestSha256: receipt.input_manifest_sha256, webInventorySha256, checkedWebFiles: assets.size,
