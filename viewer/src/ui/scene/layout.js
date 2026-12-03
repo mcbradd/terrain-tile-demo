@@ -29,3 +29,19 @@ export function fitProjectedBounds(points, width, height, margin = 24) {
   return {scale, x: (width - (bounds.left + bounds.right) * scale) / 2,
     y: (height - (bounds.top + bounds.bottom) * scale) / 2};
 }
+
+/** Use the largest visible rectangular part of a canvas underneath an optional detail sheet. */
+export function unobscuredSceneRect(canvas, sheet) {
+  if (!sheet) return canvas;
+  const left = Math.max(canvas.left, sheet.left);
+  const top = Math.max(canvas.top, sheet.top);
+  const right = Math.min(canvas.left + canvas.width, sheet.right);
+  const bottom = Math.min(canvas.top + canvas.height, sheet.bottom);
+  if (right <= left || bottom <= top) return canvas;
+  const choices = [
+    {...canvas, width: left - canvas.left}, {...canvas, height: top - canvas.top},
+    {...canvas, left: right, width: canvas.left + canvas.width - right},
+    {...canvas, top: bottom, height: canvas.top + canvas.height - bottom},
+  ];
+  return choices.reduce((best, next) => next.width * next.height > best.width * best.height ? next : best);
+}

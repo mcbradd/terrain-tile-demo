@@ -1,0 +1,49 @@
+import {button, element, status} from '../components/controls.js';
+
+export function createSelectionInspector(onSelect) {
+  const selection = element('div', {class: 'wb-selection', role: 'status'});
+  const list = element('ul', {class: 'wb-item-list', 'aria-label': 'Selectable features', tabindex: -1});
+  const section = element('section', {class: 'wb-layer-list'}, element('h2', {}, 'Features'), list, selection);
+  let currentItems;
+  let currentItem;
+  let currentNotice;
+  let controls = [];
+
+  function update(items, selected, notice) {
+    if (items !== currentItems) {
+      const active = controls.find(({control}) => control === document.activeElement)?.item;
+      currentItems = items;
+      controls = items.map(item => ({item, control: button(item.details?.name ?? item.id, () => onSelect(item))}));
+      list.replaceChildren(...controls.map(({control}) => element('li', {}, control)));
+      if (controls.length === 0) list.append(element('li', {class: 'wb-muted'}, 'No selectable features'));
+      if (active) {
+        const restored = controls.find(({item}) => item.id === active.id && item.origin === active.origin)?.control;
+        (restored ?? list).focus();
+      }
+    }
+    for (const {item, control} of controls) control.setAttribute('aria-pressed', String(selected === item));
+    if (selected === currentItem && notice === currentNotice) return;
+    currentItem = selected;
+    currentNotice = notice;
+    if (!selected) {
+      selection.replaceChildren(notice ? status('unavailable', 'Selection unavailable in this context') : '');
+      return;
+    }
+    const details = selected.details ?? {};
+    const facts = [['Type', details.type], ['Coordinates', details.coordinates], ['Source', details.source], ['Age', details.age]];
+    const rows = facts.filter(([, value]) => typeof value === 'string' && value.length > 0)
+      .flatMap(([label, value]) => [element('dt', {}, label), element('dd', {}, value)]);
+    selection.replaceChildren(element('h3', {}, details.name ?? selected.id),
+      rows.length > 0 ? element('dl', {}, ...rows) : element('p', {class: 'wb-muted'}, 'Feature details are unavailable.'));
+  }
+  return {element: section, update};
+}
+
+const TONES = ['success', 'warning', 'failure', 'unavailable', 'loading', 'neutral'];
+
+export function evidenceStatus(value, fallback) {
+  if (TONES.includes(value?.tone) && typeof value.label === 'string' && value.label) {
+    return status(value.tone, value.label, typeof value.detail === 'string' ? value.detail : undefined);
+  }
+  return status('unavailable', fallback);
+}

@@ -15,7 +15,14 @@ async function browserFixture(t) {
     ? {channel: process.env.UI_BROWSER_CHANNEL} : {});
   t.after(() => browser.close());
   const server = createServer(async (request, response) => {
-    const path = resolve(source, `.${new URL(request.url, 'http://localhost').pathname}`);
+    const pathname = new URL(request.url, 'http://localhost').pathname;
+    if (pathname === '/workbench-test.html') {
+      response.writeHead(200, {'Content-Type': 'text/html'}).end(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="/ui/theme.css"><link rel="stylesheet" href="/ui/components/components.css">
+        <link rel="stylesheet" href="/ui/scene/workbench.css"><main id="test-workbench"></main>`);
+      return;
+    }
+    const path = resolve(source, `.${pathname}`);
     if (relative(source, path).startsWith('..') || !Object.hasOwn(mime, extname(path))) {
       response.writeHead(404).end();
       return;
@@ -105,7 +112,7 @@ test('gallery demonstrates real keyboard controls, independent axes, fixture rec
   assert.equal(await page.getByRole('checkbox', {name: 'Streams'}).isChecked(), true);
   assert.ok((await page.getByRole('button', {name: 'Fit'}).boundingBox()).height >= 44);
   await page.getByLabel('Place').selectOption('st_helens_01');
-  await page.getByText('Loading Mount St. Helens fixture').waitFor();
+  await page.getByText('Loading Mount St. Helens').waitFor();
   await page.getByRole('heading', {name: 'Mount St. Helens'}).waitFor();
 
   for (const theme of ['dark', 'light']) {
@@ -148,11 +155,73 @@ test('gallery demonstrates real keyboard controls, independent axes, fixture rec
   await page.getByRole('button', {name: 'Scene', exact: true}).click();
   await page.setViewportSize({width: 320, height: 568});
   await page.waitForFunction(() => document.getElementById('component-gallery').dataset.layout === 'phone');
-  assert.ok((await page.locator('canvas').boundingBox()).height >= 568 * .50);
+  const compactBox = await page.locator('canvas').boundingBox();
+  assert.ok(compactBox.height >= 568 * .50, JSON.stringify(compactBox));
   const layers = page.getByRole('button', {name: 'Layers'});
   assert.ok((await layers.boundingBox()).height >= 44);
   await layers.click();
   await page.getByRole('group', {name: 'View', exact: true}).getByRole('radio', {name: 'Top'}).check();
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('workbench bridge preserves rendered evidence during supersession and fits only the visible scene', async t => {
+  const {browser, url} = await browserFixture(t);
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}});
+  await page.goto(new URL('/workbench-test.html', url).href);
+  await page.evaluate(async () => {
+    const {createRouteCodec} = await import('/ui/routes.js');
+    const {mountWorkbench} = await import('/ui/workbench.js');
+    const root = document.getElementById('test-workbench');
+    const profiles = ['workstation', 'integrated_laptop', 'mobile_ar'];
+    const routes = createRouteCodec({baseUrl: location.origin + '/', defaultAoi: 'place',
+      places: {place: {profiles, defaultProfile: 'integrated_laptop'}}});
+    const pending = new Map();
+    const operations = [];
+    const sample = {id: 'generator', origin: 'public', details: {name: 'Foundation asset', coordinates: '−10 m, 4 m'}};
+    const bridge = {
+      loadContext(request, context) { pending.set(request.contentProfile, context); },
+      fit(rect, options) { operations.push(['fit', rect, options]); },
+      view(action) { operations.push(['view', action]); },
+    };
+    const workbench = mountWorkbench(root, {canvas: document.createElement('canvas'), bridge, routes,
+      places: [['place', 'Test place']]});
+    const publish = (profile, surface, label) => pending.get(profile).publish({version: 1, activeSurfaceId: surface,
+      coverage: 'settled', items: [sample], evidence: {activeSurfaceId: surface, quality: {tone: 'warning', label}}});
+    window.fixture = {workbench, pending, publish, operations};
+  });
+  const control = page.getByLabel('Content budget');
+  await page.waitForFunction(() => window.fixture.pending.has('integrated_laptop'));
+  await page.evaluate(() => window.fixture.publish('integrated_laptop', 'surface-a', 'Active surface warning A'));
+  await page.getByRole('button', {name: 'Foundation asset'}).click();
+  await page.getByText('−10 m, 4 m').waitFor();
+  await control.selectOption('workstation');
+  await page.getByText(/Loading Test place · Workstation content budget.*Showing Test place · Laptop/).waitFor();
+  await page.getByRole('button', {name: 'Active surface warning A'}).waitFor();
+  await control.selectOption('mobile_ar');
+  await page.waitForFunction(() => window.fixture.pending.has('mobile_ar'));
+  await page.evaluate(() => {
+    if (!window.fixture.pending.get('workstation').signal.aborted) throw new Error('superseded load was not aborted');
+    window.fixture.publish('workstation', 'surface-b', 'Wrong late warning B');
+    window.fixture.publish('mobile_ar', 'surface-c', 'Active surface warning C');
+  });
+  await page.getByRole('button', {name: 'Active surface warning C'}).waitFor();
+  assert.equal(await page.getByText('Wrong late warning B').count(), 0);
+  assert.equal(await page.evaluate(() => window.fixture.workbench.getState().selectedItem.id), 'generator');
+  await page.locator('canvas').focus();
+  await page.keyboard.press('ArrowLeft');
+  assert.deepEqual(await page.evaluate(() => window.fixture.operations.at(-1)), ['view', {type: 'step', action: 'left', pan: false}]);
+  assert.equal(await page.evaluate(() => window.fixture.operations.filter(([kind]) => kind === 'fit').length), 1);
+
+  await page.setViewportSize({width: 1024, height: 768});
+  await page.waitForFunction(() => document.getElementById('test-workbench').dataset.detail === 'sheet');
+  await page.getByRole('button', {name: 'Layers'}).click();
+  await page.getByRole('button', {name: 'Fit visible area'}).click();
+  assert.equal(await page.evaluate(() => {
+    const [, rect, {canvasRect, margin}] = window.fixture.operations.at(-1);
+    return margin === 24 && rect.width * rect.height < canvasRect.width * canvasRect.height;
+  }), true);
+  await page.evaluate(() => window.fixture.workbench.destroy());
+  assert.equal(await page.locator('#test-workbench').evaluate(root => root.children.length), 0);
   await page.close();
 });

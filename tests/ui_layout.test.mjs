@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {fitProjectedBounds, sceneLayout} from '../viewer/src/ui/scene/layout.js';
+import {fitProjectedBounds, sceneLayout, unobscuredSceneRect} from '../viewer/src/ui/scene/layout.js';
 
 test('resolves overlapping width, height and immersive layout conditions in order', () => {
   for (const [width, height, layout, detail] of [[719, 720, 'phone', 'sheet'], [720, 720, 'medium', 'sheet'],
@@ -38,4 +38,11 @@ test('projected bounds fit the available rectangle with real CSS pixel margins',
   }
   assert.equal(fitProjectedBounds(terrain, 30, 40), null);
   assert.equal(fitProjectedBounds([{x: NaN, y: 0}], 300, 300), null);
+});
+
+test('fits the largest remaining canvas rectangle around an open sheet', () => {
+  const canvas = {left: 0, top: 60, width: 400, height: 480, dpr: 2};
+  assert.deepEqual(unobscuredSceneRect(canvas, {left: 0, right: 400, top: 320, bottom: 550}), {...canvas, height: 260});
+  assert.deepEqual(unobscuredSceneRect(canvas, {left: 280, right: 410, top: 140, bottom: 530}), {...canvas, width: 280});
+  assert.equal(unobscuredSceneRect(canvas, {left: 480, right: 600, top: 320, bottom: 420}), canvas);
 });
