@@ -25,6 +25,7 @@ import { ChunkScheduler } from './streaming.js';
 import { parseReplay } from './replay.js';
 import { loadSourceAnalysis } from './ui/scene/source-grid.js';
 import { showWorkbenchRecovery } from './ui/recovery.js';
+import { captureVisitorBenchmark } from './ui/visitor_capture.js';
 
 const params = new URLSearchParams(location.search);
 export const legacyMode = ['probe', 'bench', 'present', 'tour', 'legacy'].some(key => params.get(key) === '1');
@@ -1748,7 +1749,7 @@ async function boot() {
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
       resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,retryChunk:retryWorkbenchChunk,
       setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,attachXr:attachWorkbenchXr,
-      loadAnalysis:loadWorkbenchAnalysis,getStation:workbenchStation,observeEvidence:observeSceneEvidence,
+      loadAnalysis:loadWorkbenchAnalysis,getStation:workbenchStation,observeEvidence:observeSceneEvidence,runBenchmark:options=>captureVisitorBenchmark(viewer,options),
     });
     document.getElementById('startup')?.setAttribute('hidden','');
     attachGraphicsRecovery(canvas,cfg);

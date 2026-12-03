@@ -33,6 +33,7 @@ function catalogRows(rows, assetBase, projectBase) {
     validationUrl: safeAsset(projectBase, row.validation?.file),
     dependencies: Array.isArray(row.dependencies) ? row.dependencies : [],
     uses: [...(Array.isArray(row.direct_uses) ? row.direct_uses : []), ...(Array.isArray(row.transitive_uses) ? row.transitive_uses : [])],
+    demonstration:row.demonstration,
   }));
 }
 
@@ -42,7 +43,8 @@ function description(row) {
 }
 
 function useText(value) {
-  return value && ['asset', 'scene'].includes(value.type) && isStableId(value.id) ? `${value.type}: ${value.id}` : null;
+  return value && ['asset','scene'].includes(value.type) && isStableId(value.id) ?
+    `${value.type}: ${value.id}${Number.isSafeInteger(value.placement_count) ? ` · ${value.placement_count} placements` : ''}` : null;
 }
 
 /** Catalog and revision results come from an independent W07 producer. Catalog load is opt-in through Assets. */
@@ -141,7 +143,8 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
       ...revisions.map(item => button(`Inspect revision ${item.revision}`, () => inspect(item, {focus: true}))),
       element('p', {class: 'wb-muted'}, uses.length ? `Where used · ${uses.join(', ')}` : 'Where-used records unavailable.'),
       ...row.dependencies.filter(item => isStableId(item?.id)).map(item =>
-        element('p', {class: 'wb-muted'}, `${item.id} · revision ${item.revision ?? 'unavailable'}`)));
+        element('p', {class: 'wb-muted'}, `${item.id} · revision ${item.revision ?? 'unavailable'}`)),
+      row.demonstration ? element('p',{class:'wb-muted'},'Recorded workflow dependencies and active scene placement have separate scopes.') : '');
   }
 
   async function revisions(row, target) {
@@ -154,7 +157,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
       else target.replaceChildren(status('neutral', 'Revision filters available'));
     };
     if (!loadRevisions) return;
-    if (revisionRows) { show(); return; }
+    if (revisionRows) {updateFilters();renderList();show();return;}
     if (fetchRevision) fetchRevision.abort();
     fetchRevision = new AbortController();
     const {signal} = fetchRevision;
@@ -189,9 +192,16 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
     if (selectScene) selectItem({id:row.id,origin:'public'});
     try {
       if (!row.descriptorUrl || !/^[a-f0-9]{64}$/.test(row.descriptorDigest ?? '')) throw new Error('Missing asset identity');
-      const descriptor = parseAssetJson(await fetchAsset(row.descriptorUrl, {signal, expectedDigest: row.descriptorDigest,
-        maxBytes: 128 * 1024}));
+      const supplemental = loadRevisions && !revisionRows ? loadRevisions({signal}).then(value =>
+        catalogRows(value,assetBase,projectBase)).catch(() => null) : Promise.resolve(revisionRows);
+      const [bytes,revisionSource] = await Promise.all([fetchAsset(row.descriptorUrl,{signal,expectedDigest:row.descriptorDigest,
+        maxBytes:128*1024}),supplemental]);
       if (signal.aborted) return;
+      if (revisionSource && !revisionRows) revisionRows = revisionSource;
+      const enriched = revisionRows?.find(item => item.id === row.id && item.revision === row.revision &&
+        item.descriptorDigest === row.descriptorDigest);
+      if (enriched) row = enriched;
+      const descriptor = parseAssetJson(bytes);
       if (descriptor.id !== row.id) throw new Error('Descriptor belongs to another asset');
       if (descriptor.schema === 2) {
         studio = createAssetStudio({descriptor, descriptorUrl: row.descriptorUrl, row});

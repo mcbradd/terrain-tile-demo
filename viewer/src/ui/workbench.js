@@ -5,6 +5,7 @@ import {createSelectionInspector, evidenceStatus} from './scene/inspector.js';
 import {sceneLayout, unobscuredSceneRect} from './scene/layout.js';
 import {createReplayPanel} from './scene/replay-panel.js';
 import {createGuide} from './guide.js';
+import {createLocalBenchmark} from './local-benchmark.js';
 
 export const CONTENT_BUDGETS = [
   ['workstation', 'Workstation content budget'], ['integrated_laptop', 'Laptop content budget'],
@@ -30,7 +31,7 @@ function defaultPage(task, label, body) {
  */
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
   name = 'Terrain workbench', compactName = name, sceneDescription = '', sourceLabel = '', extraPages = () => ({}),
-  presentation, guideOptions, displayHint = 'Preview · physical readability unmeasured'} = {}) {
+  presentation,guideOptions,runBenchmark,displayHint = 'Preview · physical readability unmeasured'} = {}) {
   const reduce = createUiReducer(routes);
   const names = new Map(places);
   const budgets = new Map(CONTENT_BUDGETS);
@@ -267,7 +268,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
           element('p', {class: 'wb-muted'}, displayHint)), theme.element, density.element), inspector.element,
       replayPanel.element, diagnostics.element));
 
-  const extras = extraPages({selectItem,getState:()=>state});
+  const benchmark = runBenchmark ? createLocalBenchmark({getState:()=>state,run:runBenchmark,
+    beginScene:()=>navigate('scene',true),restoreRoute:route=>navigate(route,true)}) : null;
+  const extras = extraPages({selectItem,getState:()=>state,openBenchmark:benchmark?.open});
   const evidenceBody = element('div', {class: 'wb-card'});
   const assets = extras.assets ?? defaultPage('assets', 'Assets', element('p', {class: 'wb-muted'}, 'Select a feature in Scene to inspect it.'));
   const evidence = extras.evidence ?? defaultPage('evidence', 'Evidence', evidenceBody);
@@ -279,7 +282,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     element('span', {class: 'wb-status-source wb-muted'}, sourceLabel));
   const workspace = element('main', {class: 'wb-workspace'}, scene, panel, assets, evidence);
   root.classList.add('wb-shell');
-  root.replaceChildren(header,workspace,statusBar,guide?.region ?? '',guide?.live ?? '');
+  root.replaceChildren(header,workspace,statusBar,guide?.region ?? '',guide?.live ?? '',benchmark?.element ?? '');
 
   function setPanel(open) {
     panelPreference = open;
@@ -388,6 +391,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     }
     extras.update?.(state,sceneData);
     guide?.update();
+    benchmark?.update(state);
     if (state.focusRequest) {
       if (state.focusRequest.target === 'xr-entry') customPresentation?.focusEntry?.();
       const target = state.focusRequest.target === 'xr-entry' && customPresentation?.focusEntry ? null :
@@ -445,7 +449,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   });
   listen(root, 'keydown', event => {
     if (event.key !== 'Escape' || event.target.tagName === 'SELECT') return;
-    if (guide?.close()) {event.preventDefault();return;}
+    if (benchmark?.dismiss() || guide?.close()) {event.preventDefault();return;}
     if (wantsPanel()) setPanel(false);
   });
   listen(window, 'resize', updateLayout);
@@ -472,6 +476,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     observer.disconnect();
     replayPanel.dispose();
     guide?.dispose();
+    benchmark?.dispose();
     unsubscribeEvidence?.();
     diagnostics.dispose();
     customPresentation?.destroy?.();

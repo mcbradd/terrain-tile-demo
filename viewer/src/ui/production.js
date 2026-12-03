@@ -41,7 +41,7 @@ function guideActions(action,config,base,state) {
 }
 
 export function mountProductionWorkbench({canvas, config, profileInfo, loadContext, resize, fit, view, pick,
-  updateScene, setDisplay, retryChunk, updateReplay, attachXr, loadAnalysis, getStation, observeEvidence}) {
+  updateScene, setDisplay, retryChunk, updateReplay, attachXr, loadAnalysis, getStation, observeEvidence, runBenchmark}) {
   const {aoi,aois,contexts} = config ?? {};
   if (!aoi || !aois || !Object.hasOwn(aois,aoi)) throw new Error('Hosted places unavailable');
   const base = new URL('.', document.baseURI);
@@ -61,6 +61,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
     canvas,routes,places:Object.entries(aois),address:location.href,history:window.history,
     name:'Terrain workbench',compactName:'Terrain',sourceLabel:'USGS terrain',
     guideOptions:{actions:(action,state) => guideActions(action,config,base,state)},
+    runBenchmark:runBenchmark ? options => runBenchmark({...options,projectBase:base}) : undefined,
     bridge:{resize,fit,view,pick,updateScene,retryChunk,updateReplay,loadAnalysis,getStation,observeEvidence,async loadContext(request,{signal,publish}) {
       try {
         if (xr?.getStatus().phase === 'active' || xr?.getStatus().phase === 'requesting') await xr.exit();
@@ -97,7 +98,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
         destroy() {entry.destroy(); void xr.destroy().finally(() => overlay.root.remove());},
       };
     },
-    extraPages({selectItem,getState}) {
+    extraPages({selectItem,getState,openBenchmark}) {
       const assets = createAssetsPage({projectBase:base,selectItem(item) {
         const state = getState();
         if (state.selectedItem?.details?.assetId === item.id ||
@@ -111,7 +112,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
         } : undefined});
       const evidence = createEvidencePage({projectBase:base,
         reportPath:id => config.reports?.[id],
-        unityPath:config.unity_path,videoPath:config.walkthrough_path,localBenchmarkPath:'?bench=1',
+        unityPath:config.unity_path,videoPath:config.walkthrough_path,localBenchmarkAction:openBenchmark,
         loadWorkflow:config.asset_workflows === true ? ({signal}) => json(base,'data/workflows.json',{signal}) : undefined,
         loadEvidence:config.evidence === true ? async (context,{signal}) => {
           const projection = await json(base,'data/evidence.json',{signal});

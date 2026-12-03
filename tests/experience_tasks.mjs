@@ -376,12 +376,6 @@ export function taskFunctions(page,base,config) {
     async T13() {
       return {unavailable:'Exact pending, verified, stale and rollback release receipts are a release-stage matrix'};
     },
-    async T14() {
-      await ownContext(page,base,'report/');
-      assert.equal(await page.evaluate(() => !!window.tilepipe.benchResult),false);
-      await shown(page.getByRole('link',{name:'Run and export a local benchmark'}));
-      return {unavailable:'Discoverable opt-in checked; the dedicated local benchmark capture must supply the actual export receipt'};
-    },
     async T15() {
       if (!config.unity_path) return {unavailable:'Published Unity companion is required'};
       return {unavailable:'Unity runtime and forced fallback outcome matrix requires separately retained companion proof'};

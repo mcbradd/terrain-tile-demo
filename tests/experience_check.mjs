@@ -58,11 +58,12 @@ const requestedTasks = values.sample ? ['T01','T02','T03','T04','T05','T06','T07
 
 function reuseCheckedCase(browser,id) {
   const checks = id === 'T10' ? ['production_analysis_check.mjs','production_streaming_check.mjs'] :
-    ['production_xr_check.mjs'];
-  const scope = id === 'T10' ? 'browser-functional' : 'simulated XR and real software WebGL framebuffer';
+    id === 'T14' ? ['production_benchmark_check.mjs'] : ['production_xr_check.mjs'];
+  const scope = id === 'T10' ? 'browser-functional' : id === 'T14' ? 'visitor-local functional capture' :
+    'simulated XR and real software WebGL framebuffer';
   const steps = checks.map(check => {
     const run = spawnSync(process.execPath,[resolve('tests',check),base.href],{
-      env:{...process.env,EXPERIENCE_BROWSER:browser},encoding:'utf8',timeout:60000,
+      env:{...process.env,EXPERIENCE_BROWSER:browser},encoding:'utf8',timeout:id === 'T14' ? 110000 : 60000,
     });
     if (run.status !== 0) throw new Error((run.stderr || run.stdout || String(run.error)).trim());
     return run.stdout.trim();

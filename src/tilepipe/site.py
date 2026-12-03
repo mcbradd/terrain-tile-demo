@@ -158,8 +158,10 @@ def build(root: Path, aoi: str) -> None:
     hosted = {a: tile["name"] for a, tile in hosted_tiles.items()}
     contexts = {a: sorted(tile["profiles"]) for a, tile in hosted_tiles.items()}
     reports = {a: f"report/technical-{a}.html" for a in hosted if (dist / a / "validation.json").is_file()}
-    config.write_json(cfg_path, {**cfg, "aoi": aoi, "aois": hosted, "contexts": contexts, "reports": reports,"walkthrough_path":"walkthrough/",
-                                 "room": (root / "assets" / "room.jpg").exists()})
+    public_config = {**cfg, "aoi": aoi, "aois": hosted, "contexts": contexts, "reports": reports,
+                     "walkthrough_path": "walkthrough/", "room": (root / "assets" / "room.jpg").exists(),
+                     "asset_revisions": False, "asset_workflows": False}
+    config.write_json(cfg_path, public_config)
     for name in ("room.jpg", "fallback.jpg"):  # [HUMAN] files; copied only when present
         if (root / "assets" / name).exists():
             _copy(root / "assets" / name, out / "assets" / name)
@@ -204,6 +206,9 @@ def build(root: Path, aoi: str) -> None:
                 catalog.replace(catalog.with_name("catalog.html"))
     else:
         print("site: dist/entities is absent; run `uv run tilepipe entities`. The viewer draws no entities.")
+    from tilepipe.public_asset_evidence import publish_asset_evidence
+    public_config.update(publish_asset_evidence(root, out))
+    config.write_json(cfg_path, public_config)
     _workbench(root, out)
     print(f"site: wrote {out.name}/")
 

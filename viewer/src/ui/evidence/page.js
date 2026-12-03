@@ -121,21 +121,23 @@ function workflow(base, name, id, rows) {
   return section;
 }
 
-function workflowDiagram(base,value) {
+function workflowDiagram(base,value,records = []) {
   if (!Array.isArray(value?.nodes) || !Array.isArray(value?.edges)) return '';
   const nodes = new Map(value.nodes.filter(row => row?.id != null && typeof row.title === 'string')
     .map(row => [row.id,row.title]));
+  const sources = new Map(records.filter(record => typeof record.artifact === 'string').map(record =>
+    [record.artifact.split('/').at(-1).replace(/\.json$/,''),record.artifact]));
   const edges = value.edges.filter(row => nodes.has(row?.from) && nodes.has(row?.to) && typeof row.operation === 'string');
   if (!edges.length) return '';
   return element('details',{class:'wb-disclosure'},element('summary',{},'Perforce workflow diagram'),
     element('ol',{},...edges.map(row => element('li',{},nodes.get(row.from) + ' → ' + nodes.get(row.to),
       element('p',{},row.operation + (row.change ? ' · changelist ' + row.change : '')),
-      typeof row.record === 'string' ? link(base,row.record,'Open record') : ''))));
+      row.record ? link(base,sources.get(row.record),'Open record') : ''))));
 }
 
 /** Render public evidence projections supplied by W02/W04/W07/W08/W12. */
 export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,reportPath = () => 'report/technical.html',
-  unityPath, videoPath, localBenchmarkPath} = {}) {
+  unityPath,videoPath,localBenchmarkPath,localBenchmarkAction} = {}) {
   let currentKey;
   let pending;
   let requestedSection;
@@ -183,7 +185,7 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,report
     const perforce = workflow(projectBase,'Perforce workflow','perforce-workflow',
       workflows?.perforceWorkflow ?? source?.perforceWorkflow);
     if (workflows?.scope && typeof workflows.scope === 'string') perforce.prepend(element('p',{class:'wb-muted'},workflows.scope));
-    perforce.append(workflowDiagram(projectBase,workflows?.perforceDiagram));
+    perforce.append(workflowDiagram(projectBase,workflows?.perforceDiagram,workflows?.perforceWorkflow));
     content.replaceChildren(observations,releaseCard(source?.release),revisions,perforce);
     if (requestedSection) reveal(requestedSection);
   }
@@ -245,7 +247,8 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,report
       link(projectBase, 'gallery/', 'Component gallery'),
       unityPath ? contextLink(projectBase,unityPath,context,'Unity companion',{newTab:true}) : '',
       videoPath ? contextLink(projectBase,videoPath,context,'Walkthrough and transcript',{newTab:true}) : '',
-      contextLink(projectBase, localBenchmarkPath, context, 'Run and export a local benchmark'),
+      localBenchmarkAction ? button('Run and export a local benchmark',event => localBenchmarkAction(event.currentTarget),{id:'wb-open-benchmark'}) :
+        contextLink(projectBase,localBenchmarkPath,context,'Run and export a local benchmark'),
       sectionLink('asset-revision-history','Asset revision history'),sectionLink('perforce-workflow','Perforce workflow'));
     load(context);
   }};

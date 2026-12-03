@@ -48,9 +48,9 @@ try {
   for (let i = 0; i < 4; i += 1) await guide.getByRole('button',{name:'Next',exact:true}).click();
   await guide.getByRole('heading',{name:'Revision and checkout'}).waitFor();
   await guide.getByRole('button',{name:'Asset revision history',exact:true}).click();
-  assert.equal(await page.evaluate(() => document.activeElement.textContent),'Asset revision history');
+  await page.waitForFunction(() => document.activeElement.textContent === 'Asset revision history');
   await guide.getByRole('button',{name:'Perforce workflow',exact:true}).click();
-  assert.equal(await page.evaluate(() => document.activeElement.textContent),'Perforce workflow');
+  await page.waitForFunction(() => document.activeElement.textContent === 'Perforce workflow');
   await page.getByLabel('Place',{exact:true}).selectOption(Object.keys(config.aois).find(aoi => aoi !== config.aoi));
   await guide.waitFor({state:'hidden'});
   await page.getByText('New place selected. Guide ended.',{exact:true}).waitFor();

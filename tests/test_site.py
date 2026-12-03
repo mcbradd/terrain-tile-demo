@@ -143,6 +143,20 @@ def test_remaining_workbench_entries(served, scenario):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+@pytest.mark.functional
+def test_local_capture_exports_only_after_user_action(served):
+    result = subprocess.run(["node", "tests/production_benchmark_check.mjs", served + "/"], cwd=ROOT,
+                            capture_output=True, text=True, timeout=110)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.functional
+def test_public_source_and_workflow_evidence(served):
+    result = subprocess.run(["node", "tests/production_asset_evidence_check.mjs", served + "/"], cwd=ROOT,
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def node_check(*args, timeout=130):
     return subprocess.run(["node", *args], cwd=ROOT, capture_output=True, encoding="utf-8",
                           errors="replace", timeout=timeout)
