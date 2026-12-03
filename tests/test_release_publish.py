@@ -93,6 +93,7 @@ class FakePages:
         self.posts = 0
         self.broken = None
         self.only_old_pointer_once = False
+        self.only_unbound_selection_once = False
         self.before_post = None
         self.before_body = None
         self._previous = None
@@ -108,6 +109,9 @@ class FakePages:
             return {"status": "queued"}
         if path == "pages/builds/latest":
             use = self.build
+            if self.only_unbound_selection_once:
+                self.only_unbound_selection_once = False
+                use = self.branch.pointer(self.branch.entries(use), DEPLOYED_PATH)["active"]["deploymentCommit"]
             if self.only_old_pointer_once and self._previous:
                 self.only_old_pointer_once = False
                 use = self._previous
@@ -142,6 +146,8 @@ def test_pending_content_and_committed_verified_state_have_public_only_ancestry(
     publisher, pages = engine(branch, find)
     git_branch, legacy, _ = branch
     snapshot = tree_files(checked.site)
+    # GitHub may have automatically queued the earlier unbound app commit before the explicit build.
+    pages.only_unbound_selection_once = True
     result = publisher.publish(checked, attempt, expected=(None, 0))
     assert result["status"] == "verified" and result["live"]["sourceCommit"] == FREEZE_SOURCE
     assert result["live"]["observedCommit"] != result["live"]["observedPagesCommit"]
@@ -181,6 +187,11 @@ def test_first_failed_publication_restores_legacy_without_verified_claim(branch,
     assert token(state) == (None, 2) and state["verified"] is None
     with pytest.raises(LostSelection, match="older public attempt"):
         publisher.publish(checked, attempt, expected=(None, 2))
+    tip = git_branch.head()
+    with pytest.raises(PublicationFailed) as resumed:
+        publisher.publish(checked, attempt, expected=(None, 2), resume=True)
+    assert resumed.value.receipt["rollback"]["status"] == "restored-legacy"
+    assert git_branch.head() == tip
 
 
 def test_failed_successor_restores_retained_checked_predecessor_without_rebuild(branch, retained):
@@ -216,6 +227,28 @@ def test_stale_branch_update_fails_without_overwriting_concurrent_pointer(branch
     with pytest.raises(LostSelection, match="advanced before"):
         first.advance(original, losing)
     assert first.head() == winner
+
+
+def test_both_live_failure_and_unavailable_recovery_preserve_failed_attempt(branch, retained):
+    make, find = retained
+    checked, attempt = make("A", 23)
+    publisher, pages = engine(branch, find)
+    git_branch, _, _ = branch
+    pages.broken = ("config.json", digest_file(checked.site / "config.json"))
+
+    def outage(post):
+        if post >= 2:
+            raise ReleaseError("fixture GitHub Pages outage during rescue")
+
+    pages.before_post = outage
+    with pytest.raises(PublicationFailed) as failure:
+        publisher.publish(checked, attempt, expected=(None, 0))
+    assert failure.value.receipt["rollback"] == {"status": "unverified"}
+    entries = git_branch.entries(git_branch.head())
+    row = git_branch.pointer(entries, ATTEMPT_PATH)
+    assert row["outcome"] == "failed" and row["stages"][:2] == attempt["stages"]
+    assert row["stages"][-1] == {"name": "rollback", "outcome": "infrastructure_error"}
+    assert git_branch.pointer(entries, VERIFIED_PATH) is None
 
 
 def test_only_pointer_commits_are_permitted_between_selection_and_observation(branch):

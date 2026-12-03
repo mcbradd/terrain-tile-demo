@@ -24,6 +24,8 @@ from tilepipe.release_unity import AOIS, UNITY_FILES
 BRANCH = "refs/heads/gh-pages"
 REMOTE = f"https://github.com/{REPOSITORY}.git"
 _POINTER_LIMIT = 64 * 1024
+_GIT_LOCAL_ENV = {"GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_NAMESPACE",
+                  "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_QUARANTINE_PATH"}
 _MIME = {
     ".html": {"text/html"}, ".js": {"application/javascript", "text/javascript"},
     ".css": {"text/css"}, ".json": {"application/json"}, ".wasm": {"application/wasm"},
@@ -98,7 +100,10 @@ def load_checked(retained: Path, expected: dict | None = None) -> CheckedRelease
     manifest = parse_json((site / "release-manifest.json").read_bytes())
     _require(verify_release_manifest(manifest, site) == identity["releaseId"], "retained publication manifest does not match release")
     manifest_sha = require_digest(receipt["freeze_manifest_sha256"])
-    _require(digest_file(site / "content-manifest.json") == manifest_sha, "retained content witness differs from freeze")
+    _require(digest_file(site / "content-manifest.json") == manifest_sha
+             and (site / "content-manifest.sha256").read_bytes().strip() == manifest_sha.encode("ascii")
+             and (site / "release-manifest.sha256").read_bytes().strip() == digest_file(site / "release-manifest.json").encode("ascii"),
+             "retained detached manifest witnesses differ from the checked archive")
     info = parse_json((site / "release-info.json").read_bytes())
     _require(info.get("schema") == 1 and info.get("contentId") == identity["contentId"],
              "immutable release information disagrees with checked content")
@@ -115,15 +120,21 @@ class PagesBranch:
     def __init__(self, scratch: Path, remote=REMOTE):
         self.root = scratch.resolve()
         self.remote = str(remote)
-        result = subprocess.run(["git", "init", "--bare", str(self.root)], capture_output=True, timeout=30)
+        self.environment = {name: value for name, value in os.environ.items() if name.upper() not in _GIT_LOCAL_ENV}
+        self.environment.update(GIT_TERMINAL_PROMPT="0", GIT_NO_REPLACE_OBJECTS="1")
+        result = subprocess.run(["git", "init", "--bare", str(self.root)], env=self.environment,
+                                capture_output=True, timeout=30)
         _require(result.returncode == 0, "cannot initialize the isolated public branch repository")
 
     def _git(self, *args, payload=None, env=None, timeout=60):
-        return subprocess.run(["git", "-C", str(self.root), *args], input=payload, env=env,
+        return subprocess.run(["git", "-C", str(self.root), *args], input=payload, env=env or self.environment,
                               capture_output=True, timeout=timeout)
 
     def _read(self, *args, payload=None, env=None, timeout=60):
-        result = self._git(*args, payload=payload, env=env, timeout=timeout)
+        try:
+            result = self._git(*args, payload=payload, env=env, timeout=timeout)
+        except (OSError, subprocess.SubprocessError):
+            raise ReleaseError(f"isolated public branch Git operation unavailable: {args[0]}") from None
         if result.returncode:
             raise ReleaseError(f"isolated public branch Git operation failed: {args[0]}")
         return result.stdout
@@ -188,7 +199,7 @@ class PagesBranch:
     def commit(self, parent, entries, message):
         safe_paths(entries)
         with TemporaryDirectory(dir=self.root, prefix="publisher-index-") as directory:
-            environment = {**os.environ, "GIT_INDEX_FILE": str(Path(directory) / "index")}
+            environment = {**self.environment, "GIT_INDEX_FILE": str(Path(directory) / "index")}
             self._read("read-tree", "--empty", env=environment)
             updates = b"".join(f"{mode} {blob}\t{path}\0".encode("utf-8")
                                for path, (mode, blob) in sorted(entries.items()))
@@ -225,14 +236,17 @@ class PagesBranch:
         _require(self.ancestor(expected_tip, target), "publication must append to the current public branch")
         if self.head() != expected_tip:
             raise LostSelection("public branch advanced before publication")
-        result = self._git("push", "--atomic", "--porcelain", self.remote, f"{exact_sha(target)}:{BRANCH}", timeout=300)
+        try:
+            self._git("push", "--atomic", "--porcelain", self.remote, f"{exact_sha(target)}:{BRANCH}", timeout=300)
+        except (OSError, subprocess.SubprocessError):
+            # A lost response does not distinguish a completed remote push from a failed one.
+            pass
         actual = self.head()
         if actual == target or self.pointer_descendant(target, actual):
             return actual
         if actual != expected_tip:
             raise LostSelection("concurrent public writer won the fast-forward update")
-        _require(result.returncode == 0 and actual == target, "public branch transport did not accept the exact commit")
-        return actual
+        raise ReleaseError("public branch transport did not accept the exact commit")
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -297,9 +311,17 @@ class PagesPublisher:
         self.build_timeout = build_timeout
 
     def _transport(self):
-        pages = self.api.json("pages")
+        pages = self._pages("pages")
         _require(pages.get("build_type") == "legacy" and pages.get("source") == {"branch": "gh-pages", "path": "/"}
                  and pages.get("html_url") == PROJECT_BASE, "hosted Pages transport differs from the approved public branch")
+
+    def _pages(self, path, **options):
+        try:
+            result = self.api.json(path, **options)
+        except (HTTPError, URLError, OSError, ValueError):
+            raise ReleaseError("GitHub Pages API did not return an observable build result") from None
+        _require(isinstance(result, dict), "GitHub Pages did not return a build object")
+        return result
 
     def _at(self, commit):
         entries = self.git.entries(commit)
@@ -339,7 +361,7 @@ class PagesPublisher:
     def _amend_attempt(self, entries, attempt, stages):
         current = self.git.pointer(entries, ATTEMPT_PATH)
         if current is not None and newer_attempt(current, attempt) == "stale":
-            return
+            return False
         original_names = {row["name"] for row in attempt["stages"]}
         originals = attempt["stages"]
         if current and current["sequence"] == attempt["sequence"]:
@@ -352,7 +374,10 @@ class PagesPublisher:
         projected = [row for row in originals if row["name"] not in new_names]
         projected.extend({"name": name, "outcome": status} for name, status in stages.items())
         outcome = "failed" if any(row["outcome"] != "succeeded" for row in projected) else "succeeded"
+        if current and current["sequence"] == attempt["sequence"] and current["stages"] == projected and current["outcome"] == outcome:
+            return False
         self.git.add_pointer(entries, ATTEMPT_PATH, {**attempt, "stages": projected, "outcome": outcome, "capturedAt": self.now()})
+        return True
 
     def _write_selection(self, parent, entries, new_app, state, message):
         combined = {**new_app, **{name: row for name, row in entries.items() if name in APP_POINTERS}}
@@ -367,18 +392,19 @@ class PagesPublisher:
         return bound
 
     def _observe_build(self, selected, expected, *, legacy=False, transition=None):
-        response = self.api.json("pages/builds", method="POST", value={})
+        response = self._pages("pages/builds", method="POST", value={})
         _require(response.get("status") in {"queued", "building", "built"}, "GitHub Pages did not accept the explicit build request")
         deadline = monotonic() + self.build_timeout
         while True:
-            build = self.api.json("pages/builds/latest")
+            build = self._pages("pages/builds/latest")
             head, _, state = self._latest_state()
             if token(state) != expected:
                 raise LostSelection("a newer public generation superseded this Pages build")
             if not legacy and state["active"]["deploymentCommit"] != selected:
                 raise LostSelection("the actual public content-selection commit changed")
             raw_commit = build.get("commit")
-            if isinstance(raw_commit, str) and self.git.ancestor(raw_commit, head) and self.git.pointer_descendant(selected, raw_commit):
+            if (isinstance(raw_commit, str) and (legacy or raw_commit != selected)
+                    and self.git.ancestor(raw_commit, head) and self.git.pointer_descendant(selected, raw_commit)):
                 _, actual_state = self._at(raw_commit)
                 current = token(actual_state) == expected
                 if not legacy:
@@ -499,7 +525,10 @@ class PagesPublisher:
             head, entries, current = self._latest_state()
             if token(current) != token(state) or not self.git.pointer_descendant(restored_commit, head):
                 raise LostSelection("legacy restoration was superseded by another public selection")
-            self._amend_attempt(entries, attempt, {"publication": "succeeded", "verify_live": "failed", "rollback": "succeeded"})
+            changed = self._amend_attempt(entries, attempt, {"publication": "succeeded", "verify_live": "failed", "rollback": "succeeded"})
+            if not changed:
+                outcome = head
+                break
             outcome = self.git.commit(head, entries, "Record receipts for the restored legacy snapshot")
             try:
                 self.git.advance(head, outcome)
@@ -536,6 +565,42 @@ class PagesPublisher:
                 raise
         raise LostSelection("failed publication did not retain ownership of its rollback slot")
 
+    def _record_incomplete_recovery(self, selected, attempt):
+        failed = token(selected)
+        sequence = attempt["sequence"]
+        for _ in range(3):
+            head, entries, latest = self._latest_state()
+            active = latest["active"]
+            owns_pending = token(latest) == failed and active is not None and active["transition"] == "pending"
+            owns_restore = active is not None and active["transition"] == "restoring" and tuple(active["failedToken"]) == failed
+            owns_rescue = active is None and tuple(latest.get("legacyRescue", {}).get("failedToken", [])) == failed
+            if not ((owns_pending or owns_restore) and active["attemptSequence"] == sequence
+                    or owns_rescue and latest.get("lastAttemptSequence") == sequence):
+                return
+            changed = self._amend_attempt(entries, attempt, {"publication": "succeeded", "verify_live": "failed",
+                                                             "rollback": "infrastructure_error"})
+            if not changed:
+                return
+            commit = self.git.commit(head, entries, "Record incomplete public recovery")
+            try:
+                self.git.advance(head, commit)
+                return
+            except LostSelection:
+                continue
+
+    def _recovery_result(self, selected, attempt, restore):
+        try:
+            return restore()
+        except LostSelection:
+            raise
+        except ReleaseError:
+            try:
+                self._record_incomplete_recovery(selected, attempt)
+            except ReleaseError:
+                # Retain the local failure even if the public status pointer is unavailable.
+                pass
+            return {"status": "unverified"}
+
     def publish(self, checked, attempt, *, expected, resume=False, restore=False):
         """Select a trusted checked archive or resume its exact active transition."""
         self._transport()
@@ -549,10 +614,12 @@ class PagesPublisher:
                 _require(active["failedToken"][0] == checked.identity["releaseId"] and active["attemptSequence"] == sequence,
                          "active restoration does not belong to this checked failure")
                 pending = {"generation": active["failedToken"][1], "active": checked.identity}
-                raise PublicationFailed({"status": "failed", **checked.identity, "rollback": self._restore(pending, attempt)})
+                rollback = self._recovery_result(pending, attempt, lambda: self._restore(pending, attempt))
+                raise PublicationFailed({"status": "failed", **checked.identity, "rollback": rollback})
             if resume and active is None and state.get("legacyRescue", {}).get("failedToken", [None])[0] == checked.identity["releaseId"]:
                 _require(state.get("lastAttemptSequence") == sequence, "legacy rescue belongs to a different checked attempt")
-                rescue = self._verify_legacy_restore(head, state, attempt)
+                failed = {"generation": state["legacyRescue"]["failedToken"][1], "active": checked.identity}
+                rescue = self._recovery_result(failed, attempt, lambda: self._verify_legacy_restore(head, state, attempt))
                 raise PublicationFailed({"status": "failed", **checked.identity, "rollback": rescue})
             if same:
                 selected = state
@@ -583,7 +650,8 @@ class PagesPublisher:
             raise LostSelection("checked candidate lost its bounded public branch compare-and-swap")
         if restore:
             _require(selected["active"]["transition"] == "pending", "manual recovery requires a pending checked generation")
-            raise PublicationFailed({"status": "failed", **checked.identity, "rollback": self._restore(selected, attempt)})
+            rollback = self._recovery_result(selected, attempt, lambda: self._restore(selected, attempt))
+            raise PublicationFailed({"status": "failed", **checked.identity, "rollback": rollback})
         try:
             live, required = self._verify(checked, selected)
         except LostSelection:
@@ -591,7 +659,8 @@ class PagesPublisher:
         except ReleaseError:
             if selected["active"]["transition"] == "verified":
                 raise
-            rollback = self._restore(selected, attempt)
-            raise PublicationFailed({"status": "failed", **checked.identity, "rollback": rollback}) from None
+            rollback = self._recovery_result(selected, attempt, lambda: self._restore(selected, attempt))
+            raise PublicationFailed({"status": "failed", "failureStage": "live_verification", **checked.identity,
+                                     "rollback": rollback}) from None
         self._record_verified(selected, live, required, attempt)
         return {"status": "verified", "live": live, "statusPointer": self._check_status_live(selected, checked)}
