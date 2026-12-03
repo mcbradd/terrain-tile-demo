@@ -41,20 +41,26 @@ export function createReplayPanel(onFrame) {
 
   function setPlaying(playing) {
     clock = {...clock, playing};
-    window.clearInterval(timer);
-    if (playing) {
-      lastTick = performance.now();
-      timer = window.setInterval(() => {
-        const next = performance.now();
-        clock = advanceReplayClock(clock, next - lastTick);
-        lastTick = next;
-        if (clock.timeMs >= range.end) {
-          clock.timeMs = range.end;
-          setPlaying(false);
-        } else update();
-      }, 100);
+    window.clearTimeout(timer);
+    timer = undefined;
+    if (playing) lastTick = performance.now();
+    update();
+    if (clock.playing && timer === undefined) timer = window.setTimeout(tick,100);
+  }
+
+  function tick() {
+    const activeTimer = timer;
+    const next = performance.now();
+    clock = advanceReplayClock(clock, next - lastTick);
+    lastTick = next;
+    if (clock.timeMs >= range.end) {
+      clock.timeMs = range.end;
+      setPlaying(false);
+      return;
     }
     update();
+    // Allow one full readout interval after publishing the previous update.
+    if (timer === activeTimer) timer = window.setTimeout(tick,100);
   }
 
   function replace(next, isImported, preserveClock = false) {
@@ -147,5 +153,5 @@ export function createReplayPanel(onFrame) {
     ++fileRevision;
     result.replaceChildren();
     replace(synthetic, false, Boolean(sameContext && dataset && synthetic));
-  }, dispose() { ++fileRevision; window.clearInterval(timer); }};
+  }, dispose() { ++fileRevision; window.clearTimeout(timer); timer = undefined; }};
 }

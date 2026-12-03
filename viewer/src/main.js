@@ -828,8 +828,8 @@ function observeSceneEvidence(listener) {
   return () => evidenceObservers.delete(listener);
 }
 
-function reportSceneEvidence(timestampMs) {
-  if (!evidenceObservers.size || viewer.coverage !== 'settled' || timestampMs - recentEvidenceMs < 100) return;
+function reportSceneEvidence() {
+  if (!evidenceObservers.size || viewer.coverage !== 'settled' || performance.now() - recentEvidenceMs < 100) return;
   const {tile,profile,activeSurfaceId,camera,controls,exaggeration} = viewer;
   // The renderer presents the new surface before the workbench commits it.
   // Wait for that commit before recording the deduplication key.
@@ -842,8 +842,10 @@ function reportSceneEvidence(timestampMs) {
   const measured = Number.isFinite(bound);
   const {triangles,calls} = viewer.renderer.info.render;
   const key = [activeSurfaceId,triangles,calls,measured ? bound.toFixed(2) : null,distance.toFixed(2),exaggeration].join('/');
-  recentEvidenceMs = timestampMs;
-  if (key === recentEvidenceKey) return;
+  if (key === recentEvidenceKey) {
+    recentEvidenceMs = performance.now();
+    return;
+  }
   recentEvidenceKey = key;
   const warning = measured && bound > 4;
   const nearText = distance.toFixed(2) + ' m focal distance · ' + exaggeration.toFixed(1) + '× exaggeration';
@@ -859,6 +861,8 @@ function reportSceneEvidence(timestampMs) {
       ' tris / ' + limits.draw_calls_max + ' draws' : 'caps unavailable')};
   const receipt = {activeSurfaceId,resources,quality,device:{tone:'unavailable',label:'Device timing unmeasured'}};
   for (const listener of evidenceObservers) listener(receipt);
+  // Space actual publications. RAF time can precede the DOM update by a varying interval.
+  recentEvidenceMs = performance.now();
 }
 
 function frame(timestampMs,xrFrame) {
@@ -910,9 +914,9 @@ function frame(timestampMs,xrFrame) {
     window.dispatchEvent(new Event('terrain-surface-presented'));
   }
   announceFrame(timestampMs,cpuStart,'scene');
-  reportSceneEvidence(timestampMs);
   viewer.workbench?.positionSelection(timestampMs);
   if (viewer.onFrame) viewer.onFrame();
+  reportSceneEvidence();
 }
 
 // ---------- rise-in (P1.6) ----------
