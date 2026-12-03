@@ -1,11 +1,25 @@
 import * as THREE from 'three';
 
+const FIT_DURATION_MS = 300;
+
 export function createTerrainView({viewer, canvas, resetView, defaultView}) {
   const {camera,controls} = viewer;
   let mode = 'perspective';
   let north = false;
   let previousPerspective;
+  let fitFrame;
+  let previousMaxDistance;
   const Z = new THREE.Vector3(0,0,-1);
+
+  function cancelFit() {
+    if (fitFrame === undefined) return;
+    cancelAnimationFrame(fitFrame);
+    fitFrame = undefined;
+    controls.maxDistance = Math.max(previousMaxDistance,camera.position.distanceTo(controls.target));
+  }
+
+  controls.addEventListener('start',cancelFit);
+  canvas.addEventListener('webglcontextlost',cancelFit);
 
   function setNorth() {
     camera.up.set(0,1,0);
@@ -44,13 +58,13 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
     }
   }
 
-  function fit(rect,{canvasRect,margin}) {
+  function fit(rect,{canvasRect,margin,deliberate=false,reducedMotion=false}) {
+    cancelFit();
     if (!viewer.tile || rect.width <= margin*2 || rect.height <= margin*2) return;
     const {tile,exaggeration} = viewer;
     const radius = tile.extent_m / (2 * tile.table.scale);
     const height = Math.min(1.2,(tile.height.max - tile.height.min) * exaggeration / tile.table.scale);
     const target = new THREE.Vector3(0,height/2,0);
-    controls.target.copy(target);
     const direction = camera.position.clone().sub(target);
     if (direction.lengthSq() === 0) direction.set(0,1,1);
     if (mode === 'top') direction.set(0,1,-0.004);
@@ -58,17 +72,18 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
 
     const shifts = {x:(canvasRect.left + canvasRect.width/2) - (rect.left + rect.width/2),
       y:(canvasRect.top + canvasRect.height/2) - (rect.top + rect.height/2)};
-    camera.setViewOffset(canvasRect.width,canvasRect.height,shifts.x,shifts.y,canvasRect.width,canvasRect.height);
+    const probe = camera.clone(false);
+    probe.setViewOffset(canvasRect.width,canvasRect.height,shifts.x,shifts.y,canvasRect.width,canvasRect.height);
     const left = rect.left - canvasRect.left + margin, right = left + rect.width - 2*margin;
     const top = rect.top - canvasRect.top + margin, bottom = top + rect.height - 2*margin;
     const corners = [-radius,radius].flatMap(x => [-radius,radius].flatMap(z =>
       [0.01,height+0.01].map(y => new THREE.Vector3(x,y,z))));
     function fits(distance) {
-      camera.position.copy(target).addScaledVector(direction,distance);
-      camera.lookAt(target);
-      camera.updateMatrixWorld();
+      probe.position.copy(target).addScaledVector(direction,distance);
+      probe.lookAt(target);
+      probe.updateMatrixWorld();
       return corners.every(corner => {
-        const position = corner.clone().project(camera);
+        const position = corner.clone().project(probe);
         const x = (position.x+1)*canvasRect.width/2, y = (1-position.y)*canvasRect.height/2;
         return position.z > -1 && position.z < 1 && x >= left && x <= right && y >= top && y <= bottom;
       });
@@ -80,9 +95,51 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
       if (fits(mid)) far = mid;
       else near = mid;
     }
-    controls.maxDistance = Math.max(3, far);
-    fits(far);
+    const position = target.clone().addScaledVector(direction,far);
+    const maxDistance = Math.max(3,far);
+    const startPosition = camera.position.clone();
+    const startTarget = controls.target.clone();
+    const startX = camera.view?.enabled ? camera.view.offsetX : 0;
+    const startY = camera.view?.enabled ? camera.view.offsetY : 0;
+
+    function apply(progress) {
+      camera.position.lerpVectors(startPosition,position,progress);
+      controls.target.lerpVectors(startTarget,target,progress);
+      const x = THREE.MathUtils.lerp(startX,shifts.x,progress);
+      const y = THREE.MathUtils.lerp(startY,shifts.y,progress);
+      camera.setViewOffset(canvasRect.width,canvasRect.height,x,y,canvasRect.width,canvasRect.height);
+      controls.update();
+    }
+
+    // Clear orbit momentum so it cannot carry into the programmed fit.
+    const damping = controls.enableDamping;
+    controls.enableDamping = false;
     controls.update();
+    camera.position.copy(startPosition);
+    controls.target.copy(startTarget);
+    controls.enableDamping = damping;
+
+    if (!deliberate || reducedMotion) {
+      controls.maxDistance = maxDistance;
+      apply(1);
+      return;
+    }
+
+    previousMaxDistance = controls.maxDistance;
+    controls.maxDistance = Math.max(maxDistance,previousMaxDistance);
+    const start = performance.now();
+    function tick(now) {
+      const elapsed = THREE.MathUtils.clamp((now-start)/FIT_DURATION_MS,0,1);
+      if (elapsed === 1) {
+        fitFrame = undefined;
+        controls.maxDistance = maxDistance;
+        apply(1);
+        return;
+      }
+      apply(THREE.MathUtils.smoothstep(elapsed,0,1));
+      fitFrame = requestAnimationFrame(tick);
+    }
+    fitFrame = requestAnimationFrame(tick);
   }
 
   function step({action,pan}) {
@@ -109,7 +166,12 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
     controls.update();
   }
 
-  return {fit, view(action) {
+  return {fit, cancelFit, dispose() {
+    cancelFit();
+    controls.removeEventListener('start',cancelFit);
+    canvas.removeEventListener('webglcontextlost',cancelFit);
+  }, view(action) {
+    cancelFit();
     if (action.type === 'orientation' && action.value !== mode) {
       if (action.value === 'top') previousPerspective = {target:controls.target.clone(),position:camera.position.clone()};
       mode = action.value;
