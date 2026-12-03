@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unity terrain companion</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; min-height: 100%; background: #151d22; color: #eee; font: 16px system-ui, sans-serif; }
+  main { max-width: 1280px; margin: auto; padding: 20px; }
+  h1 { margin: 0 0 8px; font-size: 22px; }
+  canvas { width: 100%; height: auto; display: block; background: #1d272e; margin-top: 14px; }
+  [hidden] { display: none !important; }
+  button { padding: 8px 14px; font: inherit; }
+  a { color: #a9d7dc; }
+</style>
+<main>
+  <h1>Unity terrain companion</h1>
+  <button id="start" type="button">Load Unity</button>
+  <button id="cancel" type="button" hidden>Cancel</button>
+  <a id="back" href="../">Back to the terrain viewer</a>
+  <p id="status" role="status">Unity loads on request.</p>
+  <canvas id="unity" width="{{{ WIDTH }}}" height="{{{ HEIGHT }}}" hidden></canvas>
+</main>
+<script>
+  const build = 'Build/';
+  const canvas = document.querySelector('#unity');
+  const status = document.querySelector('#status');
+  const start = document.querySelector('#start');
+  const cancel = document.querySelector('#cancel');
+  let request = 0;
+  let loader;
+  let player;
+
+  function reset(message, result) {
+    document.documentElement.dataset.unityState = result;
+    status.textContent = message;
+    canvas.hidden = true;
+    cancel.hidden = true;
+    start.disabled = false;
+  }
+
+  cancel.addEventListener('click', async () => {
+    request++;
+    loader?.remove();
+    delete window.terrainCompanion;
+    if (player) { const previous = player; player = null; await previous.Quit(); }
+    reset('Unity loading cancelled. You can retry or return to the viewer.', 'cancelled');
+  });
+
+  start.addEventListener('click', () => {
+    const current = ++request;
+    start.disabled = true;
+    cancel.hidden = false;
+    canvas.hidden = false;
+    status.textContent = 'Loading Unity…';
+    document.documentElement.dataset.unityState = 'loading';
+    const settings = {
+      dataUrl: build + '{{{ DATA_FILENAME }}}',
+      frameworkUrl: build + '{{{ FRAMEWORK_FILENAME }}}',
+      codeUrl: build + '{{{ CODE_FILENAME }}}',
+      streamingAssetsUrl: 'StreamingAssets',
+      companyName: '{{{ COMPANY_NAME }}}',
+      productName: '{{{ PRODUCT_NAME }}}',
+      productVersion: '{{{ PRODUCT_VERSION }}}',
+      showBanner(message, type) { if (current === request && type === 'error') status.textContent = message; },
+    };
+    loader = document.createElement('script');
+    loader.src = build + '{{{ LOADER_FILENAME }}}';
+    loader.onerror = () => { if (current === request) reset('Unable to load Unity. Retry or return.', 'error'); };
+    loader.onload = async () => {
+      if (current !== request) return;
+      try {
+        const instance = await createUnityInstance(canvas, settings, value => {
+          if (current === request) status.textContent = 'Loading Unity: ' + Math.round(value * 100) + '%';
+        });
+        if (current !== request) { await instance.Quit(); return; }
+        player = instance;
+        window.terrainCompanion = instance;
+        status.textContent = 'Unity player ready.';
+        cancel.textContent = 'Close Unity';
+      } catch (error) {
+        if (current === request) reset('Unity could not start: ' + error.message, 'error');
+      }
+    };
+    document.body.append(loader);
+  });
+</script>
+</html>

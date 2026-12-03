@@ -1,0 +1,3 @@
+/Packages/manifest.json text eol=lf
+/Packages/packages-lock.json text eol=lf
+*.meta whitespace=-blank-at-eol
