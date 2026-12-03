@@ -118,9 +118,9 @@
       "technique": "3d_photogrammetry"
     }
   },
-  "revision": 2,
+  "revision": 3,
   "schema": 2,
-  "source_blend_sha256": "9e5311ed897468bbde9892de75bdb45d96cf65df1e8152c3827189a5e394516a",
+  "source_blend_sha256": "29723fac2dd13b03886eb7c91961c668ce9714910dc439ba460ed19c6684a127",
   "units": "m",
   "up": "+Y",
   "usage_domain": "inspection_only"

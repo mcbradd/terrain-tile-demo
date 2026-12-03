@@ -7,6 +7,9 @@ import sys
 
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "blender"))
+from tilepipe_tools.packed_images import set_relative_path
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -25,9 +28,7 @@ def main():
         if not image.packed_file:
             raise ValueError("source review copy requires packed texture inputs")
         name = re.sub(r"[^A-Za-z0-9_.-]", "-", Path(image.filepath).name)
-        image.filepath = "//textures/" + name
-        for packed in image.packed_files:
-            packed.filepath = image.filepath
+        set_relative_path(image, "//textures/" + name)
     if any(not path.startswith("//textures/") for path in bpy.utils.blend_paths(packed=True)):
         raise ValueError("source review copy contains an external path")
     output.parent.mkdir(parents=True, exist_ok=True)

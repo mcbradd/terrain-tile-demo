@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "blender"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tilepipe_tools import lodgen, rules
+from tilepipe_tools.packed_images import set_relative_path
 from make_portable_generator import atlas_material, write_png
 
 PREFIX = "3DAvocado001_HQ-1K-PNG"
@@ -51,9 +52,7 @@ def scan_images(source: Path, output: Path) -> list:
         image = bpy.data.images.load(str(path.resolve()))
         image.colorspace_settings.name = space
         image.pack()
-        image.filepath = "//" + path.name
-        for packed in image.packed_files:
-            packed.filepath = image.filepath
+        set_relative_path(image, "//" + path.name)
         images.append(image)
     return images
 

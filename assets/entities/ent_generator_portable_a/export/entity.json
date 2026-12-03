@@ -103,9 +103,9 @@
     "kind": "authored",
     "license": "MIT"
   },
-  "revision": 4,
+  "revision": 6,
   "schema": 2,
-  "source_blend_sha256": "d2d3463f6211961b57b7bfe7e072753692bb7639d985a6fd791bc5d80f9d5317",
+  "source_blend_sha256": "7a5405ade5f9a105cd11132b4113039cbc128e3c84560b0faf01fb5842396cdc",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene"

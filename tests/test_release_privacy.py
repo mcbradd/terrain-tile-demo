@@ -1,4 +1,5 @@
 import gzip
+from hashlib import sha256
 import json
 from io import BytesIO
 from zipfile import ZipFile
@@ -65,3 +66,14 @@ def test_zstandard_expansion_is_bounded(tmp_path):
     (tmp_path / "source.blend").write_bytes(zstandard.ZstdCompressor().compress(b"a" * 100000))
     with pytest.raises(ReleaseError, match="limit"):
         scan_candidate(tmp_path, max_expanded_bytes=1000)
+
+
+def test_packed_filepath_suffix_after_nul_is_private(tmp_path):
+    compressor = zstandard.ZstdCompressor()
+    header = compressor.compress(b"BLENDER relative-image filepath //textures/asset.png\x00")
+    trailing_path = compressor.compress(b"\\AppData\\Local\\Temp\\asset-fixture\\asset.png\x00")
+    (tmp_path / "source.blend").write_bytes(header + trailing_path)
+    result = scan_candidate(tmp_path)
+    assert result["status"] == "fail"
+    assert {"location_sha256": sha256(b"source.blend!zstd").hexdigest(),
+            "rule": "local-temp-path"} in result["findings"]

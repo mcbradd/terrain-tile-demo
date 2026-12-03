@@ -13,6 +13,7 @@ from tilepipe.evidence import canonical_bytes
 _RULES = {
     "private-document": re.compile(r"(?i)\b(?:JOB_DESCRIPTION|JD_COVERAGE|WP14_AUDIT|WP14_REVERIFY|DEMO_REMEDIATION_SPEC|EXECUTION_ACCEPTANCE|SPEC)\.md\b"),
     "local-user-path": re.compile(r"(?i)(?:[a-z]:[/\\]+users[/\\]+|/(?:home|Users)/)[^\s\x00<>\"']+"),
+    "local-temp-path": re.compile(r"(?i)(?:^|[/\\]+)AppData[/\\]+Local[/\\]+Temp[/\\]+[^\s\x00<>\"']+"),
     "private-key": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
     "github-token": re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{30,255}|github_pat_[A-Za-z0-9_]{40,255})\b"),
     "aws-access-key": re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"),

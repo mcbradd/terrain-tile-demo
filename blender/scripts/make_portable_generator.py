@@ -14,7 +14,9 @@ from mathutils import Matrix
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "blender"))
 from tilepipe.png import write_png
+from tilepipe_tools.packed_images import set_relative_path
 
 ENTITY = "ent_generator_portable_a"
 ATLAS_SIZE = 256
@@ -111,9 +113,7 @@ def texture_images(directory: Path) -> list:
         image = bpy.data.images.load(str(path.resolve()))
         image.colorspace_settings.name = space
         image.pack()
-        image.filepath = "//" + path.name
-        for packed in image.packed_files:
-            packed.filepath = image.filepath
+        set_relative_path(image, "//" + path.name)
         images.append(image)
     return images
 
