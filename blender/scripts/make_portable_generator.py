@@ -112,6 +112,8 @@ def texture_images(directory: Path) -> list:
         image.colorspace_settings.name = space
         image.pack()
         image.filepath = "//" + path.name
+        for packed in image.packed_files:
+            packed.filepath = image.filepath
         images.append(image)
     return images
 
@@ -206,7 +208,7 @@ def build_generator(out: Path) -> None:
     bpy.context.view_layer.objects.active = bpy.data.objects[f"{ENTITY}_LOD0"]
     bpy.data.objects[f"{ENTITY}_LOD0"].select_set(True)
     out.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(out.resolve()), check_existing=False)
+    bpy.ops.wm.save_as_mainfile(filepath=str(out.resolve()), check_existing=False, compress=False)
 
 
 def main() -> None:
