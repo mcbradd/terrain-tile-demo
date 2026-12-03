@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from tilepipe.evidence import canonical_bytes, parse_json, verify_release_manifest
-from tilepipe.release_archive import ReleaseError, tree_files
+from tilepipe.release_archive import ReleaseError, digest_file, tree_files
 from tilepipe.release_ci import verify_core_ci
 from tilepipe.release_art_review import check_art_review
 from tilepipe.release_gate_inputs import verify_frozen_candidate, verify_visible_evidence
@@ -104,6 +104,28 @@ def check_candidate(candidate, source_inputs, witness, roles, policy, scratch, *
             browser_versions=policy["experience"]["browser_versions"]), "Candidate experience")
         if results["experience"].get("scopes", {}).get("temporal_streaming") != "pass":
             raise ReleaseError("Temporal failure and bounded streaming checks are incomplete")
+        smoke_versions = scratch / "smoke-browser-versions.json"
+        smoke_versions.write_bytes(canonical_bytes(policy["experience"]["browser_versions"]))
+        smoke_path = scratch / "experience-release-smoke.json"
+        run_node([ROOT / "tools/release/candidate_experience_smoke.mjs", "--candidate", candidate,
+            "--base-url", viewer_base, "--manifest-sha256", witness["content_manifest_sha256"],
+            "--release-id", release["release_id"], "--browser-versions", smoke_versions,
+            "--out", smoke_path], scratch, "experience-release-smoke", timeout=480)
+        smoke = parse_json(smoke_path.read_bytes())
+        rows = smoke.get("browsers", [])
+        if (smoke.get("schema") != 1 or smoke.get("status") != "pass" or smoke.get("phase") != "candidate"
+                or smoke.get("content_id") != witness["content_id"] or smoke.get("source_sha") != witness["source_sha"]
+                or smoke.get("release_id") != release["release_id"]
+                or smoke.get("content_manifest_sha256") != witness["content_manifest_sha256"]
+                or smoke.get("release_manifest_sha256") != digest_file(candidate / "release-manifest.json")
+                or len(rows) != 3 or {row["name"]: row["version"] for row in rows}
+                    != policy["experience"]["browser_versions"]
+                or any(len(row["S01"]["contexts"]) != 6 or row["S02"]["actual_viewed_id"] != release["release_id"]
+                       or row["R01"]["actualWebGLContextLoss"] is not True
+                       or row["R02"]["retryGenerations"] != 10 or row["R02"]["cancelBackCycles"] != 10
+                       for row in rows)):
+            raise ReleaseError("Exact candidate recovery and release smoke are incomplete or use the wrong identity")
+        results["experience_release_smoke"] = smoke
         playback_path = scratch / "playback.json"
         run_node([ROOT / "tools/release/check_playback.mjs", "--candidate", candidate,
             "--base-url", viewer_base, "--content-manifest-sha256", witness["content_manifest_sha256"],
