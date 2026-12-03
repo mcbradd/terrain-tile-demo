@@ -3,7 +3,9 @@
 from hashlib import sha256
 from pathlib import Path
 import stat
+import struct
 import subprocess
+import zlib
 from zipfile import ZipFile, ZipInfo
 
 import pytest
@@ -16,6 +18,7 @@ from tilepipe.release_build import (
 from tilepipe.release_github import (
     API, FREEZE_WORKFLOW, REPOSITORY, UNITY_DRAFT, GitHub, draft_asset_ids, trusted_run, verified_dispatch,
 )
+from tilepipe.release_images import MATCHED_UNITY_IMAGE_PATHS
 from tilepipe.release_unity import AOIS, UNITY_FILES, unity_project_identity, verify_unity_draft
 
 A, B = "a" * 40, "b" * 40
@@ -112,7 +115,16 @@ def frozen_tree(tmp_path):
     return repo, source, frozen, receipt, commit
 
 
-def supplement(tmp_path, proof, commit, *, caption=b"caption", change=None):
+def png_chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+def small_image(metadata=b""):
+    return (b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+            + metadata + png_chunk(b"IDAT", zlib.compress(b"\0\x11\x22\x33")) + png_chunk(b"IEND", b""))
+
+
+def supplement(tmp_path, proof, commit, *, caption=b"caption", change=None, images=()):
     outer = tmp_path / "outer"
     for name in MEDIA_FILES - {"media/capture.json"}:
         write(outer, name, caption if name.endswith(".vtt") else name.encode())
@@ -129,9 +141,17 @@ def supplement(tmp_path, proof, commit, *, caption=b"caption", change=None):
     vector = parse_json((Path(__file__).parent / "fixtures/evidence/v1/contract.json").read_bytes())
     record = {**vector["observations"][0]["record"], "content_id": proof["content_id"], "source_commit": commit,
               "artifacts": [], "raw_samples": [{"path": sample, "sha256": digest_file(outer / sample)}]}
+    for name in sorted(images):
+        image = small_image(png_chunk(b"tEXt", b"Author\0Private name")) if change == "image_metadata" else small_image()
+        write(outer, name, image)
+        reference = {"path": name, "sha256": sha(image)}
+        if change == "image_sample":
+            record["raw_samples"].append(reference)
+        elif change != "image_unclaimed":
+            record["artifacts"].append(reference)
     plan = {"short": {"kind": "measured", "context": {key: record[key] for key in (
         "aoi", "profile", "workload_id", "workload_hash", "checker_hash", "environment", "measurement_scope")},
-        "required_artifacts": [sample]}}
+        "required_artifacts": [sample, *(sorted(images) if change != "image_unclaimed" else ())]}}
     if change == "workload":
         record["workload_hash"] = sha(b"wrong workload")
     if change == "checker":
@@ -151,9 +171,9 @@ def supplement(tmp_path, proof, commit, *, caption=b"caption", change=None):
     return draft, digest_file(path), plan
 
 
-def finalize(frozen_tree, tmp_path, *, change=None, caption=b"caption", checker=None, commit=None, run=61):
+def finalize(frozen_tree, tmp_path, *, change=None, caption=b"caption", checker=None, commit=None, run=61, images=()):
     repo, source, frozen, proof, original = frozen_tree
-    draft, evidence_sha, plan = supplement(tmp_path, proof, original, change=change, caption=caption)
+    draft, evidence_sha, plan = supplement(tmp_path, proof, original, change=change, caption=caption, images=images)
     return finalize_release(repo, source, frozen, draft, tmp_path / "candidate", commit=commit or original,
                             runtime_manifest_sha=proof["content_manifest_sha256"], evidence_manifest_sha=evidence_sha,
                             trusted_freeze={"id": run, "attempt": 1, "source_sha": original}, run_id=72, run_attempt=1,
@@ -193,6 +213,30 @@ def test_public_workflow_inputs_invalidate_frozen_runtime(tmp_path, frozen_tree)
     assert (source / "data/public_asset_evidence/workflows.json").read_bytes() == b'{"revision":2}'
     with pytest.raises((ReleaseError, EvidenceError)):
         finalize((repo, source, archive, proof, original), tmp_path / "stale", commit=current)
+
+
+def test_matched_images_are_sealed_only_with_the_checked_release(tmp_path, frozen_tree):
+    first = finalize(frozen_tree, tmp_path / "plain")
+    with_images = finalize(frozen_tree, tmp_path / "images", images=MATCHED_UNITY_IMAGE_PATHS)
+    assert len(MATCHED_UNITY_IMAGE_PATHS) == 10
+    assert with_images["content_id"] == first["content_id"]
+    assert with_images["release_id"] != first["release_id"]
+    verify_candidate_archive(tmp_path / "images/candidate", tmp_path / "matched",
+                             trusted_finalize={"id": 72, "attempt": 1, "source_sha": frozen_tree[-1]})
+    for name in MATCHED_UNITY_IMAGE_PATHS:
+        assert (tmp_path / "matched" / name).read_bytes() == small_image()
+
+
+@pytest.mark.parametrize(("change", "name", "message"), [
+    ("image_unclaimed", "evidence/images/example.png", "unclaimed"),
+    ("image_sample", "evidence/images/example.png", "unclaimed"),
+    ("image_metadata", "evidence/images/example.png", "non-raster chunk"),
+    (None, "evidence/images/person/private.png", "permitted media and evidence paths"),
+    (None, "evidence/images/Example.PNG", "permitted media and evidence paths"),
+])
+def test_finalizer_rejects_out_of_scope_matched_image(tmp_path, frozen_tree, change, name, message):
+    with pytest.raises(ReleaseError, match=message):
+        finalize(frozen_tree, tmp_path / "images", change=change, images=[name])
 
 
 @pytest.mark.parametrize(("change", "error"), [

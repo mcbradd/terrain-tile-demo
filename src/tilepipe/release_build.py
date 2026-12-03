@@ -15,6 +15,7 @@ from tilepipe.release_archive import (
     MIB, ReleaseError, digest_file, extract_verified, inventory, pack_tree, require_digest, safe_path, tree_files,
 )
 from tilepipe.release_github import FINALIZE_WORKFLOW, FREEZE_WORKFLOW, REPOSITORY, exact_sha, numeric_id
+from tilepipe.release_images import IMAGE_PATH, MAX_ENCODED_BYTES, validate_image
 from tilepipe.release_state import APP_POINTERS
 from tilepipe.release_unity import AOIS, UNITY_FILES
 
@@ -83,6 +84,8 @@ def _runtime_paths(root: Path, files: list[dict]) -> None:
     names = {entry["path"] for entry in files}
     if names & APP_POINTERS or any(name.startswith(("status/", "releases/")) for name in names):
         raise ReleaseError("mutable deployment paths are outside the immutable runtime")
+    if any(name.startswith("evidence/images/") for name in names):
+        raise ReleaseError("publication evidence PNGs belong in the separate supplement")
     required = {"index.html", ".nojekyll", "config.json", *(f"unity/{path}" for path in UNITY_FILES),
                 *(f"data/{aoi}/tile.json" for aoi in AOIS), "portable-manifest.json"}
     if not required <= names:
@@ -183,17 +186,21 @@ def _supplement(supplement: Path, stage: Path, *, manifest_sha: str, frozen: dic
         raise ReleaseError("evidence archive is stale or belongs to a different runtime")
     files = inventory(doc["files"], max_files=MAX_EVIDENCE_FILES, max_bytes=MAX_EVIDENCE_BYTES)
     if not MEDIA_FILES <= files.keys() or not _NATIVE <= files.keys() or any(
-        path not in MEDIA_FILES | _NATIVE and not (_OBSERVATION.fullmatch(path) or _SAMPLE.fullmatch(path))
+        path not in MEDIA_FILES | _NATIVE
+        and not (_OBSERVATION.fullmatch(path) or _SAMPLE.fullmatch(path) or IMAGE_PATH.fullmatch(path))
         for path in files
     ):
         raise ReleaseError("supplemental publication files differ from the permitted media and evidence paths")
     if not 0 < files["media/walkthrough.mp4"]["bytes"] <= 60 * MIB:
         raise ReleaseError("encoded walkthrough exceeds its publication byte budget")
+    image_paths = {path for path in files if IMAGE_PATH.fullmatch(path)}
+    if any(not 0 < files[path]["bytes"] <= MAX_ENCODED_BYTES for path in image_paths):
+        raise ReleaseError("evidence PNG exceeds its encoded byte limit")
     extract_verified(supplement / "release-evidence.zip", stage, doc["files"],
                      max_files=MAX_EVIDENCE_FILES, max_bytes=MAX_EVIDENCE_BYTES)
     if not plan or set(doc["observations"]) != set(plan):
         raise ReleaseError("required candidate evidence plan is missing or incomplete")
-    observation_paths = set()
+    observation_paths, claimed_images = set(), set()
     for role, requirement in plan.items():
         location = doc["observations"][role]
         if not isinstance(location, str) or not _OBSERVATION.fullmatch(location) or location in observation_paths:
@@ -210,8 +217,13 @@ def _supplement(supplement: Path, stage: Path, *, manifest_sha: str, frozen: dic
         observed = {entry["path"] for entry in record["artifacts"] + record["raw_samples"]}
         if not expected_artifacts <= observed or identity != observation["observation_id"]:
             raise ReleaseError(f"candidate observation lacks its declared evidence: {role}")
+        claimed_images.update(entry["path"] for entry in record["artifacts"] if IMAGE_PATH.fullmatch(entry["path"]))
     if observation_paths != {path for path in files if _OBSERVATION.fullmatch(path)}:
         raise ReleaseError("unclaimed supplemental observation record")
+    if claimed_images != image_paths:
+        raise ReleaseError("publication evidence PNG is unclaimed by a verified observation artifact")
+    for path in sorted(claimed_images):
+        validate_image(stage / path)
     media = parse_json((stage / "media/capture.json").read_bytes())
     if (media.get("schema") != 1 or media.get("content_id") != frozen["content_id"]
             or media.get("codec") != "h264" or (media.get("width"), media.get("height")) != (1920, 1080)
