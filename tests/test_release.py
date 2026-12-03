@@ -198,7 +198,9 @@ def test_freeze_finalize_exact_runtime_and_outer_only_revisions(tmp_path, frozen
     assert first["content_id"] == second["content_id"]
     repo, source, _archive, _proof, _commit = frozen_tree
     write(repo, "README.md", b"Corrected public documentation\n")
-    git(repo, "add", "README.md")
+    write(repo, "tools/browser/prepare_finalizer_browsers.ps1", b"hosted-only browser pin\n")
+    write(repo, ".github/workflows/release-candidate.yml", b"# outer hosted browser setup\n")
+    git(repo, "add", "README.md", "tools/browser/prepare_finalizer_browsers.ps1", ".github/workflows/release-candidate.yml")
     git(repo, "commit", "--quiet", "-m", "Document checked runtime")
     new = git(repo, "rev-parse", "HEAD")
     next_stage = tmp_path / "docs-only-source"
