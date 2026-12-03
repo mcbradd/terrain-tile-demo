@@ -14,6 +14,8 @@ async function open(browser,build,{viewport={width:1140,height:720},reducedMotio
     const state = window.tilepipe?.workbench?.getState();
     return state?.contextRequest.status === 'ready' && state.renderedContext.coverage === 'settled';
   });
+  assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
+    reducedMotion === 'reduce','browser exposes the requested native motion preference');
   // Record actual live camera coordinates and CSS-pixel bounds, independent of a reported tween state.
   await page.evaluate(() => {
     window.fitPose = () => {
@@ -33,31 +35,49 @@ async function displace(page) {
   await canvas.press('+');
 }
 
-async function clickFit(page,name='Fit') {
+async function clickFit(page,name='Fit',repeat=false) {
   const button = page.getByRole('button',{name,exact:true});
-  await button.evaluate(node => {
-    node.addEventListener('click',event => {
+  await button.evaluate((node,repeat) => {
+    const camera = tilepipe.camera;
+    const setViewOffset = camera.setViewOffset;
+    let index = 0;
+    function begin(event) {
       const start = performance.now();
       const samples = [{ms:0,pose:window.fitPose()}];
-      const trial = {trusted:event.isTrusted,samples,done:false};
+      const trial = {trusted:event.isTrusted,index:++index,samples,done:false};
       window.fitTrial = trial;
-      function tick() {
-        const ms = performance.now()-start;
-        samples.push({ms,pose:window.fitPose()});
-        if (ms < 440) requestAnimationFrame(tick);
-        else trial.done = true;
+      function record(...args) {
+        setViewOffset.apply(camera,args);
+        // Read after the same turn finishes setting projection, position and orbit target.
+        queueMicrotask(() => {
+          const pose = window.fitPose();
+          samples.push({ms:performance.now()-start,pose});
+          if (repeat && index === 1 && pose.some((value,i) => Math.abs(value-samples[0].pose[i]) > 0.003)) {
+            camera.setViewOffset = setViewOffset;
+            // Start the second action after the first genuine in-flight pose write.
+            // Waiting on cross-process pointer actionability can let the first fit finish.
+            node.click();
+          }
+        });
       }
-      requestAnimationFrame(tick);
-    },{capture:true,once:true});
-  });
+      camera.setViewOffset = record;
+      setTimeout(() => {
+        if (camera.setViewOffset === record) delete camera.setViewOffset;
+        trial.done = true;
+      },440);
+      if (!repeat || index === 2) node.removeEventListener('click',begin,true);
+    }
+    node.addEventListener('click',begin,true);
+  },repeat);
   await button.click();
 }
 
-async function finish(page) {
-  await page.waitForFunction(() => window.fitTrial?.done);
+async function finish(page,repeat=false) {
+  await page.waitForFunction(index => window.fitTrial?.index === index && window.fitTrial.done,repeat ? 2 : 1);
   const {trusted,samples} = await page.evaluate(() => window.fitTrial);
-  assert.equal(trusted,true,'Fit came from an actual browser input');
+  assert.equal(trusted,!repeat,'Fit dispatch has the expected input provenance');
   const end = samples.at(-1).pose;
+  assert.ok(near(end,await page.evaluate(() => window.fitPose())),'last camera write matches the presented fit');
   assert.ok(!near(samples[0].pose,end,0.01),'Fit moves the displaced camera');
   const settled = samples.find(({pose}) => near(pose,end));
   const movingFrames = samples.filter(({pose}) => !near(pose,end) && !near(pose,samples[0].pose)).length;
@@ -126,9 +146,9 @@ async function interruption(browser,base,action,end) {
 async function repeatFit(browser,base,end) {
   const page = await open(browser,base);
   try {
-    await startFitInFlight(page,end);
-    await clickFit(page);
-    const result = await finish(page);
+    await displace(page);
+    await clickFit(page,'Fit',true);
+    const result = await finish(page,true);
     assert.ok(!near(result.start,end,0.001),'repeat Fit begins before the previous one finishes');
     assert.ok(result.durationMs >= 250 && result.durationMs <= 350,JSON.stringify(result));
     assert.ok(near(result.end.slice(3,6),end.slice(3,6)),'repeat Fit retains the fitted terrain target');
@@ -139,11 +159,11 @@ async function repeatFit(browser,base,end) {
   }
 }
 
-export async function checkFit(browser,base,{baseline}={}) {
+export async function checkFit(browser,base,{baseline,reducedBrowser=browser}={}) {
   const animated = await check(browser,base,{},'Fit');
   assert.ok(animated.durationMs >= 250 && animated.durationMs <= 350, JSON.stringify(animated));
   assert.ok(animated.movingFrames >= 2, JSON.stringify(animated));
-  const reduced = await check(browser,base,{reducedMotion:'reduce'},'Fit');
+  const reduced = await check(reducedBrowser,base,{reducedMotion:'reduce'},'Fit');
   assert.equal(reduced.movingFrames,0);
   assert.ok(near(animated.start,reduced.start) && near(animated.end,reduced.end),'reduced motion preserves the exact camera fit');
   const before = baseline && await check(browser,baseline,{},'Fit');
@@ -165,13 +185,19 @@ export async function checkFit(browser,base,{baseline}={}) {
   },animated.end);
   await interruption(browser,base,page => page.getByRole('navigation',{name:'Workbench'}).getByRole('button',{name:'Assets',exact:true}).click(),animated.end);
   await interruption(browser,base,page => page.getByLabel('Place',{exact:true}).selectOption('st_helens_01'),animated.end);
-  await interruption(browser,base,async page => {
-    await page.emulateMedia({reducedMotion:'reduce'});
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  },animated.end);
+  const supportsLivePreference = browser === reducedBrowser;
+  if (supportsLivePreference) {
+    await interruption(browser,base,async page => {
+      await page.emulateMedia({reducedMotion:'reduce'});
+      assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),true);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    },animated.end);
+  }
   await interruption(browser,base,page => page.evaluate(() => tilepipe.workbench.destroy()),animated.end);
   return {before,animated,reduced,sheet,repeated,
-    interruptions:['keyboard','orientation','resize','route','place','motion preference','destroy']};
+    interruptions:['keyboard','orientation','resize','route','place','destroy',
+      ...(supportsLivePreference ? ['motion preference'] : [])],
+    livePreferenceChange:supportsLivePreference ? 'verified' : 'unavailable in Firefox BiDi'};
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
@@ -179,9 +205,15 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const name = process.env.EXPERIENCE_BROWSER ?? 'chromium';
   const browser = await launchBrowser(name,{software:true});
   if (!browser) throw new Error('Required browser unavailable: ' + name);
+  let reducedBrowser;
   try {
-    console.log(JSON.stringify(await checkFit(browser,process.argv[2],{baseline:process.argv[3]}),null,2));
+    if (name === 'firefox' && process.env.EXPERIENCE_STABLE === '1') {
+      const {launchStableBrowser} = await import('../tools/release/stable_browser.mjs');
+      reducedBrowser = await launchStableBrowser(name,{reducedMotion:true});
+    }
+    console.log(JSON.stringify(await checkFit(browser,process.argv[2],{baseline:process.argv[3],reducedBrowser}),null,2));
   } finally {
+    await reducedBrowser?.close();
     await browser.close();
   }
 }
