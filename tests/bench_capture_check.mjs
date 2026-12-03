@@ -7,7 +7,9 @@ const bundle = await build({entryPoints:['tools/capture/performance/session.mjs'
 const browser = await launchBrowser('chromium',{software:true});
 if (!browser) throw new Error('Required browser unavailable');
 try {
-  const page = await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1});
+  // Exercise all 600 real renderer/query frames without imposing reference-device
+  // raster work on the hosted software CPU. Reference captures use their own fixed viewport.
+  const page = await browser.newPage({viewport:{width:800,height:600},deviceScaleFactor:1});
   const address=new URL(process.argv[2]);
   address.searchParams.set('profile','mobile_ar');
   await page.goto(address.href);

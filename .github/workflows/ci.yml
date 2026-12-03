@@ -19,7 +19,9 @@ concurrency:
 jobs:
   core:
     runs-on: windows-latest
-    timeout-minutes: 45
+    # The expanded suite took 44m36s on the hosted Windows runner. This is a
+    # job allowance; each functional browser child retains its 120-second cap.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
