@@ -1,17 +1,11 @@
 import assert from 'node:assert/strict';
-import {launchBrowser} from './verification_browser.mjs';
-
-// Serve a built component, optionally with the previous build at an independent base.
-const base = new URL(process.argv[2]);
-const baseline = process.argv[3] && new URL(process.argv[3]);
-const browser = await launchBrowser('chromium', {software:true});
-if (!browser) throw new Error('Required Chromium browser unavailable');
+import {pathToFileURL} from 'node:url';
 
 function near(a,b,tolerance=1e-7) {
   return a.length === b.length && a.every((value,index) => Math.abs(value-b[index]) < tolerance);
 }
 
-async function open(build,{viewport={width:1140,height:720},reducedMotion='no-preference'}={}) {
+async function open(browser,build,{viewport={width:1140,height:720},reducedMotion='no-preference'}={}) {
   const page = await browser.newPage({viewport,reducedMotion});
   const url = new URL(build);
   url.search = '?aoi=anza_borrego_01&profile=mobile_ar';
@@ -90,8 +84,8 @@ async function projectedBounds(page,withSheet) {
   },withSheet);
 }
 
-async function check(build,options,name,withSheet=false) {
-  const page = await open(build,options);
+async function check(browser,build,options,name,withSheet=false) {
+  const page = await open(browser,build,options);
   try {
     if (withSheet) await page.getByRole('button',{name:'Layers',exact:true}).click();
     const authoredStart = await page.evaluate(() => window.fitPose());
@@ -116,8 +110,8 @@ async function startFitInFlight(page,end) {
   assert.ok(!near(await page.evaluate(() => window.fitPose()),end,0.001),'interrupt the moving camera before it settles');
 }
 
-async function interruption(action,end) {
-  const page = await open(base);
+async function interruption(browser,base,action,end) {
+  const page = await open(browser,base);
   try {
     await startFitInFlight(page,end);
     await action(page);
@@ -129,8 +123,8 @@ async function interruption(action,end) {
   }
 }
 
-async function repeatFit(end) {
-  const page = await open(base);
+async function repeatFit(browser,base,end) {
+  const page = await open(browser,base);
   try {
     await startFitInFlight(page,end);
     await clickFit(page);
@@ -145,39 +139,49 @@ async function repeatFit(end) {
   }
 }
 
-try {
-  const animated = await check(base,{},'Fit');
+export async function checkFit(browser,base,{baseline}={}) {
+  const animated = await check(browser,base,{},'Fit');
   assert.ok(animated.durationMs >= 250 && animated.durationMs <= 350, JSON.stringify(animated));
   assert.ok(animated.movingFrames >= 2, JSON.stringify(animated));
-  const reduced = await check(base,{reducedMotion:'reduce'},'Fit');
+  const reduced = await check(browser,base,{reducedMotion:'reduce'},'Fit');
   assert.equal(reduced.movingFrames,0);
   assert.ok(near(animated.start,reduced.start) && near(animated.end,reduced.end),'reduced motion preserves the exact camera fit');
-  const before = baseline && await check(baseline,{},'Fit');
+  const before = baseline && await check(browser,baseline,{},'Fit');
   if (before) {
     assert.equal(before.movingFrames,0);
     assert.ok(near(animated.end,before.end),'camera fit destination matches the previous build');
   }
-  const sheet = await check(base,{viewport:{width:390,height:844}},'Fit visible area',true);
+  const sheet = await check(browser,base,{viewport:{width:390,height:844}},'Fit visible area',true);
   assert.ok(sheet.durationMs >= 250 && sheet.durationMs <= 350,JSON.stringify(sheet));
   assert.notEqual(sheet.end[7],0);
-  const repeated = await repeatFit(animated.end);
-  await interruption(page => page.locator('canvas#view').press('Shift+ArrowLeft'),animated.end);
-  await interruption(page => page.getByRole('radio',{name:'Top',exact:true}).check(),animated.end);
-  await interruption(async page => {
+  const repeated = await repeatFit(browser,base,animated.end);
+  await interruption(browser,base,page => page.locator('canvas#view').press('Shift+ArrowLeft'),animated.end);
+  await interruption(browser,base,page => page.getByRole('radio',{name:'Top',exact:true}).check(),animated.end);
+  await interruption(browser,base,async page => {
     await page.setViewportSize({width:1000,height:700});
     // Let the synchronous layout fit and ResizeObserver run in consecutive display frames.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.ok((await projectedBounds(page,false)).every(({inside}) => inside),'resized viewport fits immediately');
   },animated.end);
-  await interruption(page => page.getByRole('navigation',{name:'Workbench'}).getByRole('button',{name:'Assets',exact:true}).click(),animated.end);
-  await interruption(page => page.getByLabel('Place',{exact:true}).selectOption('st_helens_01'),animated.end);
-  await interruption(async page => {
+  await interruption(browser,base,page => page.getByRole('navigation',{name:'Workbench'}).getByRole('button',{name:'Assets',exact:true}).click(),animated.end);
+  await interruption(browser,base,page => page.getByLabel('Place',{exact:true}).selectOption('st_helens_01'),animated.end);
+  await interruption(browser,base,async page => {
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   },animated.end);
-  await interruption(page => page.evaluate(() => tilepipe.workbench.destroy()),animated.end);
-  console.log(JSON.stringify({before,animated,reduced,sheet,repeated,
-    interruptions:['keyboard','orientation','resize','route','place','motion preference','destroy']},null,2));
-} finally {
-  await browser.close();
+  await interruption(browser,base,page => page.evaluate(() => tilepipe.workbench.destroy()),animated.end);
+  return {before,animated,reduced,sheet,repeated,
+    interruptions:['keyboard','orientation','resize','route','place','motion preference','destroy']};
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const {launchBrowser} = await import('./verification_browser.mjs');
+  const name = process.env.EXPERIENCE_BROWSER ?? 'chromium';
+  const browser = await launchBrowser(name,{software:true});
+  if (!browser) throw new Error('Required browser unavailable: ' + name);
+  try {
+    console.log(JSON.stringify(await checkFit(browser,process.argv[2],{baseline:process.argv[3]}),null,2));
+  } finally {
+    await browser.close();
+  }
 }

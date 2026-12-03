@@ -72,7 +72,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (rect.width > 0 && rect.height > 0) bridge.fit?.(rect, {canvasRect, margin: 24, deliberate, reducedMotion: motion.matches});
   }
   function measure() {
-    if (events.signal.aborted) return;
+    // The XR renderer owns its viewport. Keep the preceding desktop measurement
+    // so a same-size return does not apply a second fit over the restored camera.
+    if (events.signal.aborted || state.sessionId !== null) return;
     const rect = getRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const resized = !rectBefore || Object.keys(rect).some(key => rect[key] !== rectBefore[key]);
