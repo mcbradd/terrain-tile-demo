@@ -3,9 +3,14 @@ import assert from 'node:assert/strict';
 import {evaluateTimingTrace, rankSustainedWorkloads, evaluateSustainedTrace} from '../tools/capture/performance/timing.mjs';
 
 function trace(intervalMs = 1000 / 60, gpuMs = 8) {
-  return {warmupFrames: 60, environment: {width: 1920, height: 1080, dpr: 1, refreshHz: 60,
-    device: 'synthetic fixture', browser: 'synthetic'},
-  frames: Array.from({length: 600}, (_, i) => ({startMs: i * intervalMs, intervalMs, gpuMs, gpuStatus: 'valid', foreground: true}))};
+  const input = {warmupFrames: 60, environment: {width: 1920, height: 1080, dpr: 1, refreshHz: 60,
+    device: 'synthetic fixture', browser: 'synthetic'}};
+  return scheduledTrace(input, 600, intervalMs, gpuMs);
+}
+function scheduledTrace(input, count, intervalMs = 1000 / 60, gpuMs = 8) {
+  const schedule = Array.from({length: count}, (_, i) => ({frameId: `frame-${i}`, queryId: `query-${i}`}));
+  return {...input, schedule, frames: schedule.map((slot, i) => ({...slot, startMs: i * intervalMs,
+    intervalMs, gpuMs, gpuStatus: 'valid', foreground: true}))};
 }
 test('healthy trace and exact GPU/frame limits pass', () => {
   assert.equal(evaluateTimingTrace(trace()).status, 'pass');
@@ -32,6 +37,35 @@ test('hidden, discontinuous, insufficient and wrong-cadence samples cannot certi
     t => {t.frames.pop();}, t => {t.warmupFrames = 59;}, t => {t.environment.refreshHz = 144;}];
   for (const mutate of cases) { const input = trace(); mutate(input); assert.equal(evaluateTimingTrace(input).status, 'unavailable'); }
 });
+test('sparse frame slots cannot satisfy a declared 600-frame capture', () => {
+  const input = trace();
+  const first = input.frames[0];
+  input.frames = Array(600);
+  input.frames[0] = first;
+  const sparse = evaluateTimingTrace(input);
+  assert.equal(sparse.status, 'unavailable');
+  assert.equal(sparse.coverage.scheduled, 600);
+  assert.equal(sparse.coverage.validGpuQueries, 1);
+  const middleGap = trace();
+  delete middleGap.frames[1];
+  assert.equal(evaluateTimingTrace(middleGap).status, 'unavailable');
+});
+test('frame timing requires the complete independent schedule and query pairing', () => {
+  const input = trace();
+  for (const mutate of [t => { delete t.schedule; }, t => { delete t.schedule[1]; },
+    t => { t.schedule.push({frameId: 'frame-extra', queryId: 'query-extra'}); },
+    t => { t.schedule[1].queryId = t.schedule[0].queryId; },
+    t => { t.schedule[1].frameId = t.schedule[0].frameId; },
+    t => { [t.frames[1].queryId, t.frames[2].queryId] = [t.frames[2].queryId, t.frames[1].queryId]; },
+    t => { t.frames[1].frameId = t.frames[0].frameId; },
+  ]) {
+    const broken = structuredClone(input);
+    mutate(broken);
+    assert.equal(evaluateTimingTrace(broken).status, 'unavailable');
+  }
+  delete input.frames[1];
+  assert.equal(evaluateTimingTrace(input).coverage.validFrameIntervals, 599);
+});
 test('sustained choice is deterministic across input order and preserves failing short cells', () => {
   const results = ['B4', 'B3', 'B2', 'B1'].map(id => ({id, observation: evaluateTimingTrace(trace())}));
   assert.equal(rankSustainedWorkloads(results).selected, 'B1');
@@ -46,18 +80,29 @@ test('missing or unavailable short workload prevents sustained selection', () =>
   results[2].observation.unavailable.push('hidden');
   assert.throws(() => rankSustainedWorkloads(results));
 });
+test('rank rejects empty, non-finite or inconsistent metric summaries', () => {
+  for (const metrics of [{}, {p95: NaN, p99: 20, slowFraction: 0, gpuP95: 8},
+    {p95: 20, p99: Infinity, slowFraction: 0, gpuP95: 8},
+    {p95: 20, p99: 10, slowFraction: 0, gpuP95: 8}]) {
+    const results = ['B1', 'B2', 'B3', 'B4'].map(id => ({id, observation: evaluateTimingTrace(trace())}));
+    results[0].observation.metrics = metrics;
+    assert.throws(() => rankSustainedWorkloads(results));
+  }
+});
 
 function sustained() {
-  const input = trace();
-  input.frames = Array.from({length: 18000}, (_, i) => ({startMs: i * (1000 / 60),
-    intervalMs: 1000 / 60, gpuMs: 8, gpuStatus: 'valid', foreground: true}));
-  return input;
+  return scheduledTrace(trace(), 18000);
 }
 test('continuous five minute trace retains ten passing windows', () => {
   const result = evaluateSustainedTrace(sustained());
   assert.equal(result.status, 'pass');
   assert.equal(result.windows.length, 10);
   assert.ok(result.windows.every(w => w.status === 'pass'));
+});
+test('reusing a GPU query ID across sustained frames cannot certify its windows', () => {
+  const input = sustained();
+  for (const frame of input.frames) frame.queryId = 'only-query';
+  assert.equal(evaluateSustainedTrace(input).status, 'unavailable');
 });
 test('a bad 30 second GPU window cannot hide in the overall distribution', () => {
   const input = sustained();
