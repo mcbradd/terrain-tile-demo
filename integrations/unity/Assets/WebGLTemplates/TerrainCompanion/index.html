@@ -176,6 +176,26 @@
     viewport.replaceChildren(canvas);
     const attempt = { canvas, controller: new AbortController(), urls: new Set(), loaded: 0 };
     active = attempt;
+    const aoi = entry.searchParams.getAll('aoi');
+    const initialAoi = aoi.length === 1 && ['anza_borrego_01', 'st_helens_01'].includes(aoi[0]) ? aoi[0] : 'anza_borrego_01';
+    function showPresentedFrame(frame) {
+      if (active !== attempt || !attempt.instance || !frame || !Number.isSafeInteger(frame.revision) ||
+          frame.revision <= 0 || frame.revision !== canvas.terrainFrameRevision ||
+          (!attempt.ready && frame.aoi !== initialAoi)) return;
+      Object.assign(root.dataset, {unityFrame:String(frame.revision),unityAoi:frame.aoi,unityMaterial:frame.material,
+        unityGrid:frame.grid,unityView:frame.view,unityCamera:frame.camera});
+      if (attempt.ready) return;
+      attempt.ready = true;
+      root.dataset.unityState = 'interactive';
+      clearTimeout(attempt.deadline);
+      status.textContent = 'Unity player ready.';
+      progress.hidden = true;
+      cancel.textContent = 'Close Unity';
+    }
+    canvas.addEventListener('terrain-companion-frame', event => {
+      attempt.presented = event.detail;
+      showPresentedFrame(attempt.presented);
+    }, {signal: attempt.controller.signal});
     attempt.deadline = setTimeout(() => {
       if (active === attempt) stop('Unity took too long to start. Retry or watch the recording.', 'error');
     }, deadlineMs);
@@ -210,25 +230,19 @@
           }
         },
       }, value => {
-        if (active === attempt) status.textContent = `Starting Unity… ${Math.round(value * 100)}%`;
+        if (active === attempt && !attempt.ready) status.textContent = `Starting Unity… ${Math.round(value * 100)}%`;
       });
       if (active !== attempt) { dispose(attempt); return; }
-      clearTimeout(attempt.deadline);
       window.terrainCompanion = attempt.instance;
-      const aoi = entry.searchParams.getAll('aoi');
-      if (aoi.length === 1 && ['anza_borrego_01', 'st_helens_01'].includes(aoi[0])) {
-        attempt.instance.SendMessage('TerrainCompanion', 'SelectAoi', aoi[0]);
-      }
-      status.textContent = 'Unity player ready.';
-      progress.hidden = true;
-      cancel.textContent = 'Close Unity';
+      if (initialAoi !== 'anza_borrego_01') attempt.instance.SendMessage('TerrainCompanion', 'SelectAoi', initialAoi);
+      showPresentedFrame(attempt.presented);
     } catch {
       if (active === attempt) stop('Unity could not start on this browser. Retry or watch the recording.', 'error');
     }
   }
 
   cancel.addEventListener('click', () => {
-    if (window.terrainCompanion) stop('Unity closed.', 'closed');
+    if (active?.ready) stop('Unity closed.', 'closed');
     else stop('Unity loading cancelled. You can retry or watch the recording.', 'cancelled');
   });
   start.addEventListener('click', run);

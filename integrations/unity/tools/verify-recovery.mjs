@@ -14,12 +14,25 @@ const assets = {
         const fixtureId = ++window.creates;
         if (![config.dataUrl, config.codeUrl, config.frameworkUrl].every(url => url.startsWith('blob:')))
           throw new Error('Unmanaged runtime download');
-        const instance = { fixtureId, canvas, SendMessage() {}, Quit() { window.quits.push(fixtureId); } };
+        let revision = 0;
+        const present = aoi => {
+          canvas.terrainFrameRevision = ++revision;
+          canvas.dispatchEvent(new CustomEvent('terrain-companion-frame', {detail:{revision,aoi,
+            material:'terrain',grid:'0'.repeat(64),view:'workbench',camera:'{}'}}));
+        };
+        const held = window.fixture === 'held-frame';
+        const instance = {fixtureId,canvas,SendMessage(_actor,method,aoi) {
+          if (method === 'SelectAoi' && !held) present(aoi);
+        },Quit() {window.quits.push(fixtureId);}};
         if (window.fixture === 'unsupported') {
           config.showBanner('WebGL 2 unavailable', 'error');
           return Promise.reject(new Error('Unsupported WebGL'));
         }
-        if (window.fixture === 'late') return new Promise(resolve => { window.finishOld = () => resolve(instance); });
+        if (window.fixture === 'late') return new Promise(resolve => {
+          window.finishOld = () => { present('anza_borrego_01'); resolve(instance); };
+        });
+        if (held) window.presentFixtureFrame = present;
+        else present('anza_borrego_01');
         return Promise.resolve(instance);
       };
     `,
@@ -175,6 +188,28 @@ try {
     await button('back').click();
     assert.equal(page.url(), host + project + '?' + context + '#selection');
   }
+  await enter('?aoi=st_helens_01');
+  await page.evaluate(() => { window.fixture = 'held-frame'; });
+  await button('start').click();
+  await page.waitForFunction(() => window.terrainCompanion && window.presentFixtureFrame);
+  assert.equal(await button('cancel').textContent(), 'Cancel');
+  await page.evaluate(() => window.presentFixtureFrame('anza_borrego_01'));
+  await state('loading');
+  await page.evaluate(() => window.presentFixtureFrame('st_helens_01'));
+  await state('interactive');
+  assert.equal(await page.locator('html').getAttribute('data-unity-aoi'), 'st_helens_01');
+  assert.equal(await page.locator('html').getAttribute('data-unity-frame'), '2');
+  assert.equal(await button('cancel').textContent(), 'Close Unity');
+  cases.push('loader completion and a presented different AOI cannot announce readiness');
+  await enter('?aoi=st_helens_01');
+  await page.evaluate(() => { window.fixture = 'held-frame'; });
+  await button('start').click();
+  await page.waitForFunction(() => window.terrainCompanion && window.presentFixtureFrame);
+  await button('cancel').click();
+  await page.evaluate(() => window.presentFixtureFrame('st_helens_01'));
+  await state('cancelled');
+  assert.equal(await page.locator('canvas').count(), 0);
+  cases.push('cancelling a loaded but unpresented frame ignores the detached late presentation');
   assert.deepEqual(errors, []);
   cases.push('three linked returns preserve AOI, profile, item and anchor');
   console.log(JSON.stringify({ cases, serverAborted }));

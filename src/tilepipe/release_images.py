@@ -1,5 +1,6 @@
 """Publication policy for supplemental matched-view PNG evidence."""
 
+from collections import Counter
 import re
 import struct
 import zlib
@@ -26,6 +27,11 @@ _SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 def validate_image(path: Path) -> tuple[int, int]:
     """Decode every scanline under fixed bounds and accept only raster chunks."""
+    width, height, _, _ = _scanlines(path)
+    return width, height
+
+
+def _scanlines(path):
     if path.stat().st_size > MAX_ENCODED_BYTES:
         raise ReleaseError("evidence PNG exceeds its encoded byte limit")
     data = path.read_bytes()
@@ -58,7 +64,8 @@ def validate_image(path: Path) -> tuple[int, int]:
 
     if not ended or not compressed:
         raise ReleaseError(error)
-    stride = width * (3 if color == 2 else 4) + 1
+    channels = 3 if color == 2 else 4
+    stride = width * channels + 1
     expected = height * stride
     decoder = zlib.decompressobj()
     try:
@@ -69,4 +76,47 @@ def validate_image(path: Path) -> tuple[int, int]:
     if (len(scanlines) != expected or not decoder.eof or decoder.unused_data or decoder.unconsumed_tail
             or any(value > 4 for value in scanlines[::stride])):
         raise ReleaseError(error)
-    return width, height
+    return width, height, channels, scanlines
+
+
+def _paeth(left, up, corner):
+    left_error = abs(up - corner)
+    up_error = abs(left - corner)
+    corner_error = abs(left + up - 2 * corner)
+    if left_error <= up_error and left_error <= corner_error:
+        return left
+    return up if up_error <= corner_error else corner
+
+
+def presented_scene_regions(path: Path):
+    """Recompute the Unity canvas samples from the actual, bounded PNG bytes."""
+    width, height, channels, data = _scanlines(path)
+    if min(width, height) < 64:
+        raise ReleaseError("Unity presented scene raster is too small")
+    stride = width * channels + 1
+    offsets = [[((left + x * 15) * width + 500) // 1000 * channels for x in range(16)] for left in (230, 500)]
+    rows = Counter(((610 + y * 15) * height + 500) // 1000 for y in range(16))
+    values = [[], []]
+    previous = bytearray(stride - 1)
+    for y in range(max(rows) + 1):
+        start = y * stride
+        kind = data[start]
+        row = bytearray(data[start + 1:start + stride])
+        if kind == 2:
+            row = bytearray((current + up) & 255 for current, up in zip(row, previous))
+        elif kind:
+            for i, current in enumerate(row):
+                left = row[i - channels] if i >= channels else 0
+                up = previous[i]
+                corner = previous[i - channels] if i >= channels else 0
+                predictor = left if kind == 1 else (left + up) // 2 if kind == 3 else _paeth(left, up, corner)
+                row[i] = (current + predictor) & 255
+        if y in rows:
+            for positions, result in zip(offsets, values):
+                for offset in positions:
+                    red, green, blue = row[offset:offset + 3]
+                    result.extend([(2126 * red + 7152 * green + 722 * blue + 5000) // 10_000] * rows[y])
+        previous = row
+    for result in values:
+        result.sort()
+    return (width, height), [{"p10": result[25], "p90": result[230]} for result in values]

@@ -5,6 +5,7 @@ import {basename,dirname,resolve,relative,isAbsolute,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 import {chromium} from 'playwright';
+import {presentedCanvasProof,selectUnityFrame,waitForUnityFrame} from '../../integrations/unity/tools/presentation.mjs';
 import {deviceEvidence,displayEvidence,qualifyReference} from '../capture/performance/reference_environment.mjs';
 import {inspectCandidate,projectBase,sha256} from './experience_identity.mjs';
 import {launchStableBrowser,STABLE_BROWSERS} from './stable_browser.mjs';
@@ -147,28 +148,31 @@ async function unity(page,base,identity,name,transport,reference) {
   assert.equal(defaultBuildRequests,0);
   const started=performance.now();
   await page.getByRole('button',{name:'Load Unity',exact:true}).click();
-  await page.locator(`html[data-unity-state="interactive"][data-unity-aoi="${AOIS[0]}"]`).waitFor({timeout:60000});
+  const firstFrame=await waitForUnityFrame(page,{aoi:AOIS[0],view:'workbench',material:'terrain'});
+  const canvas=page.locator('#unity');
+  const firstPixels=await canvas.screenshot();
   const firstInteractiveMs=Math.round(performance.now()-started);
   assert(firstInteractiveMs<=60000);
-  await page.waitForFunction(()=>Boolean(window.terrainCompanion));
+  const firstFrameProof=await presentedCanvasProof(page,firstPixels,firstFrame);
   const hardware=reference?await deviceEvidence(page.context().browser()):null;
   const displays=reference?await displayEvidence():null;
   const startedOn=reference?await unityHardware(page,hardware,displays,reference):null;
   const parity=JSON.parse(await page.locator('html[data-unity-parity]').getAttribute('data-unity-parity'));
   assert(parity.passed&&parity.linearChannels===64&&parity.packedSamples===4&&parity.maxLinearError<=1/255);
-  await page.evaluate(()=>window.terrainCompanion.SendMessage('TerrainCompanion','SelectMaterial','class'));
-  await page.locator('html[data-unity-material="class"]').waitFor();
   const initialRequests=transport.requests.filter(req=>unityFile(new URL(req.url()).pathname)).length;
-  await page.evaluate(aoi=>window.terrainCompanion.SendMessage('TerrainCompanion','SelectAoi',aoi),AOIS[1]);
-  await page.locator(`html[data-unity-aoi="${AOIS[1]}"]`).waitFor();
-  await page.evaluate(()=>window.terrainCompanion.SendMessage('TerrainCompanion','SelectMaterial','class'));
-  await page.locator('html[data-unity-material="class"]').waitFor();
-  await page.evaluate(()=>window.terrainCompanion.SendMessage('TerrainCompanion','SelectMaterial','terrain'));
-  await page.locator('html[data-unity-material="terrain"]').waitFor();
+  const switchFrames=[];
+  for(const [method,value,aoi,material] of [
+    ['SelectMaterial','class',AOIS[0],'class'], ['SelectAoi',AOIS[1],AOIS[1],'class'],
+    ['SelectMaterial','terrain',AOIS[1],'terrain'],
+  ]) {
+    const frame=await selectUnityFrame(page,method,value,{aoi,material,view:'workbench'});
+    switchFrames.push(await presentedCanvasProof(page,await canvas.screenshot(),frame));
+  }
+  const comparisonFrames=[];
   if(reference) {
     for(const comparison of ['studio','workbench']) {
-      await page.evaluate(view=>window.terrainCompanion.SendMessage('TerrainCompanion','SelectComparison',view),comparison);
-      await page.locator(`html[data-unity-view="${comparison}"]`).waitFor();
+      const frame=await selectUnityFrame(page,'SelectComparison',comparison,{aoi:AOIS[1],view:comparison,material:'terrain'});
+      comparisonFrames.push(await presentedCanvasProof(page,await canvas.screenshot(),frame));
     }
   }
   const switchedOn=reference?await unityHardware(page,hardware,displays,reference):null;
@@ -207,10 +211,10 @@ async function unity(page,base,identity,name,transport,reference) {
   await page.waitForFunction(hero=>window.tilepipe?.workbench?.getState().selectedItem?.id===hero,HERO);
   await page.getByRole('heading',{name:'Evidence',exact:true}).waitFor();
   return {fullBytes,instrumentedEncodedBytes,startupEncodedBytes:instrumentedEncodedBytes,postSwitchEncodedBytes:0,
-    firstInteractiveMs,shaping:name==='chrome'?{mbps:20,rttMs:100,cache:'disabled'}:null,
+    firstInteractiveMs,firstFrameProof,switchFrames,shaping:name==='chrome'?{mbps:20,rttMs:100,cache:'disabled'}:null,
     aois:AOIS,materials:['class','terrain'],files,parity,returnContext:true,
     ...(reference?{entry,startedOn,switchedOn,defaultBuildRequests,postSwitchBuildRequests:builds.length-initialRequests,
-      comparisons:['studio','workbench']}:{})};
+      comparisons:['studio','workbench'],comparisonFrames}:{})};
 }
 
 async function forcedFallback(browser,base) {

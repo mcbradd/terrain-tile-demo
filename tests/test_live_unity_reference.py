@@ -38,6 +38,13 @@ def reference_case():
               "materials": ["class", "terrain"], "comparisons": ["studio", "workbench"],
               "parity": {"passed": True, "linearChannels": 64, "packedSamples": 4, "maxLinearError": 1/255},
               "startedOn": sample, "switchedOn": deepcopy(sample)}
+    frames = [{"revision": i, "imageSha256": str(i)*64, "width": 1240, "height": 686,
+               "regions": [{"p10": 8, "p90": 72}] * 2, "view": view, "grid": grid*64, "aoi": aoi,
+               "material": material} for i, (aoi, material, grid, view) in enumerate((
+                   (AOIS[0], "terrain", "a", "workbench"), (AOIS[0], "class", "a", "workbench"),
+                   (AOIS[1], "class", "b", "workbench"), (AOIS[1], "terrain", "b", "workbench"),
+                   (AOIS[1], "terrain", "b", "studio"), (AOIS[1], "terrain", "b", "workbench")), start=1)]
+    player.update(firstFrameProof=frames[0], switchFrames=frames[1:4], comparisonFrames=frames[4:])
     proof = {"schema": 1, "status": "pass", "phase": "live", "baseUrl": PROJECT_BASE, "selection": deepcopy(selection),
              "planSha256": "f"*64, "reference": {"device": ref["device"], "browser": "Chrome", "version": "158.0.8127.89"},
              "player": player}
