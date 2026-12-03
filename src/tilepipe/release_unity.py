@@ -159,6 +159,8 @@ def verify_browser_evidence(browser: dict, entries: dict[str, dict], *, manifest
            cancel["focusedControl"] == "start" and cancel["canvases"] == 0 and cancel["playerPresent"] is False and
            cancel["retry"] == {"state": "interactive", "aoi": AOIS[1], "canvases": 1},
            "Unity browser lacked a cancelled HTTP response and successful alternate-AOI retry")
+    verify_presented_frame(cancel.get("retryFrameProof"), aoi=AOIS[1], material="terrain", view="workbench",
+                           grid=browser["switchFrames"][-1]["grid"])
     _check_shader_swatches(browser)
 
 
