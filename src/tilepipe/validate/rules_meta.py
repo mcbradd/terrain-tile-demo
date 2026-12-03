@@ -12,6 +12,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from tilepipe import asset_contract, config
+from tilepipe.site import VISITOR_CAPTURE_SOURCES
 from tilepipe.validate import common
 from tilepipe.validate.registry import RULES, check_result, implements, result, skip
 
@@ -110,7 +111,7 @@ _INPUTS = ("aois.toml", "entity_lods.toml", "biomes.toml", "profiles", "look", "
 # `tilepipe all` also needs the viewer, Blender scripts, their shared portable parser, and REG-01 test sources.
 _ALL_INPUTS = tuple(n for n in _INPUTS if n != "viewer/src/shaders") + (
     "viewer", "blender", "src", "tests", "data/public_asset_evidence",
-)
+) + VISITOR_CAPTURE_SOURCES
 _REPO = Path(__file__).resolve().parents[3]
 _inner_off01 = False   # True while OFF-01 runs `tilepipe all`, so the inner validate does not recurse
 

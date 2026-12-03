@@ -157,7 +157,7 @@ CATALOG = [
     ("ENTD-07", "FAIL", "entity", "LOD error vs LOD 0 in px at its viewing case <= pixel_error of profiles at its ppd"),
     ("ENTD-08", "FAIL", "entity", "library.json entry matches entity.json and thumbnail hashes; version >= 1"),
     ("SCN-01", "FAIL", "profile", "Entity tris <= entity_tris_max; terrain + entities + 16 stem tris <= frame_tris_max"),
-    ("SCN-02", "FAIL", "profile", "terrain_draws + 3 entity draws + 1 stem draw <= draw_calls_max"),
+    ("SCN-02", "FAIL", "profile", "terrain draws + instanced entity draws + 1 stem draw <= draw_calls_max"),
     ("SCN-03", "FAIL", "tile", "Scene file equals a fresh run of 7.7 and satisfies placement constraints"),
     ("SCN-04", "FAIL", "profile", "Viewer live counts equal static counts (bench.json); SKIP if absent"),
     ("SCN-05", "WARN", "profile", "Instance mesh height within 2 mm on the table of true height at V = 1.5"),

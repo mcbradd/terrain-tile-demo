@@ -569,9 +569,14 @@ def test_rule_SCN_01_fail(built):
 
 
 def test_rule_SCN_02_pass(built):
-    r = run_rule("SCN-02", make_ctx(built), MOBILE)
-    assert r.status == "PASS" and r.measured == 8 and r.limit == 20   # 12.8: expected 8 of 20
-    assert run_rule("SCN-02", make_ctx(built), WORK).measured == 20
+    ctx = make_ctx(built)
+    instances = json.loads((built / "dist" / AOI / "scene.json").read_bytes())["instances"]
+    entity_draws = len({instance["entity"] for instance in instances})
+    profiles = json.loads((built / "dist" / AOI / "tile.json").read_bytes())["profiles"]
+    for name, scope, cap in (("mobile_ar", MOBILE, 20), ("workstation", WORK, 300)):
+        result = run_rule("SCN-02", ctx, scope)
+        scene_draws = len(profiles[name]["batches"]) + entity_draws + 1  # One shared stem submission.
+        assert (result.status, result.measured, result.limit) == ("PASS", scene_draws, cap)
 
 
 def test_rule_SCN_02_fail(built):

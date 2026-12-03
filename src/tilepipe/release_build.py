@@ -18,6 +18,7 @@ from tilepipe.release_github import FINALIZE_WORKFLOW, FREEZE_WORKFLOW, REPOSITO
 from tilepipe.release_images import IMAGE_PATH, MAX_ENCODED_BYTES, validate_image
 from tilepipe.release_state import APP_POINTERS
 from tilepipe.release_unity import AOIS, UNITY_FILES
+from tilepipe.site import VISITOR_CAPTURE_SOURCES
 from tilepipe.evidence_index import build_evidence_index, release_info
 
 MAX_RUNTIME_FILES = 5_000
@@ -35,7 +36,8 @@ PUBLIC_DOCS = {"README.md", "docs/PROVENANCE.md", "docs/DECISIONS.md", "docs/VER
 _SOURCE_DIRS = ("src/tilepipe/", "viewer/", "assets/entities/", "profiles/", "look/", "data/source/", "data/public_asset_evidence/", "scene/",
                 "integrations/unity/", "blender/", "tools/launcher/", "tools/validate_gltf.mjs")
 _SOURCE_FILES = {"aois.toml", "biomes.toml", "entity_lods.toml", "package.json", "package-lock.json",
-                 "pyproject.toml", "uv.lock", ".python-version", "assets/room.jpg", "assets/fallback.jpg"}
+                 "pyproject.toml", "uv.lock", ".python-version", "assets/room.jpg", "assets/fallback.jpg",
+                 *VISITOR_CAPTURE_SOURCES}
 _CHECKER_ONLY = ("integrations/unity/README.md",)
 _PROFILES = {"workstation", "mobile_ar", "integrated_laptop"}
 _OBSERVATION = re.compile(r"evidence/observations/[a-z0-9][a-z0-9_-]*\.json")
