@@ -5,6 +5,8 @@ import {isAbsolute,relative,resolve,sep} from 'node:path';
 import {parseArgs} from 'node:util';
 import {launchBrowser} from './verification_browser.mjs';
 import {digest,inspectCandidate,projectBase,sha256} from '../tools/release/experience_identity.mjs';
+import {liveSelection,PAGES_BASE} from '../tools/release/live_experience_identity.mjs';
+import {checkLiveStatus} from '../tools/release/live_status_check.mjs';
 import {launchStableBrowser,STABLE_BROWSERS} from '../tools/release/stable_browser.mjs';
 import {layoutCases,PLANNED_VIEWPORTS,TASK_IDS,taskFunctions,TRANSITION_IDS} from './experience_tasks.mjs';
 
@@ -16,10 +18,13 @@ const {values} = parseArgs({options:{
   story:{type:'string',default:'W10E.3'},
   sample:{type:'boolean'},list:{type:'boolean'},screenshots:{type:'boolean'},
   candidate:{type:'string'},'content-manifest-sha256':{type:'string'},'source-sha':{type:'string'},'browser-versions':{type:'string'},
+  'release-id':{type:'string'},generation:{type:'string'},transition:{type:'string'},'case-shard':{type:'string'},fixture:{type:'boolean'},
 }});
 const frozenOnly = values.mode === 'frozen-runtime';
-if ((!frozenOnly && values.mode !== 'candidate') || values.story !== 'W10E.3') {
-  throw new Error('Select the frozen-runtime subset or the full W10E.3 candidate matrix.');
+const live = values.mode === 'live';
+const phase = live && values.fixture ? 'loopback-fixture' : values.mode;
+if ((!frozenOnly && !live && values.mode !== 'candidate') || values.story !== 'W10E.3') {
+  throw new Error('Select the frozen-runtime, candidate or live W10E.3 matrix.');
 }
 const CORE_TASKS = ['T01','T03','T06','T11'];
 const browserNames = [...new Set(values.browsers.split(','))];
@@ -39,8 +44,17 @@ const matrix = (names,variants) => names.flatMap(browser => [
     browser,idCode:id,variant}))),
   ...[...TASK_IDS,...TRANSITION_IDS].map(id => ({id:'W10E.3:' + id + ':' + browser,browser,idCode:id})),
 ]);
-const expected = matrix(STABLE_BROWSERS,layouts).filter(row => !frozenOnly || CORE_TASKS.includes(row.idCode));
-const inventory = {schema:1,phase:values.mode,story:'W10E.3',cases:expected};
+const faults = {L05:'controlled-startup-outage',T03:'controlled-chunk-delay',T06:'local-replay-fixture',
+  T08:'xr-simulation',T09:'portable-validation-fixture',T10:'controlled-streaming-fault',T13:'controlled-attempt-outage',
+  T15:'controlled-unity-loader-fault',P05:'xr-simulation',P06:'controlled-unity-loader-fault'};
+const expected = matrix(STABLE_BROWSERS,layouts).filter(row => !frozenOnly || CORE_TASKS.includes(row.idCode))
+  .map(row => {
+    const scenario = faults[row.idCode] ?? (row.browser === 'firefox' && ['P03','P04'].includes(row.idCode) ? 'same-origin-resize-host' : null);
+    return live && scenario ? {...row,id:row.id+':'+scenario,scenario} : row;
+  });
+const shardOf = row => row.variant ? [row.browser,row.variant.id,row.variant.pointer].join(':') : row.id;
+const selected = expected.filter(row => !values['case-shard'] || shardOf(row) === values['case-shard']);
+const inventory = {schema:1,phase,story:'W10E.3',cases:expected};
 if (values.list) {
   console.log(JSON.stringify(inventory,null,2));
   process.exit(0);
@@ -48,6 +62,13 @@ if (values.list) {
 
 const artifactDir = resolve(values.out);
 const fullCandidate = values.candidate !== undefined;
+if ((live && (!fullCandidate || !digest(values['release-id']) || !values['case-shard'] || !selected.length)) ||
+    (!live && (values['case-shard'] || values.fixture))) {
+  throw new Error('Live cases require an exact release, candidate directory and expected shard.');
+}
+if (live && (values.fixture ? !['127.0.0.1','localhost'].includes(base.hostname) : base.href !== PAGES_BASE)) {
+  throw new Error('Use the public Pages origin for live observations.');
+}
 const runtime = ['index.html','app.js','workbench.css','library/index.html','report/index.html',
   ...(!frozenOnly ? ['walkthrough/index.html','unity/index.html'] : [])];
 const expectedSourceCommit = frozenOnly ? values['source-sha'] : undefined;
@@ -56,6 +77,8 @@ if (frozenOnly && (!fullCandidate || !/^[a-f0-9]{40}$/.test(expectedSourceCommit
 }
 let binding;
 let versions;
+let liveIdentity;
+const liveScope = {releaseId:values['release-id'],generation:Number(values.generation),transition:values.transition};
 if (fullCandidate) {
   projectBase(base.href);
   if (values.sample || !digest(values['content-manifest-sha256']) || !values['browser-versions'] ||
@@ -68,6 +91,7 @@ if (fullCandidate) {
     throw new Error('Trusted stable browser versions are required');
   }
   binding = await inspectCandidate(values.candidate,base,{expectedManifestSha:values['content-manifest-sha256'],expectedSourceCommit,requiredRuntime:runtime});
+  if (live) liveIdentity = await liveSelection(binding,base,liveScope);
 }
 const outside = path => {
   if (!binding) return;
@@ -84,7 +108,8 @@ const put = async (file,value) => {
   await writeFile(resolve(artifactDir,file),serialized,{flag:fullCandidate ? 'wx' : 'w'});
   return sha256(serialized);
 };
-const ids = {contentId:binding?.contentId ?? null,contentManifestSha256:binding?.manifestSha ?? null,sourceCommit:binding?.sourceCommit ?? null};
+const ids = {contentId:binding?.contentId ?? null,contentManifestSha256:binding?.manifestSha ?? null,
+  sourceCommit:binding?.sourceCommit ?? null,...liveIdentity};
 const expectedManifestSha256 = await put('expected.json',{...inventory,...ids,browserVersions:versions ?? null});
 const config = binding?.config ?? await fetch(new URL('config.json',base)).then(response => {
   if (!response.ok) throw new Error('Candidate config unavailable');
@@ -144,19 +169,41 @@ async function timed(action,timeout = 25000) {
 
 if (fullCandidate) process.env.EXPERIENCE_STABLE = '1';
 const caseFiles = [];
-for (const browserName of browserNames) {
+for (const browserName of live ? [...new Set(selected.map(row => row.browser))] : browserNames) {
+  const browserCases = selected.filter(row => row.browser === browserName);
+  const layoutsForBrowser = live ? requestedLayouts.filter(variant =>
+    browserCases.some(row => row.variant?.id === variant.id && row.variant.pointer === variant.pointer)) : requestedLayouts;
+  const tasksForBrowser = live ? requestedTasks.filter(id => browserCases.some(row => row.idCode === id)) : requestedTasks;
+  const identityFor = (id,variant) => browserCases.find(row => row.idCode === id &&
+    (variant ? row.variant?.id === variant.id && row.variant.pointer === variant.pointer : !row.variant));
   const browser = await launchBrowser(browserName,{software:true});
   if (!browser) {
-    for (const plan of matrix([browserName],requestedLayouts).filter(row => row.variant || requestedTasks.includes(row.idCode))) {
+    for (const plan of browserCases.filter(row => row.variant || tasksForBrowser.includes(row.idCode))) {
       records.set(plan.id,{...plan,status:'unavailable',reason:'Browser launch unavailable'});
     }
     continue;
   }
   const version = browser.version();
   let coarseBrowser;
+  let fetched;
   try {
     if (fullCandidate && version !== versions[browserName]) {
       throw new Error(browserName+' '+version+' differs from trusted version '+versions[browserName]);
+    }
+    if (live) {
+      const witnessPage = await browser.newPage();
+      try {
+        const fetchedDigest = async path => {
+          const response = await witnessPage.request.get(new URL(path,base).href,{maxRedirects:0});
+          assert.equal(response.status(),200);
+          const digest = sha256(await response.body());
+          await response.dispose();
+          return digest;
+        };
+        fetched = {contentManifestSha256:await fetchedDigest('content-manifest.json'),
+          releaseManifestSha256:await fetchedDigest('release-manifest.json')};
+        assert.deepEqual(fetched,{contentManifestSha256:ids.contentManifestSha256,releaseManifestSha256:ids.releaseManifestSha256});
+      } finally {await witnessPage.close();}
     }
     async function run(plan,page,action) {
       const issues = [];
@@ -181,6 +228,7 @@ for (const browserName of browserNames) {
         page.off('console',onConsole);
       }
       const record = {...plan,...result,browserVersion:version,...ids,expectedManifestSha256,
+        ...(live ? {phase,shard:values['case-shard'],attempt:1,fetched} : {}),
         elapsedMs:Math.round(performance.now()-time),issues};
       if (values.screenshots && !page.isClosed()) {
         const file = plan.id.replaceAll(':','-')+'.png';
@@ -194,16 +242,16 @@ for (const browserName of browserNames) {
       return result;
     }
 
-    if (browserName === 'firefox' && process.env.EXPERIENCE_STABLE === '1') {
+    if (browserName === 'firefox' && process.env.EXPERIENCE_STABLE === '1' &&
+        (!live || layoutsForBrowser.some(variant => variant.pointer === 'touch'))) {
       coarseBrowser = await launchStableBrowser('firefox',{software:true,coarse:true});
       assert.equal(coarseBrowser.version(),version,'Firefox coarse profile browser differs');
     }
-    for (const variant of requestedLayouts) {
+    for (const variant of layoutsForBrowser) {
       const runner = variant.pointer === 'touch' && coarseBrowser ? coarseBrowser : browser;
       const page = await runner.newPage({viewport:{width:variant.viewport[0],height:variant.viewport[1]},
         hasTouch:variant.pointer==='touch',reducedMotion:'reduce'});
-      const plan = id => ({id:'W10E.3:' + id + ':' + browserName + ':' + variant.id + ':' + variant.pointer,
-        browser:browserName,idCode:id,variant});
+      const plan = id => identityFor(id,variant);
       try {
         await layoutCases(page,base,config,variant,(id,operation) => run(plan(id),page,operation));
       } catch (error) {
@@ -212,11 +260,17 @@ for (const browserName of browserNames) {
         }
       } finally {await page.close();}
     }
-    for (const id of requestedTasks) {
+    for (const id of tasksForBrowser) {
       const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
       const nativeFirefoxResize = browserName === 'firefox' && process.env.EXPERIENCE_STABLE === '1' && ['P03','P04'].includes(id);
-      const action = nativeFirefoxResize ? () => firefoxResizeTask(page,id) : taskFunctions(page,base,config,{frozenOnly})[id];
-      const plan = {id:'W10E.3:' + id + ':' + browserName,browser:browserName,idCode:id};
+      let action = nativeFirefoxResize ? () => firefoxResizeTask(page,id) : taskFunctions(page,base,config,{frozenOnly})[id];
+      if (live && id === 'T13') action = async () => {
+        await checkLiveStatus(page,base,{...ids,aoi:config.aoi});
+        return {steps:['read the live deployment and verified pointer','observe the actual previous and viewed releases',
+          'fault only the attempt endpoint before and after a successful actual fetch'],
+          scope:'Actual immutable and deployment identities with a controlled outage of the attempt endpoint alone'};
+      };
+      const plan = identityFor(id);
       try {
         await run(plan,page,action ?? (() => reuseCheckedCase(browserName,id)));
       } finally {await page.close();}
@@ -227,16 +281,18 @@ for (const browserName of browserNames) {
   }
 }
 
-const missing = expected.filter(plan => !records.has(plan.id)).map(plan => plan.id);
+const missing = selected.filter(plan => !records.has(plan.id)).map(plan => plan.id);
 const failures = [...records.values()].filter(record => record.status !== 'pass');
-const accepted = fullCandidate && missing.length === 0 && failures.length === 0 && caseFiles.length === expected.length;
+const accepted = fullCandidate && missing.length === 0 && failures.length === 0 && caseFiles.length === selected.length;
 if (accepted) {
-  await inspectCandidate(values.candidate,base,{expectedManifestSha:binding.manifestSha,expectedSourceCommit,requiredRuntime:runtime});
+  const after = await inspectCandidate(values.candidate,base,{expectedManifestSha:binding.manifestSha,expectedSourceCommit,requiredRuntime:runtime});
+  if (live) assert.deepEqual(await liveSelection(after,base,liveScope),liveIdentity);
 }
-await put('summary.json',{schema:1,phase:values.mode,story:'W10E.3',candidateContentId:ids.contentId,
+await put('summary.json',{schema:1,phase,story:'W10E.3',candidateContentId:ids.contentId,
   contentManifestSha256:ids.contentManifestSha256,sourceCommit:ids.sourceCommit,expectedManifestSha256,
-  browserVersions:versions ?? null,expected:expected.length,recorded:records.size,accepted,missing,failures,cases:caseFiles});
-console.log(JSON.stringify({expected:expected.length,recorded:records.size,accepted,missing:missing.length,
+  ...(live ? {...liveIdentity,shard:values['case-shard']} : {}),
+  browserVersions:versions ?? null,expected:selected.length,recorded:records.size,accepted,missing,failures,cases:caseFiles});
+console.log(JSON.stringify({expected:selected.length,recorded:records.size,accepted,missing:missing.length,
   failed:failures.filter(record => record.status === 'fail').length,
   unavailable:failures.filter(record => record.status === 'unavailable').length}));
 process.exitCode = accepted ? 0 : 1;

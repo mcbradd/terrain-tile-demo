@@ -3,6 +3,7 @@
 import argparse
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory, mkdtemp
@@ -12,10 +13,11 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from tilepipe.evidence import canonical_bytes, parse_json
-from tilepipe.release_archive import ReleaseError
+from tilepipe.release_archive import ReleaseError, digest_file
 from tilepipe.release_github import FINALIZE_WORKFLOW, GitHub, exact_sha, numeric_id, trusted_run
 from tilepipe.release_publish import PagesBranch, PagesPublisher, PublicationFailed, load_checked
-from tilepipe.release_state import release_identity, terminal_attempt
+from tilepipe.release_state import PROJECT_BASE, release_identity, terminal_attempt
+from tools.release.live_experience import BROWSERS, observe_extra, run_live_experience, verify_extra_result, verify_status_rehearsal
 from tools.release.observe_attempt import JOBS
 from tools.release.retain_checked import MAX_WRAPPER, retain, workflow_artifact
 
@@ -69,11 +71,18 @@ def _retain_candidate(api, store, run_id, source):
 
 def _run_node(args, diagnostics, label, *, timeout):
     try:
-        result = subprocess.run(["node", *map(str, args)], cwd=ROOT, capture_output=True, timeout=timeout)
+        result = subprocess.run(["node", str(ROOT / "tools/release/browser_watchdog.mjs"),
+                                 str(timeout*1000), *map(str, args)], cwd=ROOT, capture_output=True, timeout=timeout+10)
+    except subprocess.TimeoutExpired as error:
+        (diagnostics / f"{label}.stdout.txt").write_bytes(error.stdout or b"")
+        (diagnostics / f"{label}.stderr.txt").write_bytes(error.stderr or b"")
+        raise ReleaseError(f"live {label} exceeded its {timeout}-second watchdog") from None
     except (OSError, subprocess.SubprocessError):
-        raise ReleaseError(f"live {label} process is unavailable or timed out") from None
+        raise ReleaseError(f"live {label} process is unavailable") from None
     (diagnostics / f"{label}.stdout.txt").write_bytes(result.stdout)
     (diagnostics / f"{label}.stderr.txt").write_bytes(result.stderr)
+    if result.returncode == 124:
+        raise ReleaseError(f"live {label} exceeded its {timeout}-second watchdog")
     if result.returncode != 0:
         raise ReleaseError(f"live {label} failed its independent browser checks")
 
@@ -90,8 +99,36 @@ def _github():
     return GitHub(token)
 
 
-def _browser_smoke(checked, base, generation, diagnostics):
-    root = diagnostics / f"generation-{generation}-{checked.identity['releaseId'][:12]}"
+def _browser_versions(checked):
+    try:
+        raw = subprocess.run(["git", "show", f"{exact_sha(checked.finalization_source)}:tools/release/candidate-policy.json"],
+                             cwd=ROOT, capture_output=True, check=True, timeout=20).stdout
+        policy = parse_json(raw)
+        if policy["content_id"] != checked.identity["contentId"] or policy["source_sha"] != checked.identity["sourceCommit"]:
+            raise ValueError("checked artifact and browser policy have different identities")
+        versions = policy["experience"]["browser_versions"]
+        if (not isinstance(versions,dict) or versions.keys() != set(BROWSERS) or
+                any(not isinstance(version,str) or not re.fullmatch(r"\d+(?:\.\d+)+",version) for version in versions.values())):
+            raise ValueError("the trusted policy has the wrong browser inventory")
+        return versions
+    except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError) as error:
+        raise ReleaseError("Exact checked browser version policy is unavailable") from error
+
+
+def _binding(checked, state, *, transition=None):
+    active = state["active"]
+    if release_identity(active) != checked.identity:
+        raise ReleaseError("live experience observation selects another checked artifact")
+    return {**checked.identity, "contentManifestSha256": checked.manifest_sha,
+            "releaseManifestSha256": digest_file(checked.site / "release-manifest.json"),
+            "deploymentGeneration": state["generation"], "deploymentCommit": active["deploymentCommit"],
+            "deploymentTransition": transition or active["transition"]}
+
+
+def _browser_smoke(checked, base, state, diagnostics):
+    binding = _binding(checked,state)
+    versions = _browser_versions(checked)
+    root = diagnostics / f"generation-{state['generation']}-{checked.identity['releaseId'][:12]}"
     root.mkdir(exist_ok=True)
     run = Path(mkdtemp(dir=root, prefix="smoke-"))
     matrix = ROOT / "tests/functional_matrix.mjs"
@@ -104,6 +141,7 @@ def _browser_smoke(checked, base, generation, diagnostics):
     core = parse_json(aggregate.read_bytes())
     if core.get("passed") is not True:
         raise ReleaseError("live both-AOI browser matrix did not pass")
+    experience = run_live_experience(checked, base, run / "full-experience", binding, versions, _run_node)
     playback = run / "playback.json"
     _run_node([ROOT / "tools/release/check_playback.mjs", "--candidate", checked.site, "--base-url", base,
                "--content-manifest-sha256", checked.manifest_sha, "--out", playback], run, "media", timeout=420)
@@ -114,12 +152,60 @@ def _browser_smoke(checked, base, generation, diagnostics):
     routes = parse_json(live.read_bytes())
     if (player["content_id"] != checked.identity["contentId"] or routes["content_id"] != checked.identity["contentId"]
             or player["source_sha"] != checked.identity["sourceCommit"] or routes["source_sha"] != checked.identity["sourceCommit"]
-            or routes["release_id"] != checked.identity["releaseId"]):
+            or routes["release_id"] != checked.identity["releaseId"]
+            or any({row["name"]: row["version"] for row in result["browsers"]} != versions for result in (player, routes))):
         raise ReleaseError("independent live browser reports refer to different immutable bytes")
     report = {"status": "pass", "content_id": routes["content_id"], "release_id": routes["release_id"],
-              "functional": core, "playback": player, "experience": routes}
+              "functional": core, "playback": player, "experience": routes, "experienceMatrix": experience}
     (run / "browser-result.json").write_bytes(canonical_bytes(report))
     return report
+
+
+class ObservedPagesPublisher(PagesPublisher):
+    """Attach read-only UI witnesses to the base publisher's guarded phases."""
+
+    def __init__(self, git, api, *, retained, diagnostics):
+        self.diagnostics = diagnostics
+        self._selected_state = None
+        super().__init__(git, api, retained=retained, browser=self._observe_selection)
+
+    def _observe_selection(self, checked, base, generation):
+        state = self._selected_state
+        if state is None or state["generation"] != generation:
+            raise ReleaseError("Live browser observation was called outside its guarded selection")
+        return _browser_smoke(checked, base, state, self.diagnostics)
+
+    def _verify(self, checked, state):
+        self._selected_state = state
+        try:
+            return super()._verify(checked,state)
+        finally:
+            self._selected_state = None
+
+    def _check_status_live(self, state, content, *, restored=False):
+        receipt = super()._check_status_live(state,content,restored=restored)
+        identity = _binding(content,state,transition="verified")
+        versions = _browser_versions(content)
+        directory = Path(mkdtemp(dir=self.diagnostics, prefix=f"verified-ui-{state['generation']}-"))
+        plan = directory / "expected.json"
+        plan.write_bytes(canonical_bytes({"schema": 1, "phase": "live", "case": "W10F.3:S02:verified-deployment",
+                                         **identity, "browserVersions": versions, "observedPagesCommit": receipt["commit"]}))
+        plan_sha = digest_file(plan)
+        completed = []
+        output = directory / "summary.json"
+        summary = {"schema": 1, "phase": "live", "expectedManifestSha256": plan_sha,
+                   **identity, "observedPagesCommit": receipt["commit"], "browsers": completed}
+        try:
+            for name in BROWSERS:
+                row = observe_extra(content, PROJECT_BASE, directory / name, "S02", name, versions[name], identity, plan_sha, _run_node)
+                verify_extra_result("S02", row, identity)
+                completed.append({"browser": name, **row})
+        except (ReleaseError, OSError, KeyError, TypeError, ValueError) as error:
+            output.write_bytes(canonical_bytes({**summary, "status": "fail", "browser": name, "reason": str(error)}))
+            raise ReleaseError(f"Verified pointer UI observation did not complete. See {output}") from error
+        output.write_bytes(canonical_bytes({**summary, "status": "pass"}))
+        return {**receipt, "experienceStatus": {"summarySha256": digest_file(output),
+                                                "expectedManifestSha256": plan_sha, "browsers": completed}}
 
 
 def main():
@@ -154,17 +240,25 @@ def main():
         print(f'Retained checked release {checked.identity["releaseId"]}')
         return 0
     with TemporaryDirectory(dir=out, prefix="public-git-") as git:
-        publisher = PagesPublisher(PagesBranch(Path(git) / "objects.git"), api,
+        publisher = ObservedPagesPublisher(PagesBranch(Path(git) / "objects.git"), api,
             retained=lambda expected: load_checked(_archive_directory(store, expected), expected),
-            browser=lambda candidate, base, generation: _browser_smoke(candidate, base, generation, out))
+            diagnostics=out)
         current = publisher.current_token()
         try:
             if args.rehearse:
                 predecessor = out / "rollback-rehearsal-predecessor.json"
                 outcome = publisher.rehearse(checked, attempt, expected=current,
                     predecessor_observed=lambda receipt: predecessor.write_bytes(canonical_bytes(receipt)))
+                outcome["experienceStatusChain"] = verify_status_rehearsal(outcome)
             else:
                 outcome = publisher.publish(checked, attempt, expected=current, resume=args.resume, restore=args.restore)
+                # A first successful release may have a legacy predecessor but no verified A. A
+                # normal publication verifies its actual selection; the distinct rollback is separate.
+                observations = outcome["live"]["browser"]["experienceMatrix"]["statusObservations"]
+                prior = {row["verifiedReleaseId"] for row in observations.values()
+                         if row["verifiedReleaseId"] != row["releaseId"]}
+                outcome["experienceStatusChain"] = {"status": "distinct-rollback-unobserved",
+                                                     "previousVerifiedReleaseIds": sorted(value for value in prior if value)}
         except PublicationFailed as failure:
             (out / "publication-result.json").write_bytes(canonical_bytes(failure.receipt))
             print("Release failed live verification. See the guarded recovery result.", file=sys.stderr)
