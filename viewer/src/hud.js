@@ -5,6 +5,8 @@ import { viewer, setProfile, setLook, setExaggeration, setToggles, setDebug, PRO
   from './main.js';
 import { createTour, tourEnabled, presentMode } from './tour.js';
 import { runBench, showBench } from './bench.js';
+import { mgrsOf } from './geo.js';
+export { mgrsOf } from './geo.js';
 
 let PROFILES = []; // set in initHud from tile.json, in the order of main.js `profileOrder` (D-27)
 const LOOK_LABEL = { opaque: 'Opaque', additive: 'Additive' };
@@ -33,19 +35,6 @@ export function heightAt(cpu, tile, x, z) {
   const v = (texel(r0, c0) * (1 - tx) + texel(r0, c0 + 1) * tx) * (1 - tz)
     + (texel(r0 + 1, c0) * (1 - tx) + texel(r0 + 1, c0 + 1) * tx) * tz;
   return tile.height.min + v * (tile.height.max - tile.height.min);
-}
-
-const MGRS_COLUMNS = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'];
-const MGRS_ROWS = 'ABCDEFGHJKLMNPQRSTUV';
-
-// MGRS to 1 m from UTM. The band letter is the tile's; the tile spans well under one band.
-export function mgrsOf(tile, easting, northing) {
-  if (!tile.mgrs) return null;
-  const zone = tile.crs.zone;
-  const col = MGRS_COLUMNS[(zone - 1) % 3][Math.floor(easting / 100000) - 1];
-  const row = MGRS_ROWS[(Math.floor(northing / 100000) + (zone % 2 === 0 ? 5 : 0)) % 20];
-  const digits = (v) => String(Math.floor(v % 100000)).padStart(5, '0');
-  return `${tile.mgrs.gzd}${col}${row}${digits(easting)}${digits(northing)}`;
 }
 
 // UTM, MGRS, elevation, and slope at tile-local (x, z) (6.1). UTM is E0 + x and N_top - z.
