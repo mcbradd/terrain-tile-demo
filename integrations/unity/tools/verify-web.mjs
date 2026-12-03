@@ -8,6 +8,7 @@ import { extname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { matchedViews } from './matched-views.mjs';
+import { presentedCanvasProof, selectUnityFrame, waitForUnityFrame } from './presentation.mjs';
 import { deviceEvidence } from '../../../tools/capture/performance/reference_environment.mjs';
 import { validateBinding, verifyServedRuntime } from '../../../tools/capture/performance/content_binding.mjs';
 
@@ -254,12 +255,12 @@ try {
     String(bytes).padStart(8, '0'), 'displayed transfer size matches the hashed receipt');
   const started = performance.now();
   await page.locator('#start').click();
-  await page.locator('html[data-unity-state=interactive][data-unity-aoi=anza_borrego_01]').waitFor({ timeout: 60000 });
-  await page.waitForFunction(() => window.terrainCompanion);
+  const firstFrame = await waitForUnityFrame(page, {aoi:'anza_borrego_01',material:'terrain',view:'workbench'});
   const canvas = page.locator('#unity');
-  await canvas.screenshot({ path: join(out, 'anza-terrain.png') });
+  const firstPixels = await canvas.screenshot({ path: join(out, 'anza-terrain.png') });
   const interactive = performance.now();
   const firstInteractiveMs = Math.round(interactive - started);
+  const firstFrameProof = await presentedCanvasProof(page, firstPixels, firstFrame);
   const referenceDevice = reference ? {
     device: values.device,
     hardware: await deviceEvidence(browser),
@@ -295,15 +296,15 @@ try {
     assert.equal(parity.rgba.length, 80);
     assert(parity.maxLinearError <= 1 / 255);
   }
-  await page.evaluate(() => window.terrainCompanion.SendMessage('TerrainCompanion', 'SelectMaterial', 'class'));
-  await page.locator('html[data-unity-material=class]').waitFor();
-  await canvas.screenshot({ path: join(out, 'anza-class.png') });
-  await page.evaluate(() => window.terrainCompanion.SendMessage('TerrainCompanion', 'SelectAoi', 'st_helens_01'));
-  await page.locator('html[data-unity-aoi=st_helens_01]').waitFor();
-  await canvas.screenshot({ path: join(out, 'st-helens-class.png') });
-  await page.evaluate(() => window.terrainCompanion.SendMessage('TerrainCompanion', 'SelectMaterial', 'terrain'));
-  await page.locator('html[data-unity-material=terrain]').waitFor();
-  await canvas.screenshot({ path: join(out, 'st-helens-terrain.png') });
+  const switchFrames = [];
+  for (const {method,value,aoi,material,file} of [
+    {method:'SelectMaterial',value:'class',aoi:'anza_borrego_01',material:'class',file:'anza-class.png'},
+    {method:'SelectAoi',value:'st_helens_01',aoi:'st_helens_01',material:'class',file:'st-helens-class.png'},
+    {method:'SelectMaterial',value:'terrain',aoi:'st_helens_01',material:'terrain',file:'st-helens-terrain.png'},
+  ]) {
+    const frame = await selectUnityFrame(page, method, value, {aoi,material,view:'workbench'});
+    switchFrames.push(await presentedCanvasProof(page, await canvas.screenshot({path:join(out,file)}), frame));
+  }
   assert.equal(mime.wasm, 'application/wasm');
   const switchedRequests = [...requests];
   assert(switchedRequests.every(request => request.url().startsWith(base + prefix)));
@@ -346,7 +347,7 @@ try {
     browser: browser.version(), kind: reference ? 'reference desktop WebGL smoke' : 'local software WebGL smoke',
     referenceDevice, contentId: binding?.contentId ?? null, checkerHash: binding?.checkerHash ?? null,
     contentBinding: {before: bindingBefore, after: bindingAfter}, linkedEntry: linked,
-    fullWebBytes: bytes, uniqueRequestedBytes, firstInteractiveMs, monotonicMs: {started, interactive},
+    fullWebBytes: bytes, uniqueRequestedBytes, firstInteractiveMs, monotonicMs: {started, interactive}, firstFrameProof, switchFrames,
     startupEncodedBytes, postSwitchEncodedBytes, totalEncodedBytes: startupEncodedBytes + postSwitchEncodedBytes,
     prefix, requestLedger, returnNavigation, cancelProbe,
     shaping: { downloadBitsPerSecond: 20_000_000, latencyMs: 100, cache: 'disabled' },

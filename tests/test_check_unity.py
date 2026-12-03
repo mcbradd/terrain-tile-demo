@@ -9,7 +9,7 @@ import pytest
 
 from tilepipe.evidence import canonical_bytes
 from tilepipe.release_archive import ReleaseError
-from tilepipe.release_images import MATCHED_UNITY_IMAGE_PATHS
+from tilepipe.release_images import MATCHED_UNITY_IMAGE_PATHS, presented_scene_regions
 from tilepipe.release_unity import AOIS
 from tools.release.check_unity import (
     TERRAIN_POSE, UNITY_REFERENCE_CHECKER_FILES, _binding, _images, _portable, _reference,
@@ -23,13 +23,15 @@ PORTABLE = "d" * 64
 PREFIX = "/terrain-tile-demo/unity/"
 
 
-def png(color):
+def png(color, *, width=4, relief=False):
     def chunk(tag, data):
         return pack(">I", len(data)) + tag + data + pack(">I", crc32(tag + data))
 
+    row = b"\x00" + b"".join(bytes((channel + (92 if relief and x % 5 < 2 else 0)) % 256
+                                  for channel in color) for x in range(width))
     return (b"\x89PNG\r\n\x1a\n" +
-            chunk(b"IHDR", pack(">IIBBBBB", 4, 4, 8, 2, 0, 0, 0)) +
-            chunk(b"IDAT", compress((b"\x00" + color * 4) * 4)) + chunk(b"IEND", b""))
+            chunk(b"IHDR", pack(">IIBBBBB", width, width, 8, 2, 0, 0, 0)) +
+            chunk(b"IDAT", compress(row * width)) + chunk(b"IEND", b""))
 
 
 @pytest.fixture
@@ -38,26 +40,32 @@ def views(tmp_path):
     image_dir.mkdir(parents=True)
     portable = {"aois": [{"id": aoi, "grid_sha256": letter * 64} for aoi, letter in zip(AOIS, "ef")],
                 "hero": {"sha256": "1" * 64, "min": [-.35, 0, -.45], "max": [.35, .85, .45]}}
-    rows = {"contract": "terrain-and-studio-matched-views-v1", "terrain": []}
+    rows = {"contract": "terrain-and-studio-matched-views-v2", "terrain": []}
 
-    def images(subject):
+    def images(subject, aoi, material, view, grid):
         pair = {}
-        for engine, color in (("browser", b"\xaa\xbb\xcc"), ("unity", b"\xcc\xbb\xaa")):
+        revision = len(rows["terrain"]) + 1
+        for number, engine in enumerate(("browser", "unity")):
             file = f"{subject}-{engine}.png"
-            image = png(color)
-            (image_dir / file.replace("_", "-")).write_bytes(image)
+            image = png(bytes((20 + revision, 25 + number, 45)), width=80, relief=True)
+            path = image_dir / file.replace("_", "-")
+            path.write_bytes(image)
             pair[engine] = {"file": file, "bytes": len(image), "sha256": hashlib.sha256(image).hexdigest(),
-                            "width": 4, "height": 4}
+                            "width": 80, "height": 80}
+            if engine == "unity":
+                _, regions = presented_scene_regions(path)
+                pair[engine]["presented"] = {"revision": revision, "aoi": aoi, "material": material, "view": view,
+                    "grid": grid, "imageSha256": pair[engine]["sha256"], "width": 80, "height": 80, "regions": regions}
         return pair
 
     for row in portable["aois"]:
         for material in ("terrain", "class"):
             rows["terrain"].append({"aoi": row["id"], "material": material, "gridSha256": row["grid_sha256"],
                                     "camera": deepcopy(TERRAIN_POSE), "browserCamera": deepcopy(TERRAIN_POSE),
-                                    **images(f'{row["id"]}-{material}')})
+                                    **images(f'{row["id"]}-{material}', row["id"], material, "terrain", row["grid_sha256"])})
     rows["studio"] = {"glbSha256": portable["hero"]["sha256"], "camera": _studio_pose(portable["hero"]),
                       "browserPreset": {"azimuth": .68, "elevation": .32, "verticalFov": 37},
-                      **images("generator-studio")}
+                      **images("generator-studio", AOIS[1], "class", "studio", portable["aois"][1]["grid_sha256"])}
     return rows, portable
 
 
@@ -70,6 +78,8 @@ def test_matched_view_verifier_joins_all_ten_actual_pngs(tmp_path, views):
     ("missing", "both materials"), ("camera", "camera"), ("grid", "source grid"),
     ("hero", "studio hero"), ("raster", "measured raster"), ("path", "image path"),
     ("edited_png", "measured raster"),
+    ("splash_substitution", "pixels differ"), ("repeated_material_raster", "identical raster"),
+    ("stale_revision", "distinct presented scene"),
 ])
 def test_relabelled_or_incomplete_matched_views_fail(tmp_path, views, problem, reason):
     rows, portable = views
@@ -89,6 +99,20 @@ def test_relabelled_or_incomplete_matched_views_fail(tmp_path, views, problem, r
     elif problem == "edited_png":
         image = tmp_path / "evidence/images" / terrain["unity"]["file"].replace("_", "-")
         image.write_bytes(png(b"\x12\x34\x56"))
+    elif problem in {"splash_substitution", "repeated_material_raster"}:
+        image = terrain["unity"]
+        path = tmp_path / "evidence/images" / image["file"].replace("_", "-")
+        if problem == "splash_substitution":
+            raw = png(b"\x1f\x1f\x1f", width=80)
+        else:
+            alternate = rows["terrain"][1]["unity"]
+            raw = (tmp_path / "evidence/images" / alternate["file"].replace("_", "-")).read_bytes()
+            image["presented"]["regions"] = alternate["presented"]["regions"]
+        path.write_bytes(raw)
+        image.update(sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw))
+        image["presented"]["imageSha256"] = image["sha256"]
+    elif problem == "stale_revision":
+        rows["terrain"][1]["unity"]["presented"]["revision"] = terrain["unity"]["presented"]["revision"]
     with pytest.raises(ReleaseError, match=reason):
         _images(rows, portable, tmp_path, published=True)
 

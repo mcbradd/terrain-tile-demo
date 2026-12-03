@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { presentedCanvasProof, selectUnityFrame } from './presentation.mjs';
 
 const terrainCamera = {
   position: { x: -.24, y: 1.24, z: -1.85 }, target: { x: .12, y: .09, z: 0 },
@@ -15,16 +16,11 @@ const camerasAgree = (actual, expected) => {
   }
 };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-async function capture(element, out, file) {
+async function capture(element, out, file, presented) {
   const pixels = await element.screenshot({ path: join(out, file) });
   // PNG dimensions are integer device pixels. Element bounds can be fractional CSS pixels.
-  return { file, sha256: hash(pixels), bytes: pixels.length, width: pixels.readUInt32BE(16), height: pixels.readUInt32BE(20) };
-}
-async function selectUnity(page, method, value, attr, state = value) {
-  await page.evaluate(({ method, value }) => {
-    window.terrainCompanion.SendMessage('TerrainCompanion', method, value);
-  }, { method, value });
-  await page.locator(`html[data-unity-${attr}="${state}"]`).waitFor();
+  return { file, sha256: hash(pixels), bytes: pixels.length, width: pixels.readUInt32BE(16), height: pixels.readUInt32BE(20),
+    ...(presented && {presented:await presentedCanvasProof(element.page(),pixels,presented)}) };
 }
 
 export async function matchedViews(browser, unity, base, input, out) {
@@ -33,8 +29,8 @@ export async function matchedViews(browser, unity, base, input, out) {
   const observations = [];
   try {
     for (const place of input.aois) {
-      await selectUnity(unity, 'SelectAoi', place.id, 'aoi');
-      await selectUnity(unity, 'SelectComparison', 'terrain', 'view');
+      await selectUnityFrame(unity, 'SelectAoi', place.id, {aoi:place.id});
+      await selectUnityFrame(unity, 'SelectComparison', 'terrain', {aoi:place.id,view:'terrain'});
       assert.equal(await unity.locator('html').getAttribute('data-unity-grid'), place.grid_sha256);
       const observed = JSON.parse(await unity.locator('html').getAttribute('data-unity-camera'));
       camerasAgree(observed, terrainCamera);
@@ -62,7 +58,7 @@ export async function matchedViews(browser, unity, base, input, out) {
       }, terrainCamera);
 
       for (const material of ['terrain', 'class']) {
-        await selectUnity(unity, 'SelectMaterial', material, 'material');
+        const frame = await selectUnityFrame(unity,'SelectMaterial',material,{aoi:place.id,material,view:'terrain',grid:place.grid_sha256});
         const browserPose = await web.evaluate(async mode => {
           const { camera, controls, workbench } = window.tilepipe;
           workbench.dispatch({ type: 'base-map/change', value: mode });
@@ -81,12 +77,12 @@ export async function matchedViews(browser, unity, base, input, out) {
         const prefix = `${place.id}-${material}`;
         observations.push({
           aoi: place.id, material, gridSha256: place.grid_sha256, camera: observed, browserCamera: browserPose,
-          unity: await capture(unityCanvas, out, `${prefix}-unity.png`),
+          unity: await capture(unityCanvas, out, `${prefix}-unity.png`, frame),
           browser: await capture(web.locator('#view'), out, `${prefix}-browser.png`),
         });
       }
     }
-    await selectUnity(unity, 'SelectComparison', 'studio', 'view');
+    const frame = await selectUnityFrame(unity, 'SelectComparison', 'studio', {view:'studio'});
     const camera = JSON.parse(await unity.locator('html').getAttribute('data-unity-camera'));
     assert.equal(camera.verticalFov, 37);
     await web.getByRole('button', { name: 'Assets', exact: true }).click();
@@ -98,10 +94,10 @@ export async function matchedViews(browser, unity, base, input, out) {
     assert.equal(browserHero.status(), 200);
     assert.equal(hash(await browserHero.body()), input.hero.sha256);
     return {
-      contract: 'terrain-and-studio-matched-views-v1',
+      contract: 'terrain-and-studio-matched-views-v2',
       terrain: observations,
       studio: { glbSha256: input.hero.sha256, camera, browserPreset: { azimuth: .68, elevation: .32, verticalFov: 37 },
-        unity: await capture(unityCanvas, out, 'generator-studio-unity.png'),
+        unity: await capture(unityCanvas, out, 'generator-studio-unity.png', frame),
         browser: await capture(studio, out, 'generator-studio-browser.png') },
     };
   } finally {

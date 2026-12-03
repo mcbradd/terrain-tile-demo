@@ -1,18 +1,20 @@
 mergeInto(LibraryManager.library, {
-  CompanionState: function(id, material, grid) {
-    if (!Module.canvas.isConnected) return;
-    document.documentElement.dataset.unityAoi = UTF8ToString(id);
-    document.documentElement.dataset.unityMaterial = UTF8ToString(material);
-    document.documentElement.dataset.unityGrid = UTF8ToString(grid);
-    document.documentElement.dataset.unityState = 'interactive';
+  CompanionFrameQueued: function(revision) {
+    Module.canvas.terrainFrameRevision = revision;
+  },
+  CompanionFrame: function(revision, id, material, grid, view, camera) {
+    var canvas = Module.canvas;
+    var frame = {revision: revision, aoi: UTF8ToString(id), material: UTF8ToString(material), grid: UTF8ToString(grid),
+      view: UTF8ToString(view), camera: UTF8ToString(camera)};
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() {
+        if (!canvas.isConnected || canvas.terrainFrameRevision !== revision) return;
+        canvas.dispatchEvent(new CustomEvent('terrain-companion-frame', {detail: frame}));
+      });
+    });
   },
   CompanionParity: function(result) {
     if (!Module.canvas.isConnected) return;
     document.documentElement.dataset.unityParity = UTF8ToString(result);
-  },
-  CompanionCamera: function(view, camera) {
-    if (!Module.canvas.isConnected) return;
-    document.documentElement.dataset.unityView = UTF8ToString(view);
-    document.documentElement.dataset.unityCamera = UTF8ToString(camera);
   }
 });

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Runtime.InteropServices;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace TerrainCompanion
 {
@@ -41,8 +42,40 @@ namespace TerrainCompanion
         private Color terrainBackground;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
-        [DllImport("__Internal")] private static extern void CompanionState(string id, string material, string grid);
-        [DllImport("__Internal")] private static extern void CompanionCamera(string view, string camera);
+        private int frameRevision;
+        private bool frameQueued;
+        private Vector3 cameraTarget;
+        [DllImport("__Internal")] private static extern void CompanionFrameQueued(int revision);
+        [DllImport("__Internal")] private static extern void CompanionFrame(int revision, string id, string material, string grid, string view, string camera);
+
+        private void QueueFrame()
+        {
+            CompanionFrameQueued(++frameRevision);
+            if (frameQueued) return;
+            frameQueued = true;
+            StartCoroutine(PublishFrame());
+        }
+
+        private IEnumerator PublishFrame()
+        {
+            var frameEnd = new WaitForEndOfFrame();
+            while (true)
+            {
+                // A GUI event can change the selection after the camera has already rendered this frame.
+                yield return null;
+                if (!SplashScreen.isFinished) continue;
+                var revision = frameRevision;
+                yield return frameEnd;
+                if (revision != frameRevision) continue;
+                frameQueued = false;
+                CompanionFrame(revision, places[active].id, showClassMap ? "class" : "terrain", places[active].gridHash,
+                    comparison, JsonUtility.ToJson(new CameraRecord {
+                        position = TerrainSpace.IntoSource(viewCamera.transform.position), target = TerrainSpace.IntoSource(cameraTarget),
+                        verticalFov = viewCamera.fieldOfView, near = viewCamera.nearClipPlane, far = viewCamera.farClipPlane,
+                    }));
+                yield break;
+            }
+        }
 #endif
 
         private IEnumerator Start()
@@ -109,10 +142,8 @@ namespace TerrainCompanion
             }
             viewCamera.transform.LookAt(target);
 #if UNITY_WEBGL && !UNITY_EDITOR
-            CompanionCamera(comparison, JsonUtility.ToJson(new CameraRecord {
-                position = TerrainSpace.IntoSource(viewCamera.transform.position), target = TerrainSpace.IntoSource(target),
-                verticalFov = viewCamera.fieldOfView, near = viewCamera.nearClipPlane, far = viewCamera.farClipPlane,
-            }));
+            cameraTarget = target;
+            QueueFrame();
 #endif
         }
 
@@ -126,7 +157,7 @@ namespace TerrainCompanion
         {
             places[active].terrainMaterial.SetFloat("_ShowClass", showClassMap ? 1 : 0);
 #if UNITY_WEBGL && !UNITY_EDITOR
-            CompanionState(places[active].id, showClassMap ? "class" : "terrain", places[active].gridHash);
+            QueueFrame();
 #endif
         }
 

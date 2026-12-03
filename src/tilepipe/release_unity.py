@@ -97,6 +97,37 @@ def _check_shader_swatches(browser: dict) -> None:
            "Unity linear shader swatches exceed tolerance or differ from the reported error")
 
 
+def verify_presented_frame(frame, *, aoi, material, view, grid=None):
+    """Validate a source-scoped canvas receipt from the browser presentation fence."""
+    _check(isinstance(frame, dict) and frame.get("aoi") == aoi and frame.get("material") == material
+           and frame.get("view") == view and type(frame.get("revision")) is int and frame["revision"] > 0
+           and all(type(frame.get(key)) is int and 64 <= frame[key] <= 4096 for key in ("width", "height")),
+           "Unity did not capture the requested presented frame")
+    digest = require_digest(frame.get("grid"), "Unity presented grid digest")
+    _check(grid is None or grid == digest, "Unity presented frame uses a different source grid")
+    require_digest(frame.get("imageSha256"), "Unity presented raster digest")
+    regions = frame.get("regions")
+    _check(isinstance(regions, list) and len(regions) == 2 and all(isinstance(row, dict)
+           and type(row.get("p10")) is int and type(row.get("p90")) is int
+           and 0 <= row["p10"] <= row["p90"] <= 255 and row["p90"] - row["p10"] >= 16 for row in regions),
+           "Unity canvas proof depicts a splash or blank frame")
+
+
+def verify_browser_frames(receipt):
+    first, switches = receipt.get("firstFrameProof"), receipt.get("switchFrames")
+    _check(isinstance(switches, list) and len(switches) == 3,
+           "Unity did not capture all three presented AOI and material transitions")
+    frames = [first, *switches]
+    for frame, aoi, material in zip(frames, (AOIS[0], AOIS[0], AOIS[1], AOIS[1]),
+                                   ("terrain", "class", "class", "terrain")):
+        verify_presented_frame(frame, aoi=aoi, material=material, view="workbench")
+    revisions = [row["revision"] for row in frames]
+    _check(all(left < right for left, right in zip(revisions, revisions[1:]))
+           and len({row["imageSha256"] for row in frames}) == len(frames)
+           and frames[0]["grid"] == frames[1]["grid"] != frames[2]["grid"] == frames[3]["grid"],
+           "Unity reused a frame or did not advance the presented source grid")
+
+
 def verify_browser_evidence(browser: dict, entries: dict[str, dict], *, manifest_sha: str, inventory_sha: str) -> None:
     """Reconcile the local browser trace with the exact licensed player inventory."""
     counted = sum(entry["bytes"] for entry in entries.values())
@@ -107,6 +138,7 @@ def verify_browser_evidence(browser: dict, entries: dict[str, dict], *, manifest
            type(browser["firstInteractiveMs"]) is int and 0 < browser["firstInteractiveMs"] <= 60_000 and
            browser["shaping"] == {"downloadBitsPerSecond": 20_000_000, "latencyMs": 100, "cache": "disabled"},
            "Unity browser proof misses the required size, startup or serving conditions")
+    verify_browser_frames(browser)
     ledger = browser["requestLedger"]
     _check(ledger["beforeStart"] == ["index.html"] and ledger["postSwitch"] == [],
            "Unity requested player files before opt-in or unexpected files after switches")

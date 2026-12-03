@@ -9,8 +9,8 @@ from urllib.parse import urlparse
 
 from tilepipe.evidence import EvidenceError, canonical_bytes, manifest_id, observation_state, parse_json
 from tilepipe.release_archive import ReleaseError, digest_file, require_digest, safe_path, tree_files
-from tilepipe.release_images import MATCHED_UNITY_IMAGE_PATHS, validate_image
-from tilepipe.release_unity import AOIS, FULL_UNITY_BYTES, UNITY_FILES, verify_browser_evidence
+from tilepipe.release_images import MATCHED_UNITY_IMAGE_PATHS, presented_scene_regions, validate_image
+from tilepipe.release_unity import AOIS, FULL_UNITY_BYTES, UNITY_FILES, verify_browser_evidence, verify_presented_frame
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLE = "w06-reference-web"
@@ -18,6 +18,7 @@ RAW_PATH = f"evidence/samples/{ROLE}/web-smoke.json"
 UNITY_REFERENCE_CHECKER_FILES = (
     "integrations/unity/tools/verify-web.mjs",
     "integrations/unity/tools/matched-views.mjs",
+    "integrations/unity/tools/presentation.mjs",
     "tools/capture/performance/reference_environment.mjs",
     "tools/capture/performance/content_binding.mjs",
     "tools/release/check_unity.py",
@@ -115,7 +116,7 @@ def _studio_pose(hero):
 
 
 def _images(match, portable, root, *, published):
-    _check(match["contract"] == "terrain-and-studio-matched-views-v1", "Unknown Unity matched-view contract")
+    _check(match["contract"] == "terrain-and-studio-matched-views-v2", "Unknown Unity matched-view contract")
     grids = {row["id"]: row["grid_sha256"] for row in portable["aois"]}
     terrain = match["terrain"]
     _check(len(terrain) == 4 and {(row["aoi"], row["material"]) for row in terrain} ==
@@ -135,6 +136,7 @@ def _images(match, portable, root, *, published):
     _compare_camera(studio["camera"], _studio_pose(portable["hero"]))
     named["generator-studio"] = studio
     images = {}
+    revisions = set()
     for subject, record in named.items():
         for engine in ("browser", "unity"):
             image = record[engine]
@@ -148,6 +150,19 @@ def _images(match, portable, root, *, published):
                    size == (image["width"], image["height"]) and path.stat().st_size == image["bytes"] and
                    digest_file(path) == require_digest(image["sha256"]),
                    "Unity matched image does not identify the measured raster")
+            _check(image["sha256"] not in images.values(), "Unity matched views reuse an identical raster")
+            if engine == "unity":
+                frame = image.get("presented")
+                is_studio = subject == "generator-studio"
+                aoi = AOIS[1] if is_studio else record["aoi"]
+                verify_presented_frame(frame, aoi=aoi, material="class" if is_studio else record["material"],
+                                       view="studio" if is_studio else "terrain", grid=grids[aoi])
+                _check(frame["imageSha256"] == image["sha256"] and (frame["width"], frame["height"]) == size
+                       and frame["revision"] not in revisions,
+                       "Unity matched raster does not belong to a distinct presented scene")
+                _, regions = presented_scene_regions(path)
+                _check(regions == frame["regions"], "Unity matched scene pixels differ from the presented canvas proof")
+                revisions.add(frame["revision"])
             images[public_name] = image["sha256"]
     return images
 

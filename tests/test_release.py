@@ -385,6 +385,12 @@ def unity_inputs(tmp_path):
         "parity": {"contract": "portable-linear-swatches-v1", "variant": "PARITY_SWATCH", "passed": True,
                    "packedSamples": 4, "linearChannels": 64, "maxLinearError": .0019607843137255943, "rgba": rgba, "failure": ""},
     }
+    frames = [{"revision": i, "imageSha256": str(i) * 64, "width": 1240, "height": 686,
+               "regions": [{"p10": 8, "p90": 72}] * 2, "view": "workbench", "grid": grid * 64,
+               "aoi": aoi, "material": material} for i, (aoi, material, grid) in enumerate(
+                   ((AOIS[0], "terrain", "a"), (AOIS[0], "class", "a"),
+                    (AOIS[1], "class", "b"), (AOIS[1], "terrain", "b")), start=1)]
+    browser["firstFrameProof"], browser["switchFrames"] = frames[0], frames[1:]
     evidence = {"schema": 1, "archive_file": "unity-web.zip", "editor": "6000.3.9f1", "web_built": True,
                 "build_environment": "locally licensed Editor", "checks": 8, "source_sha": A, "aois": AOIS,
                 "parity_variant_stripped": False,

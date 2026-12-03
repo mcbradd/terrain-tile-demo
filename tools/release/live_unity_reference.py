@@ -9,6 +9,7 @@ from tilepipe.evidence import canonical_bytes, parse_json
 from tilepipe.release_archive import ReleaseError, digest_file
 from tilepipe.release_github import exact_sha
 from tilepipe.release_state import PROJECT_BASE
+from tilepipe.release_unity import verify_browser_frames, verify_presented_frame
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_BYTES = 64 * 1024 * 1024
@@ -62,6 +63,15 @@ def check_live_unity_reference(raw, plan, plan_sha, files):
                "device": expected["device"], "browser": "Chrome", "version": expected["browserVersion"]},
            "Live Unity proof belongs to another Pages selection or reference plan")
     player = raw["player"]
+    verify_browser_frames(player)
+    comparisons = player.get("comparisonFrames")
+    _check(isinstance(comparisons, list) and len(comparisons) == 2, "Live Unity studio presentation is missing")
+    previous = player["switchFrames"][-1]
+    for frame, view in zip(comparisons, ("studio", "workbench")):
+        verify_presented_frame(frame, aoi=AOIS[1], material="terrain", view=view, grid=previous["grid"])
+        _check(frame["revision"] > previous["revision"] and frame["imageSha256"] != previous["imageSha256"],
+               "Live Unity reused the preceding raster for a new comparison")
+        previous = frame
     for sample in (player["startedOn"], player["switchedOn"]):
         hardware = sample["hardware"]
         primary = hardware["devices"][0]
