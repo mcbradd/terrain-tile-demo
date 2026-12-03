@@ -29,3 +29,27 @@ test('page viewport cannot substitute for the planned scene buffer, or a 60 Hz d
   assert.equal(wrong.drawingBuffer,false);
   assert.equal(wrong.cadence,false);
 });
+
+const webRenderer = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+const driverVersion = '32.0.16.1742';
+const cdpRenderer = webRenderer.replace(/\)$/, '-' + driverVersion + ')');
+
+test('qualifies the observed Chromium D3D11 renderer pair with the exact PCI and driver',()=>{
+  const primary = {...adapter,driverVersion};
+  const device = {...fixture.device,devices:[primary],glRenderer:cdpRenderer};
+  assert.equal(qualifyReference({...fixture,device,observed:{...fixture.observed,renderer:webRenderer}}).hardware,true);
+});
+
+test('rejects raw CDP adapter, backend and driver discrepancies despite a canonical renderer claim',()=>{
+  const primary = {...adapter,driverVersion};
+  const good = {...fixture.device,devices:[primary],glRenderer:webRenderer,cdpGlRenderer:cdpRenderer};
+  const replacements = [
+    {...good,cdpGlRenderer:cdpRenderer.replace('00002684','00002685')},
+    {...good,cdpGlRenderer:cdpRenderer.replace('Direct3D11','Direct3D12')},
+    {...good,cdpGlRenderer:cdpRenderer.replace(driverVersion,'1.2.3.4')},
+    {...good,cdpGlRenderer:cdpRenderer.replace(driverVersion,'anything')},
+    {...good,devices:[{...primary,driverVersion:'1.2.3.4'}]},
+  ];
+  for(const device of replacements)
+    assert.equal(qualifyReference({...fixture,device,observed:{...fixture.observed,renderer:webRenderer}}).hardware,false);
+});
