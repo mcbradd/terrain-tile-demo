@@ -153,5 +153,10 @@ export function createReplayPanel(onFrame) {
     ++fileRevision;
     result.replaceChildren();
     replace(synthetic, false, Boolean(sameContext && dataset && synthetic));
-  }, dispose() { ++fileRevision; window.clearTimeout(timer); timer = undefined; }};
+  }, dispose() {
+    ++fileRevision;
+    clock = {...clock, playing:false};
+    window.clearTimeout(timer);
+    timer = undefined;
+  }};
 }
