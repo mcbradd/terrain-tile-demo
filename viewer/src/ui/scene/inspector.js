@@ -57,7 +57,8 @@ export function createSelectionInspector(onSelect,onInspect,{loadPreview}={}) {
     if (items !== currentItems) {
       const active = controls.find(({control}) => control === document.activeElement)?.item;
       currentItems = items;
-      controls = items.map(item => ({item, control: button(item.details?.name ?? item.id, () => onSelect(item))}));
+      controls = items.filter(item => !item.aliasOf).map(item => ({item,
+        control: button(item.listLabel ?? item.details?.name ?? item.id, () => onSelect(item))}));
       list.replaceChildren(...controls.map(({control}) => element('li', {}, control)));
       if (controls.length === 0) list.append(element('li', {class: 'wb-muted'}, 'No selectable features'));
       if (active) {
@@ -65,7 +66,8 @@ export function createSelectionInspector(onSelect,onInspect,{loadPreview}={}) {
         (restored ?? list).focus();
       }
     }
-    for (const {item, control} of controls) control.setAttribute('aria-pressed', String(selected === item));
+    for (const {item, control} of controls) control.setAttribute('aria-pressed', String(selected === item ||
+      (selected?.origin === item.origin && (selected.aliasOf ?? selected.id) === item.id)));
     if (selected === currentItem && notice === currentNotice && visible === currentVisible) return;
     const cue = visible ? (selected ? 'Selected '+(selected.details?.name ?? selected.id) : notice ? 'Feature selection unavailable' : '') : '';
     if (announcement.textContent !== cue) announcement.textContent = cue;
