@@ -1,5 +1,5 @@
 import {evaluatePortableTriangleLimit, makeTriangleFailureFixture} from '../../portable_validation.js';
-import {button, element, status} from '../components/controls.js';
+import {button, element, hashDisclosure, status} from '../components/controls.js';
 
 const GENERATOR = 'ent_generator_portable_a';
 const LOD2_LIMIT = 400;
@@ -9,42 +9,66 @@ export function portableCorrection(descriptor, loadBytes) {
   if (!lod || lod.tris !== LOD2_LIMIT) return null;
   let original;
   let overBudget;
+  let before;
   let corrected = false;
   let canceled = false;
-  const report = element('div', {role: 'status'});
-  const useCorrected = button('Use corrected fixture', () => {
+  let busy = false;
+  const report = element('div', {role: 'status', 'aria-label': 'Portable validation result'});
+  const useCorrected = button('Use corrected fixture', async () => {
+    if (!before || busy || canceled) return;
     corrected = true;
-    useCorrected.disabled = true;
-    report.replaceChildren(status('neutral', 'Corrected fixture selected', 'Run validation to evaluate its GLB bytes.'));
-    run.focus();
+    await validate();
+    if (!canceled) run.focus();
   }, {disabled: true});
-  const run = button('Run validation', async () => {
+  const run = button('Run validation', validate, {variant: 'primary'});
+
+  async function validate() {
+    if (busy || canceled) return;
+    busy = true;
     run.disabled = true;
-    report.replaceChildren(status('loading', 'Reading LOD 2 fixture'));
+    useCorrected.disabled = true;
+    report.replaceChildren(status('loading', original ? 'Checking LOD 2 fixture' : 'Reading LOD 2 fixture'));
     try {
       if (!original) {
         const source = await loadBytes(lod);
+        if (canceled) return;
         const check = evaluatePortableTriangleLimit(source, LOD2_LIMIT);
         if (check.status !== 'pass' || check.measured !== LOD2_LIMIT) throw new Error('Expected at-limit authored GLB');
-        original = source;
         overBudget = makeTriangleFailureFixture(source);
+        original = source;
       }
+      const bytes = corrected ? original : overBudget;
+      const start = performance.now();
+      const result = evaluatePortableTriangleLimit(bytes, LOD2_LIMIT);
+      const elapsed = performance.now() - start;
+      const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+        .map(byte => byte.toString(16).padStart(2, '0')).join('');
       if (canceled) return;
-      const result = evaluatePortableTriangleLimit(corrected ? original : overBudget, LOD2_LIMIT);
+      if (result.status === 'invalid') throw new Error(result.reason);
+      if (corrected && digest !== lod.sha256) throw new Error('Corrected bytes differ from the authored LOD');
+
       const passes = result.status === 'pass';
-      report.replaceChildren(status(passes ? 'success' : 'failure', passes ? 'Fixture passed' : 'Fixture failed',
-        `${result.rule} · ${result.region} · ${result.measured ?? 'Unavailable'} / ${result.limit} ${result.unit}`),
-        element('p', {class: 'wb-muted'}, result.reason));
-      useCorrected.disabled = corrected || result.status !== 'fail';
+      if (!corrected && !passes) before = result.measured;
+      report.replaceChildren(element('div', {'data-fixture-sha256': digest},
+        status(passes ? 'success' : 'failure', passes ? 'Fixture passed' : 'Fixture failed',
+          result.rule + ' · ' + result.region + ' · ' + result.measured + ' / ' + result.limit + ' ' + result.unit),
+        element('p', {class: 'wb-muted'}, result.reason),
+        element('p', {class: 'wb-muted'}, 'Rule evaluation · ' + elapsed.toFixed(2) + ' ms (download excluded)'),
+        corrected && passes && before != null ?
+          element('p', {class: 'wb-muted'}, 'Before ' + before + ' triangles · After ' + result.measured + ' triangles') : '',
+        hashDisclosure(digest)));
+      useCorrected.disabled = corrected || passes;
     } catch {
       if (!canceled) report.replaceChildren(status('unavailable', 'Validation fixture unavailable',
         'The authored LOD 2 download could not be checked. Run validation to retry.'));
     } finally {
+      busy = false;
       if (!canceled) run.disabled = false;
     }
-  }, {variant: 'primary'});
+  }
+
   return {element: element('section', {class: 'wb-card'}, element('h2', {}, 'Portable validation fixture'),
-    element('p', {}, 'The failure fixture adds one triangle to a local copy of the authored LOD 2. Use corrected fixture returns to the released 400-triangle bytes.'),
+    element('p', {}, 'The failure fixture adds one triangle to a local copy of the authored LOD 2. Use corrected fixture checks the released 400-triangle bytes.'),
     element('div', {class: 'wb-card-actions'}, run, useCorrected), report),
   dispose() { canceled = true; }};
 }
