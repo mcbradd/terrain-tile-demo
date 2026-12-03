@@ -59,3 +59,35 @@ export function rankSustainedWorkloads(results) {
   return {selected: order[0].id, score: score(order[0]), metricWorst,
     shortSuitePassed: results.every(r => r.observation.status === 'pass')};
 }
+
+// Windows include every interval overlapping their time span (including a long
+// frame crossing a boundary). Rebase only for local evaluation; raw data remains
+// in the input and the full-run continuity check prevents joining sparse pieces.
+export function evaluateSustainedTrace(trace) {
+  const complete = evaluateTimingTrace(trace);
+  const frames = trace.frames ?? [];
+  const endMs = frames.length ? frames.at(-1).startMs + frames.at(-1).intervalMs : 0;
+  const durationValid = Number.isFinite(endMs) && endMs >= 300000;
+  const windows = Array.from({length: 10}, (_, index) => {
+    const startMs = index * 30000;
+    const stopMs = startMs + 30000;
+    const overlapping = frames.filter(f => f.startMs < stopMs && f.startMs + f.intervalMs > startMs);
+    const origin = overlapping[0]?.startMs ?? 0;
+    const result = evaluateTimingTrace({...trace,
+      frames: overlapping.map(f => ({...f, startMs: f.startMs - origin}))});
+    const covered = overlapping.length > 0 && origin <= startMs + .001 &&
+      overlapping.at(-1).startMs + overlapping.at(-1).intervalMs >= stopMs - .001;
+    if (!covered) {
+      result.unavailable.push('incomplete_window_duration');
+      if (result.status === 'pass') result.status = 'unavailable';
+    }
+    return {index, startMs, stopMs, ...result};
+  });
+  const unavailable = [...complete.unavailable];
+  if (!durationValid) unavailable.push('insufficient_sustained_duration');
+  if (windows.some(w => w.unavailable.length)) unavailable.push('invalid_required_window');
+  return {contractVersion: TIMING_CONTRACT_VERSION,
+    status: complete.status === 'fail' || windows.some(w => w.status === 'fail') ? 'fail' :
+      unavailable.length ? 'unavailable' : 'pass',
+    durationMs: endMs, requiredDurationMs: 300000, unavailable, complete, windows};
+}

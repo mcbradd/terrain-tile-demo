@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluateTimingTrace, rankSustainedWorkloads} from '../tools/capture/performance/timing.mjs';
+import {evaluateTimingTrace, rankSustainedWorkloads, evaluateSustainedTrace} from '../tools/capture/performance/timing.mjs';
 
 function trace(intervalMs = 1000 / 60, gpuMs = 8) {
   return {warmupFrames: 60, environment: {width: 1920, height: 1080, dpr: 1, refreshHz: 60,
@@ -45,4 +45,42 @@ test('missing or unavailable short workload prevents sustained selection', () =>
   assert.throws(() => rankSustainedWorkloads(results.slice(1)));
   results[2].observation.unavailable.push('hidden');
   assert.throws(() => rankSustainedWorkloads(results));
+});
+
+function sustained() {
+  const input = trace();
+  input.frames = Array.from({length: 18000}, (_, i) => ({startMs: i * (1000 / 60),
+    intervalMs: 1000 / 60, gpuMs: 8, gpuStatus: 'valid', foreground: true}));
+  return input;
+}
+test('continuous five minute trace retains ten passing windows', () => {
+  const result = evaluateSustainedTrace(sustained());
+  assert.equal(result.status, 'pass');
+  assert.equal(result.windows.length, 10);
+  assert.ok(result.windows.every(w => w.status === 'pass'));
+});
+test('a bad 30 second GPU window cannot hide in the overall distribution', () => {
+  const input = sustained();
+  for (let i = 7200; i < 7380; i++) input.frames[i].gpuMs = 15;
+  const result = evaluateSustainedTrace(input);
+  assert.equal(result.complete.status, 'pass');
+  assert.equal(result.windows[4].status, 'fail');
+  assert.equal(result.status, 'fail');
+});
+test('shortened and spliced sustained records never pass', () => {
+  const short = sustained(); short.frames.pop();
+  assert.equal(evaluateSustainedTrace(short).status, 'unavailable');
+  const spliced = sustained(); spliced.frames.splice(6000, 100);
+  const result = evaluateSustainedTrace(spliced);
+  assert.equal(result.status, 'unavailable');
+  assert.ok(result.unavailable.includes('invalid_or_discontinuous_frame_coverage'));
+});
+test('hidden or disjoint cluster invalidates its required window', () => {
+  for (const field of ['foreground', 'gpuStatus']) {
+    const input = sustained();
+    for (let i = 10000; i < 10020; i++) input.frames[i][field] = field === 'foreground' ? false : 'disjoint';
+    const result = evaluateSustainedTrace(input);
+    assert.equal(result.status, 'unavailable');
+    assert.equal(result.windows[5].status, 'unavailable');
+  }
 });
