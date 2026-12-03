@@ -1,6 +1,7 @@
 import {button, element, hashDisclosure, status} from '../components/controls.js';
 import {assetUrl} from '../assets/files.js';
 import {releaseStatus} from '../release_status.js';
+import {evidenceStatus} from '../scene/inspector.js';
 
 const KINDS = {measured: 'Measured', deterministic_check: 'Deterministic check', agent_visual_review: 'Agent visual review',
   synthetic_fixture: 'Synthetic fixture', assumption: 'Assumption', historical: 'Historical observation', unavailable: 'Unavailable'};
@@ -119,18 +120,34 @@ function workflow(base, name, id, rows) {
   return section;
 }
 
+function workflowDiagram(base,value) {
+  if (!Array.isArray(value?.nodes) || !Array.isArray(value?.edges)) return '';
+  const nodes = new Map(value.nodes.filter(row => row?.id != null && typeof row.title === 'string')
+    .map(row => [row.id,row.title]));
+  const edges = value.edges.filter(row => nodes.has(row?.from) && nodes.has(row?.to) && typeof row.operation === 'string');
+  if (!edges.length) return '';
+  return element('details',{class:'wb-disclosure'},element('summary',{},'Perforce workflow diagram'),
+    element('ol',{},...edges.map(row => element('li',{},nodes.get(row.from) + ' → ' + nodes.get(row.to),
+      element('p',{},row.operation + (row.change ? ' · changelist ' + row.change : '')),
+      typeof row.record === 'string' ? link(base,row.record,'Open record') : ''))));
+}
+
 /** Render public evidence projections supplied by W02/W04/W07/W08/W12. */
-export function createEvidencePage({projectBase, loadEvidence, reportPath = () => 'report/technical.html',
+export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,reportPath = () => 'report/technical.html',
   unityPath, videoPath, localBenchmarkPath} = {}) {
   let currentKey;
   let pending;
   let requestedSection;
+  let currentNotice;
+  let currentProvenance = null;
   const heading = element('h1', {id: 'evidence-heading', tabindex: -1}, 'Evidence');
   const summary = element('p', {class: 'wb-muted'});
   const shortcuts = element('nav', {class: 'wb-tool-group', 'aria-label': 'Evidence routes'});
-  const content = element('div', {class: 'wb-evidence-sections'});
+  const content = element('div',{class:'wb-evidence-sections'});
+  const renderFacts = element('article',{class:'wb-card wb-evidence-current'});
+  const provenance = element('article',{class:'wb-card wb-evidence-provenance'});
   const page = element('section', {class: 'wb-route-page wb-evidence-page', 'aria-labelledby': heading.id},
-    element('header', {}, heading, summary, shortcuts), content);
+    element('header',{},heading,summary,shortcuts),renderFacts,provenance,content);
 
   function reveal(sectionId) {
     if (!['asset-revision-history','perforce-workflow'].includes(sectionId)) return;
@@ -152,7 +169,7 @@ export function createEvidencePage({projectBase, loadEvidence, reportPath = () =
     return control;
   }
 
-  function render(context, envelope) {
+  function render(context,envelope,workflows) {
     const matches = envelope?.schema === 1 && envelope.aoi === context.aoi && envelope.profile === context.profile &&
       /^[a-f0-9]{64}$/.test(envelope.contentId);
     const source = matches ? envelope : null;
@@ -160,9 +177,13 @@ export function createEvidencePage({projectBase, loadEvidence, reportPath = () =
     const observations = element('section', {class: 'wb-cards'}, ...(values.length ? values.map(item =>
       observationCard(projectBase, source, context, item)) : [element('article', {class: 'wb-card'}, element('h2', {}, 'Current observations'),
       status('unavailable', 'No matching evidence records'))]));
-    content.replaceChildren(observations, releaseCard(source?.release),
-      workflow(projectBase, 'Asset revision history', 'asset-revision-history', source?.revisionHistory),
-      workflow(projectBase, 'Perforce workflow', 'perforce-workflow', source?.perforceWorkflow));
+    const revisions = workflow(projectBase,'Asset revision history','asset-revision-history',
+      workflows?.revisionHistory ?? source?.revisionHistory);
+    const perforce = workflow(projectBase,'Perforce workflow','perforce-workflow',
+      workflows?.perforceWorkflow ?? source?.perforceWorkflow);
+    if (workflows?.scope && typeof workflows.scope === 'string') perforce.prepend(element('p',{class:'wb-muted'},workflows.scope));
+    perforce.append(workflowDiagram(projectBase,workflows?.perforceDiagram));
+    content.replaceChildren(observations,releaseCard(source?.release),revisions,perforce);
     if (requestedSection) reveal(requestedSection);
   }
 
@@ -170,18 +191,19 @@ export function createEvidencePage({projectBase, loadEvidence, reportPath = () =
     pending?.abort();
     pending = new AbortController();
     const {signal} = pending;
-    if (!loadEvidence) { render(context); return; }
-    content.replaceChildren(status('loading', 'Loading evidence'));
-    try {
-      const envelope = await loadEvidence(context, {signal});
-      if (!signal.aborted) render(context, envelope);
-    } catch {
-      if (!signal.aborted) content.replaceChildren(status('failure', 'Evidence download unavailable'),
-        button('Retry evidence', () => load(context)));
+    if (!loadEvidence && !loadWorkflow) {render(context);return;}
+    content.replaceChildren(status('loading','Loading evidence'));
+    const tasks = [loadEvidence?.(context,{signal}),loadWorkflow?.({signal})].map(task => Promise.resolve(task));
+    const [evidence,workflows] = await Promise.allSettled(tasks);
+    if (signal.aborted) return;
+    const workflowData = workflows.status === 'fulfilled' && workflows.value?.schema === 1 ? workflows.value : null;
+    render(context,evidence.status === 'fulfilled' ? evidence.value : null,workflowData);
+    if ([evidence,workflows].some(result => result.status === 'rejected')) {
+      content.append(status('failure','Some evidence downloads are unavailable'),button('Retry evidence',() => load(context)));
     }
   }
 
-  return {element:page,reveal,update(state) {
+  return {element:page,reveal,update(state,sceneData) {
     if (state.taskRoute !== 'evidence') {
       pending?.abort();
       currentKey = null;
@@ -193,6 +215,27 @@ export function createEvidencePage({projectBase, loadEvidence, reportPath = () =
     const publicSelection = current && state.selectedItem?.origin === 'public' ? state.selectedItem.id : null;
     const context = {aoi, profile, publicSelection, surfaceId: state.renderedContext?.activeSurfaceId ?? null};
     const requested = aoi !== state.aoi || profile !== state.contentProfile;
+    const activeReceipt = state.evidenceState?.activeSurfaceId === context.surfaceId ? state.evidenceState : null;
+    if (activeReceipt !== currentNotice) {
+      currentNotice = activeReceipt;
+      renderFacts.replaceChildren(element('h2',{},'Rendered scene'),
+        evidenceStatus(activeReceipt?.quality,'Current quality unavailable'),
+        evidenceStatus(activeReceipt?.resources,'Resource evidence unavailable'),
+        evidenceStatus(activeReceipt?.device,'Device timing unmeasured'),
+        /^[a-f0-9]{64}$/.test(context.surfaceId ?? '') ? hashDisclosure(context.surfaceId) : '');
+    }
+    const source = sceneData?.provenance;
+    if (source !== currentProvenance) {
+      currentProvenance = source;
+      const fields = source ? [['Elevation product',source.product],['Source date',source.sourceDate],['Retrieved',source.retrieved],
+        ['Horizontal CRS',source.horizontalCrs],['Horizontal units',source.horizontalUnits],['Vertical datum',source.verticalDatum],
+        ['Vertical units',source.verticalUnits],['Cell spacing',source.cellSpacing],['NoData policy',source.noDataPolicy],
+        ['Transform history',source.transformHistory],['Source uncertainty',source.sourceUncertainty],['Coordinate check',source.coordinateCheck],
+        ['Mesh approximation',source.meshApproximation]] : [];
+      provenance.replaceChildren(element('h2',{},'Source and provenance'),...(fields.length ?
+        [element('dl',{},...fields.flatMap(([label,value]) => [element('dt',{},label),element('dd',{},value ?? 'Unavailable')]))] :
+        [status('unavailable','Context source details unavailable')]));
+    }
     summary.textContent = `${aoi} · ${profile}${requested ? ' · showing the rendered context while the requested context loads' : ''}`;
     const key = JSON.stringify(context);
     if (currentKey === key) return;

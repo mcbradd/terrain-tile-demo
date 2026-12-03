@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {launchBrowser} from './verification_browser.mjs';
 
 const base = new URL(process.argv[2] ?? 'http://127.0.0.1:8293/');
-const browser = await launchBrowser('chromium',{software:true});
+const browser = await launchBrowser(process.env.EXPERIENCE_BROWSER ?? 'chromium',{software:true});
 if (!browser) throw new Error('Required Chromium browser unavailable');
 try {
   const config = await fetch(new URL('config.json',base)).then(response => response.json());

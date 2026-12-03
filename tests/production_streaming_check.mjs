@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {launchBrowser} from './verification_browser.mjs';
 
 const base = new URL(process.argv[2] ?? 'http://127.0.0.1:8293/');
-const browser = await launchBrowser('chromium',{software:true});
+const browser = await launchBrowser(process.env.EXPERIENCE_BROWSER ?? 'chromium',{software:true});
 if (!browser) throw new Error('Required Chromium browser unavailable');
 let release;
 try {

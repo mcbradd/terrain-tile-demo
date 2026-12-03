@@ -37,7 +37,7 @@ export function checkRow(label, key, onChange) {
 }
 
 export function selectField(label, options, initial, onChange) {
-  const select = element('select', {class: 'wb-select'});
+  const select = element('select',{class:'wb-select','aria-label':label});
   for (const [value, title] of options) select.append(element('option', {value}, title));
   select.value = initial;
   select.addEventListener('change', () => onChange(select.value));

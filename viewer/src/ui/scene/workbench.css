@@ -148,3 +148,9 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-fallback .wb-tool-group { align-items:center; gap:12px; }
 .wb-fallback a { color:var(--wb-accent); }
 #workbench[hidden],.wb-startup[hidden] { display:none; }
+
+
+.wb-budget-comparison ul { display:grid; gap:6px; padding-inline-start:18px; margin-block:8px 0; }
+.wb-status-bar .wb-status-detail { display:none; }
+.wb-status-cluster .wb-status { white-space:nowrap; }
+.wb-shell[data-layout='phone'] .wb-status-resources { display:none; }

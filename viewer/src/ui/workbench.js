@@ -44,6 +44,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   let requestAbort;
   let sceneData = {};
   let initialFitPending = true;
+  let tracksOverview = true;
+  let rendererEvidence;
+  let comparisonReference;
   let rectBefore;
   let pointerStart;
   let pickEpoch = 0;
@@ -57,6 +60,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   };
   const motion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function fit() {
+    tracksOverview = true;
     const canvasRect = getRect();
     const sheet = wantsPanel() && layout.detail === 'sheet' ? panel.getBoundingClientRect() : null;
     const rect = unobscuredSceneRect(canvasRect, sheet);
@@ -66,11 +70,12 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (events.signal.aborted) return;
     const rect = getRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    if (!rectBefore || Object.keys(rect).some(key => rect[key] !== rectBefore[key])) {
+    const resized = !rectBefore || Object.keys(rect).some(key => rect[key] !== rectBefore[key]);
+    if (resized) {
       rectBefore = rect;
       bridge.resize?.(rect);
     }
-    if (initialFitPending && state.renderedContext?.coverage !== 'unavailable' && state.renderedContext) {
+    if ((initialFitPending || resized && tracksOverview) && state.renderedContext?.coverage !== 'unavailable' && state.renderedContext) {
       initialFitPending = false;
       fit();
     }
@@ -111,9 +116,10 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       evidence: snapshot.evidence?.activeSurfaceId === snapshot.activeSurfaceId ? snapshot.evidence : null,
       streaming: snapshot.streaming?.activeSurfaceId === snapshot.activeSurfaceId ? snapshot.streaming : null};
     const {generation, version, activeSurfaceId} = state.renderedContext;
-    if (snapshot.evidence?.activeSurfaceId === activeSurfaceId) {
-      state = reduce(state, {type: 'evidence/update', generation, renderVersion: version, activeSurfaceId,
-        selectionEpoch: state.selectionEpoch, value: snapshot.evidence});
+    const activeEvidence = rendererEvidence?.activeSurfaceId === activeSurfaceId ? rendererEvidence : snapshot.evidence;
+    if (activeEvidence?.activeSurfaceId === activeSurfaceId) {
+      state = reduce(state,{type:'evidence/update',generation,renderVersion:version,activeSurfaceId,
+        selectionEpoch:state.selectionEpoch,value:activeEvidence});
     }
     notifyRenderer();
     replayPanel.updateContext(sceneData.replayContext, sceneData.syntheticReplay);
@@ -210,6 +216,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const orientationInPanel = element('div', {hidden: true});
   const layers = button('Layers', () => setPanel(!wantsPanel()), {'aria-controls': 'workbench-detail'});
   canvas.classList.add('wb-terrain');
+  if (!canvas.hasAttribute('aria-label')) canvas.setAttribute('aria-label','Terrain canvas. Arrow keys orbit; plus and minus zoom.');
   if (canvas.getAttribute('tabindex') === null) canvas.tabIndex = 0;
   const scene = element('section', {class: 'wb-scene', 'aria-labelledby': heading.id},
     element('header', {class: 'wb-scene-title'}, heading, element('p', {class: 'wb-muted'}, sceneDescription), loadStatus, retry),
@@ -230,6 +237,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const budget = selectField('Content budget', CONTENT_BUDGETS, state.contentProfile, profile => requestContext(state.aoi, profile));
   const customPresentation = presentation?.({dispatch, getState:() => state});
   const preview = selectField('Display preview', PREVIEWS, state.displayPreview, value => dispatch({type: 'display/preview', value}));
+  const comparisons = element('details',{class:'wb-disclosure wb-detail-tool'},
+    element('summary',{},'Compare budgets'),element('div',{class:'wb-budget-comparison'}));
   const theme = selectField('Theme', [['dark', 'Dark studio'], ['light', 'Light mineral']], 'dark', value => {
     document.documentElement.dataset.theme = value;
   });
@@ -252,7 +261,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet, baseMap.element,
       element('section', {class: 'wb-layer-list'}, element('h2', {}, 'Layers'),
         ...[...layerRows.values()].flatMap(row => [row.element, row.note])),
-      element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'}, budget.element,
+      element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'}, budget.element,comparisons,
         customPresentation?.element ?? element('div', {class:'wb-views'}, preview.element,
           element('p', {class: 'wb-muted'}, displayHint)), theme.element, density.element), inspector.element,
       replayPanel.element, diagnostics.element));
@@ -262,8 +271,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const assets = extras.assets ?? defaultPage('assets', 'Assets', element('p', {class: 'wb-muted'}, 'Select a feature in Scene to inspect it.'));
   const evidence = extras.evidence ?? defaultPage('evidence', 'Evidence', evidenceBody);
   const quality = button('', () => navigate('evidence'));
-  const device = element('span', {class: 'wb-status-secondary'});
-  const statusBar = element('footer', {class: 'wb-status-bar'}, element('div', {class: 'wb-status-cluster'}, quality, device),
+  const resources = element('span',{class:'wb-status-resources'});
+  const device = element('span',{class:'wb-status-secondary'});
+  const statusBar = element('footer', {class: 'wb-status-bar'}, element('div',{class:'wb-status-cluster'},quality,resources,device),
     element('span', {class: 'wb-status-source wb-muted'}, sourceLabel));
   const workspace = element('main', {class: 'wb-workspace'}, scene, panel, assets, evidence);
   root.classList.add('wb-shell');
@@ -282,7 +292,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     const viewport = window.visualViewport;
     const width = viewport?.width ?? window.innerWidth;
     const height = viewport?.height ?? window.innerHeight;
-    layout = sceneLayout({width, height, actualSessionBlend: state.actualSessionBlend,
+    const focusWithinInspector = wantsPanel() && panel.contains(document.activeElement);
+    if (focusWithinInspector) panelPreference = true;
+    layout = sceneLayout({width,height,actualSessionBlend:state.actualSessionBlend,
       inputCapabilities: state.inputCapabilities, densityPreference: state.densityPreference});
     compactToolbar = layout.layoutClass === 'phone' && width <= 350;
     state = reduce(state, {type: 'layout/change', value: layout.layoutClass});
@@ -326,15 +338,26 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     retry.hidden = !failed;
     inspector.update(state.selectableItems,state.selectedItem,state.selectionNotice);
     diagnostics.setStation(bridge.getStation?.(state.selectedItem,state.renderedContext));
-    const sceneEvidence = sceneData.evidence ?? null;
+    const sceneEvidence = rendered?.activeSurfaceId === rendererEvidence?.activeSurfaceId && rendererEvidence ?
+      rendererEvidence : sceneData.evidence ?? null;
     if (displayedEvidence !== sceneEvidence) {
       displayedEvidence = sceneEvidence;
       quality.replaceChildren(evidenceStatus(displayedEvidence?.quality, 'Quality unavailable'));
+      resources.replaceChildren(evidenceStatus(displayedEvidence?.resources,'Resources unavailable'));
       device.replaceChildren(evidenceStatus(displayedEvidence?.device, 'Device timing unmeasured'));
       evidenceBody.replaceChildren(element('h2', {}, 'Current scene'),
         evidenceStatus(displayedEvidence?.resources, 'Resource evidence unavailable'),
         evidenceStatus(displayedEvidence?.quality, 'Quality unavailable'),
         evidenceStatus(displayedEvidence?.device, 'Device timing unmeasured'));
+    }
+    if (sceneData.comparisons !== comparisonReference) {
+      comparisonReference = sceneData.comparisons;
+      const rows = (comparisonReference ?? []).map(row => element('li',{},
+        element('strong',{},budgets.get(row.profile) ?? row.profile),
+        element('p',{class:'wb-muted'},row.summary)));
+      comparisons.hidden = rows.length === 0;
+      comparisons.lastChild.replaceChildren(element('p',{class:'wb-muted'},
+        'Prepared reference · same nominal distance and view setup'),element('ul',{},...rows));
     }
     north.setAttribute('aria-pressed', String(northUp));
     layers.setAttribute('aria-expanded', String(visible));
@@ -353,7 +376,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     assets.hidden = state.taskRoute !== 'assets';
     evidence.hidden = state.taskRoute !== 'evidence';
     statusBar.hidden = state.taskRoute !== 'scene';
-    extras.update?.(state);
+    extras.update?.(state,sceneData);
     guide?.update();
     if (state.focusRequest) {
       if (state.focusRequest.target === 'xr-entry') customPresentation?.focusEntry?.();
@@ -373,7 +396,11 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     updateLayout();
   };
   listen(root, 'pointerdown', () => { pointerActive = true; });
-  listen(canvas, 'pointerdown', event => { pointerStart = {x: event.clientX, y: event.clientY}; });
+  listen(canvas,'pointerdown',event => {pointerStart={x:event.clientX,y:event.clientY};});
+  listen(canvas,'pointermove',event => {
+    if (pointerStart && Math.hypot(pointerStart.x-event.clientX,pointerStart.y-event.clientY) > 5) tracksOverview=false;
+  });
+  listen(canvas,'wheel',() => {tracksOverview=false;});
   function finishPointer() {
     pointerActive = false;
     if (layoutPending) updateLayout();
@@ -402,6 +429,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     const action = VIEW_KEYS.get(event.key);
     if (action && bridge.view) {
       event.preventDefault();
+      tracksOverview = false;
       bridge.view({type: 'step', action, pan: event.shiftKey});
     }
   });
@@ -418,6 +446,14 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   observer.observe(canvas);
   replayPanel.updateContext(undefined, undefined);
   diagnostics.update(undefined, {});
+  const unsubscribeEvidence = bridge.observeEvidence?.(evidence => {
+    const rendered = state.renderedContext;
+    if (!rendered || rendered.activeSurfaceId !== evidence?.activeSurfaceId) return;
+    rendererEvidence = evidence;
+    state = reduce(state,{type:'evidence/update',generation:rendered.generation,renderVersion:rendered.version,
+      activeSurfaceId:rendered.activeSurfaceId,selectionEpoch:state.selectionEpoch,value:evidence});
+    render();
+  });
   readInput();
   startLoad();
   return Object.freeze({dispatch, getState: () => state, destroy() {
@@ -426,6 +462,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     observer.disconnect();
     replayPanel.dispose();
     guide?.dispose();
+    unsubscribeEvidence?.();
     diagnostics.dispose();
     customPresentation?.destroy?.();
     bridge.dispose?.();

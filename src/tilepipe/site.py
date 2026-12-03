@@ -38,7 +38,9 @@ def _profile_info(root: Path) -> dict:
     HUD label."""
     return {name: {"description": p["class"]["description"], "budget": {k: p["budget"][k] for k in BUDGET_KEYS},
                    "look": p["look"]["default"], "order": p.get("hud", {}).get("order", 0),
-                   "samples": p["budget"]["terrain_tex_samples_max"], "label": _label(name)}
+                   "samples": p["budget"]["terrain_tex_samples_max"], "label": _label(name),
+                   "projection": {"distance_m": p["lod"]["view_distance_m"], "exaggeration": p["lod"]["exaggeration"],
+                                  "ppd": p["lod"]["ppd"], "target_px": p["lod"]["pixel_error"]}}
             for name, p in config.load_profiles(root).items()}
 
 

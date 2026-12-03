@@ -797,7 +797,7 @@ function announceFrame(timestampMs,cpuStart,mode) {
     context:{aoi:tile.tile_id,profile,generation:committedSurface?.generation ?? null,coverage:viewer.coverage ?? null},
     scene:{...viewer.sceneInfo},whole:{triangles:r.info.render.triangles,calls:r.info.render.calls},
     entities:viewer.entitySubmissions.map(record => ({...record})),
-    effective:{baseMap:toggles.classes && scatter.loaded ? 'surface' : toggles.slope ? 'slope' : 'terrain',
+    effective:{debug:viewer.debug,baseMap:toggles.classes && scatter.loaded ? 'surface' : toggles.slope ? 'slope' : 'terrain',
       overlays:{contours:toggles.contours, grid:toggles.grid, entities:toggles.entities,
         streams:toggles.layers && layers.loaded,scatter:toggles.scatter && scatter.loaded,
         state:viewer.stateSubmissionFrame === viewer.frameId},
@@ -805,11 +805,52 @@ function announceFrame(timestampMs,cpuStart,mode) {
       actualSessionBlend:display?.source === 'runtime' ? display.treatment.blend : null},
     drawingBuffer:{width,height,dpr:r.getPixelRatio()},
     viewport:{width:window.innerWidth,height:window.innerHeight},
+    camera:{position:viewer.camera.position.toArray(),quaternion:viewer.camera.quaternion.toArray(),
+      projection:[...viewer.camera.projectionMatrix.elements],target:viewer.controls.target.toArray()},
     ...(viewer.resourceCapture ? {resources:viewer.resourceObservation} : {}),
   };
   for (const report of frameObservers) {
     try {report(sample);} catch (error) {console.error('Frame observation failed',error);}
   }
+}
+
+const evidenceObservers = new Set();
+let recentEvidenceMs = 0;
+let recentEvidenceKey;
+
+function observeSceneEvidence(listener) {
+  evidenceObservers.add(listener);
+  return () => evidenceObservers.delete(listener);
+}
+
+function reportSceneEvidence(timestampMs) {
+  if (!evidenceObservers.size || viewer.coverage !== 'settled' || timestampMs - recentEvidenceMs < 100) return;
+  const {tile,profile,activeSurfaceId,camera,controls,exaggeration} = viewer;
+  const model = PROFILE_INFO[profile]?.projection;
+  const data = tile.profiles[profile];
+  const limits = PROFILE_INFO[profile]?.budget;
+  const distance = Math.max(camera.position.distanceTo(controls.target),0.01);
+  const bound = model ? Math.atan(data.e_star_m * exaggeration / tile.table.scale / distance) * 180/Math.PI * model.ppd : null;
+  const measured = Number.isFinite(bound);
+  const {triangles,calls} = viewer.renderer.info.render;
+  const key = [activeSurfaceId,triangles,calls,measured ? bound.toFixed(2) : null,distance.toFixed(2),exaggeration].join('/');
+  recentEvidenceMs = timestampMs;
+  if (key === recentEvidenceKey) return;
+  recentEvidenceKey = key;
+  const warning = measured && bound > 4;
+  const nearText = distance.toFixed(2) + ' m focal distance · ' + exaggeration.toFixed(1) + '× exaggeration';
+  const quality = measured ? {tone:warning?'warning':'neutral',
+    label:(warning?'Quality warning · ':'Quality · ') + bound.toFixed(2) + ' px',
+    detail:'Calculated focal-depth bound · ' + nearText + ' · 4 px boundary · nominal source bound ' +
+      data.error_px_nominal.toFixed(2) + ' px at ' + model.distance_m + ' m · configured target ' + model.target_px + ' px'}
+    : {tone:'unavailable',label:'Quality projection unavailable'};
+  const resourceWarning = limits && (triangles > limits.frame_tris_max || calls > limits.draw_calls_max);
+  const resources = {tone:resourceWarning?'warning':'neutral',
+    label:triangles.toLocaleString('en-US') + ' triangles',
+    detail:calls + ' draws · whole Web frame · ' + (limits ? 'caps ' + limits.frame_tris_max.toLocaleString('en-US') +
+      ' tris / ' + limits.draw_calls_max + ' draws' : 'caps unavailable')};
+  const receipt = {activeSurfaceId,resources,quality,device:{tone:'unavailable',label:'Device timing unmeasured'}};
+  for (const listener of evidenceObservers) listener(receipt);
 }
 
 function frame(timestampMs,xrFrame) {
@@ -860,6 +901,7 @@ function frame(timestampMs,xrFrame) {
     window.dispatchEvent(new Event('terrain-surface-presented'));
   }
   announceFrame(timestampMs,cpuStart,'scene');
+  reportSceneEvidence(timestampMs);
   if (viewer.onFrame) viewer.onFrame();
 }
 
@@ -1249,6 +1291,10 @@ function describeContext(tile,aoi,activeSurfaceId,coverage,receivedBytes,selecti
       sourceUncertainty:tile.source?.vertical_uncertainty_basis && Number.isFinite(tile.source?.vertical_uncertainty_m) ?
         tile.source.vertical_uncertainty_m + ' m' : 'Unknown',
       meshApproximation:tile.terrain_geometry?.version},
+    comparisons:Object.entries(tile.profiles).map(([profile,item]) => ({profile,
+      summary:item.terrain_tris.toLocaleString('en-US') + ' terrain triangles · ' +
+        item.error_px_nominal.toFixed(2) + ' px bound · 4 px boundary' +
+        (PROFILE_INFO[profile]?.projection ? ' · configured target ' + PROFILE_INFO[profile].projection.target_px + ' px' : '')})),
     analysisReference:coverage === 'settled' && tile.terrain_geometry ?
       {aoi,sha256:tile.terrain_geometry.grid_sha256} : null,
     replayContext:makeReplayContext(tile),
@@ -1702,7 +1748,7 @@ async function boot() {
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
       resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,retryChunk:retryWorkbenchChunk,
       setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,attachXr:attachWorkbenchXr,
-      loadAnalysis:loadWorkbenchAnalysis,getStation:workbenchStation,
+      loadAnalysis:loadWorkbenchAnalysis,getStation:workbenchStation,observeEvidence:observeSceneEvidence,
     });
     document.getElementById('startup')?.setAttribute('hidden','');
     attachGraphicsRecovery(canvas,cfg);

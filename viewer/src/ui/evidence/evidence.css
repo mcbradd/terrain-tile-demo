@@ -9,3 +9,5 @@
 .wb-evidence-values dd a { margin-inline-start: 4px; font-size: var(--wb-meta-size); }
 .wb-evidence-sections ol { margin: 0; padding-inline-start: 24px; }
 .wb-evidence-sections li + li { margin-block-start: 8px; }
+
+.wb-evidence-current,.wb-evidence-provenance { margin-block-end:14px; }

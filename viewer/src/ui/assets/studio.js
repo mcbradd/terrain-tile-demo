@@ -131,7 +131,8 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
   const links = element('div', {class: 'wb-tool-group'},
     descriptor.brief?.file ? element('a', {href: assetUrl(dir, descriptor.brief.file), download: 'brief.md'}, 'Download asset brief') : '',
     element('a', {href: descriptorUrl, download: 'entity.json'}, 'Download asset descriptor'),
-    row.sourceUrl ? element('a', {href: row.sourceUrl, download: true}, 'Download source asset') : '',
+    row.sourceUrl ? element('a',{href:row.sourceUrl,download:true},
+      row.sourceKind === 'review_copy' ? 'Download Blender review copy' : 'Download source asset') : '',
     httpsLink(provenance.source?.source_url, 'Scan source'), httpsLink(provenance.source?.license_url, 'Source license'));
   const evidence = element('div', {class: 'wb-studio-evidence'},
     element('article', {class: 'wb-card'}, element('h2', {}, 'Attribution and downloads'),
@@ -139,7 +140,11 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
         ['Creator', provenance.creator], ['Processor', provenance.processor], ['License', provenance.license],
         ['Scale audit', provenance.source?.scale?.audit]]), links,
       descriptor.source_blend_sha256 ? hashDisclosure(descriptor.source_blend_sha256) : '',
-      ...(row.sourceRefs ?? []).map(ref => element('p', {class: 'wb-muted'}, `Source reference · ${ref.file}`)),
+      ...(row.sourceRefs ?? []).map(ref => element('div',{},
+        element('p',{class:'wb-muted'},`Source reference · ${ref.file}`),
+        /^[a-f0-9]{64}$/.test(ref.sha256 ?? '') ? hashDisclosure(ref.sha256) : '')),
+      row.sourceKind === 'review_copy' && /^[a-f0-9]{64}$/.test(row.sourceDigest ?? '') ?
+        element('div',{},element('p',{class:'wb-muted'},'Blender review copy digest'),hashDisclosure(row.sourceDigest)) : '',
       row.blenderRecordingUrl ? element('a', {href: row.blenderRecordingUrl}, 'Recorded Blender validation and export') : '',
       row.validationUrl ? element('a', {href: row.validationUrl}, 'Source and export validation records') : ''), correction?.element ?? '');
   const view = element('div', {class: 'wb-studio-preview'}, canvas, fallback,
