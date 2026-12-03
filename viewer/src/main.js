@@ -190,6 +190,7 @@ function startupMessage(message) {
 function attachGraphicsRecovery(canvas,config) {
   let fallback;
   let focus;
+  const graphics = new AbortController();
   const root = document.getElementById('workbench');
   const loseContext = viewer.renderer.getContext().getExtension('WEBGL_lose_context');
   canvas.addEventListener('webglcontextlost',event => {
@@ -197,6 +198,7 @@ function attachGraphicsRecovery(canvas,config) {
     if (fallback) return;
     focus = document.activeElement;
     viewer.renderer.setAnimationLoop(null);
+    viewer.workbench.pauseExtraGraphics();
     void viewer.workbench.exitImmersive?.();
     root.hidden = true;
     fallback = showWorkbenchRecovery({config,title:'Graphics interrupted',
@@ -207,16 +209,21 @@ function attachGraphicsRecovery(canvas,config) {
       },
       back:() => location.reload(),
     });
-  });
+  },{signal:graphics.signal});
   canvas.addEventListener('webglcontextrestored',() => {
     if (!fallback) return;
     fallback.close();
     fallback = null;
     root.hidden = false;
+    viewer.frameSurface = null;
     viewer.renderer.setAnimationLoop(frame);
     const target = focus?.isConnected && !focus.closest('[hidden]') ? focus : canvas;
     target.focus();
-  });
+  },{signal:graphics.signal});
+  return () => {
+    graphics.abort();
+    fallback?.close();
+  };
 }
 
 async function showFallback(canvas) {
@@ -882,6 +889,11 @@ function frame(timestampMs,xrFrame) {
   if (viewer.immersive) return;
   viewer.controls.update();
   if (!viewer.tile || !viewer.look) return;
+  if (!legacyMode && viewer.workbench && !viewer.workbench.isSceneVisible() &&
+      viewer.activeSurfaceId === viewer.frameSurface?.id && !frameObservers.size && !viewer.resourceCapture) {
+    reportSceneEvidence();
+    return;
+  }
   cam.updateMatrixWorld();
   updateStreamingPriority();
   updateStems();
@@ -1905,7 +1917,19 @@ async function boot() {
       loadAnalysis:loadWorkbenchAnalysis,getStation:workbenchStation,observeEvidence:observeSceneEvidence,runBenchmark:options=>captureVisitorBenchmark(viewer,options),
     });
     document.getElementById('startup')?.setAttribute('hidden','');
-    attachGraphicsRecovery(canvas,cfg);
+    const detachRecovery = attachGraphicsRecovery(canvas,cfg);
+    function releasePage(event) {
+      if (event.persisted) return;
+      window.removeEventListener('pagehide',releasePage);
+      detachRecovery();
+      renderer.setAnimationLoop(null);
+      viewer.workbench.destroy();
+      viewer.controls.dispose();
+      chunkScheduler.close();
+      renderer.dispose();
+      renderer.forceContextLoss();
+    }
+    window.addEventListener('pagehide',releasePage);
     await viewer.workbench.ready;
     return;
   }

@@ -263,7 +263,11 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
     }
   }
 
-  return {element:page,reveal,setGuideReturn,update(state,sceneData) {
+  return {element:page,reveal,setGuideReturn,destroy() {
+    pending?.abort();
+    releasePending?.abort();
+    requestedSection = returnToGuide = null;
+  },update(state,sceneData) {
     if (state.taskRoute !== 'evidence') {
       pending?.abort();
       releasePending?.abort();

@@ -268,7 +268,14 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
     }
   }
 
-  return {element:page,open(id,section,{focusNative=false}={}) {
+  function closePage() {
+    active = false;
+    returnToBrowse();
+    fetchIndex?.abort();
+    fetchIndex = null;
+  }
+
+  return {element:page,destroy:closePage,pauseGraphics:() => studio?.pauseGraphics(),open(id,section,{focusNative=false}={}) {
     if (!isStableId(id)) return;
     requestedInspection = {id,section,focusNative};
     openRequested();
@@ -276,10 +283,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
     activeState = state;
     if (state.taskRoute !== 'assets') {
       if (!active) return;
-      active = false;
-      returnToBrowse();
-      fetchIndex?.abort();
-      fetchIndex = null;
+      closePage();
       return;
     }
     const requestedId = state.selectedItem?.origin === 'public' ? state.selectedItem.details?.assetId ?? state.selectedItem.id : null;

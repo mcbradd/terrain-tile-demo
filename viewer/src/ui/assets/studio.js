@@ -86,6 +86,9 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
   let frame;
   let mounted;
   let isRotating = false;
+  let graphicsLost = false;
+  let still;
+  const renderControls = [range.select,background.select,channel.select,left,right,rotate,reset];
 
   const setRotation = value => {
     isRotating = frame?.setRotating(value) ?? false;
@@ -96,9 +99,41 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
     signal, expectedDigest: lod.sha256, maxBytes: lod.bytes,
   });
 
+  function showStill(message) {
+    canvas.hidden = true;
+    fallback.textContent = message;
+    fallback.hidden = false;
+    if (row.thumbnail && !still) {
+      still = element('img',{src:row.thumbnail,class:'wb-studio-still',alt:`${row.title} still preview`});
+      fallback.before(still);
+    }
+    for (const control of renderControls) control.disabled = true;
+    retry.hidden = true;
+  }
+
+  canvas.addEventListener('webglcontextlost',event => {
+    if (!frame || life.signal.aborted) return;
+    event.preventDefault();
+    graphicsLost = true;
+    pending?.abort();
+    setRotation(false);
+    current.replaceChildren();
+    showStill('Turntable graphics interrupted. Asset details and the still preview remain available.');
+  },{signal:life.signal});
+  canvas.addEventListener('webglcontextrestored',() => queueMicrotask(() => {
+    if (!graphicsLost || !frame || life.signal.aborted) return;
+    graphicsLost = false;
+    still?.remove();
+    still = null;
+    canvas.hidden = false;
+    fallback.hidden = true;
+    for (const control of renderControls) control.disabled = false;
+    void load(range.select.value);
+  }),{signal:life.signal});
+
   async function load(choice) {
     const lod = choice === 'auto' ? available[0] : available.find(lod => String(lod.n) === choice);
-    if (!frame || !lod || life.signal.aborted) return;
+    if (!frame || !lod || graphicsLost || life.signal.aborted) return;
     pending?.abort();
     pending = new AbortController();
     const {signal} = pending;
@@ -169,17 +204,14 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
   const inspection = tabs(descriptor.id,[['Material',materials],['Geometry',geometry],['Evidence',evidence]]);
   const studio = element('div',{class:'wb-studio'},view,inspection.element);
 
-  return {element:studio,show:inspection.show,updateRecordingContext,start() {
+  return {element:studio,show:inspection.show,updateRecordingContext,pauseGraphics() {setRotation(false);},start() {
     if (frame || life.signal.aborted) return;
     try {
       frame = inspectRenderer(canvas, descriptor);
       floor.textContent = `Floor grid ${frame.spacing} m spacing · arrow marks front`;
       load(range.select.value);
     } catch {
-      canvas.hidden = true;
-      fallback.hidden = false;
-      if (row.thumbnail) fallback.before(element('img', {src: row.thumbnail, class: 'wb-studio-still', alt: `${row.title} still preview`}));
-      for (const control of [range.select, background.select, channel.select, left, right, rotate, reset]) control.disabled = true;
+      showStill('Interactive rendering is unavailable on this browser.');
     }
   }, captureView: () => frame?.captureView(), dispose() {
     life.abort();

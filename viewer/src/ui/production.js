@@ -143,7 +143,10 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
         loadWorkflow:config.asset_workflows === true ? ({signal}) => json(base,'data/workflows.json',{signal}) : undefined,
         loadEvidence:release?.loadEvidence,loadRelease:release?.loadRelease});
       return {assets:assets.element,evidence:evidence.element,openAsset:assets.open,revealEvidence:evidence.reveal,
-        setGuideReturn:evidence.setGuideReturn,update(state,sceneData) {
+        setGuideReturn:evidence.setGuideReturn,pauseGraphics:assets.pauseGraphics,destroy() {
+          assets.destroy();
+          evidence.destroy();
+        },update(state,sceneData) {
         assets.update(state);
         evidence.update(state,sceneData);
       }};

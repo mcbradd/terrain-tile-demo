@@ -676,7 +676,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   });
   readInput();
   startLoad();
-  return Object.freeze({dispatch, positionSelection, getState: () => state, destroy() {
+  return Object.freeze({dispatch,positionSelection,getState:() => state,isSceneVisible:() => !scene.hidden,
+    pauseExtraGraphics:() => extras.pauseGraphics?.(),destroy() {
+    if (events.signal.aborted) return;
     events.abort();
     requestAbort?.abort();
     observer.disconnect();
@@ -686,6 +688,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     unsubscribeEvidence?.();
     inspector.dispose?.();
     diagnostics.dispose();
+    extras.destroy?.();
     customPresentation?.destroy?.();
     bridge.dispose?.();
     root.replaceChildren();
