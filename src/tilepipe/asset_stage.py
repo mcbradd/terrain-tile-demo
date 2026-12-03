@@ -39,6 +39,23 @@ def revision_digest(record: dict, file_hashes: dict) -> str:
     return digest_bytes(canonical_bytes({"kind": "asset-revision-v1", "asset": record, "files": file_hashes}))
 
 
+def write_staged_tree(root: Path, candidate: str, assets: list[tuple[dict, Mapping[str, bytes]]]) -> None:
+    """Materialize a closed tree in a caller-created empty directory."""
+    if any(root.iterdir()):
+        raise StageError("staging directory must start empty")
+    paths = {f"{record['id']}/{name}": data for record, files in assets for name, data in files.items()}
+    manifest = {"schema": 1, "candidate": candidate, "assets": [record for record, _files in assets],
+                "files": {name: digest_bytes(data) for name, data in paths.items()}}
+    config.check_schema(manifest, "assets/staged-tree", DECLARATION)
+    for name, data in paths.items():
+        output = root / name
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with output.open("xb") as file:
+            file.write(data)
+    with (root / DECLARATION).open("xb") as file:
+        file.write(canonical_bytes(manifest))
+
+
 def _raise_walk_error(exc: OSError) -> None:
     raise exc
 
