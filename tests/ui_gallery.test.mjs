@@ -273,16 +273,30 @@ test('local replay and terrain diagnostics run through C06 without changing the 
   await page.getByText('Synthetic replay', {exact: true}).waitFor();
   const file = page.getByLabel('Import local replay');
   const local = structuredClone(fixture.replay);
-  for (const event of local.events) event.payload.label = '<Private replay label>';
+  for (const event of local.events) {
+    event.payload.label = '<Private replay label>';
+    event.sourceId = 'private-source-' + event.sourceId;
+  }
+  const {parseReplay,replayAt} = await import('../viewer/src/replay.js');
+  const dataset = parseReplay(JSON.stringify(local),fixture.context);
+  const held = replayAt(dataset,Math.max(...dataset.events.map(event => event.timeMs))+60000)[0];
   await file.setInputFiles({name: 'private-sentinel.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(local))});
   await page.getByText('Local replay loaded').waitFor();
   await page.getByLabel('Simulated time').focus();
   await page.keyboard.press('End');
   await page.getByText(/Track stale/).waitFor();
+  const retained = page.locator('[aria-label="Retained replay event"]');
+  const source = retained.getByText(held.sourceId,{exact:true});
+  await source.waitFor();
+  const stamp = new Date(held.timeMs).toISOString();
+  assert.equal(await retained.locator('time').getAttribute('datetime'),stamp);
+  await page.getByText('Updates become stale after 30 simulated seconds.',{exact:true}).waitFor();
   await file.setInputFiles({name: 'wrong.json', mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify({...local, crs: 'EPSG:32610'}))});
   await page.getByText(/crs: does not match current terrain/).waitFor();
   assert.match(await page.getByLabel('Replay track').locator('option:checked').textContent(), /<Private replay label>/);
+  await source.waitFor();
+  assert.equal(await retained.locator('time').textContent(),stamp);
   await page.getByRole('button', {name: 'Evidence', exact: true}).click();
   await page.goBack();
   await page.getByText(/Track stale/).waitFor();
@@ -290,6 +304,8 @@ test('local replay and terrain diagnostics run through C06 without changing the 
     .includes('private-sentinel')), false);
   assert.equal(await page.evaluate(() => JSON.stringify([location.href, history.state, localStorage, sessionStorage])
     .includes('Private replay label')), false);
+  assert.equal(await page.evaluate(() => JSON.stringify([location.href, history.state, localStorage, sessionStorage])
+    .includes('private-source-')),false);
 
   await page.getByText('Terrain cross-section', {exact: true}).click();
   for (const [side, point] of [['Start', fixture.analysis.start], ['End', fixture.analysis.end]]) {
@@ -300,6 +316,7 @@ test('local replay and terrain diagnostics run through C06 without changing the 
   await page.getByRole('button', {name: 'Analyze terrain'}).click();
   await page.getByText('Terrain-only result · blocked').waitFor();
   await page.getByText('Source vertical uncertainty unknown.').waitFor();
+  await page.getByText('Model exclusions include vegetation, structures, refraction and sensor characteristics.',{exact:true}).waitFor();
   await page.getByText('Source and provenance', {exact: true}).click();
   await page.getByText('NAVD88', {exact: true}).waitFor();
   await page.getByText('Streaming coverage', {exact: true}).click();

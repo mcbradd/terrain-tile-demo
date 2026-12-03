@@ -1,4 +1,4 @@
-import {advanceReplayClock, MAX_REPLAY_BYTES, replaceReplay, replayAt} from '../../replay.js';
+import {advanceReplayClock, MAX_REPLAY_BYTES, STALE_AFTER_MS, replaceReplay, replayAt} from '../../replay.js';
 import {button, element, selectField, status} from '../components/controls.js';
 
 const trackKey = event => JSON.stringify([event.sourceId, event.entityId]);
@@ -27,12 +27,17 @@ export function createReplayPanel(onFrame) {
   const file = element('input', {type: 'file', accept: '.json,application/json'});
   const description = element('p', {class: 'wb-muted'});
   const freshness = element('p', {class: 'wb-muted'});
+  const eventSource = element('dd',{class:'wb-full-hash'});
+  const eventTime = element('time',{class:'wb-full-hash'});
+  const retained = element('dl',{class:'wb-facts','aria-label':'Retained replay event',hidden:true},
+    element('dt',{},'Event source'),eventSource,element('dt',{},'Last update (UTC)'),element('dd',{},eventTime));
+  const threshold = element('p',{class:'wb-muted',hidden:true},'Updates become stale after ' + STALE_AFTER_MS / 1000 + ' simulated seconds.');
   const result = element('div', {role: 'status'});
   const panel = element('details',{class:'wb-disclosure wb-detail-tool','data-wb-replay':true}, element('summary', {}, 'Replay'),
     element('div', {class: 'wb-tool-content'}, description,
       element('label', {class: 'wb-field'}, element('span', {}, 'Import local replay'), file), result,
       element('div', {class: 'wb-tool-group'}, play, speed.element),
-      element('label', {class: 'wb-field'}, element('span', {}, 'Simulated time'), seek), time, track.element, freshness));
+      element('label', {class: 'wb-field'}, element('span', {}, 'Simulated time'), seek),time,track.element,freshness,threshold,retained));
 
   function setPlaying(playing) {
     clock = {...clock, playing};
@@ -91,6 +96,16 @@ export function createReplayPanel(onFrame) {
     const detail = active ? `Track ${active.freshness} · ${age} simulated s since update${active.late ? ' · late event' : ''}` :
       enabled ? 'No track at this simulated time.' : '';
     if (freshness.textContent !== detail) freshness.textContent = detail;
+    threshold.hidden = !enabled;
+    retained.hidden = !active;
+    const sourceId = active?.sourceId ?? '';
+    if (eventSource.textContent !== sourceId) eventSource.textContent = sourceId;
+    const utc = active ? new Date(active.timeMs).toISOString() : '';
+    if (eventTime.textContent !== utc) {
+      eventTime.textContent = utc;
+      if (utc) eventTime.dateTime = utc;
+      else eventTime.removeAttribute('datetime');
+    }
     onFrame({kind: imported ? 'local' : synthetic ? 'synthetic' : 'unavailable',
       clock: {...clock}, tracks, selected: active ?? null});
   }

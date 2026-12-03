@@ -32,13 +32,15 @@ export function createSceneDiagnostics(onRetryChunk,{loadAnalysis} = {}) {
   const sampleList = element('div', {class: 'wb-tool-content'});
   const run = element('button', {type: 'submit', class: 'wb-button wb-button--primary'}, 'Analyze terrain');
   const assumption = element('p', {class: 'wb-muted'});
+  const exclusions = element('p',{class:'wb-muted'},
+    'Model exclusions include vegetation, structures, refraction and sensor characteristics.');
   const sourceStatus = element('div',{role:'status'});
   const digest = element('div',{class:'wb-muted'});
   const fromStart = button('Use selected feature as start', () => placeStation(start));
   const fromEnd = button('Use selected feature as end', () => placeStation(end));
   start.element.append(fromStart);
   end.element.append(fromEnd);
-  const form = element('form',{class:'wb-tool-content'},assumption,sourceStatus,digest,
+  const form = element('form',{class:'wb-tool-content'},assumption,exclusions,sourceStatus,digest,
     start.element,end.element,run,summarize,sampleList);
   const crossSection = element('details', {class: 'wb-disclosure wb-detail-tool'}, element('summary', {}, 'Terrain cross-section'), form);
   const point = endpoint => Object.fromEntries(Object.entries(endpoint.fields).map(([key, field]) => [key, field.valueAsNumber]));
