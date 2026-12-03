@@ -12,10 +12,12 @@ export function createDisplayLab({dispatch, onTreatment}) {
   let backdrop = null;
   let last;
   let state;
-  const backdropSelect = selectField('Illustration backdrop', DISPLAY_BACKDROPS.map(({id,label}) => [id,label]), 'bright', value => {
+  let active;
+  function setBackdrop(value) {
     backdrop = value;
     update(state);
-  });
+  }
+  const backdropSelect = selectField('Illustration backdrop', DISPLAY_BACKDROPS.map(({id,label}) => [id,label]), 'bright', setBackdrop);
   backdropSelect.element.hidden = true;
   const root = element('section', {class:'wb-display-lab', 'aria-label':'Display lab'},
     recipeSelect.element, backdropSelect.element, description, source);
@@ -23,7 +25,7 @@ export function createDisplayLab({dispatch, onTreatment}) {
   function update(next) {
     state = next;
     const preview = displayTreatment({displayPreview:state.displayPreview}, backdrop);
-    const active = displayTreatment(state, backdrop);
+    active = displayTreatment(state, backdrop);
     recipeSelect.select.value = preview.recipe.id;
     backdropSelect.element.hidden = !preview.backdrop;
     if (preview.backdrop) backdropSelect.select.value = preview.backdrop;
@@ -37,7 +39,7 @@ export function createDisplayLab({dispatch, onTreatment}) {
       onTreatment?.(active);
     }
   }
-  return {element:root, update};
+  return {element:root, update, setBackdrop, getTreatment:() => active};
 }
 
 export function createXrEntryControls(controller, {fixture = false} = {}) {

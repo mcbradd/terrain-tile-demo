@@ -41,7 +41,7 @@ function guideActions(action,config,base,state) {
 }
 
 export function mountProductionWorkbench({canvas, config, profileInfo, loadContext, resize, fit, view, pick,
-  updateScene, setDisplay, retryChunk, updateReplay, attachXr, loadAnalysis, getStation, observeEvidence, runBenchmark}) {
+  updateScene, projectSelection, setDisplay, retryChunk, updateReplay, attachXr, loadAnalysis, getStation, observeEvidence, runBenchmark}) {
   const {aoi,aois,contexts} = config ?? {};
   if (!aoi || !aois || !Object.hasOwn(aois,aoi)) throw new Error('Hosted places unavailable');
   const base = new URL('.',document.baseURI);
@@ -63,7 +63,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
     name:'Terrain workbench',compactName:'Terrain',sourceLabel:'USGS terrain',
     guideOptions:{actions:(action,state) => guideActions(action,config,base,state)},
     runBenchmark:runBenchmark ? options => runBenchmark({...options,projectBase:base}) : undefined,
-    bridge:{resize,fit,view,pick,updateScene,retryChunk,updateReplay,loadAnalysis,getStation,observeEvidence,async loadContext(request,{signal,publish}) {
+    bridge:{resize,fit,view,pick,updateScene,projectSelection,retryChunk,updateReplay,loadAnalysis,getStation,observeEvidence,async loadContext(request,{signal,publish}) {
       try {
         if (xr?.getStatus().phase === 'active' || xr?.getStatus().phase === 'requesting') await xr.exit();
         if (signal.aborted) return;
@@ -95,6 +95,8 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
           display.update(state);
           entry.setReady(state.renderedContext?.coverage === 'settled');
         },
+        getTreatment:display.getTreatment,
+        useDimBackdrop:() => display.setBackdrop('dim'),
         focusEntry:entry.focusEntry,
         destroy() {entry.destroy(); void xr.destroy().finally(() => overlay.root.remove());},
       };

@@ -18,6 +18,7 @@ import { createScatter } from './scatter.js';
 import { createLayers } from './layers.js';
 import { createEntityLighting, disposeEntityMaterial, loadPbrEntity } from './entity_materials.js';
 import { mountProductionWorkbench } from './ui/production.js';
+import { assetDisplayName } from './ui/assets/files.js';
 import { createXrPresentation } from './ui/display/xr-presentation.js';
 import { createBackdropTexture } from './ui/display/backdrop-texture.js';
 import { createTerrainView } from './ui/scene/camera-bridge.js';
@@ -907,6 +908,7 @@ function frame(timestampMs,xrFrame) {
   }
   announceFrame(timestampMs,cpuStart,'scene');
   reportSceneEvidence(timestampMs);
+  viewer.workbench?.positionSelection(timestampMs);
   if (viewer.onFrame) viewer.onFrame();
 }
 
@@ -1231,7 +1233,7 @@ function sceneItems(tile, entities = instances) {
   const items = new Map();
   for (const item of entities) {
     const {selectionId, meta, entry, yTL} = item;
-    const details = {name:meta.title ?? meta.name ?? entry.entity,assetId:entry.entity,
+    const details = {name:assetDisplayName(entry.entity,meta.title ?? meta.name),assetId:entry.entity,
       type:meta.class ?? 'Scene entity', coordinates:`E ${(tile.origin.E0 + entry.x).toFixed(1)} m · N ${(tile.origin.N_top - entry.z).toFixed(1)} m · ${yTL.toFixed(1)} m NAVD88`,
       source:meta.authoring?.license ?? meta.license ?? 'Tile-local placement'};
     items.set(selectionId, {id:selectionId, origin:'public', revision:meta.revision, details});
@@ -1639,12 +1641,59 @@ function pickSceneItem({x,y,rect,rendered}) {
   return item ? {id:item.selectionId,origin:'public'} : null;
 }
 
+const selectionPoint = new THREE.Vector3();
+const selectionLocal = new THREE.Vector3();
+const selectionInstance = new THREE.Matrix4();
+const selectionClip = new THREE.Vector3();
+const selectionCentre = new THREE.Vector3();
+const selectionEye = new THREE.Vector3();
+const selectionRay = new THREE.Raycaster();
+const checkedSelection = {surface:null,item:null,eye:new THREE.Vector3(),point:new THREE.Vector3(),
+  time:-Infinity,occluded:false};
+let selectedEntity;
+
+function projectWorkbenchSelection(item,rendered,timestamp) {
+  if (rendered?.activeSurfaceId !== viewer.activeSurfaceId || item !== viewer.selectedItem ||
+      !selectedEntity?.mesh.visible || selectedEntity.index >= selectedEntity.mesh.count || viewer.debug !== 'none') return null;
+  const {camera} = viewer;
+  const {mesh,index} = selectedEntity;
+  mesh.getMatrixAt(index,selectionInstance);
+  selectionPoint.copy(selectionLocal).applyMatrix4(selectionInstance).applyMatrix4(mesh.matrixWorld);
+  selectionClip.copy(selectionPoint).project(camera);
+  if (Math.abs(selectionClip.x) > 1 || Math.abs(selectionClip.y) > 1 || Math.abs(selectionClip.z) > 1) {
+    return {status:'offscreen'};
+  }
+  selectionEye.setFromMatrixPosition(camera.matrixWorld);
+  const changedContext = checkedSelection.surface !== viewer.activeSurfaceId || checkedSelection.item !== item;
+  const moved = !checkedSelection.eye.equals(selectionEye) || !checkedSelection.point.equals(selectionPoint);
+  if (changedContext || moved && timestamp - checkedSelection.time >= 100) {
+    const delta = selectionRay.ray.direction.copy(selectionPoint).sub(selectionEye);
+    selectionRay.far = Math.max(0,delta.length() - 0.004);
+    selectionRay.set(selectionEye,delta.normalize());
+    checkedSelection.occluded = selectionRay.intersectObjects(terrainGroup.children,false).length > 0;
+    checkedSelection.surface = viewer.activeSurfaceId;
+    checkedSelection.item = item;
+    checkedSelection.eye.copy(selectionEye);
+    checkedSelection.point.copy(selectionPoint);
+    checkedSelection.time = timestamp;
+  }
+  if (checkedSelection.occluded) return {status:'occluded'};
+  const {min,max} = viewer.tile.height;
+  tableSpace.localToWorld(selectionCentre.set(0,tableY((min+max)/2),0)).project(camera);
+  return {status:'in-view',x:(selectionClip.x + 1) / 2,y:(1 - selectionClip.y) / 2,
+    preferEast:selectionClip.x >= selectionCentre.x,preferBelow:selectionClip.y <= selectionCentre.y};
+}
+
 function updateWorkbenchScene({baseMap,overlays,selectedItem,renderedContext}) {
   if (!viewer.tile || viewer.activeSurfaceId !== renderedContext?.activeSurfaceId) return;
   viewer.selectedItem = selectedItem;
-  const selected = selectedItem && instances.find(item => item.selectionId === selectedItem.id || item.entry.entity === selectedItem.id);
+  const selected = selectedItem?.origin === 'public' &&
+    instances.find(item => item.selectionId === selectedItem.id || item.entry.entity === selectedItem.id);
+  selectedEntity = selected;
   featureMarker.visible = !!selected && overlays.entities;
   if (selected) {
+    const {min,max} = selected.meta.bbox_m;
+    selectionLocal.set((min[0]+max[0])/2,min[1]+(max[1]-min[1])*0.75,(min[2]+max[2])/2);
     const half = viewer.tile.extent_m / 2, scale = viewer.tile.table.scale;
     featureMarker.position.set((selected.entry.x - half) / scale,tableY(selected.yTL) + selected.entry.hover_table_m + 0.002,
       (selected.entry.z - half) / scale);
@@ -1702,7 +1751,7 @@ async function attachWorkbenchXr(args) {
     },
     getMarkers(state) {
       if (!state.overlays.entities) return [];
-      const selectedId = state.selectedItem?.id;
+      const selectedId = state.selectedItem?.origin === 'public' ? state.selectedItem.id : null;
       const {tile} = viewer;
       const half = tile.extent_m / 2;
       const selected = instances.find(item => item.selectionId === selectedId || item.entry.entity === selectedId);
@@ -1710,7 +1759,7 @@ async function attachWorkbenchXr(args) {
         const {entry,meta,selectionId,yTL} = item;
         const position = new THREE.Vector3((entry.x-half)/tile.table.scale,tableY(yTL)+entry.hover_table_m,
           (entry.z-half)/tile.table.scale);
-        return {id:selectionId,label:meta.title ?? meta.name ?? entry.entity,
+        return {id:selectionId,label:assetDisplayName(entry.entity,meta.title ?? meta.name),
           selected:item === selected,anchor:tableSpace.localToWorld(position).toArray()};
       });
       return marked.sort((left,right) => Number(right.selected)-Number(left.selected)).slice(0,12);
@@ -1814,7 +1863,8 @@ async function boot() {
     const camera = createTerrainView({viewer, canvas, resetView, defaultView:DEFAULT_VIEW});
     viewer.workbench = mountProductionWorkbench({
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
-      resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,retryChunk:retryWorkbenchChunk,
+      resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,
+      projectSelection:projectWorkbenchSelection,retryChunk:retryWorkbenchChunk,
       setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,attachXr:attachWorkbenchXr,
       loadAnalysis:loadWorkbenchAnalysis,getStation:workbenchStation,observeEvidence:observeSceneEvidence,runBenchmark:options=>captureVisitorBenchmark(viewer,options),
     });

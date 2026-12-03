@@ -18,6 +18,7 @@ try {
         (url.origin !== base.origin || !url.pathname.startsWith(base.pathname))) errors.push('Request left project: ' + url);
   });
   const rendered = () => page.evaluate(() => window.tilepipe.workbench.getState().renderedContext);
+  const surface = ({aoi,contentProfile,generation,activeSurfaceId,coverage}) => ({aoi,contentProfile,generation,activeSurfaceId,coverage});
   const settled = () => page.waitForFunction(() => {
     const state = window.tilepipe?.workbench?.getState();
     return state?.contextRequest.status === 'ready' && state.renderedContext.coverage === 'settled';
@@ -28,7 +29,8 @@ try {
   const original = await rendered();
   await page.getByLabel('Display preview').selectOption('optical-additive');
   await page.getByLabel('Illustration backdrop').selectOption('bright');
-  assert.deepEqual(await rendered(),original);
+  // Late replay metadata increments the render version without replacing the surface.
+  assert.deepEqual(surface(await rendered()),surface(original));
   assert.equal(await page.evaluate(() => window.tilepipe.look),'additive');
   await page.getByLabel('Display preview').selectOption('flat-opaque');
   await page.getByRole('button',{name:'Fit',exact:true}).click();
@@ -49,6 +51,39 @@ try {
   await feature.click();
   const selection = new URL(page.url()).searchParams.get('item');
   assert.ok(selection);
+  const selected = page.getByRole('button',{name:/Inspect selected feature:/});
+  const annotation = page.locator('.wb-annotation-anchor');
+  const anchorDot = annotation.locator('.wb-annotation-dot');
+  await selected.waitFor();
+  await page.getByLabel('Display preview').selectOption('optical-additive');
+  await page.getByLabel('Illustration backdrop').selectOption('bright');
+  const dim = page.getByRole('button',{name:'Use dim backdrop'});
+  await dim.waitFor();
+  await page.getByRole('radio',{name:'Top'}).check();
+  await anchorDot.waitFor();
+  assert.equal(await annotation.getAttribute('data-position'),'in-view');
+  assert.equal(await annotation.locator('.wb-annotation-label').evaluate(label=>getComputedStyle(label).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await annotation.locator('.wb-annotation-leader').evaluate(leader=>getComputedStyle(leader).color),'rgb(255, 255, 255)');
+  await page.getByLabel('Illustration backdrop').selectOption('high-detail');
+  await dim.click();
+  assert.equal(await page.getByLabel('Illustration backdrop').inputValue(),'dim');
+  assert.equal(await dim.isVisible(),false);
+  assert.equal(await selected.evaluate(node=>node === document.activeElement),true);
+  await page.getByLabel('Entities',{exact:true}).uncheck();
+  assert.equal(await annotation.getAttribute('data-position'),'hidden');
+  assert.equal(await selected.isVisible(),true);
+  await page.getByLabel('Entities',{exact:true}).check();
+  await anchorDot.waitFor();
+  await page.locator('canvas#view').focus();
+  for (let i=0;i<18;i++) await page.keyboard.press('+');
+  for (let i=0;i<24;i++) await page.keyboard.press('ArrowLeft');
+  await page.getByText('Outside the visible scene',{exact:true}).waitFor();
+  assert.equal(await anchorDot.isVisible(),false);
+  await page.getByRole('button',{name:'Fit',exact:true}).click();
+  await anchorDot.waitFor();
+  await selected.press('Enter');
+  assert.equal(await page.locator('.wb-selection h3').evaluate(node=>node === document.activeElement),true);
+  assert.equal(new URL(page.url()).searchParams.get('item'),selection);
   await route('Assets').click();
   await page.getByRole('button',{name:'Back to assets',exact:true}).waitFor();
   const assets = new URL(page.url());
@@ -69,12 +104,14 @@ try {
   assert.equal(new URL(page.url()).searchParams.get('item'),selection);
 
   await page.setViewportSize({width:390,height:700});
-  await page.goto(new URL('report/?aoi=' + alternate + '&profile=mobile_ar',base).href);
+  await page.goto(new URL('report/?' + new URLSearchParams({aoi:alternate,profile:'mobile_ar',item:selection}),base).href);
   await page.getByRole('heading',{name:'Evidence',exact:true}).waitFor();
   assert.equal(await page.locator('#workbench').getAttribute('data-layout'),'phone');
   await route('Scene').click();
   await settled();
   assert.equal(await page.locator('#workbench').getAttribute('data-detail'),'sheet');
+  await selected.waitFor();
+  assert.ok((await page.locator('canvas#view').boundingBox()).height >= 700 * 0.5);
   await page.getByRole('button',{name:'Layers',exact:true}).click();
   assert.equal(await page.locator('#workbench').getAttribute('data-detail-visible'),'true');
   await page.keyboard.press('Escape');

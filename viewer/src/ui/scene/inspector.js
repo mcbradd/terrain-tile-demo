@@ -33,11 +33,13 @@ export function createSelectionInspector(onSelect,onInspect) {
     const facts = [['Type', details.type], ['Coordinates', details.coordinates], ['Source', details.source], ['Age', details.age]];
     const rows = facts.filter(([, value]) => typeof value === 'string' && value.length > 0)
       .flatMap(([label, value]) => [element('dt', {}, label), element('dd', {}, value)]);
-    selection.replaceChildren(element('h3',{},details.name ?? selected.id),
+    selection.replaceChildren(element('h3',{tabindex:-1},details.name ?? selected.id),
       rows.length > 0 ? element('dl',{},...rows) : element('p',{class:'wb-muted'},'Feature details are unavailable.'),
       details.assetId && onInspect ? button('Inspect asset',()=>onInspect(selected)) : '');
   }
-  return {element: section, update};
+  return {element: section, update, focusSelection() {
+    (selection.querySelector('h3') ?? list).focus();
+  }};
 }
 
 const TONES = ['success', 'warning', 'failure', 'unavailable', 'loading', 'neutral'];

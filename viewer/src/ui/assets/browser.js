@@ -1,14 +1,9 @@
 import {button, element, selectField, status} from '../components/controls.js';
 import {isStableId} from '../routes.js';
-import {assetUrl, fetchAsset, parseAssetJson} from './files.js';
+import {assetDisplayName, assetUrl, fetchAsset, parseAssetJson} from './files.js';
 import {createAssetStudio} from './studio.js';
 
 const FILTERS = [['status', 'Lifecycle'], ['compatibility', 'Compatibility'], ['tag', 'Tag']];
-
-function publicName(id, title) {
-  return typeof title === 'string' && title.length > 0 && title !== id ? title :
-    id.replace(/^ent_/, '').replace(/_a$/, '').replaceAll('_', ' ').replace(/^./, first => first.toUpperCase());
-}
 
 function safeAsset(base, name) {
   try { return name ? assetUrl(base, name).href : null; } catch { return null; }
@@ -17,7 +12,7 @@ function safeAsset(base, name) {
 function catalogRows(rows, assetBase, projectBase) {
   if (!Array.isArray(rows)) throw new Error('Catalog records unavailable');
   return rows.filter(row => isStableId(row?.id)).map(row => ({
-    id: row.id, title: publicName(row.id, row.title ?? row.name), class: row.class,
+    id: row.id, title: assetDisplayName(row.id, row.title ?? row.name), class: row.class,
     revision: row.revision ?? row.version, current: row.current !== false,
     usage: row.usage_domain, lifecycle: typeof row.status === 'string' ? row.status : 'Published',
     tags: Array.isArray(row.tags) ? row.tags.filter(tag => typeof tag === 'string') : [],

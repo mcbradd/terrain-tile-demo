@@ -2,6 +2,7 @@ import {button, checkRow, choices, element, selectField} from './components/cont
 import {createUiReducer, createUiState} from './state.js';
 import {createSceneDiagnostics} from './scene/diagnostics.js';
 import {createSelectionInspector, evidenceStatus} from './scene/inspector.js';
+import {createSelectionAnnotation} from './scene/selection-annotation.js';
 import {sceneLayout, unobscuredSceneRect} from './scene/layout.js';
 import {createReplayPanel} from './scene/replay-panel.js';
 import {createGuide} from './guide.js';
@@ -55,6 +56,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   let pickEpoch = 0;
   let selectedView = 'perspective';
   let northUp = false;
+  let panelReturn;
 
   const wantsPanel = () => state.taskRoute === 'scene' && (panelPreference ?? layout?.detail === 'dock');
   const getRect = () => {
@@ -224,12 +226,24 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const shortQuality = element('div',{class:'wb-short-quality',hidden:true});
   const orientationInPanel = element('div', {hidden: true});
   const layers = button('Layers', () => setPanel(!wantsPanel()), {'aria-controls': 'workbench-detail'});
+  const annotation = createSelectionAnnotation({
+    inspect() {
+      setPanel(true,annotation.details);
+      inspector.focusSelection();
+    },
+    useDimBackdrop() {
+      customPresentation?.useDimBackdrop?.();
+      updateAnnotation();
+    },
+  });
   canvas.classList.add('wb-terrain');
   if (!canvas.hasAttribute('aria-label')) canvas.setAttribute('aria-label','Terrain canvas. Arrow keys orbit; plus and minus zoom.');
   if (canvas.getAttribute('tabindex') === null) canvas.tabIndex = 0;
   const scene = element('section', {class: 'wb-scene', 'aria-labelledby': heading.id},
-    element('header', {class: 'wb-scene-title'}, heading, element('p', {class: 'wb-muted'}, sceneDescription), loadStatus, retry),
-    canvas, element('div', {class: 'wb-scene-controls'},
+    element('header', {class: 'wb-scene-title'}, element('div',{class:'wb-scene-caption'},heading,annotation.context),
+      element('p', {class: 'wb-muted'}, sceneDescription), loadStatus, retry),
+    element('div',{class:'wb-scene-frame'},canvas,annotation.sceneOverlay),
+    element('div', {class: 'wb-scene-controls'},
       element('div',{class:'wb-tool-group'},layers,fitButton,north),orientationHome,shortQuality));
 
   const panelTitle = element('h2', {id: 'workbench-detail-heading', tabindex: -1}, 'Scene controls');
@@ -291,11 +305,31 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   root.classList.add('wb-shell');
   root.replaceChildren(header,workspace,statusBar,guide?.region ?? '',guide?.live ?? '',benchmark?.element ?? '');
 
-  function setPanel(open) {
+  function setPanel(open,returnTo = layers) {
+    if (open) panelReturn = returnTo;
     panelPreference = open;
     render();
-    if (!open) layers.focus();
+    if (!open) (panelReturn?.closest('[hidden]') ? layers : panelReturn ?? layers).focus();
     else (layout.detail === 'focused' ? back : panelTitle).focus();
+  }
+
+  function positionSelection(timestamp) {
+    if (events.signal.aborted || !bridge.projectSelection || scene.hidden || !state.selectedItem ||
+        state.actualSessionBlend || !state.overlays.entities) return;
+    updateAnnotation();
+    const rect = getRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const sheet = wantsPanel() && layout.detail === 'sheet' ? panel.getBoundingClientRect() : null;
+    annotation.project(bridge.projectSelection(state.selectedItem,state.renderedContext,timestamp),
+      rect,unobscuredSceneRect(rect,sheet));
+  }
+
+  function updateAnnotation() {
+    const display = customPresentation?.getTreatment?.();
+    annotation.update({item:state.selectedItem,activeSurfaceId:state.renderedContext?.activeSurfaceId,supported:!!bridge.projectSelection,
+      showPosition:!!bridge.projectSelection && !state.actualSessionBlend,
+      entities:state.overlays.entities,additive:state.displayPreview === 'optical-additive' && !state.actualSessionBlend,
+      backdrop:display?.backdrop});
   }
 
   function updateLayout() {
@@ -334,6 +368,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     budget.select.value = state.contentProfile;
     preview.select.value = state.displayPreview;
     customPresentation?.update?.(state);
+    updateAnnotation();
     baseMap.setValue(state.baseMap);
     for (const [key, row] of layerRows) {
       const availability = sceneData.layers?.[key];
@@ -478,7 +513,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   });
   readInput();
   startLoad();
-  return Object.freeze({dispatch, getState: () => state, destroy() {
+  return Object.freeze({dispatch, positionSelection, getState: () => state, destroy() {
     events.abort();
     requestAbort?.abort();
     observer.disconnect();
