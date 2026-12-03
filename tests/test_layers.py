@@ -320,7 +320,8 @@ def test_crop_to_tile_keeps_vertices_and_the_clipped_lines():
 
 def test_viewer_layers_wiring():
     js = (ROOT / "viewer" / "src" / "layers.js").read_text(encoding="utf-8")
-    assert "fetch(url)" in js and "http" not in js.replace("HTTP ${", "")
+    assert "fetch(url, {signal})" in js and "http" not in js.replace("HTTP ${", "")
+    assert "getBuffer(base + L.streams.file,signal)" in js and "getBuffer(base + L.track.file,signal)" in js
     hud = (ROOT / "viewer" / "src" / "hud.js").read_text(encoding="utf-8")
     assert "check('layers'" in hud and "btn-track" in hud and "Track, synthetic" in hud
 

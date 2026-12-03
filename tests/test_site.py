@@ -248,17 +248,19 @@ def test_bench_writes_valid_bench_json(served, tmp_path, aoi):
 @NEEDS_DIST
 def test_config_json_holds_built_aoi_and_keeps_other_keys(served):
     path = ROOT / "site" / "config.json"
-    path.write_text(json.dumps({"aoi": "stale", "video_url": "https://example.test/v", "extra": 1}), encoding="utf-8")
-    site.build(ROOT, AOI)
-    cfg = json.loads(path.read_text(encoding="utf-8"))
-    assert AOI in cfg.pop("aois")
-    assert cfg == {"aoi": AOI, "video_url": "https://example.test/v", "extra": 1, "room": ROOM}
-    path.unlink()
-    site.build(ROOT, AOI)
-    cfg = json.loads(path.read_text(encoding="utf-8"))
-    assert AOI in cfg.pop("aois")
-    assert cfg == {"aoi": AOI, "video_url": "", "repo_url": "", "room": ROOM}
-
+    original = path.read_bytes()
+    assembly_keys = ("aoi", "aois", "contexts", "reports", "room", "walkthrough_path", "asset_revisions", "asset_workflows")
+    assembly = {key: json.loads(original)[key] for key in assembly_keys}
+    try:
+        authored = {"aoi": "stale", "video_url": "https://example.test/v", "extra": 1}
+        path.write_text(json.dumps(authored), encoding="utf-8")
+        site.build(ROOT, AOI)
+        assert json.loads(path.read_bytes()) == {**authored, **assembly}
+        path.unlink()
+        site.build(ROOT, AOI)
+        assert json.loads(path.read_bytes()) == {**assembly, "video_url": "", "repo_url": ""}
+    finally:
+        path.write_bytes(original)
 
 @NEEDS_DIST
 def test_config_json_room_key_tracks_the_room_photo(served):

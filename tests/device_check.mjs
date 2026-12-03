@@ -33,7 +33,8 @@ async function newPage(browser, foreign) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   page.on('request', (r) => {
     const u = r.url();
-    if (!u.startsWith(`${ORIGIN}/`) && !u.startsWith('data:') && !u.startsWith('blob:')) foreign.push(u);
+    const address = new URL(u);
+    if (address.protocol !== 'data:' && address.origin !== new URL(ORIGIN).origin) foreign.push(u);
   });
   return page;
 }
@@ -88,13 +89,16 @@ async function benchCheck(browser) {
 
 async function defaultCheck(browser) {
   const page = await newPage(browser, []);
-  await page.goto(`${ORIGIN}/?legacy=1&tour=0`);
-  await page.waitForFunction(() => window.tilepipe && window.tilepipe.hud, null, { timeout: 30000 });
-  check(!(await page.evaluate(() => document.body.classList.contains('present'))), 'default page is not in presenter mode');
-  check(await page.$eval('.debug-row', (e) => getComputedStyle(e).display !== 'none'), 'default page keeps its debug controls');
-  await until(page, () => document.body.dataset.tourStep !== undefined, 'default page still plays the timed tour');
+  await page.goto(ORIGIN + '/');
+  await page.getByRole('navigation',{name:'Workbench'}).waitFor();
+  check(await page.evaluate(() => !document.body.classList.contains('present') && document.body.dataset.tourStep === undefined),
+    'standard workbench opens without the legacy timed presenter');
+  await page.goto(`${ORIGIN}/?legacy=1`);
+  await page.locator('.debug-row').waitFor({state:'attached',timeout:30000});
+  await until(page, () => document.body.dataset.tourStep !== undefined, 'explicit legacy page plays the timed tour');
   await page.mouse.click(600, 400); // any pointer input cancels the tour
-  await page.waitForTimeout(500);
+  await until(page, () => document.body.dataset.tourStep === undefined, 'pointer input cancels the legacy tour');
+  check(await page.locator('.debug-row').isVisible(), 'legacy HUD exposes debug controls');
   const buttons = await page.$$eval('#seg-profile button', (b) => b.map((x) => x.dataset.value));
   const names = await page.evaluate(() => Object.keys(window.tilepipe.tile.profiles));
   check(buttons.length === names.length && names.every((n) => buttons.includes(n)), 'HUD offers every profile of tile.json', buttons.join(','));
@@ -115,7 +119,8 @@ async function presentCheck(browser) {
   const init = await state(page);
   check(await page.evaluate(() => document.body.classList.contains('present')), 'present=1 sets the presenter class');
   check(init.step === null && !init.touring, 'the tour does not start by itself in presenter mode');
-  check(await page.$eval('.debug-row', (e) => getComputedStyle(e).display === 'none'), 'debug controls are hidden');
+  await page.locator('.debug-row').waitFor({state:'attached'});
+  check(!(await page.locator('.debug-row').isVisible()),'debug controls are hidden');
   await page.keyboard.press('w');
   await page.keyboard.press('o');
   check((await state(page)).debug === init.debug, 'debug keys do nothing in presenter mode');

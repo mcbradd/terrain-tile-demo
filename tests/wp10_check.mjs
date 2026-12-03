@@ -174,7 +174,11 @@ async function controlsCheck(page, tile) {
     && /MiB/.test(budget) && /Full report/.test(budget), 'Budget panel text', budget.replace(/\n/g, ' | ').slice(0, 300));
   check(/PASS|WARN|FAIL/.test(await page.locator('#budget .chip').innerText()), 'Budget chip carries its word');
   const chipText = await page.locator('#budget .chip').innerText();
-  check(chipText === 'PASS, 1 warning', 'HUD verdict is PASS with the warning count beside it (ruling 3)', chipText);
+  const report = await getJson(ORIGIN + '/data/' + AOI + '/validation.json');
+  const {fail,warn} = report.summary['profile:workstation'];
+  const verdict = fail > 0 ? 'FAIL' : 'PASS';
+  const expectedChip = warn > 0 ? verdict + ', ' + warn + ' warning' + (warn === 1 ? '' : 's') : verdict;
+  check(chipText === expectedChip,'HUD verdict and warning count match the published validation summary',chipText);
   await page.click('#btn-about');
   const about = await page.locator('#about').innerText();
   check(/Report/.test(about) && /Repository/.test(about) && /Video/.test(about), 'About panel links');

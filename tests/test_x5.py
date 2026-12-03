@@ -209,7 +209,7 @@ def assert_presenter_result(result):
     if result.returncode == 77:
         pytest.fail("Required presenter browser could not launch:\n" + details)
     assert result.returncode == 0 and "FAIL" not in result.stdout, details
-    for outcome in ("default page is not in presenter mode", "HUD offers every profile of tile.json",
+    for outcome in ("standard workbench opens without the legacy timed presenter", "HUD offers every profile of tile.json",
                     "a right arrow past the last step ends the tour and restores profile and look"):
         assert f"PASS {outcome}" in result.stdout, details
 
