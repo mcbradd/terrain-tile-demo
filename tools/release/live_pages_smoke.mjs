@@ -162,17 +162,52 @@ async function forcedFallback(browser,base) {
   const context=await browser.newContext({viewport:{width:1280,height:760}});
   const page=await context.newPage();
   try{
-    await page.route('**/unity/Build/web.loader.js',route=>route.abort());
-    await page.goto(new URL('unity/',base).href);
-    await page.getByRole('button',{name:'Load Unity',exact:true}).click();
-    await page.getByRole('button',{name:'Retry Unity',exact:true}).waitFor({timeout:40000});
-    for(const [selector,expected] of [['#recording','walkthrough/'],['#evidence','report/'],['#back','report/']]) {
-      const link=new URL(await page.locator(selector).getAttribute('href'),base);
-      assert.equal(link.origin,base.origin);assert.equal(link.pathname,base.pathname+expected);
-    }
-    await page.locator('#back').click();
-    await page.waitForURL(url=>url.pathname===base.pathname+'report/');
-    return {fixture:'forced loader request failure',retry:true,recording:true,returnToEvidence:true};
+    const from={aoi:AOIS[1],profile:'mobile_ar',item:HERO};
+    const origin=new URL('?'+new URLSearchParams(from),base);
+    const pose=()=>page.evaluate(()=>window.tilepipe.camera.position.toArray());
+    const checkContext=(address,path)=>{
+      const link=new URL(address,base);
+      assert.equal(link.origin,base.origin);assert.equal(link.pathname,base.pathname+path);
+      for(const [key,value] of Object.entries(from))assert.equal(link.searchParams.get(key),value);
+    };
+    let buildRequests=0;
+    context.on('request',request=>{if(unityFile(new URL(request.url()).pathname))buildRequests+=1;});
+    await context.route('**/unity/Build/web.loader.js',route=>route.abort());
+    await page.goto(origin.href);
+    await settled(page,from.aoi,from.profile);
+    await page.waitForFunction(hero=>window.tilepipe?.workbench?.getState().selectedItem?.id===hero,HERO);
+    await page.locator('canvas#view').focus();
+    for(let step=0;step<30;step+=1)await page.keyboard.press('+');
+    const warning=page.getByRole('button',{name:/Quality warning/});
+    await warning.waitFor();
+    const initialPose=await pose();
+    await warning.click();
+    const [player]=await Promise.all([page.waitForEvent('popup'),page.getByRole('link',{name:/^Unity companion/}).click()]);
+    await player.getByRole('heading',{name:'Unity terrain companion',exact:true}).waitFor();
+    checkContext(player.url(),'unity/');
+    assert.equal(buildRequests,0);
+    await player.getByRole('button',{name:'Load Unity',exact:true}).click();
+    await player.getByRole('button',{name:'Retry Unity',exact:true}).waitFor({timeout:40000});
+    assert(buildRequests>0);
+    for(const [selector,path] of [['#recording','walkthrough/'],['#evidence','report/'],['#back','report/']])
+      checkContext(await player.locator(selector).getAttribute('href'),path);
+    await player.locator('#recording').click();
+    await player.waitForURL(url=>url.pathname===base.pathname+'walkthrough/');
+    checkContext(player.url(),'walkthrough/');
+    const back=player.getByRole('link',{name:'Back to evidence',exact:true}).and(player.locator('a[href*="item="]'));
+    checkContext(await back.getAttribute('href'),'report/');
+    await back.click();
+    await player.getByRole('heading',{name:'Evidence',exact:true}).waitFor();
+    checkContext(player.url(),'report/');
+    await settled(player,from.aoi,from.profile);
+    await player.waitForFunction(hero=>window.tilepipe?.workbench?.getState().selectedItem?.id===hero,HERO);
+    await player.close();
+    await page.getByRole('button',{name:'Scene',exact:true}).click();
+    await warning.waitFor();
+    assert.deepEqual(await pose(),initialPose);
+    assert.equal(await page.evaluate(()=>window.tilepipe.workbench.getState().selectedItem?.id),HERO);
+    return {fixture:'forced loader request failure',linkedEntry:true,retry:true,recording:true,returnToEvidence:true,
+      originalWarningRetained:true,exactSelectionRetained:true};
   }finally{await context.close();}
 }
 

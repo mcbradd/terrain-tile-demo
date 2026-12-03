@@ -53,20 +53,30 @@ The diagnostic producer uses a software-rendered browser for interactive orderin
 
 The finalizer seals the candidate before browser verification, so Evidence can check its identity during tests. It verifies that the gates leave every byte unchanged. This seal does not imply deployment or live verification: mutable attempt, deployed and verified pointers remain separate. The finalization workflow retains failure diagnostics and provisions a hash-pinned native Firefox for stable-browser checks.
 
-## Verify a checked artifact before publication
+## Publish and verify the checked artifact
 
-Use the existing authenticated GitHub CLI session to load `GH_TOKEN` locally. The retention command reads the terminal finalization run, verifies the downloaded Actions artifact and both detached manifests, and restages the exact sealed bytes.
+Use the same authenticated GitHub CLI session and Git HTTPS credential helper for the protected publisher. The `--source` value is the exact commit of the trusted successful finalization run. The retained receipt records that commit separately from the runtime's freeze source. The publisher authenticates the checked Actions archive before each command and verifies its sealed tree and both detached manifests.
 
-```powershell
-uv run --locked python tools/release/retain_checked.py --run <run-id> --source <source-sha> --out <new-directory>
-```
-
-The publisher keeps the verified archive and receipt for the current and previous verified releases, and keeps a pending candidate until verification or restoration closes. Store the small deployment and attempt pointers outside versioned release trees. The attempt observer updates only `status/attempt.json` using the branch file's compare-and-swap value and explicitly requests the legacy Pages build. Its workflow run number orders attempts, and reruns have their own sequence.
-
-Use the selection's release ID and deployment generation for every pending, verification, and restoration transition. Record the actual branch commit after pushing, then verify a successful Pages build for that commit and live HTTPS bytes at the project prefix. If a build or smoke fails, restore the retained predecessor only while the failed generation still owns the selection. Confirm restoration against that predecessor's exact live bytes and actual build before recording rollback success.
+Use one durable private retention directory for current, previous and pending checked archives. Use a fresh proof directory for each command, separate from the retention directory. Install the pinned Node dependencies and use compatible installed stable Chrome, Edge and Firefox. Set `TERRAIN_FIREFOX_BINARY` to the hash-verified Mozilla release-channel executable when the system install cannot run the pinned Playwright driver. The repository installer is `tools/browser/install_firefox.ps1`.
 
 ```powershell
-uv run --locked pytest -q tests/test_release.py tests/test_release_state.py tests/test_evidence.py
+uv run --locked python tools/release/publish_checked.py --run <run-id> --source <finalization-sha> --retention <archive-directory> --proof-out <fresh-directory> --retain-only
+uv run --locked python tools/release/publish_checked.py --run <run-id> --source <finalization-sha> --retention <archive-directory> --proof-out <fresh-directory> --publish
 ```
+
+`--retain-only` authenticates the archive and writes private provenance. After all candidate gates pass, `--publish` appends the exact checked tree to `gh-pages` using a guarded fast-forward, requests an actual Pages build, and verifies representative HTTPS bytes, MIME types, browser flows, the Unity player and walkthrough playback. It then confirms the verified pointer through actual Pages. The attempt observer still writes only `status/attempt.json` and orders attempts by authenticated workflow run and rerun sequence.
+
+`--resume` continues the supplied candidate's existing generation after interruption. `--restore` requires the supplied candidate to own a pending generation. Recovery confirms the exact retained checked predecessor against live Pages under a new generation. For an initial unchecked legacy site, recovery restores the original public snapshot and records its scope as a legacy rescue.
+
+### Rehearse the verified rollback
+
+After verified A and distinct verified B have both been published, use B's exact finalization run and the same retention directory. Record the verified restore of A and then the verified redeployment of the original B archive.
+
+```powershell
+uv run --locked python tools/release/publish_checked.py --run <run-id-for-B> --source <finalization-sha-for-B> --retention <archive-directory> --proof-out <fresh-directory> --rehearse
+uv run --locked python -m pytest -q tests/test_release_publish.py tests/test_release_state.py
+```
+
+When the current public tree is legacy, establish A from a successful full candidate and live check. An honest B can add the actual A rollout record to `docs/BUILD_LOG.md` as an outer publication change. Confirm unchanged frozen source inputs and runtime, bind a new evidence draft to B's finalization source with the same exact supplemental bytes, and run B's trusted candidate gate and live check. Require equal content IDs and distinct sealed release IDs and archive digests before the rehearsal. Keep both archives through the final G7 check.
 
 GitHub references. [Release assets](https://docs.github.com/en/rest/releases/assets) · [Actions artifacts](https://docs.github.com/en/rest/actions/artifacts) · [Pages build request](https://docs.github.com/en/rest/pages/pages#request-a-github-pages-build)
