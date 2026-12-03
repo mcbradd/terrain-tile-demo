@@ -139,22 +139,46 @@ export function createReleaseTransport(projectBase,{fetchImpl=globalThis.fetch,c
     return viewedPromise;
   }
 
-  async function loadEvidence(context,{signal}) {
-    const viewed = await readViewed();
-    signal.throwIfAborted();
-    if (!viewed) return null;
+  async function readIndex(viewed,signal) {
     evidencePromise ??= loadBoundEvidence(base,viewed,immutableOptions).catch(error => {
       evidencePromise = null;
       throw error;
     });
     const index = await evidencePromise;
     signal.throwIfAborted();
+    return index;
+  }
+
+  async function loadEvidence(context,{signal}) {
+    const viewed = await readViewed();
+    signal.throwIfAborted();
+    if (!viewed) return null;
+    const index = await readIndex(viewed,signal);
     if (!index) return null;
     const {aoi,profile} = context;
     const row = index.contexts[aoi]?.[profile];
     if (row?.schema !== 1 || row.aoi !== aoi || row.profile !== profile || row.contentId !== viewed.contentId ||
         !Array.isArray(row.observations)) return null;
     return {...row,projectObservations:index.projectObservations};
+  }
+
+  async function loadBlenderEvidence({signal}) {
+    const viewed = await readViewed();
+    signal.throwIfAborted();
+    if (!viewed) return null;
+    const index = await readIndex(viewed,signal);
+    if (!index) return null;
+    const contexts = Object.values(index.contexts).flatMap(profiles => Object.values(profiles));
+    const observations = [...index.projectObservations,...contexts.flatMap(row => row?.observations ?? [])];
+    const matches = observations.filter(item => item?.role === 'w05-blender' && item.applicability === 'current' &&
+      sha(item.observationId) && item.record?.content_id === viewed.contentId && item.record.kind === 'agent_visual_review' &&
+      item.record.status === 'pass');
+    if (matches.length !== 1 || !Array.isArray(matches[0].record.artifacts)) return null;
+    const path = 'evidence/native/blender.json';
+    const artifact = matches[0].record.artifacts.find(item => item.path === path && sha(item.sha256));
+    if (!artifact) return null;
+    const bytes = await get(base,path,{signal,fetchImpl});
+    return await digest(bytes.bytes) === artifact.sha256 ? new URL(path,base).href : null;
   }
 
   async function loadRelease({signal}) {
@@ -191,5 +215,5 @@ export function createReleaseTransport(projectBase,{fetchImpl=globalThis.fetch,c
       deployment:projectDeployment(freshDeployment,viewed,currentVerified),
     };
   }
-  return {loadRelease,loadEvidence};
+  return {loadRelease,loadEvidence,loadBlenderEvidence};
 }

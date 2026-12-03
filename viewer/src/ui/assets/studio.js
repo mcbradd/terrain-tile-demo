@@ -145,6 +145,7 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
         /^[a-f0-9]{64}$/.test(ref.sha256 ?? '') ? hashDisclosure(ref.sha256) : '')),
       row.sourceKind === 'review_copy' && /^[a-f0-9]{64}$/.test(row.sourceDigest ?? '') ?
         element('div',{},element('p',{class:'wb-muted'},'Blender review copy digest'),hashDisclosure(row.sourceDigest)) : '',
+      row.blenderEvidenceUrl ? element('a',{href:row.blenderEvidenceUrl},'Blender validation evidence') : '',
       row.blenderRecordingUrl ? element('a', {href: row.blenderRecordingUrl}, 'Recorded Blender validation and export') : '',
       row.validationUrl ? element('a', {href: row.validationUrl}, 'Source and export validation records') : ''), correction?.element ?? '');
   const view = element('div', {class: 'wb-studio-preview'}, canvas, fallback,

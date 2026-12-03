@@ -1,4 +1,15 @@
 export async function launchBrowser(name = 'chromium', { software = false, headless = true } = {}) {
+  if (process.env.EXPERIENCE_STABLE === '1') {
+    const {launchStableBrowser} = await import('../tools/release/stable_browser.mjs');
+    try {
+      const browser = await launchStableBrowser(name,{software});
+      console.log('Browser: ' + name + ' ' + browser.version());
+      return browser;
+    } catch (error) {
+      console.error('Stable browser setup failed: ' + error.message);
+      return null;
+    }
+  }
   let playwright;
   try {
     playwright = await import('playwright');

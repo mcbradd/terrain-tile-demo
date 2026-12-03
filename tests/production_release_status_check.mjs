@@ -30,6 +30,8 @@ function release(label) {
   const contentId = content.content_id;
   const info = {schema:1,contentId,sourceCommit,freezeRunId:2};
   const artifact = 'evidence/observations/fixture.json';
+  const blenderPath = 'evidence/native/blender.json';
+  const blenderReceipt = JSON.stringify({schema:1,kind:'candidate-blender-ui',scope:'Synthetic UI test receipt'});
   const item = {
     label:'Fixture context measurement',applicability:'current',path:artifact,observationId:sha(label+'scene'),
     record:{...record,aoi,profile,content_id:contentId},
@@ -38,9 +40,13 @@ function release(label) {
     projectObservations:[{
       ...item,label:'Fixture build verification',observationId:sha(label+'build'),
       record:{...record,aoi:'project',profile:'all',content_id:contentId,kind:'deterministic_check'},
+    },{
+      ...item,label:'Fixture Blender validation',role:'w05-blender',observationId:sha(label+'blender'),
+      record:{...record,aoi:'project',profile:'all',content_id:contentId,kind:'agent_visual_review',
+        artifacts:[{path:blenderPath,sha256:sha(blenderReceipt)}]},
     }]};
   const bytes = {'content-manifest.json':JSON.stringify(content),
-    'data/evidence.json':JSON.stringify(index),'release-info.json':JSON.stringify(info)};
+    'data/evidence.json':JSON.stringify(index),[blenderPath]:blenderReceipt,'release-info.json':JSON.stringify(info)};
   const sealed = manifest('release',Object.entries(bytes).map(([path,body]) => ({scope:'publication',path,sha256:sha(body)})));
   bytes['release-manifest.json'] = JSON.stringify(sealed);
   bytes['release-manifest.sha256'] = sha(bytes['release-manifest.json'])+'\n';
@@ -62,7 +68,7 @@ let latest = null;
 let badChecksum = false;
 let badIndex = false;
 let wrongSource = false;
-const browser = await launchBrowser('chromium',{software:true});
+const browser = await launchBrowser(process.env.EXPERIENCE_BROWSER ?? 'chromium',{software:true});
 if (!browser) throw new Error('Required Chromium browser unavailable');
 try {
   const page = await browser.newPage({viewport:{width:1440,height:900}});
@@ -90,7 +96,9 @@ try {
   assert.equal(await rows.nth(2).locator('time').count(),0);
   await page.getByText('Latest attempt unavailable',{exact:true}).waitFor();
   await page.getByRole('heading',{name:'Project-wide evidence',exact:true}).waitFor();
-  await page.getByText('project · all',{exact:true}).waitFor();
+  const projectScope = page.getByText('project · all',{exact:true});
+  await projectScope.first().waitFor();
+  assert.equal(await projectScope.count(),2);
   await page.getByRole('heading',{name:'Fixture context measurement',exact:true}).waitFor();
   assert.equal(await page.getByRole('link',{name:'Full report',exact:true}).getAttribute('href'),
     new URL(config.reports[aoi]+'?aoi='+aoi+'&profile='+profile,base).href);
@@ -149,6 +157,13 @@ try {
   await page.getByText('Verified',{exact:true}).waitFor();
   assert.equal(await rows.nth(1).locator('time').textContent(),restoredAt);
 
+  await page.getByRole('button',{name:'Assets',exact:true}).click();
+  await page.getByRole('button',{name:/Inspect.*generator/i}).click();
+  await page.getByRole('tab',{name:'Evidence',exact:true}).click();
+  const blender = page.getByRole('link',{name:'Blender validation evidence',exact:true});
+  assert.equal(await blender.getAttribute('href'),new URL('evidence/native/blender.json',base).href);
+  assert.equal(await page.getByRole('link',{name:'Recorded Blender validation and export'}).count(),0);
+  await page.getByRole('button',{name:'Evidence',exact:true}).click();
   badIndex = true;
   await page.reload();
   await page.getByText('Some evidence downloads are unavailable',{exact:true}).waitFor();

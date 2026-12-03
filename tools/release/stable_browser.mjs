@@ -4,7 +4,37 @@ import {chromium,firefox} from 'playwright';
 
 export const STABLE_BROWSERS = Object.freeze(['chrome','edge','firefox']);
 
-export async function launchStableBrowser(name,{software=false}={}) {
+let firefoxAdapterInstalled = false;
+async function installFirefoxAdapter() {
+  if (firefoxAdapterInstalled) return;
+  const {default:bundle} = await import('playwright-core/lib/coreBundle');
+  const BrowserContext = bundle.server.BrowserContext;
+  const newPage = BrowserContext.prototype.newPage;
+  // The pinned Playwright BiDi delegate leaves touchscreen.tap empty. Send
+  // the standard W3C press/release sequence through its existing Gecko session.
+  BrowserContext.prototype.newPage = async function (...args) {
+    const page = await newPage.apply(this,args);
+    if (page.delegate.constructor.name !== 'BidiPage') return page;
+    const raw = page.delegate.rawTouchscreen;
+    const session = raw._session;
+    if (this._options.hasTouch) {
+      if (!session?.sessionId || typeof session.send !== 'function') {
+        throw new Error('Pinned Firefox BiDi touch connection differs');
+      }
+      raw.tap = (progress,x,y) => progress.race(session.send('input.performActions',{
+        context:session.sessionId,
+        actions:[{type:'pointer',id:'terrain-touch',parameters:{pointerType:'touch'},actions:[
+          {type:'pointerMove',x:Math.round(x),y:Math.round(y),duration:0,origin:'viewport'},
+          {type:'pointerDown',button:0},{type:'pointerUp',button:0},
+        ]}],
+      }));
+    }
+    return page;
+  };
+  firefoxAdapterInstalled = true;
+}
+
+export async function launchStableBrowser(name,{software=false,coarse=false}={}) {
   if (!STABLE_BROWSERS.includes(name)) throw new Error('Unsupported stable browser '+name);
   const options = {headless:true,timeout:20000};
   if (name !== 'firefox') {
@@ -18,6 +48,11 @@ export async function launchStableBrowser(name,{software=false}={}) {
     if (!/pref\("app\.update\.channel",\s*"release"\)/.test(channel)) {
       throw new Error('TERRAIN_FIREFOX_BINARY must identify an installed Mozilla release-channel binary');
     }
+  }
+  if (coarse) {
+    await installFirefoxAdapter();
+    options.firefoxUserPrefs = {'ui.primaryPointerCapabilities':1,'ui.allPointerCapabilities':1,
+      'dom.w3c_touch_events.enabled':1};
   }
   return firefox.launch({...options,channel:'moz-firefox',args:['-no-remote','-new-instance']});
 }

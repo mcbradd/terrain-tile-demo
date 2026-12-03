@@ -122,10 +122,19 @@ export async function layoutCases(page,base,config,variant,record) {
   await record('L02',async () => {
     await panel(page);
     await assertLayout();
-    if (variant.pointer === 'touch') await layer(page,'Contours').tap();
-    else {await layer(page,'Contours').focus();await page.keyboard.press('Space');}
+    const contours = layer(page,'Contours');
+    if (variant.pointer === 'touch') {
+      await contours.evaluate(input => input.addEventListener('pointerdown',event => {
+        input.dataset.receivedTouch = String(event.isTrusted && event.pointerType === 'touch');
+      },{once:true}));
+      await contours.tap();
+      assert.equal(await contours.getAttribute('data-received-touch'),'true');
+    } else {
+      await contours.focus();
+      await page.keyboard.press('Space');
+    }
     assert.equal((await app(page)).overlays.contours,false);
-    return ['open Layers','focus Contours','toggle via Space'];
+    return ['open Layers','focus Contours',variant.pointer === 'touch' ? 'toggle with trusted touch' : 'toggle via Space'];
   });
   await record('L03',async () => {
     await pick(page);
@@ -162,7 +171,56 @@ export async function layoutCases(page,base,config,variant,record) {
   });
 }
 
-export function taskFunctions(page,base,config) {
+async function checkCompanionFallback(page,base,context) {
+  const launch = page.getByRole('link',{name:/Unity companion/});
+  await shown(launch);
+  const build = new URL('unity/Build/',base).href;
+  const attempts = [];
+  const onRequest = request => {if (request.url().startsWith(build)) attempts.push(request.url());};
+  const browserContext = page.context();
+  browserContext.on('request',onRequest);
+  const rejectBuild = route => route.fulfill({status:503,body:'Controlled Unity transfer failure'});
+  await browserContext.route(build+'**',rejectBuild);
+  let unity;
+  try {
+    const popup = page.waitForEvent('popup');
+    await launch.click();
+    unity = await popup;
+    await shown(unity.getByRole('heading',{name:'Unity terrain companion',exact:true}));
+    assert.equal(attempts.length,0,'Unity starts only after opt-in');
+    const requested = new URL(unity.url());
+    assert.equal(requested.origin,base.origin);
+    assert.equal(requested.pathname,new URL('unity/',base).pathname);
+    const preserve = target => {
+      const url = new URL(target);
+      for (const [key,value] of Object.entries(context)) assert.equal(url.searchParams.get(key),value);
+      return url;
+    };
+    preserve(requested.href);
+    await unity.getByRole('button',{name:'Load Unity',exact:true}).press('Enter');
+    await shown(unity.getByRole('button',{name:'Retry Unity',exact:true}));
+    assert.ok(attempts.length > 0,'Deliberate Unity transfer fault executed');
+    const media = unity.getByRole('link',{name:'Watch walkthrough recording',exact:true});
+    assert.equal(preserve(await media.getAttribute('href')).pathname,new URL('walkthrough/',base).pathname);
+    const evidence = unity.getByRole('link',{name:'Return to evidence',exact:true});
+    assert.equal(preserve(await evidence.getAttribute('href')).pathname,new URL('report/',base).pathname);
+    await media.press('Enter');
+    await shown(unity.getByRole('button',{name:'Play walkthrough',exact:true}));
+    await unity.getByRole('link',{name:'Back to evidence',exact:true}).press('Enter');
+    await shown(unity.getByRole('heading',{name:'Evidence',exact:true}));
+    preserve(unity.url());
+    await settled(unity);
+    assert.equal((await app(unity)).selectedItem?.id,context.item);
+    return ['open exact Unity companion without transfer','opt in and force transfer failure',
+      'open packaged walkthrough fallback','return to matching selection and profile'];
+  } finally {
+    await unity?.close();
+    await browserContext.unroute(build+'**',rejectBuild);
+    browserContext.off('request',onRequest);
+  }
+}
+
+export function taskFunctions(page,base,config,{resize = size => page.setViewportSize(size)} = {}) {
   return {
     async T01() {
       await ownContext(page,base,'?profile=mobile_ar');
@@ -342,11 +400,12 @@ export function taskFunctions(page,base,config) {
       await shown(page.getByText(/400 \/ 400 triangles/i));
       const steps = ['inspect generator','show portable validation','derive and validate 401-triangle case',
         'choose and validate exact corrected 400-triangle case'];
-      const blender = page.getByRole('link',{name:'Recorded Blender validation and export'});
-      if (!await blender.count()) return {steps,unavailable:'Browser correction passed. The published Blender recording is unavailable.'};
+      const blender = page.getByRole('link',{name:'Blender validation evidence',exact:true});
+      await shown(blender);
       const evidence = await fetch(await blender.getAttribute('href'));
       assert.equal(evidence.ok,true);
-      return [...steps,'check separately labeled Blender recording'];
+      assert.equal((await evidence.json()).kind,'candidate-blender-ui');
+      return [...steps,'open independently bound Blender validation record'];
     },
     async T11() {
       for (const aoi of Object.keys(config.aois)) {
@@ -373,12 +432,12 @@ export function taskFunctions(page,base,config) {
       await shown(page.getByText('Perforce workflow diagram',{exact:true}));
       return ['load public producer records','inspect revision rows','open Perforce workflow diagram'];
     },
-    async T13() {
-      return {unavailable:'Exact pending, verified, stale and rollback release receipts are a release-stage matrix'};
-    },
     async T15() {
-      if (!config.unity_path) return {unavailable:'Published Unity companion is required'};
-      return {unavailable:'Unity runtime and forced fallback outcome matrix requires separately retained companion proof'};
+      await ownContext(page,base,'?profile=mobile_ar');
+      const item = await pick(page);
+      const current = await app(page);
+      await routeButton(page,'Evidence').click();
+      return checkCompanionFallback(page,base,{aoi:current.aoi,profile:current.contentProfile,item:item.id});
     },
     async P01() {
       await scene(page,base);
@@ -406,7 +465,7 @@ export function taskFunctions(page,base,config) {
     },
     async P03() {
       await ownContext(page,base,'?profile=mobile_ar');
-      await page.setViewportSize({width:390,height:844});
+      await resize({width:390,height:844});
       await page.waitForFunction(() => document.getElementById('workbench').dataset.layout === 'phone');
       await panel(page);
       const other = Object.keys(config.aois).find(id => id !== config.aoi);
@@ -421,7 +480,7 @@ export function taskFunctions(page,base,config) {
       await panel(page);
       const content = page.getByLabel('Content budget');
       await content.focus();
-      await page.setViewportSize({width:844,height:390});
+      await resize({width:844,height:390});
       await page.waitForFunction(() => document.getElementById('workbench').dataset.detail === 'focused');
       assert.equal(await content.evaluate(el => document.activeElement===el),true);
       return ['focus selector in wide inspector','resize to short layout','retain logical focus'];
@@ -437,16 +496,23 @@ export function taskFunctions(page,base,config) {
       const opened = page.waitForEvent('popup');
       await launch.click();
       const video = await opened;
-      try {await shown(video.getByRole('link',{name:'Back to evidence'}));}
-      finally {await video.close();}
+      try {
+        await shown(video.getByRole('button',{name:'Play walkthrough',exact:true}));
+        await shown(video.getByRole('link',{name:'Back to evidence'}));
+      } finally {await video.close();}
       await routeButton(page,'Scene').click();
       await shown(page.getByRole('button',{name:/Quality warning/}));
       assert.deepEqual(await pose(page),camera);
       assert.equal((await app(page)).selectedItem.id,item.id);
       const steps = ['zoom to real warning','open media in a new tab','return to exact warning and selection'];
-      return {steps,unavailable:config.unity_path ?
-        'Video route return passed. Actual Unity and encoded playback return proof still required.' :
-        'Video route return passed. Unity and encoded playback are unavailable.'};
+      const current = await app(page);
+      await routeButton(page,'Evidence').click();
+      const fallback = await checkCompanionFallback(page,base,{aoi:current.aoi,profile:current.contentProfile,item:item.id});
+      await routeButton(page,'Scene').click();
+      await shown(page.getByRole('button',{name:/Quality warning/}));
+      assert.deepEqual(await pose(page),camera);
+      assert.equal((await app(page)).selectedItem.id,item.id);
+      return [...steps,...fallback,'return to original warning and exact camera'];
     },
   };
 }

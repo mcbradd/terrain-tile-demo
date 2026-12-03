@@ -106,6 +106,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
             !state.selectableItems.some(entry => entry.id === item.id && entry.origin === item.origin)) return;
         selectItem(item);
       },
+        loadBlenderEvidence:release?.loadBlenderEvidence,
         loadRevisions:config.asset_revisions === true ? async ({signal}) => {
           const result = await json(base,'data/entities/revisions.json',{signal});
           if (result.schema !== 1 || !Array.isArray(result.assets)) throw new Error('Revision list unavailable');

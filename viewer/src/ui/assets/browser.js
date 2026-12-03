@@ -50,7 +50,7 @@ function useText(value) {
 /** Catalog and revision results come from an independent W07 producer. Catalog load is opt-in through Assets. */
 export function createAssetsPage({projectBase, assetBase = new URL('data/entities/', projectBase), selectItem = () => {},
   loadCatalog = async ({signal}) => parseAssetJson(await fetchAsset(assetUrl(assetBase, 'library.json'), {signal})).entities,
-  loadRevisions} = {}) {
+  loadRevisions,loadBlenderEvidence} = {}) {
   let rows;
   let revisionRows;
   let selected;
@@ -194,8 +194,10 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
       if (!row.descriptorUrl || !/^[a-f0-9]{64}$/.test(row.descriptorDigest ?? '')) throw new Error('Missing asset identity');
       const supplemental = loadRevisions && !revisionRows ? loadRevisions({signal}).then(value =>
         catalogRows(value,assetBase,projectBase)).catch(() => null) : Promise.resolve(revisionRows);
-      const [bytes,revisionSource] = await Promise.all([fetchAsset(row.descriptorUrl,{signal,expectedDigest:row.descriptorDigest,
-        maxBytes:128*1024}),supplemental]);
+      const native = row.current && row.id === 'ent_generator_portable_a' && loadBlenderEvidence
+        ? loadBlenderEvidence({signal}).catch(() => null) : null;
+      const [bytes,revisionSource,blenderEvidenceUrl] = await Promise.all([fetchAsset(row.descriptorUrl,{signal,
+        expectedDigest:row.descriptorDigest,maxBytes:128*1024}),supplemental,native]);
       if (signal.aborted) return;
       if (revisionSource && !revisionRows) revisionRows = revisionSource;
       const enriched = revisionRows?.find(item => item.id === row.id && item.revision === row.revision &&
@@ -204,7 +206,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
       const descriptor = parseAssetJson(bytes);
       if (descriptor.id !== row.id) throw new Error('Descriptor belongs to another asset');
       if (descriptor.schema === 2) {
-        studio = createAssetStudio({descriptor, descriptorUrl: row.descriptorUrl, row});
+        studio = createAssetStudio({descriptor,descriptorUrl:row.descriptorUrl,row:{...row,blenderEvidenceUrl}});
         detail.replaceChildren(studio.element);
         studio.start();
         if (section) studio.show(section);
