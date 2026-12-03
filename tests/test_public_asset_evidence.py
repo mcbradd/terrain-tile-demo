@@ -46,13 +46,13 @@ def test_current_catalog_and_recorded_history_are_separate_and_links_rehash(cata
     historic, = [row for row in rows if not row["current"]]
     assert len(current) == 8 and historic["status"] == "Historical demonstration" and not historic["direct_uses"]
     hero = next(row for row in current if row["id"] == HERO)
-    assert hero["revision"] == 4 and historic["revision"] == 5
+    assert hero["revision"] == 6 and historic["revision"] == 7
     assert hero["validation"]["status"] == "recorded"
     assert hero["validation"]["native_checker_sha256"] and hero["demonstration"]["transitive_uses"]
     assert not hero["dependencies"]
     scan = next(row for row in current if row["id"] == SCAN)
     assert not scan["compatibility"]["scene"] and not scan["direct_uses"]
-    assert scan["revision"] == 2 and scan["validation"]["status"] == "recorded"
+    assert scan["revision"] == 3 and scan["validation"]["status"] == "recorded"
     locations = Counter()
     for row in current:
         for use in row["direct_uses"]:

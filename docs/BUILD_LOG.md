@@ -2,7 +2,7 @@
 
 ## Current candidate preparation
 
-- Generator revision 4 and scan revision 2 removed local paths from packed image records. Their re-exported GLBs and thumbnails matched the prior portable bytes. The concatenated compressed-source scan passed for the complete entity tree.
+- Generator revision 6 and scan revision 3 cleared the local path fragments from packed image storage. Blender re-exported the six LODs and both thumbnails byte-identically. The expanded byte scan covered all eight entity sources and the authoring template.
 - Asset revision and Perforce operations ran in isolated local fixtures with actual staged bytes and named synthetic clients. The public evidence is a checked projection of their immutable identifiers and outcomes.
 - A separate software-browser run completed twenty AOI and profile switch-and-return cycles and restored warmed allocation counts. Device timing and hosted release verification remain separate gates.
 

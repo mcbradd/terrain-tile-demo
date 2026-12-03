@@ -4,7 +4,7 @@
 
 | Scope | Observed result |
 | --- | --- |
-| Generator revision 4 and scan revision 2 | Blender source privacy repair regenerated both assets' GLBs and thumbnails byte-identically. Their descriptors carry the new source SHA-256 values. Expanded binary screening covered all eight entity sources. |
+| Generator revision 6 and scan revision 3 | Blender cleared residual local image paths and re-exported all six GLBs and both thumbnails byte-identically. Their descriptors carry the new source SHA-256 values. Expanded binary screening covered all eight entity sources and the authoring template. |
 | Asset revision workflow | Headless Blender and portable gates checked the exact staged bytes. The recorded correction promoted a revised enclosure finish and invalidated two declared demonstration dependencies. Rollback restored the prior byte identities. |
 | Perforce workflow | Two synthetic clients exercised the exclusive checkout, merge conflict, server rejection, same-shelf correction, and release promotion on a disposable loopback server. |
 | Model resource disposal | Chromium 159 software WebGL completed 20 actual AOI and profile switch-and-return cycles. The tested 1600 × 885 Mobile AR selection used an estimated 28,563,188 resident bytes. |

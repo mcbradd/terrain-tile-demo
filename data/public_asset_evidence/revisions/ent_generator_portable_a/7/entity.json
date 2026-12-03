@@ -30,7 +30,7 @@
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "b402173fdc75f3e4081a0ea6c70e2a508b3d267e459cad01e232fc1343bd5549",
+      "sha256": "686410a620376658f2ce0472056417c20b724e7b3b2769ac543a3860f24fe765",
       "texture_bytes": 1048572,
       "tris": 2684,
       "vertices": 3996
@@ -102,9 +102,9 @@
     "kind": "authored",
     "license": "MIT"
   },
-  "revision": 5,
+  "revision": 7,
   "schema": 2,
-  "source_blend_sha256": "3ae45af7dabda49442c554ff0ac440c58e1d8bc1100856c5d5725ec17dbf1abc",
+  "source_blend_sha256": "5357e393968dfd6e11682d498170d6d63aa0428e42d447df144d5b1b7ee770a1",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene"

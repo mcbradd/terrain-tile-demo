@@ -64,7 +64,7 @@ def resign(path, observation, role):
 def test_actual_projected_operation_inventories_bind_release_bytes(operation_proof):
     result = check(operation_proof)
     revision, p4 = result["results"].values()
-    assert revision == {"events": [7, 8, 9, 10, 11], "prior_revision": 4, "changed_revision": 5, "dependents": 2}
+    assert revision == {"events": [7, 8, 9, 10, 11], "prior_revision": 6, "changed_revision": 7, "dependents": 2}
     assert p4 == {"changes": [2, 5, 6, 7, 10], "rejected_pending_change": 5, "released_files": 16}
 
 
