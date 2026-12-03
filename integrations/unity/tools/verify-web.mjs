@@ -8,11 +8,16 @@ import { extname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { matchedViews } from './matched-views.mjs';
+import { deviceEvidence } from '../../../tools/capture/performance/reference_environment.mjs';
+import { validateBinding, verifyServedRuntime } from '../../../tools/capture/performance/content_binding.mjs';
 
 const { values } = parseArgs({ options: {
   directory: { type: 'string' }, receipt: { type: 'string' }, out: { type: 'string' },
   'viewer-base': { type: 'string' }, input: { type: 'string' }, 'expect-stripped-parity': { type: 'boolean' },
   prefix: { type: 'string' },
+  'content-manifest': { type: 'string' }, 'checker-hash': { type: 'string' },
+  'content-manifest-sha256': { type: 'string' },
+  reference: { type: 'boolean' }, device: { type: 'string' },
 } });
 const receipt = JSON.parse(await readFile(values.receipt, 'utf8'));
 const directory = resolve(values.directory);
@@ -25,10 +30,26 @@ const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const prefix = values.prefix ?? '/terrain-tile-demo/unity/';
 assert.match(prefix, /^\/(?:[a-zA-Z0-9_-]+\/)+unity\/$/);
 const projectPath = prefix.slice(0, -'unity/'.length);
+const reference = values.reference === true;
+const manifestSha = values['content-manifest-sha256'];
+const bindInputs = [values['content-manifest'], values['checker-hash'], manifestSha];
+assert(!bindInputs.some(Boolean) || bindInputs.every(Boolean), 'Binding requires the manifest and both independent hashes');
+const manifestBytes = values['content-manifest'] ? await readFile(values['content-manifest']) : null;
+if (manifestBytes) assert.equal(digest(manifestBytes), manifestSha, 'Detached content manifest digest differs');
+const manifest = manifestBytes && JSON.parse(manifestBytes);
+const binding = manifest && validateBinding(manifest, manifest.content_id, values['checker-hash'], manifestSha);
+if (binding) assert(values['viewer-base'] && values.input, 'A bound view requires the served viewer and exact portable stage');
+if (reference) assert(binding && values.device?.trim() && !negative, 'Reference mode requires a named desktop and exact frozen inputs');
 let comparisonInput;
+let portableProjectionSha256;
 if (values['viewer-base']) {
   const staged = await readFile(values.input);
-  assert.equal(digest(staged), receipt.input_manifest_sha256);
+  if (binding) {
+    portableProjectionSha256 = binding.runtime.find(row => row.path === 'portable-manifest.json')?.sha256;
+    assert.equal(digest(staged), portableProjectionSha256, 'Portable projection differs from the exact frozen input');
+  } else {
+    assert.equal(digest(staged), receipt.input_manifest_sha256);
+  }
   comparisonInput = JSON.parse(staged);
 }
 const assets = new Map();
@@ -90,7 +111,78 @@ const server = createServer((req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = 'http://127.0.0.1:' + server.address().port;
-const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+let browser;
+
+async function frozenBytes(url, ceiling) {
+  const response = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(60_000) });
+  if (!response.ok) throw new Error('Frozen Unity comparison request failed');
+  const chunks = [];
+  let length = 0;
+  for await (const chunk of response.body) {
+    length += chunk.length;
+    if (length > ceiling) throw new Error('Frozen Unity comparison response exceeds its byte limit');
+    chunks.push(chunk);
+  }
+  const bytes = Buffer.concat(chunks, length);
+  if (url.pathname.endsWith('/content-manifest.json')) assert.equal(digest(bytes), manifestSha, 'Served detached content manifest differs');
+  return bytes;
+}
+
+async function contentWitness() {
+  if (!binding) return null;
+  const result = await verifyServedRuntime(new URL(values['viewer-base']), binding, frozenBytes);
+  return {...result, contentManifestSha256: manifestSha};
+}
+
+async function linkedEntry() {
+  const page = await browser.newPage();
+  try {
+    const project = new URL(values['viewer-base']);
+    const unityPath = new URL('unity/', project).pathname;
+    const loaded = new Set();
+    page.context().on('request', request => {
+      const url = new URL(request.url());
+      if (url.origin === project.origin && url.pathname.startsWith(unityPath)) loaded.add(url.pathname);
+    });
+    await page.goto(new URL('?aoi=st_helens_01&profile=workstation', project).href);
+    await page.waitForFunction(() => window.tilepipe?.workbench?.getState().renderedContext?.coverage === 'settled');
+    const item = await page.evaluate(() => {
+      const workbench = window.tilepipe.workbench;
+      const choice = workbench.getState().selectableItems[0];
+      if (!choice?.id) throw new Error('Linked companion test needs a public selectable item');
+      workbench.dispatch({type: 'selection/change', item: {id: choice.id, origin: 'public'}});
+      return choice.id;
+    });
+    await page.getByRole('button', { name: 'Evidence', exact: true }).click();
+    const link = page.getByRole('link', { name: /^Unity companion(?: \(new tab\))?$/ });
+    await link.waitFor();
+    assert.deepEqual([...loaded], [], 'Viewer and Evidence must not request the companion before linked entry');
+    const original = page.url();
+    const newTab = await link.getAttribute('target') === '_blank';
+    const [companion] = newTab ? await Promise.all([page.waitForEvent('popup'), link.click()]) :
+      [page, await link.click()];
+    await companion.waitForLoadState('domcontentloaded');
+    const entry = new URL(companion.url());
+    assert.equal(entry.pathname, unityPath);
+    assert.equal(entry.searchParams.get('aoi'), 'st_helens_01');
+    assert.equal(entry.searchParams.get('profile'), 'workstation');
+    assert.equal(entry.searchParams.get('item'), item);
+    assert.deepEqual([...loaded], [unityPath], 'Visiting the companion still must not request player files');
+    const back = new URL(await companion.locator('#back').getAttribute('href'));
+    assert.equal(back.searchParams.get('item'), item);
+    await companion.locator('#back').click();
+    await companion.waitForURL(back.href);
+    if (newTab) {
+      assert.equal(page.url(), original, 'The original workbench must keep its state when the companion opens separately');
+      await companion.close();
+    }
+    return { entryPath: entry.pathname, returnPath: back.pathname, aoi: back.searchParams.get('aoi'),
+      profile: back.searchParams.get('profile'), item, entryItem: entry.searchParams.get('item'),
+      returnedItem: back.searchParams.get('item'), requestsBeforeStart: [...loaded] };
+  } finally {
+    await page.close();
+  }
+}
 
 async function checkCancelAndRetry() {
   const page = await browser.newPage();
@@ -130,6 +222,10 @@ async function checkCancelAndRetry() {
 }
 
 try {
+  browser = await chromium.launch(reference ?
+    { headless: false, args: ['--disable-software-rasterizer'] } :
+    { headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const bindingBefore = await contentWitness();
   const page = await browser.newPage({ viewport: { width: 1280, height: 760 }, deviceScaleFactor: 1 });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Network.enable');
@@ -151,6 +247,7 @@ try {
   });
   const query = '?aoi=anza_borrego_01&profile=workstation&item=generator&return=./';
   await page.goto(base + prefix + query);
+  if (reference) await page.bringToFront();
   assert.equal(requests.length, 1, 'companion files loaded before opt-in');
   const beforeStart = [...requests];
   assert.equal(await page.locator('main').getAttribute('data-player-bytes'),
@@ -161,7 +258,29 @@ try {
   await page.waitForFunction(() => window.terrainCompanion);
   const canvas = page.locator('#unity');
   await canvas.screenshot({ path: join(out, 'anza-terrain.png') });
-  const firstInteractiveMs = Math.round(performance.now() - started);
+  const interactive = performance.now();
+  const firstInteractiveMs = Math.round(interactive - started);
+  const referenceDevice = reference ? {
+    device: values.device,
+    hardware: await deviceEvidence(browser),
+    ...await canvas.evaluate(element => {
+      const gl = element.getContext('webgl2');
+      const extension = gl?.getExtension('WEBGL_debug_renderer_info');
+      return {
+        renderer: extension ? gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) : null,
+        hasFocus: document.hasFocus(), visibility: document.visibilityState,
+        viewport: {width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio},
+      };
+    }),
+  } : undefined;
+  if (reference) {
+    assert(referenceDevice.renderer === referenceDevice.hardware.glRenderer &&
+      referenceDevice.hasFocus && referenceDevice.visibility === 'visible' && referenceDevice.hardware.webgl === 'enabled' &&
+      referenceDevice.hardware.softwareRendering !== true &&
+      referenceDevice.hardware.devices[0]?.vendorId > 0 && referenceDevice.hardware.devices[0]?.deviceId > 0 &&
+      !/swiftshader|llvmpipe|software|warp|microsoft basic render/i.test(referenceDevice.renderer ?? 'software'),
+    'The named reference browser needs an active hardware-backed WebGL context');
+  }
   const startupRequests = [...requests];
   assert(firstInteractiveMs <= 60000, 'full player must produce the first captured frame within 60 seconds');
   const parityNode = page.locator('html[data-unity-parity]');
@@ -221,20 +340,24 @@ try {
   const returnNavigation = { href: returnHref.slice(base.length), arrived: page.url().slice(base.length),
     status: returned.status() };
   const cancelProbe = negative ? undefined : await checkCancelAndRetry();
+  const linked = binding ? await linkedEntry() : undefined;
+  const bindingAfter = await contentWitness();
   const observation = {
-    browser: browser.version(), kind: 'local software WebGL smoke', fullWebBytes: bytes, uniqueRequestedBytes,
-    firstInteractiveMs,
+    browser: browser.version(), kind: reference ? 'reference desktop WebGL smoke' : 'local software WebGL smoke',
+    referenceDevice, contentId: binding?.contentId ?? null, checkerHash: binding?.checkerHash ?? null,
+    contentBinding: {before: bindingBefore, after: bindingAfter}, linkedEntry: linked,
+    fullWebBytes: bytes, uniqueRequestedBytes, firstInteractiveMs, monotonicMs: {started, interactive},
     startupEncodedBytes, postSwitchEncodedBytes, totalEncodedBytes: startupEncodedBytes + postSwitchEncodedBytes,
     prefix, requestLedger, returnNavigation, cancelProbe,
     shaping: { downloadBitsPerSecond: 20_000_000, latencyMs: 100, cache: 'disabled' },
     aois: receipt.aois, materials: ['terrain', 'class'], wasmMime: mime.wasm,
-    inputManifestSha256: receipt.input_manifest_sha256, webInventorySha256, checkedWebFiles: assets.size,
+    inputManifestSha256: receipt.input_manifest_sha256, portableProjectionSha256, webInventorySha256, checkedWebFiles: assets.size,
     parity, matched, negativeVariantFixture: negative,
     fixtureErrors: negative ? [...errors] : undefined,
   };
   await writeFile(join(out, 'web-smoke.json'), JSON.stringify(observation, null, 2) + '\n');
   console.log(JSON.stringify(observation));
 } finally {
-  await browser.close();
+  await browser?.close();
   server.close();
 }

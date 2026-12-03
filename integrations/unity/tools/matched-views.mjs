@@ -17,8 +17,8 @@ const camerasAgree = (actual, expected) => {
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 async function capture(element, out, file) {
   const pixels = await element.screenshot({ path: join(out, file) });
-  const size = await element.boundingBox();
-  return { file, sha256: hash(pixels), width: size.width, height: size.height };
+  // PNG dimensions are integer device pixels. Element bounds can be fractional CSS pixels.
+  return { file, sha256: hash(pixels), bytes: pixels.length, width: pixels.readUInt32BE(16), height: pixels.readUInt32BE(20) };
 }
 async function selectUnity(page, method, value, attr, state = value) {
   await page.evaluate(({ method, value }) => {
@@ -80,7 +80,7 @@ export async function matchedViews(browser, unity, base, input, out) {
         camerasAgree(browserPose, terrainCamera);
         const prefix = `${place.id}-${material}`;
         observations.push({
-          aoi: place.id, material, gridSha256: place.grid_sha256, camera: observed,
+          aoi: place.id, material, gridSha256: place.grid_sha256, camera: observed, browserCamera: browserPose,
           unity: await capture(unityCanvas, out, `${prefix}-unity.png`),
           browser: await capture(web.locator('#view'), out, `${prefix}-browser.png`),
         });
