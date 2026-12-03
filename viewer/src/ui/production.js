@@ -84,7 +84,10 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
         desktopInputs:()=>({keyboard:true,finePointer:matchMedia('(pointer:fine)').matches,
           coarsePointer:matchMedia('(pointer:coarse)').matches,touch:navigator.maxTouchPoints > 0}),
         restoreSelection:action => dispatch({...action,transient:true}),
-        attach:args => attachXr({...args,getState,dispatch,exit:()=>xr.exit(),overlay:overlay.tools}),
+        attach(args) {
+          cancelFit?.();
+          return attachXr({...args,getState,dispatch,exit:()=>xr.exit(),overlay:overlay.tools});
+        },
       });
       const entry = createXrEntryControls(xr);
       entry.setReady(false);

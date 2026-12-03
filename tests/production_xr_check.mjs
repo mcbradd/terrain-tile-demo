@@ -43,7 +43,12 @@ try {
     }
 
     Object.defineProperty(window,'XRWebGLBinding',{value:undefined,configurable:true});
-    Object.defineProperty(WebGL2RenderingContext.prototype,'makeXRCompatible',{value:async () => {},configurable:true});
+    runtime.desktopPose = () => [...tilepipe.camera.position.toArray(),...tilepipe.controls.target.toArray()];
+    Object.defineProperty(WebGL2RenderingContext.prototype,'makeXRCompatible',{value:async () => {
+      if (!runtime.pauseAttachment) return;
+      runtime.attachPose = runtime.desktopPose();
+      await new Promise(resolve => {runtime.resumeAttachment = resolve;});
+    },configurable:true});
     Object.defineProperty(window,'XRWebGLLayer',{value:class {
       framebufferWidth = 768;
       framebufferHeight = 576;
@@ -83,8 +88,33 @@ try {
   await page.goto(base.href);
   const opener = page.getByRole('button',{name:'Enter immersive VR'});
   await opener.waitFor();
-  await page.waitForFunction(() => window.tilepipe?.frameSurface?.coverage === 'settled');
+  await page.waitForFunction(() => window.tilepipe?.workbench?.getState().renderedContext?.coverage === 'settled' &&
+    !document.querySelector('[data-xr-entry="immersive-vr"]').disabled);
   assert.equal(await page.evaluate(() => window.fixtureXr.requested),0);
+  // Start Fit and request the fixture session in one browser task. Hold the renderer
+  // attachment open past the tween deadline to detect any stale desktop camera updates.
+  await page.locator('canvas#view').press('Shift+ArrowRight');
+  await page.getByRole('button',{name:'Fit',exact:true}).evaluate(button => {
+    window.fixtureXr.pauseAttachment = true;
+    button.click();
+    document.querySelector('[data-xr-entry="immersive-vr"]').click();
+  });
+  await page.waitForFunction(() => !!window.fixtureXr.resumeAttachment);
+  const saved = await page.evaluate(() => window.fixtureXr.attachPose);
+  assert.ok(Math.abs(saved[3]) > 0.01,'XR attaches before Fit reaches the terrain target');
+  const assertPose = actual => assert.ok(actual.every((value,index) => Math.abs(value-saved[index]) <= 1e-10),
+    'Fit changes a camera pose saved for immersive handoff: ' + JSON.stringify({saved,actual}));
+  await page.waitForTimeout(350);
+  assertPose(await page.evaluate(() => window.fixtureXr.desktopPose()));
+  await page.evaluate(() => {
+    window.fixtureXr.pauseAttachment = false;
+    window.fixtureXr.resumeAttachment();
+  });
+  const mirror = page.getByRole('region',{name:'Immersive tool controls'});
+  await mirror.getByRole('button',{name:'Exit XR'}).click();
+  await page.waitForFunction(() => window.tilepipe.workbench.getState().actualSessionBlend === null);
+  assertPose(await page.evaluate(() => window.fixtureXr.desktopPose()));
+
   await page.getByLabel('Display preview').selectOption('optical-additive');
   const desktop = await page.evaluate(() => ({
     fields:window.tilepipe.workbench.getState().renderedContext.activeSurfaceId,
@@ -115,7 +145,6 @@ try {
     if (blend !== 'opaque') assert.deepEqual(observed.pixel.slice(0,3),[0,0,0]);
     assert.ok(observed.sample.whole.triangles > 0);
     assert.ok(observed.sample.scene.triangles >= 2 * 50000);
-    const mirror = page.getByRole('region',{name:'Immersive tool controls'});
     await mirror.getByRole('button',{name:'Recenter'}).click();
     await mirror.getByRole('button',{name:'Exit XR'}).click();
     await page.waitForFunction(() => window.tilepipe.workbench.getState().actualSessionBlend === null);
@@ -129,7 +158,7 @@ try {
     assert.equal(restore.route,desktop.route);
     assert.equal(restore.isPresenting,false);
   }
-  assert.equal(await page.evaluate(() => window.fixtureXr.ended),3);
+  assert.equal(await page.evaluate(() => window.fixtureXr.ended),4);
   assert.deepEqual(errors,[]);
   console.log('PASS production XR simulator: real WebGL stereo, compositor alpha, runtime blend and restoration');
 } finally {await browser.close();}
