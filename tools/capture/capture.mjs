@@ -1,151 +1,82 @@
-// Playwright capture (SPEC P1.4): the six hero screenshots (13.10), assets/fallback.jpg, and the bench run
-// (13.8) that writes build/<aoi>/bench.json. It replaces the manual steps of gate G4.
-//
-// Usage, from the repo root, after `uv run tilepipe all --no-blender` (or `site`) has filled site/:
-//   node tools/capture/capture.mjs [--only shots|bench] [--out DIR] [--aoi ID] [--headless]
-// --out DIR writes everything under DIR (docs/img, assets, build/<aoi>) instead of the repository, to look at a
-// run before it replaces the committed images. The bench runs in a visible window by default: one headless run
-// measured 8 percent of frames over 1.5 times the median, above the 2 percent line of PERF-01. --headless hides it.
-// The script serves site/ itself on a free local port and stops the server when it finishes. Nothing leaves
-// 127.0.0.1.
-import { spawn, spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
-import { missingProfiles } from './benchcheck.mjs';
-import { withAoi } from './url.mjs';
+// Explicit local measurement entry point. No uploads and no automatic reference certification.
+import {parseArgs} from 'node:util';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {resolve,dirname} from 'node:path';
+import {hostname,platform,release,cpus} from 'node:os';
+import {createHash} from 'node:crypto';
+import {build} from 'esbuild';
+import {chromium} from 'playwright';
+import {AOIS,PROFILES,WORKLOADS} from './performance/workloads.mjs';
+import {evaluateTimingTrace,evaluateSustainedTrace} from './performance/timing.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const args = process.argv.slice(2);
-const flag = (name) => args.includes(`--${name}`);
-const opt = (name, dflt) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : dflt);
-
-const only = opt('only', 'all');
-const out = path.resolve(opt('out', ROOT));
-const aoi = opt('aoi', (fs.readFileSync(path.join(ROOT, 'aois.toml'), 'utf8').match(/^\[(\w+)\]/m) || [])[1]);
-if (!['all', 'shots', 'bench'].includes(only) || !aoi) throw new Error('usage: see the header of tools/capture/capture.mjs');
-const dest = {
-  img: path.join(out, 'docs', 'img'),
-  fallback: path.join(out, 'assets', 'fallback.jpg'),
-  bench: path.join(out, 'build', aoi, 'bench.json'),
-};
-// Software GL is slow and its frame times mean nothing, so ask Chrome for the real GPU path.
-const GPU = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'];
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// Serve site/ with the project's own handler (MIME types of 13.9) on a port the OS picks.
-async function startServer() {
-  const code = 'from pathlib import Path; from tilepipe.site import make_server; s = make_server(Path("."), 0); '
-    + 'print(s.server_address[1], flush=True); s.serve_forever()';
-  const child = spawn('uv', ['run', 'python', '-c', code], {
-    cwd: ROOT, env: { ...process.env, PYTHONPATH: path.join(ROOT, 'src') }, stdio: ['ignore', 'pipe', 'pipe'],
+const {values:o} = parseArgs({options:{base:{type:'string'},aoi:{type:'string'},profile:{type:'string'},
+  workload:{type:'string'},out:{type:'string'},device:{type:'string'},suite:{type:'string',default:'functional'},
+  sustain:{type:'string',default:'0'},help:{type:'boolean'}}});
+if(o.help){console.log('node tools/capture/capture.mjs --base URL --aoi ID --profile ID --workload B0..B4 --out DIR --suite functional|reference --device LABEL [--sustain 300]');process.exit(0);}
+const workload=WORKLOADS.find(w=>w.id===o.workload),seconds=Number(o.sustain);
+if(!workload||!AOIS.includes(o.aoi)||!PROFILES.includes(o.profile)||!o.out||!o.device?.trim()||
+  !['functional','reference'].includes(o.suite)||![0,300].includes(seconds))throw new Error('Invalid required capture arguments; use --help');
+const address=new URL(o.base);
+if(!['http:','https:'].includes(address.protocol)||address.username||address.password||address.search||address.hash)
+  throw new Error('Capture base must be an HTTP(S) project directory');
+address.searchParams.set('aoi',o.aoi);address.searchParams.set('profile',o.profile);
+const output=resolve(o.out);
+await mkdir(dirname(output),{recursive:true});
+await mkdir(output,{recursive:false}); // Never overwrite a prior observation.
+const bundle=await build({entryPoints:['tools/capture/performance/session.mjs'],bundle:true,format:'iife',
+  globalName:'TerrainCapture',write:false});
+const software=o.suite==='functional';
+const browser=await chromium.launch({headless:software,args:software?
+  ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]});
+let page;
+try{
+  page=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(address.href);
+  await page.bringToFront();
+  await page.waitForFunction(({aoi,profile})=>{
+    const v=window.tilepipe;
+    return v?.coverage==='settled'&&v.tile.tile_id===aoi&&v.profile===profile;
+  },{aoi:o.aoi,profile:o.profile},{timeout:60000});
+  if(workload.overlays.includes('state'))await page.getByText('Synthetic replay',{exact:true}).waitFor();
+  await page.evaluate(w=>{
+    const v=window.tilepipe,dispatch=v.workbench.dispatch;
+    dispatch({type:'base-map/change',value:w.baseMap});
+    dispatch({type:'display/preview',value:w.display==='opaque'?'flat-opaque':'optical-additive'});
+    for(const overlay of ['contours','grid','entities','scatter','streams','state'])
+      dispatch({type:'overlay/change',overlay,value:w.overlays.includes(overlay)});
+    if(!v.setBenchmarkHero(w.heroCount?'ent_generator_portable_a':null))throw new Error('Required hero unavailable');
+    v.resetCamera();
+  },workload);
+  const observed=await page.evaluate(async()=>{
+    const v=window.tilepipe,gl=v.renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info');
+    const ticks=[];for(let i=0;i<121;i++)ticks.push(await new Promise(requestAnimationFrame));
+    const deltas=ticks.slice(1).map((t,i)=>t-ticks[i]).sort((a,b)=>a-b);
+    return {renderer:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),
+      userAgent:navigator.userAgent,width:innerWidth,height:innerHeight,dpr:devicePixelRatio,
+      refreshHz:1000/deltas[Math.floor(deltas.length/2)],cadenceIntervalsMs:deltas,
+      visibility:document.visibilityState,surface:v.committedSurface,
+      camera:{position:v.camera.position.toArray(),quaternion:v.camera.quaternion.toArray(),
+        target:v.controls.target.toArray()},state:v.workbench.getState()};
   });
-  child.stderr.pipe(process.stderr);
-  const port = await new Promise((resolve, reject) => {
-    child.on('exit', (c) => reject(new Error(`server exited with ${c}; run \`uv run tilepipe site\` first`)));
-    child.stdout.once('data', (d) => resolve(Number(String(d).trim())));
-  });
-  return { base: `http://127.0.0.1:${port}/`, stop: () => spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' }) };
-}
-
-async function launch(headless) {
-  try { return await chromium.launch({ channel: 'chrome', headless, args: GPU }); } catch (e) {
-    console.log(`Chrome not available (${e.message.split('\n')[0]}); using Playwright Chromium`);
-    return chromium.launch({ headless, args: GPU });
-  }
-}
-
-async function open(browser, base, query) {
-  const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
-  const page = await ctx.newPage();
-  page.on('pageerror', (e) => { throw e; });
-  await page.goto(withAoi(base, query, aoi));
-  await page.waitForFunction(() => window.tilepipe && window.tilepipe.profile && document.getElementById('budget')
-    && (!document.getElementById('progress') || document.getElementById('progress').hidden), null, { timeout: 60000 });
-  await sleep(1500);
-  return { ctx, page };
-}
-
-// Camera: target [x,y,z] in tile units, distance, elevation and azimuth in degrees (azimuth clockwise from north).
-const place = (page, t, d, el, az) => page.evaluate(([t, d, el, az]) => {
-  const v = window.tilepipe;
-  const c = v.controls;
-  c.enableDamping = false;
-  if (el > 85) c.minPolarAngle = 0;
-  const r = Math.PI / 180;
-  c.target.set(...t);
-  v.camera.position.set(t[0] + d * Math.cos(el * r) * Math.sin(az * r), t[1] + d * Math.sin(el * r),
-    t[2] - d * Math.cos(el * r) * Math.cos(az * r));
-  v.camera.lookAt(...t);
-  c.update();
-}, [t, d, el, az]);
-
-// Centroid of the first three entity instances, on the drawn surface, for the 0.4 m close view (H5).
-const entityCentroid = (page) => page.evaluate(() => {
-  const v = window.tilepipe;
-  const ins = v.scene.instances.slice(0, 3);
-  const S = v.tile.table.scale; const half = v.tile.extent_m / 2;
-  const x = ins.reduce((a, e) => a + (e.x - half) / S, 0) / ins.length;
-  const z = ins.reduce((a, e) => a + (e.z - half) / S, 0) / ins.length;
-  const h = v.hud.readoutAt(x * S + half, z * S + half).elevation_m;
-  return [x, (h - v.tile.height.min) * v.exaggeration / S + 0.010, z];
-});
-
-async function shots(base) {
-  fs.mkdirSync(dest.img, { recursive: true });
-  fs.mkdirSync(path.dirname(dest.fallback), { recursive: true });
-  const browser = await launch(true);
-  const take = async (query, file, setup, jpeg) => {
-    const { ctx, page } = await open(browser, base, query);
-    if (setup) await setup(page);
-    await sleep(1200);
-    await page.screenshot({ path: path.join(dest.img, file) });
-    if (jpeg) await page.screenshot({ path: dest.fallback, type: 'jpeg', quality: 90 });  // the fallback page picture is H1 as JPEG
-    console.log('wrote', file);
-    await ctx.close();
-  };
-  const ws = '?tour=0&profile=workstation';
-  const ar = '?tour=0&profile=mobile_ar';
-  await take(ws, 'h1_workstation_opaque.png', null, true);
-  await take(ar, 'h2_mobile_ar_additive.png', (p) => p.evaluate(() => { window.tilepipe.setLook('additive'); window.tilepipe.hud.refresh(); }));
-  await take(ws, 'h3_workstation_lod_wireframe.png', async (p) => {  // close enough that the triangles show
-    await p.evaluate(() => { window.tilepipe.setDebug('both'); window.tilepipe.hud.refresh(); });
-    await place(p, [0.15, 0.03, 0.2], 0.75, 38, 150);
-  });
-  await take(ar, 'h4_mobile_ar_lod_tint.png', (p) => p.evaluate(() => { window.tilepipe.setDebug('lod'); window.tilepipe.hud.refresh(); }));
-  await take(ws, 'h5_entities_0p4m.png', async (p) => place(p, await entityCentroid(p), 0.4, 35, 200));
-  await take(ws, 'h6_topdown_grid.png', async (p) => {
-    await p.evaluate(() => { window.tilepipe.setToggles({ grid: true }); window.tilepipe.hud.refresh(); });
-    await place(p, [0, 0.05, 0], 2.15, 89.99, 180);
-  });
-  console.log('wrote', path.relative(out, dest.fallback));
-  await browser.close();
-}
-
-async function bench(base) {
-  const browser = await launch(flag('headless'));
-  const { ctx, page } = await open(browser, base, '?bench=1');
-  await page.waitForFunction(() => document.body.dataset.bench === 'done', null, { timeout: 240000 });
-  const r = await page.evaluate(() => window.tilepipe.benchResult);
-  await ctx.close();
-  await browser.close();
-  const tile = JSON.parse(fs.readFileSync(path.join(ROOT, 'site', 'data', aoi, 'tile.json'), 'utf8'));
-  const missing = missingProfiles(r, tile);
-  if (missing.length) {  // a stale site/ measured fewer profiles than the tile has; saving it would fail SCN-04 later
-    throw new Error(`bench measured ${Object.keys(r.profiles).join(', ')} but tile.json also lists ${missing.join(', ')}; `
-      + 'site/ is older than the viewer or the tile. Run `uv run tilepipe site`, then capture again. Nothing was saved.');
-  }
-  fs.mkdirSync(path.dirname(dest.bench), { recursive: true });
-  fs.writeFileSync(dest.bench, `${JSON.stringify(r, null, 2)}\n`);
-  console.log('wrote', path.relative(out, dest.bench), JSON.stringify(r.profiles));
-}
-
-const server = await startServer();
-try {
-  if (only !== 'bench') await shots(server.base);
-  if (only !== 'shots') await bench(server.base);
-} finally {
-  server.stop();
-}
-process.exit(0);
+  if(!software&&/swiftshader|llvmpipe|software/i.test(observed.renderer))throw new Error('Reference renderer is software');
+  // Preserve the measured cadence; normalize only a close measured 60 Hz interval.
+  const environment={...observed,refreshHz:Math.abs(observed.refreshHz-60)<1?60:observed.refreshHz,
+    device:o.device,browser:'Chromium',browserVersion:browser.version(),
+    host:{name:hostname(),os:platform(),version:release(),cpu:cpus()[0]?.model},scope:o.suite};
+  await page.evaluate(bundle.outputFiles[0].text);
+  const captured=await page.evaluate(async({environment,durationMs})=>TerrainCapture.captureSession(window.tilepipe,
+    {environment,durationMs,timeoutMs:durationMs+240000}),{environment,durationMs:seconds*1000});
+  const result={version:1,kind:'raw-renderer-capture',capturedAt:new Date().toISOString(),
+    aoi:o.aoi,profile:o.profile,workload,workloadHash:createHash('sha256').update(JSON.stringify(workload)).digest('hex'),
+    scope:o.suite,activeSurfaceId:observed.surface.active_surface_id,errors,...captured,
+    timing:seconds?evaluateSustainedTrace(captured.trace):evaluateTimingTrace(captured.trace),
+    releaseAcceptance:'unverified: requires frozen content binding, workload/resource checks and reference environment'};
+  await writeFile(resolve(output,'capture.json'),JSON.stringify(result)+'\n');
+  await page.screenshot({path:resolve(output,'capture.png')});
+  console.log(JSON.stringify({output,frames:captured.trace.frames.length,timing:result.timing.status,scope:o.suite}));
+  if(errors.length)process.exitCode=1;
+}catch(error){
+  await writeFile(resolve(output,'failure.json'),JSON.stringify({status:'failed',reason:error.message})+'\n');
+  throw error;
+}finally{await browser.close();}
