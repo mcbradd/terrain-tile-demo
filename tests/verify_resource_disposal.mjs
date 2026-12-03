@@ -163,6 +163,7 @@ try {
   const after = binding ? await verifyServedRuntime(base,binding,fetchBytes) : null;
   const report = {
     kind:'integrated-headless-functional-resource-capture',softwareWebGL:true,browser:browser.version(),
+    capturedAt:new Date().toISOString(),
     schema:2,contentId:binding?.contentId ?? null,checkerHash:binding?.checkerHash ?? null,
     contentBinding:{before,after},baselineFrameId:warmed.frameId,transcript,
     viewport:{width,height,dpr:1},baseline:warmed.resources,first,second,

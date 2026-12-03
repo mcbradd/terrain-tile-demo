@@ -53,3 +53,29 @@ test('browser binding hashes bodies received before the timed run and observes l
   assert.equal(read,false);
   right.dispose();
 });
+
+test('late preparation requests drain before the capture boundary',async()=>{
+  const aoi='anza_borrego_01',base='https://example.test/demo/',paths=captureRuntimePrerequisites(aoi);
+  const extra='data/'+aoi+'/layer_track.f32.bin';
+  const binding={contentManifestSha256:checker,runtime:[...paths,extra].map(path=>({path,sha256:hash(path)}))};
+  const page=new EventEmitter();
+  const observer=bindCaptureBrowser(page,base,binding);
+  function start(path){
+    const url=()=>base+path;
+    const request={url};
+    page.emit('request',request);
+    page.emit('response',{request:()=>request,url,status:()=>200,body:async()=>Buffer.from(path)});
+    return request;
+  }
+  for(const path of paths)page.emit('requestfinished',start(path));
+  const ready=observer.beginTiming(aoi);
+  await new Promise(resolve=>setTimeout(resolve,40));
+  const request=start(extra);
+  await new Promise(resolve=>setTimeout(resolve,40));
+  page.emit('requestfinished',request);
+  await ready;
+  const result=observer.endTiming();
+  assert.equal(result.files[extra],hash(extra));
+  assert.equal(result.duringTimingRequests,0);
+  observer.dispose();
+});

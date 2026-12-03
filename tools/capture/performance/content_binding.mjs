@@ -1,5 +1,6 @@
 // Read-only binding of a capture endpoint to an independently supplied frozen manifest.
 import {createHash} from 'node:crypto';
+import {setTimeout as wait} from 'node:timers/promises';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const canonical = value => Array.isArray(value) ? `[${value.map(canonical).join(',')}]` :
@@ -55,6 +56,7 @@ export function bindCaptureBrowser(page, base, binding) {
   const inFlight=new Set(),checked=new Map(),violations=new Set(),reads=new Set();
   const detached={'content-manifest.json':binding.contentManifestSha256};
   let phase='preparing',duringTimingRequests=0;
+  let lastRequest=performance.now();
   function pathOf(url){
     const actual=new URL(url);
     if(actual.origin!==project.origin||!actual.pathname.startsWith(project.pathname))return null;
@@ -68,6 +70,7 @@ export function bindCaptureBrowser(page, base, binding) {
     const path=pathOf(request.url());
     if(!expected.has(path)&&!Object.hasOwn(detached,path))violations.add('browser requested a file outside the frozen runtime');
     inFlight.add(request);
+    lastRequest=performance.now();
   }
   function responseReceived(response){
     if(phase!=='preparing'||!inFlight.has(response.request()))return;
@@ -81,17 +84,22 @@ export function bindCaptureBrowser(page, base, binding) {
     reads.add(task);
     void task.finally(()=>reads.delete(task));
   }
-  function requestEnded(request){inFlight.delete(request);}
+  function requestEnded(request){
+    if(inFlight.delete(request)) lastRequest=performance.now();
+  }
   page.on('request',requestStarted);
   page.on('response',responseReceived);
   page.on('requestfinished',requestEnded);
   page.on('requestfailed',requestEnded);
   return {
     async beginTiming(aoi){
-      // No body processing may overlap with timed frames. The scene has settled at this point.
-      await page.waitForLoadState('networkidle',{timeout:15000});
-      await Promise.all(reads);
-      if(inFlight.size||reads.size||violations.size||captureRuntimePrerequisites(aoi).some(path=>!checked.has(path)))
+      // Playwright's navigation idle milestone can already have fired when a
+      // workload dispatch starts new requests. Wait on these live response sets.
+      const deadline=performance.now()+15_000;
+      while(!violations.size && performance.now()<deadline &&
+        (inFlight.size || reads.size || performance.now()-lastRequest<500)) await wait(25);
+      if(inFlight.size||reads.size||violations.size||performance.now()-lastRequest<500||
+        captureRuntimePrerequisites(aoi).some(path=>!checked.has(path)))
         throw new Error(`Captured browser runtime evidence is incomplete: ${[...violations].join('; ')}`);
       phase='timing';
     },

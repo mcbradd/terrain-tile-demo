@@ -211,6 +211,7 @@ async function debugViews(browser) {
 
 let browser;
 const result={schema:1,kind:'interactive-streaming-diagnostics',scope:'software-browser-observation',
+  capturedAt:new Date().toISOString(),
   contentId:binding?.contentId??null,checkerHash:binding?.checkerHash??null};
 try {
   result.before=binding?await verifyServedRuntime(base,binding,fetchBytes):null;

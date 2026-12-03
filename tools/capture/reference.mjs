@@ -11,6 +11,7 @@ import {evaluateTimingTrace,evaluateSustainedTrace} from './performance/timing.m
 import {REFERENCE_LAYOUT,deviceEvidence,displayEvidence,qualifyReference} from './performance/reference_environment.mjs';
 import {bindCaptureBrowser,validateBinding,verifyServedRuntime} from './performance/content_binding.mjs';
 import {referenceWatchdogMs} from './performance/session.mjs';
+import {prepareWorkbench} from './performance/workbench_setup.mjs';
 
 const {values:o} = parseArgs({options:{base:{type:'string'},aoi:{type:'string'},profile:{type:'string'},
   workload:{type:'string'},out:{type:'string'},device:{type:'string'},suite:{type:'string',default:'functional'},
@@ -91,22 +92,7 @@ try{
   });
   await page.bringToFront();
   const idle=await measureIdleCadence(page);
-  await page.goto(address.href);
-  await page.bringToFront();
-  await page.waitForFunction(({aoi,profile})=>{
-    const v=window.tilepipe;
-    return v?.coverage==='settled'&&v.tile.tile_id===aoi&&v.profile===profile;
-  },{aoi:o.aoi,profile:o.profile},{timeout:60000});
-  if(workload.overlays.includes('state'))await page.getByText('Synthetic replay',{exact:true}).waitFor();
-  await page.evaluate(w=>{
-    const v=window.tilepipe,dispatch=v.workbench.dispatch;
-    dispatch({type:'base-map/change',value:w.baseMap});
-    dispatch({type:'display/preview',value:w.display==='opaque'?'flat-opaque':'optical-additive'});
-    for(const overlay of ['contours','grid','entities','scatter','streams','state'])
-      dispatch({type:'overlay/change',overlay,value:w.overlays.includes(overlay)});
-    if(!v.setBenchmarkHero(w.heroCount?'ent_generator_portable_a':null))throw new Error('Required hero unavailable');
-    v.resetCamera();
-  },workload);
+  await prepareWorkbench(page,address,{aoi:o.aoi,profile:o.profile,workload});
   const observed=await page.evaluate(async()=>{
     const v=window.tilepipe,gl=v.renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info');
     await new Promise(requestAnimationFrame);

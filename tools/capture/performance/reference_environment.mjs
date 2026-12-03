@@ -10,7 +10,7 @@ const isPciId = value => Number.isInteger(value) && value > 0 && value < 0xffff;
 // a separate load and must match the dimensions of this versioned layout.
 export const REFERENCE_LAYOUT = Object.freeze({
   viewport:Object.freeze({width:1920,height:1080,dpr:1}),
-  drawingBuffer:Object.freeze({width:1600,height:885,dpr:1}),
+  drawingBuffer:Object.freeze({width:1600,height:889,dpr:1}),
 });
 
 export async function deviceEvidence(browser) {

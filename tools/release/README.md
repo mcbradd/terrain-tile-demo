@@ -39,7 +39,20 @@ The setup file supplies schema 1 and these fields before measurement:
 - `iteration` selects the `aoi` for the five cold/warm pairs. `disposal` supplies the two distinct AOI/profile contexts `first` and `second` and a fixed `cacheAllowance` for `geometries`, `textures` and `renderTargets`.
 - `experience.browser_versions` pins the independent stable `chrome`, `edge` and `firefox` checks.
 
-The command derives the workload hashes, budgets, selected surfaces, required asset paths and checker fingerprints. It does not launch a browser or qualify a device. Select each sustained case from independently evaluated short traces using the fixed timing ranking. Build the six sustained observation contexts from those choices.
+Run the untimed setup probe against the authenticated, served freeze. Its inputs JSON contains the schema, reference, iteration, disposal and experience sections above. Keep the named hardware and stable-browser versions independently selected before the probe. The probe verifies the served files, exercises all 30 declared workload contexts using software WebGL, and emits a 'reference-setup.json' with the independently planned camera and the exact allocation IDs. It records three consistent frames per case and supplies no timing or hardware qualification.
+
+```powershell
+node tools/release/probe_reference_setup.mjs --base <project-base> --manifest <content-manifest.json> --manifest-sha256 <authenticated-digest> --checker-hash <reference-checker-hash> --inputs <reference-inputs.json> --out <new-probe-directory>
+```
+
+The policy command derives the workload hashes, budgets, selected surfaces, required asset paths and checker fingerprints. It does not launch a browser or qualify a device. Save reference raw captures under '<captures>/w04-<aoi>-<profile>-<b0..b4>/capture.json'. Rank only after all 30 short cases are independently admitted. Use separate capture directories ending in '-sustained' for the six selected runs. Place the verified packed iteration bundle and two raw switching traces in the named role directories.
+
+```powershell
+uv run --locked python tools/release/prepare_measurement_evidence.py rank --candidate <runtime> --policy <policy.json> --captures <captures> --scratch <fresh-scratch> --out <rankings.json>
+uv run --locked python tools/release/prepare_measurement_evidence.py package --candidate <runtime> --policy <policy.json> --captures <captures> --scratch <fresh-scratch> --out <fresh-w04-staging>
+```
+
+Packaging recomputes raw acceptance, rechecks the exact losslessly compacted reference files, and emits 38 measured observations and their role contracts. Merge only the resulting 'evidence/' tree into the supplement. Use 'w04-role-contracts.json' with the independent verifier plan. A failed or incomplete short case leaves a diagnostic in scratch and gives no sustained ranking.
 
 Capture interactive movement, rapid switching and debug views separately from the 30 short timing cases. Use the disposal plan's first AOI/profile, alternate profile and checker hash. Supply the authenticated detached manifest and digest. Store the resulting `streaming-diagnostics.json` under `evidence/samples/w04-switching-streaming/` alongside the 20-cycle `resource-disposal.json`; declare both as raw samples in the same C01 role.
 

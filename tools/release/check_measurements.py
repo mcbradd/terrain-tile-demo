@@ -24,7 +24,7 @@ REFERENCE_CHECKER_FILES = (
     "tools/capture/capture.mjs", "tools/capture/reference.mjs",
     *(f"tools/capture/performance/{name}.mjs" for name in (
         "archive", "content_binding", "queries", "raw_acceptance", "reference_environment",
-        "resources", "session", "timing", "validation", "workloads",
+        "resources", "session", "timing", "validation", "workbench_setup", "workloads",
     )),
     "tools/release/check_measurements.py", "tools/release/check_performance.mjs",
     "tools/release/check_performance_surface.mjs", "tools/release/check_streaming_diagnostics.mjs",
