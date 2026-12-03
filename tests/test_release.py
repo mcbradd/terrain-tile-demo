@@ -182,6 +182,19 @@ def test_freeze_finalize_exact_runtime_and_outer_only_revisions(tmp_path, frozen
     assert third["content_id"] == first["content_id"]
 
 
+def test_public_workflow_inputs_invalidate_frozen_runtime(tmp_path, frozen_tree):
+    repo, _, archive, proof, original = frozen_tree
+    write(repo, "data/public_asset_evidence/workflows.json", b'{"revision":2}')
+    git(repo, "add", "data/public_asset_evidence/workflows.json")
+    git(repo, "commit", "--quiet", "-m", "Change published workflow inputs")
+    current = git(repo, "rev-parse", "HEAD")
+    source = tmp_path / "changed-workflow-source"
+    stage_source(repo, current, source)
+    assert (source / "data/public_asset_evidence/workflows.json").read_bytes() == b'{"revision":2}'
+    with pytest.raises((ReleaseError, EvidenceError)):
+        finalize((repo, source, archive, proof, original), tmp_path / "stale", commit=current)
+
+
 @pytest.mark.parametrize(("change", "error"), [
     ("missing", "missing or incomplete"), ("workload", "stale or failed"), ("checker", "stale or failed"),
     ("samples", "artifact digest mismatch"), ("media_binding", "walkthrough evidence"),
