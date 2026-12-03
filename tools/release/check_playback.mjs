@@ -8,7 +8,7 @@ import {digest,inspectCandidate,projectBase,sha256} from './experience_identity.
 import {launchStableBrowser,STABLE_BROWSERS} from './stable_browser.mjs';
 
 const VIDEO = 'media/walkthrough.mp4';
-const PLAYER = ['walkthrough/index.html','walkthrough/player.js','walkthrough/player.css'];
+const PLAYER = ['walkthrough/index.html','walkthrough/player.js','walkthrough/player.css','walkthrough/transcript.js'];
 const CHAPTERS = ['purpose','asset-workflow','profile-tradeoffs','unity','operations','evidence'];
 const timeout = 14000;
 const round = value => Number(value.toFixed(3));
@@ -166,8 +166,11 @@ async function checkBrowser(name,base,media) {
     assert.equal(saved.suggestedFilename(),'walkthrough.mp4');
     assert.equal(sha256(await readFile(await saved.path())),media.capture.files[VIDEO]);
 
+    const expectedBack = new URL('report/',base);
+    expectedBack.search = new URLSearchParams({aoi,profile,item}).toString();
     const transcriptLink = page.getByRole('link',{name:'Read transcript',exact:true});
     const transcriptUrl = new URL('media/transcript.html',base);
+    transcriptUrl.searchParams.set('returnTo',expectedBack.href);
     assert.equal(await transcriptLink.getAttribute('href'),transcriptUrl.href);
     await transcriptLink.press('Enter');
     await page.waitForURL(transcriptUrl.href);
@@ -181,12 +184,14 @@ async function checkBrowser(name,base,media) {
       await page.locator('#'+id).waitFor();
     }
 
-    await page.goto(playerUrl.href);
+    const transcriptBack = page.getByRole('link',{name:'Back to walkthrough',exact:true});
+    const returnedPlayer = new URL('walkthrough/',base);
+    returnedPlayer.searchParams.set('return',expectedBack.href);
+    await page.waitForFunction(href => document.querySelector('#back-to-walkthrough')?.href === href,returnedPlayer.href,{timeout});
+    await transcriptBack.press('Enter');
+    await page.waitForURL(returnedPlayer.href);
     const back = page.getByRole('link',{name:'Back to evidence',exact:true});
-    const backUrl = new URL(await back.getAttribute('href'));
-    const expectedBack = new URL('report/',base);
-    expectedBack.search = new URLSearchParams({aoi,profile,item}).toString();
-    assert.equal(backUrl.href,expectedBack.href);
+    assert.equal(await back.getAttribute('href'),expectedBack.href);
     await back.press('Enter');
     await page.getByRole('heading',{name:'Evidence',exact:true}).waitFor();
     assert.equal(await page.getByRole('combobox',{name:'Place',exact:true}).inputValue(),aoi);
