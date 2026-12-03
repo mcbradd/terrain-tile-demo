@@ -30,7 +30,7 @@
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "9028a686b02c4058915d8196a481bb59d0fcb1c1ea972ecda229f39041030de9",
+      "sha256": "b402173fdc75f3e4081a0ea6c70e2a508b3d267e459cad01e232fc1343bd5549",
       "texture_bytes": 1048572,
       "tris": 2684,
       "vertices": 3996
@@ -104,7 +104,7 @@
   },
   "revision": 5,
   "schema": 2,
-  "source_blend_sha256": "139856c91df7eca7f3056943573c49c6705d3f3b975483114390406eb37b4744",
+  "source_blend_sha256": "3ae45af7dabda49442c554ff0ac440c58e1d8bc1100856c5d5725ec17dbf1abc",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene"
