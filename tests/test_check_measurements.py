@@ -2,14 +2,13 @@
 
 import copy
 from hashlib import sha256
-import importlib
-from pathlib import Path
 
 import pytest
 
 from tilepipe.cli import build_stages
 from tilepipe.evidence import canonical_bytes
 from tilepipe.release_archive import ReleaseError
+from tools.release import check_measurements
 
 CONTENT, CHECKER, INPUT = "a" * 64, "b" * 64, "c" * 64
 LIMITS = {"p95": 20, "p99": 33.333, "slowFraction": .02, "gpuP95": 12}
@@ -17,9 +16,8 @@ REFERENCE = {"device": "fixture-desktop", "browser": "Chromium", "browserVersion
 
 
 @pytest.fixture
-def tools(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "tools/release"))
-    return importlib.import_module("check_measurements")
+def tools():
+    return check_measurements
 
 
 def write(path, value):

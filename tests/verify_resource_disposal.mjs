@@ -6,15 +6,18 @@ import {extname,resolve,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {build} from 'esbuild';
+import {validateBinding,verifyServedRuntime} from '../tools/capture/performance/content_binding.mjs';
 import {evaluateDisposal,textureResidency} from '../tools/capture/performance/resources.mjs';
 import {launchBrowser} from './verification_browser.mjs';
 
 const {values} = parseArgs({options:{
   site:{type:'string'},base:{type:'string'},out:{type:'string'},width:{type:'string'},height:{type:'string'},
-  'checker-hash':{type:'string'},
+  'checker-hash':{type:'string'},'content-manifest':{type:'string'},
 }});
 if (Boolean(values.site) === Boolean(values.base) || !values.out)
   throw new Error('Use exactly one of --site or --base, and provide --out.');
+if (Boolean(values['checker-hash']) !== Boolean(values['content-manifest']))
+  throw new Error('Pass both --content-manifest and --checker-hash for release evidence.');
 const root = fileURLToPath(new URL('../',import.meta.url));
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json',
   '.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary','.wasm':'application/wasm','.woff2':'font/woff2'};
@@ -36,8 +39,24 @@ if (server) await new Promise(done => server.listen(0,'127.0.0.1',done));
 const base = new URL(values.base ?? `http://127.0.0.1:${server.address().port}${prefix}`);
 assert.equal(base.pathname,prefix);
 
+async function fetchBytes(url, limit) {
+  const response = await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(60_000)});
+  if (!response.ok) throw new Error('Frozen resource probe could not fetch the approved inventory');
+  const buffers = [];
+  let size = 0;
+  for await (const chunk of response.body) {
+    size += chunk.length;
+    if (size > limit) throw new Error('Resource probe response exceeds its bound');
+    buffers.push(chunk);
+  }
+  return Buffer.concat(buffers,size);
+}
+
 let browser;
 try {
+  const manifest = values['content-manifest'] ? JSON.parse(await readFile(values['content-manifest'],'utf8')) : null;
+  const binding = manifest && validateBinding(manifest,manifest.content_id,values['checker-hash']);
+  const before = binding ? await verifyServedRuntime(base,binding,fetchBytes) : null;
   const source = await build({bundle:true,write:false,stdin:{resolveDir:root,contents:[
     "import {createResourceInventory} from './viewer/src/resource_inventory.js';",
     "import {textureResidency} from './tools/capture/performance/resources.mjs';",
@@ -53,14 +72,6 @@ try {
   await page.route(probeUrl,route => route.fulfill({contentType:'text/javascript',body:source.outputFiles[0].text}));
   base.searchParams.set('profile','workstation');
   await page.goto(base.href);
-  let contentId = null;
-  if (values['checker-hash']) {
-    assert.match(values['checker-hash'], /^[a-f0-9]{64}$/);
-    const manifest = await page.request.get(new URL('content-manifest.json',base));
-    assert.equal(manifest.status(),200,'A release resource probe requires a frozen runtime');
-    contentId = (await manifest.json()).content_id;
-    assert.match(contentId,/^[a-f0-9]{64}$/);
-  }
   await page.waitForFunction(() => window.tilepipe?.rendererResources && window.tilepipe?.workbench);
   await page.addScriptTag({url:probeUrl});
   await page.evaluate(() => {
@@ -149,9 +160,11 @@ try {
   const transcript = await page.evaluate(({first,last}) => window.resourceHistory
     .filter(frame => frame.frameId >= first && frame.frameId <= last),
     {first:warmed.frameId,last:cycles.at(-1).returnedFrameId});
+  const after = binding ? await verifyServedRuntime(base,binding,fetchBytes) : null;
   const report = {
     kind:'integrated-headless-functional-resource-capture',softwareWebGL:true,browser:browser.version(),
-    schema:2,contentId,checkerHash:values['checker-hash'] ?? null,baselineFrameId:warmed.frameId,transcript,
+    schema:2,contentId:binding?.contentId ?? null,checkerHash:binding?.checkerHash ?? null,
+    contentBinding:{before,after},baselineFrameId:warmed.frameId,transcript,
     viewport:{width,height,dpr:1},baseline:warmed.resources,first,second,
     cycles,disposal:verified,frames,
     browserErrors:errors,

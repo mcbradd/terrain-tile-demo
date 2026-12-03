@@ -10,7 +10,7 @@ from tilepipe.evidence import canonical_bytes, parse_json
 from tilepipe.release_archive import ReleaseError, digest_file, require_digest
 from tilepipe.release_unity import AOIS
 
-from check_iteration import verify_iteration
+from tools.release.check_iteration import verify_iteration
 
 ROOT = Path(__file__).resolve().parents[2]
 PROFILES = ("workstation", "mobile_ar", "integrated_laptop")
@@ -144,6 +144,10 @@ def _timed(candidate, observations, performance, scratch):
 def _disposal_plan(candidate, performance):
     plan = {**performance["disposal"], "contentId": performance["contentId"]}
     require_digest(plan["checkerHash"], "G6 disposal checker hash")
+    manifest = parse_json((candidate / "content-manifest.json").read_bytes())
+    _check(manifest["kind"] == "content" and manifest["content_id"] == plan["contentId"],
+           "G6 disposal plan does not identify the verified frozen content")
+    plan["runtimeFiles"] = sum(row["scope"] == "runtime" for row in manifest["files"])
     first, second = plan["first"], plan["second"]
     _check(first["aoi"] != second["aoi"] and first["profile"] != second["profile"],
            "G6 disposal probe must switch both AOI and profile")

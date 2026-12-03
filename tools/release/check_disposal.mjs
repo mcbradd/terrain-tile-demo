@@ -25,6 +25,11 @@ export function checkDisposal(raw, plan) {
       !denseArray(cycles) || cycles.length !== 20) {
     return {status:'fail',errors:['missing_or_stale_resource_transcript']};
   }
+  if (!natural(plan.runtimeFiles) || plan.runtimeFiles === 0 || !['before','after'].every(phase => {
+    const binding = raw.contentBinding?.[phase];
+    return binding?.contentId === plan.contentId && binding.checkerHash === plan.checkerHash &&
+      binding.verifiedRuntimeFiles === plan.runtimeFiles;
+  })) return {status:'fail',errors:['unbound_resource_inventory']};
   const firstId = raw.baselineFrameId;
   const frames = new Map();
   const peakBytes = {};
