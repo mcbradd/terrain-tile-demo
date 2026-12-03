@@ -365,8 +365,11 @@ class PagesPublisher:
         original_names = {row["name"] for row in attempt["stages"]}
         originals = attempt["stages"]
         if current and current["sequence"] == attempt["sequence"]:
-            identity_keys = ("version", "sourceCommit", "runUrl", "sequence", "contentId", "releaseId")
+            identity_keys = ("version", "sourceCommit", "runUrl", "sequence")
+            existing_ids = (current.get("contentId"), current.get("releaseId"))
+            checked_ids = (attempt["contentId"], attempt["releaseId"])
             _require(all(current.get(key) == attempt.get(key) for key in identity_keys)
+                     and existing_ids in (checked_ids, (None, None))
                      and [row for row in current["stages"] if row["name"] in original_names] == originals,
                      "same-sequence public attempt differs from the authenticated original stages")
             originals = current["stages"]
@@ -374,7 +377,8 @@ class PagesPublisher:
         projected = [row for row in originals if row["name"] not in new_names]
         projected.extend({"name": name, "outcome": status} for name, status in stages.items())
         outcome = "failed" if any(row["outcome"] != "succeeded" for row in projected) else "succeeded"
-        if current and current["sequence"] == attempt["sequence"] and current["stages"] == projected and current["outcome"] == outcome:
+        if (current and current["sequence"] == attempt["sequence"] and current["stages"] == projected
+                and current["outcome"] == outcome and existing_ids == checked_ids):
             return False
         self.git.add_pointer(entries, ATTEMPT_PATH, {**attempt, "stages": projected, "outcome": outcome, "capturedAt": self.now()})
         return True
@@ -468,7 +472,8 @@ class PagesPublisher:
             self.git.add_pointer(entries, VERIFIED_PATH, verified["verified"])
             stages = {"publication": "succeeded", "verify_live": "failed", "rollback": "succeeded"} if restored else {
                 "publication": "succeeded", "verify_live": "succeeded"}
-            self._amend_attempt(entries, attempt, stages)
+            if attempt is not None:
+                self._amend_attempt(entries, attempt, stages)
             next_tip = self.git.commit(head, entries, "Record observed public deployment verification")
             try:
                 return self.git.advance(head, next_tip)
@@ -550,10 +555,12 @@ class PagesPublisher:
                 raise LostSelection("failed candidate no longer owns the public selection")
             try:
                 if decision == "no-verified-predecessor":
+                    _require(attempt is not None, "controlled recovery requires an exact verified predecessor")
                     return self._legacy_restore(head, entries, current, attempt)
                 prior = self.retained(restoring["active"])
                 if decision == "restoring":
-                    self._amend_attempt(entries, attempt, {"publication": "succeeded", "verify_live": "failed"})
+                    if attempt is not None:
+                        self._amend_attempt(entries, attempt, {"publication": "succeeded", "verify_live": "failed"})
                     restoring = self._write_selection(head, entries, self.git.candidate_entries(prior), restoring,
                                                        "Select exact retained predecessor after live failure")
                 live, required = self._verify(prior, restoring)
@@ -594,12 +601,91 @@ class PagesPublisher:
         except LostSelection:
             raise
         except ReleaseError:
-            try:
-                self._record_incomplete_recovery(selected, attempt)
-            except ReleaseError:
-                # Retain the local failure even if the public status pointer is unavailable.
-                pass
+            if attempt is not None:
+                try:
+                    self._record_incomplete_recovery(selected, attempt)
+                except ReleaseError:
+                    # Retain the local failure even if the public status pointer is unavailable.
+                    pass
             return {"status": "unverified"}
+
+    def _rehearsal_owner(self, entries, active, sequence):
+        latest = self.git.pointer(entries, ATTEMPT_PATH)
+        if active is None or active["attemptSequence"] != sequence or (latest is not None and latest["sequence"] > sequence):
+            raise LostSelection("the authenticated attempt no longer owns the rollback rehearsal slot")
+
+    def _rehearsal_select(self, target, expected, marker, leg):
+        sequence = marker["sequence"]
+        for _ in range(3):
+            head, entries, state = self._latest_state()
+            active = state["active"]
+            self._rehearsal_owner(entries, active, sequence)
+            if token(state) != expected or active["transition"] != "verified":
+                raise LostSelection("verified release changed before the planned rehearsal transition")
+            _require(_identity_matches(active, marker["candidate" if leg == "restore_predecessor" else "predecessor"]),
+                     "rehearsal no longer selects the exact verified branch identity")
+            selected = {**target.identity, "transition": "pending", "attemptSequence": sequence,
+                        "priorToken": list(expected), "predecessor": state["verified"], "deploymentCommit": None,
+                        "rehearsal": {**marker, "leg": leg}}
+            pending = {**state, "generation": state["generation"] + 1, "active": selected}
+            try:
+                return self._write_selection(head, entries, self.git.candidate_entries(target), pending,
+                                             f"Select exact checked bytes for {leg.replace('_', ' ')}")
+            except LostSelection:
+                continue
+        raise LostSelection("rollback rehearsal did not win the public branch compare-and-swap")
+
+    def _rehearsal_verify(self, checked, selected, leg):
+        try:
+            live, required = self._verify(checked, selected)
+        except LostSelection:
+            raise
+        except ReleaseError:
+            rollback = {"status": "unverified"}
+            if selected["active"]["transition"] == "pending":
+                rollback = self._recovery_result(selected, None, lambda: self._restore(selected, None))
+            raise PublicationFailed({"status": "failed", "failureStage": leg, **checked.identity,
+                                     "rollback": rollback}) from None
+        self._record_verified(selected, live, required, None)
+        return {"status": "verified", "live": live, "statusPointer": self._check_status_live(selected, checked)}
+
+    def rehearse(self, checked, attempt, *, expected, predecessor_observed=lambda _receipt: None):
+        """Restore verified A and redeploy the exact verified B under the same authenticated attempt."""
+        self._transport()
+        sequence = self._check_attempt(checked, attempt)
+        _live_inventory(checked)
+        _, entries, state = self._latest_state()
+        if token(state) != expected:
+            raise LostSelection("public selection changed before the rollback rehearsal")
+        active = state["active"]
+        self._rehearsal_owner(entries, active, sequence)
+        saved = active.get("rehearsal", {})
+        if saved.get("leg") == "restore_predecessor":
+            # Resume only the same interrupted A leg. A pending B redeployment uses ordinary --resume.
+            marker = {key: value for key, value in saved.items() if key != "leg"}
+            _require(marker["sequence"] == sequence and marker["candidate"] == checked.identity
+                     and state["generation"] == marker["startGeneration"] + 1
+                     and _identity_matches(active, marker["predecessor"])
+                     and active["transition"] in {"pending", "verified"}
+                     and active["predecessor"] is not None and _identity_matches(active["predecessor"], checked.identity),
+                     "interrupted rollback rehearsal does not match its authenticated generation and releases")
+            prior = self.retained(marker["predecessor"])
+            restoring = state
+        else:
+            _require(active["transition"] == "verified" and _identity_matches(active, checked.identity),
+                     "rollback rehearsal requires the exact current verified checked candidate")
+            prior_identity = state["previousVerified"]
+            _require(prior_identity is not None and prior_identity["releaseId"] != checked.identity["releaseId"],
+                     "rollback rehearsal requires a distinct previously verified checked predecessor")
+            prior = self.retained(prior_identity)
+            marker = {"sequence": sequence, "startGeneration": state["generation"],
+                      "candidate": checked.identity, "predecessor": prior.identity}
+            restoring = self._rehearsal_select(prior, expected, marker, "restore_predecessor")
+        restored = self._rehearsal_verify(prior, restoring, "restore_predecessor")
+        predecessor_observed(restored)
+        reselected = self._rehearsal_select(checked, token(restoring), marker, "redeploy_candidate")
+        redeployed = self._rehearsal_verify(checked, reselected, "redeploy_candidate")
+        return {"status": "rehearsed", "restored": restored, "redeployed": redeployed}
 
     def publish(self, checked, attempt, *, expected, resume=False, restore=False):
         """Select a trusted checked archive or resume its exact active transition."""

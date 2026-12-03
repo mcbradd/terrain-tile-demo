@@ -168,6 +168,25 @@ def test_pending_content_and_committed_verified_state_have_public_only_ancestry(
     assert repeated["status"] == "verified" and git_branch.head() == result["statusPointer"]["commit"]
 
 
+def test_authenticated_checked_identity_may_only_fill_missing_same_attempt_ids(branch, retained):
+    make, find = retained
+    checked, attempt = make("A", 23)
+    publisher, _ = engine(branch, find)
+    git_branch, initial, _ = branch
+    entries = git_branch.entries(initial)
+    no_ids = {**attempt, "contentId": None, "releaseId": None}
+    git_branch.add_pointer(entries, ATTEMPT_PATH, no_ids)
+    stages = {"publication": "succeeded", "verify_live": "succeeded"}
+    assert publisher._amend_attempt(entries, attempt, stages)
+    projected = git_branch.pointer(entries, ATTEMPT_PATH)
+    assert projected["contentId"] == checked.identity["contentId"]
+    assert projected["stages"][:2] == no_ids["stages"]
+    assert not publisher._amend_attempt(entries, attempt, stages)
+    git_branch.add_pointer(entries, ATTEMPT_PATH, {**attempt, "releaseId": "f" * 64})
+    with pytest.raises(ReleaseError, match="exact authenticated|same-sequence public attempt"):
+        publisher._amend_attempt(entries, attempt, stages)
+
+
 def test_first_failed_publication_restores_legacy_without_verified_claim(branch, retained):
     make, find = retained
     checked, attempt = make("A", 23)
@@ -212,6 +231,39 @@ def test_failed_successor_restores_retained_checked_predecessor_without_rebuild(
     assert git_branch.pointer(public, VERIFIED_PATH)["candidateSha256"] == old.identity["candidateSha256"]
     assert git_branch.pointer(public, ATTEMPT_PATH)["stages"][-2:] == [
         {"name": "verify_live", "outcome": "failed"}, {"name": "rollback", "outcome": "succeeded"}]
+
+
+def test_verified_predecessor_rehearsal_redeploys_same_checked_candidate(branch, retained):
+    make, find = retained
+    old, attempt_a = make("A", 23)
+    new, attempt_b = make("B", 24)
+    publisher, _ = engine(branch, find)
+    git_branch, _, _ = branch
+    publisher.publish(old, attempt_a, expected=(None, 0))
+    with pytest.raises(ReleaseError, match="distinct previously verified"):
+        publisher.rehearse(old, attempt_a, expected=(old.identity["releaseId"], 1))
+    initial = publisher.publish(new, attempt_b, expected=(old.identity["releaseId"], 1))
+    attempt_before = git_branch.pointer(git_branch.entries(git_branch.head()), ATTEMPT_PATH)
+
+    def interrupted_after_restore(_receipt):
+        raise RuntimeError("fixture interrupted after verified predecessor before redeploying")
+
+    with pytest.raises(RuntimeError, match="interrupted after verified predecessor"):
+        publisher.rehearse(new, attempt_b, expected=(new.identity["releaseId"], 2),
+                           predecessor_observed=interrupted_after_restore)
+    restored_token = publisher.current_token()
+    assert restored_token == (old.identity["releaseId"], 3)
+    receipts = []
+    result = publisher.rehearse(new, attempt_b, expected=restored_token, predecessor_observed=receipts.append)
+    assert result["status"] == "rehearsed" and receipts == [result["restored"]]
+    assert result["restored"]["live"]["candidateSha256"] == old.identity["candidateSha256"]
+    assert result["redeployed"]["live"]["candidateSha256"] == initial["live"]["candidateSha256"]
+    assert result["redeployed"]["live"]["generation"] == 4
+    entries = git_branch.entries(git_branch.head())
+    deployment = git_branch.pointer(entries, DEPLOYED_PATH)
+    assert deployment["active"]["releaseId"] == new.identity["releaseId"]
+    assert deployment["previousVerified"]["releaseId"] == old.identity["releaseId"]
+    assert git_branch.pointer(entries, ATTEMPT_PATH) == attempt_before
 
 
 def test_stale_branch_update_fails_without_overwriting_concurrent_pointer(branch, tmp_path):

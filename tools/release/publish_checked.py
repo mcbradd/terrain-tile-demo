@@ -133,6 +133,7 @@ def main():
     action.add_argument("--publish", action="store_true")
     action.add_argument("--resume", action="store_true")
     action.add_argument("--restore", action="store_true", help="restore only if this exact candidate still owns the pending generation")
+    action.add_argument("--rehearse", action="store_true", help="restore the distinct verified predecessor, then redeploy this exact verified candidate")
     args = parser.parse_args()
     out, store = args.proof_out.resolve(), args.retention.resolve()
     if out.exists() or out.is_relative_to(store) or store.is_relative_to(out):
@@ -158,13 +159,19 @@ def main():
             browser=lambda candidate, base, generation: _browser_smoke(candidate, base, generation, out))
         current = publisher.current_token()
         try:
-            outcome = publisher.publish(checked, attempt, expected=current, resume=args.resume, restore=args.restore)
+            if args.rehearse:
+                predecessor = out / "rollback-rehearsal-predecessor.json"
+                outcome = publisher.rehearse(checked, attempt, expected=current,
+                    predecessor_observed=lambda receipt: predecessor.write_bytes(canonical_bytes(receipt)))
+            else:
+                outcome = publisher.publish(checked, attempt, expected=current, resume=args.resume, restore=args.restore)
         except PublicationFailed as failure:
             (out / "publication-result.json").write_bytes(canonical_bytes(failure.receipt))
             print("Release failed live verification. See the guarded recovery result.", file=sys.stderr)
             return 1
     (out / "publication-result.json").write_bytes(canonical_bytes(outcome))
-    print(f'Verified live release {checked.identity["releaseId"]}')
+    result = "Rehearsed rollback and verified live release" if args.rehearse else "Verified live release"
+    print(f'{result} {checked.identity["releaseId"]}')
     return 0
 
 
