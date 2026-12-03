@@ -85,7 +85,15 @@ try {
     return route.fulfill({body,contentType:path.endsWith('.json') ? 'application/json' : 'text/plain'});
   });
 
-  await page.goto(entry.href);
+  await page.goto(entry.href,{waitUntil:'domcontentloaded'});
+  async function settledContext() {
+    await page.waitForFunction(({aoi,profile}) => {
+      const state = window.tilepipe?.workbench?.getState();
+      return state?.contextRequest.status === 'ready' && state.renderedContext?.coverage === 'settled' &&
+        state.renderedContext.aoi === aoi && state.renderedContext.contentProfile === profile &&
+        state.renderedContext.generation === state.contextRequest.generation;
+    },{aoi,profile});
+  }
   await page.getByRole('heading',{name:'Evidence',exact:true}).waitFor();
   await page.getByText(aoi+' · '+profile,{exact:true}).waitFor();
   await page.getByText('Verification pending',{exact:true}).waitFor();
@@ -116,8 +124,12 @@ try {
   assert.equal(await rows.nth(2).locator('time').textContent(),after);
   assert.equal(await page.getByRole('link',{name:'Attempt run details'}).getAttribute('href'),attemptB.runUrl);
   latest = null;
+  // Canonical query URLs are written only after the requested surface settles.
+  // Before then Back may correctly restore the original AOI-in-path entry.
+  await settledContext();
   await page.getByRole('button',{name:'Scene',exact:true}).click();
-  await page.goBack();
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await settledContext();
   await page.getByText('Latest attempt unavailable · last known result',{exact:true}).waitFor();
   await page.getByText('Last known outcome: failed',{exact:true}).waitFor();
   assert.equal(await rows.nth(2).locator('time').textContent(),after);
@@ -148,7 +160,7 @@ try {
   await reloadStatus();
   await page.getByText('Current release verification unavailable',{exact:true}).waitFor();
   assert.equal(await rows.nth(0).locator('.wb-full-hash').textContent(),b.identity.releaseId);
-  await page.reload();
+  await page.reload({waitUntil:'domcontentloaded'});
   await page.getByText('Restoration pending',{exact:true}).waitFor();
   assert.equal(await rows.nth(0).locator('.wb-full-hash').textContent(),a.identity.releaseId);
   lastVerified = {...verifiedA,verifiedAt:restoredAt};
@@ -165,21 +177,21 @@ try {
   assert.equal(await page.getByRole('link',{name:'Recorded Blender validation and export'}).count(),0);
   await page.getByRole('button',{name:'Evidence',exact:true}).click();
   badIndex = true;
-  await page.reload();
+  await page.reload({waitUntil:'domcontentloaded'});
   await page.getByText('Some evidence downloads are unavailable',{exact:true}).waitFor();
   await page.getByText('Verified',{exact:true}).waitFor();
   assert.equal(await page.getByRole('heading',{name:'Fixture build verification'}).count(),0);
 
   badIndex = false;
   badChecksum = true;
-  await page.reload();
+  await page.reload({waitUntil:'domcontentloaded'});
   await page.getByText('Current release verification unavailable',{exact:true}).waitFor();
   await page.locator('.wb-evidence-release-row').nth(1).locator('time').waitFor();
   assert.equal(await rows.nth(0).locator('.wb-full-hash').count(),0);
   assert.equal(await rows.nth(1).locator('.wb-full-hash').textContent(),a.identity.releaseId);
   badChecksum = false;
   wrongSource = true;
-  await page.reload();
+  await page.reload({waitUntil:'domcontentloaded'});
   await page.getByText('Current release verification unavailable',{exact:true}).waitFor();
   await page.locator('.wb-evidence-release-row').nth(1).locator('time').waitFor();
   assert.equal(await rows.nth(0).locator('.wb-full-hash').count(),0);

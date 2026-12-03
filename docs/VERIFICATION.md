@@ -1,5 +1,11 @@
 # Verification log
 
+## Open verification failures
+
+Hosted [run 47134049156](https://github.com/mcbradd/terrain-tile-demo/actions/runs/47134049156), source `a640229`, finished with 833 passing tests, 12 declared skips and one report-reload timeout. A local rerun also exposed a test assumption about when a nested report URL becomes canonical. The corrected test retains the release-state assertions and waits for the requested rendered context; it still needs hosted confirmation.
+
+The same source's Unity startup timing screenshot showed the engine splash. That receipt does not establish usable-scene startup. A presentation-fenced correction is undergoing fresh build and image verification. These failures remain release holds; successful component checks do not establish final deployment readiness.
+
 ## Agent checks on 2026-12-03
 
 | Scope | Observed result |
