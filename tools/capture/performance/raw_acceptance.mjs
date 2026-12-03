@@ -31,6 +31,13 @@ export function evaluateRawCapture(raw,plan) {
     !denseArray(raw.errors)||raw.errors.length)fail('capture_not_successful_reference');
   for(const key of ['contentId','checkerHash','workloadHash','activeSurfaceId','aoi','profile'])
     if(raw?.[key]!==plan[key])fail('capture_identity_mismatch');
+  for(const stage of ['before','after']) {
+    const binding=raw?.contentBinding?.[stage];
+    if(binding?.contentId!==plan.contentId||binding?.checkerHash!==plan.checkerHash||
+      !Number.isSafeInteger(binding?.verifiedRuntimeFiles)||binding.verifiedRuntimeFiles<1||
+      binding.verifiedRuntimeFiles!==raw?.contentBinding?.before?.verifiedRuntimeFiles)
+      fail('capture_runtime_bytes_unbound');
+  }
   if(raw?.workload?.id!==workload.id)fail('workload_identity_mismatch');
   if(createHash('sha256').update(JSON.stringify(raw?.workload??null)).digest('hex')!==workloadHash)
     fail('workload_payload_mismatch');

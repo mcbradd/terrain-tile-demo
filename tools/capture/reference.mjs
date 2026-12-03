@@ -1,6 +1,6 @@
 // Explicit local measurement entry point. No uploads and no automatic reference certification.
 import {parseArgs} from 'node:util';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
 import {hostname,platform,release,cpus} from 'node:os';
 import {createHash} from 'node:crypto';
@@ -9,17 +9,22 @@ import {chromium} from 'playwright';
 import {AOIS,PROFILES,WORKLOADS} from './performance/workloads.mjs';
 import {evaluateTimingTrace,evaluateSustainedTrace} from './performance/timing.mjs';
 import {REFERENCE_LAYOUT,deviceEvidence,displayEvidence,qualifyReference} from './performance/reference_environment.mjs';
+import {validateBinding,verifyServedRuntime} from './performance/content_binding.mjs';
 
 const {values:o} = parseArgs({options:{base:{type:'string'},aoi:{type:'string'},profile:{type:'string'},
   workload:{type:'string'},out:{type:'string'},device:{type:'string'},suite:{type:'string',default:'functional'},
-  sustain:{type:'string',default:'0'},help:{type:'boolean'}}});
-if(o.help){console.log('node tools/capture/capture.mjs --base URL --aoi ID --profile ID --workload B0..B4 --out DIR --suite functional|reference --device LABEL [--sustain 300]');process.exit(0);}
+  sustain:{type:'string',default:'0'},'content-manifest':{type:'string'},'checker-hash':{type:'string'},help:{type:'boolean'}}});
+if(o.help){console.log('node tools/capture/capture.mjs --base URL --aoi ID --profile ID --workload B0..B4 --out DIR --suite functional|reference --device LABEL [--sustain 300] [--content-manifest FILE --checker-hash SHA256]');process.exit(0);}
 const workload=WORKLOADS.find(w=>w.id===o.workload),seconds=Number(o.sustain);
 if(!workload||!AOIS.includes(o.aoi)||!PROFILES.includes(o.profile)||!o.out||!o.device?.trim()||
   !['functional','reference'].includes(o.suite)||![0,300].includes(seconds))throw new Error('Invalid required capture arguments; use --help');
 const address=new URL(o.base);
 if(!['http:','https:'].includes(address.protocol)||address.username||address.password||address.search||address.hash)
   throw new Error('Capture base must be an HTTP(S) project directory');
+const base=new URL(address);
+const manifest=o['content-manifest']?JSON.parse(await readFile(o['content-manifest'],'utf8')):null;
+const binding=manifest?validateBinding(manifest,manifest.content_id,o['checker-hash']):null;
+if(o.suite==='reference'&&!binding)throw new Error('Reference capture requires --content-manifest and --checker-hash');
 address.searchParams.set('aoi',o.aoi);address.searchParams.set('profile',o.profile);
 const output=resolve(o.out);
 await mkdir(dirname(output),{recursive:true});
@@ -27,6 +32,18 @@ await mkdir(output,{recursive:false}); // Never overwrite a prior observation.
 const software=o.suite==='functional';
 const errors=[];
 let browser,environment;
+
+async function fetchBytes(url,limit) {
+  const response=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(60000)});
+  if(!response.ok)throw new Error(`Frozen runtime fetch failed: ${response.status}`);
+  const chunks=[];let bytes=0;
+  for await(const chunk of response.body){
+    bytes+=chunk.length;
+    if(bytes>limit)throw new Error('Frozen runtime response exceeds capture bound');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
 
 async function measureIdleCadence(page) {
   return page.evaluate(() => new Promise((resolve,reject) => {
@@ -50,6 +67,7 @@ async function measureIdleCadence(page) {
 }
 
 try{
+  const bindingBefore=binding?await verifyServedRuntime(base,binding,fetchBytes):null;
   const bundle=await build({stdin:{resolveDir:process.cwd(),contents:
     "export {captureSession} from './tools/capture/performance/session.mjs';\n"+
     "export {createResourceInventory} from './viewer/src/resource_inventory.js';"},bundle:true,format:'iife',
@@ -123,13 +141,16 @@ try{
     }
   },{environment,expected,durationMs:seconds*1000});
   const captured=outcome.capture;
+  const bindingAfter=binding?await verifyServedRuntime(base,binding,fetchBytes):null;
   const result={version:1,kind:'raw-renderer-capture',capturedAt:new Date().toISOString(),
+    contentId:binding?.contentId??null,checkerHash:binding?.checkerHash??null,
+    contentBinding:{before:bindingBefore,after:bindingAfter},
     aoi:o.aoi,profile:o.profile,workload,workloadHash:createHash('sha256').update(JSON.stringify(workload)).digest('hex'),
     scope:o.suite,activeSurfaceId:observed.surface.active_surface_id,errors,...captured,
     captureFailure:outcome.error,
     timing:outcome.error?{status:'unavailable',unavailable:[outcome.error.code]}:
       seconds?evaluateSustainedTrace(captured.trace):evaluateTimingTrace(captured.trace),
-    releaseAcceptance:'unverified: requires frozen content binding, workload/resource checks and reference environment'};
+    releaseAcceptance:'unverified: independent candidate gates must accept raw workload, resources and reference environment'};
   await writeFile(resolve(output,'capture.json'),JSON.stringify(result)+'\n');
   if(outcome.error)throw new Error(outcome.error.message);
   await page.screenshot({path:resolve(output,'capture.png')});

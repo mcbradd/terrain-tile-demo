@@ -32,6 +32,7 @@ function fixture(){
   const frames=samples.slice(0,600).map((s,i)=>({frameId:String(s.frameId),queryId:`query-${s.frameId}`,
     startMs:s.timestampMs,intervalMs:samples[i+1].timestampMs-s.timestampMs,foreground:true,gpuStatus:'valid',gpuMs:2}));
   const raw={version:1,kind:'raw-renderer-capture',scope:'reference',...plan,workload:WORKLOADS[0],errors:[],
+    contentBinding:Object.fromEntries(['before','after'].map(stage=>[stage,{contentId:hash,checkerHash:hash,verifiedRuntimeFiles:2}])),
     trace:{environment,warmupFrames:60,frames,schedule:frames.map(({frameId,queryId})=>({frameId,queryId}))},
     samples:samples.slice(0,600),terminalSample:samples[600],queryRecords:[
       ...Array.from({length:60},(_,i)=>({frameId:String(i+1),queryId:`query-${i+1}`})),
@@ -54,7 +55,8 @@ test('one concealed mid-run change fails despite green cached summary',()=>{
 });
 test('qualification is recomputed and stale identity or software scope cannot pass',()=>{
   for(const mutate of [r=>r.scope='functional',r=>r.contentId='b'.repeat(64),
-    r=>r.trace.environment.hardwareEvidence={devices:[]},r=>r.trace.environment.idleCadence.refreshHz=30]){
+    r=>r.trace.environment.hardwareEvidence={devices:[]},r=>r.trace.environment.idleCadence.refreshHz=30,
+    r=>delete r.contentBinding,r=>r.contentBinding.after.contentId='b'.repeat(64)]){
     const {raw,plan}=fixture();mutate(raw);assert.notEqual(evaluateRawCapture(raw,plan).status,'pass');
   }
 });
