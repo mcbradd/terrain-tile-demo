@@ -218,11 +218,16 @@ def _parser(stage_names) -> argparse.ArgumentParser:
     p = cmd("measurements", "store device bench.json files in docs/measurements and write site/report/measurements.html")
     p.add_argument("files", nargs="*", type=Path, help="bench.json files saved from the viewer's bench mode")
     cmd("licenses", "write the third-party license table of PROVENANCE.md from installed package metadata")
+    from tilepipe import asset_cli
+    asset_cli.configure(cmd("asset", "validate, register, and promote versioned assets"))
     return ap
 
 
 def _dispatch(a, root: Path) -> int:
     from tilepipe import config
+    if a.command == "asset":
+        from tilepipe import asset_cli
+        return asset_cli.run(a, root)
     aoi = getattr(a, "aoi", None)
     if aoi is not None or a.command in ("fetch", "build", "validate", "site", "all", "scene", "health"):
         aoi = config.load_aoi(root, aoi or config.default_aoi(root))["id"]
