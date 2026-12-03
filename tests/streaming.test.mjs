@@ -48,3 +48,25 @@ test('queued requests follow explicit coverage priority and close disposes late 
  scheduler.close();assert.equal((await low).status,'canceled');held[1].resolve('late');
  assert.equal((await high).status,'canceled');assert.deepEqual(disposed,['late']);
 });
+
+test('movement reprioritizes only queued requests in the current generation',async()=>{
+ const started=[];
+ const scheduler=new ChunkScheduler({maxInflight:1,load:d=>new Promise(resolve=>started.push({id:d.chunkId,resolve})),dispose:()=>{}});
+ const abandoned=scheduler.begin(context);
+ const active=scheduler.begin(context);
+ const ids=['held','initial-near','after-pan-near','remaining'];
+ const results=ids.map((id, index)=>scheduler.request(descriptor(active.generation,id),{priority:10-index}));
+ const pan=new Map([['after-pan-near',100]]);
+ assert.equal(scheduler.reprioritize(abandoned,pan),false);
+ assert.equal(scheduler.reprioritize(active,pan),true);
+ assert.deepEqual(started.map(row=>row.id),['held']);
+ started[0].resolve('first');
+ await results[0];await tick();
+ assert.deepEqual(started.map(row=>row.id),['held','after-pan-near']);
+ assert.equal(scheduler.snapshot().inflight,1);
+ for(let n=1;n<4;n++) {
+   started[n].resolve(started[n].id);
+   await tick();
+ }
+ assert.ok((await Promise.all(results)).every(row=>row.generation===active.generation&&row.status==='ready'));
+});

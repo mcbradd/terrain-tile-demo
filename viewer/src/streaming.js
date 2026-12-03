@@ -44,6 +44,15 @@ export class ChunkScheduler {
     this.pump();
     return promise;
   }
+  reprioritize(context, priorities) {
+    if (context !== this.context || !context || this.queue.length < 2) return false;
+    for (const job of this.queue) {
+      const priority = priorities.get(job.descriptor.chunkId);
+      if (Number.isFinite(priority)) job.priority = priority;
+    }
+    this.queue.sort((a, b) => b.priority - a.priority);
+    return true;
+  }
   finish(job, result) {
     if (this.requests.get(job.key) === job.promise) this.requests.delete(job.key);
     job.resolve({...result, generation: job.context.generation, chunkId: job.descriptor.chunkId,

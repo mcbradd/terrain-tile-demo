@@ -15,6 +15,8 @@ def test_frozen_source_contains_the_visitor_capture_transitive_inputs(tmp_path):
         "viewer/src/ui/visitor_capture.js",
         "tools/capture/performance/session.mjs",
         "tools/capture/performance/queries.mjs",
+        "tools/capture/performance/resources.mjs",
+        "tools/capture/performance/validation.mjs",
     )
     capture_checker = "tools/capture/performance/raw_acceptance.mjs"
     for name in (*runtime, capture_checker):

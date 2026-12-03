@@ -22,6 +22,9 @@ import { createXrPresentation } from './ui/display/xr-presentation.js';
 import { createBackdropTexture } from './ui/display/backdrop-texture.js';
 import { createTerrainView } from './ui/scene/camera-bridge.js';
 import { ChunkScheduler } from './streaming.js';
+import { observeTerrainTransfers } from './streaming_telemetry.js';
+import { createResourceInventory } from './resource_inventory.js';
+import { textureResidency } from '../../tools/capture/performance/resources.mjs';
 import { parseReplay } from './replay.js';
 import { loadSourceAnalysis } from './ui/scene/source-grid.js';
 import { showWorkbenchRecovery } from './ui/recovery.js';
@@ -868,6 +871,7 @@ function frame(timestampMs,xrFrame) {
   viewer.controls.update();
   if (!viewer.tile || !viewer.look) return;
   cam.updateMatrixWorld();
+  updateStreamingPriority();
   updateStems();
   layers.tick(performance.now()); // D-26 track replay
   if (viewer.debug === 'overdraw') {
@@ -1279,8 +1283,25 @@ function workbenchStation(item,context) {
   return instance ? {x:instance.entry.x,z:instance.entry.z,label:item.details?.name ?? item.id} : null;
 }
 
-function describeContext(tile,aoi,activeSurfaceId,coverage,receivedBytes,selectionError) {
+function contentTextureEstimate() {
+  const inventory = createResourceInventory();
+  try {
+    const observation = inventory.snapshot(rendererResources());
+    if (observation.status !== 'current') return undefined;
+    const bytes = observation.textures.filter(row => row.scope !== 'overhead')
+      .reduce((total,row) => total + textureResidency(row),0);
+    return bytes.toLocaleString('en-US') + ' B content texture estimate at commit';
+  } catch {
+    return undefined;
+  } finally {
+    inventory.dispose();
+  }
+}
+
+function describeContext(tile,aoi,activeSurfaceId,coverage,{transfers,encoded,selectionError,residentBytes}={}) {
   const error = 'Overview approximation. Site measurements require settled terrain.';
+  const received = transfers?.();
+  const bytes = value => value.toLocaleString('en-US') + ' B';
   return {
     layers:{streams:tile.layers ? {state:'available'} : {state:'unavailable', reason:'Stream data unavailable for this place'},
       scatter:tile.scatter ? {state:'available'} : {state:'unavailable', reason:'Scatter data unavailable for this place'}},
@@ -1291,6 +1312,8 @@ function describeContext(tile,aoi,activeSurfaceId,coverage,receivedBytes,selecti
       transformHistory:'DEM reprojected into UTM by bilinear resampling; canonical grid uses cell centres and NE–SW triangles.',
       sourceUncertainty:tile.source?.vertical_uncertainty_basis && Number.isFinite(tile.source?.vertical_uncertainty_m) ?
         tile.source.vertical_uncertainty_m + ' m' : 'Unknown',
+      coordinateCheck:tile.crs.epsg === 32600 + tile.crs.zone && [10,11].includes(tile.crs.zone) ?
+        'Independent zone and MGRS fixtures check horizontal conversion within 2 m of the decoded 1 m cell centre.' : undefined,
       meshApproximation:tile.terrain_geometry?.version},
     comparisons:Object.entries(tile.profiles).map(([profile,item]) => ({profile,
       summary:item.terrain_tris.toLocaleString('en-US') + ' terrain triangles · ' +
@@ -1302,8 +1325,13 @@ function describeContext(tile,aoi,activeSurfaceId,coverage,receivedBytes,selecti
     evidence:{activeSurfaceId,quality:{tone:coverage === 'settled' ? 'neutral' : 'warning',
       label:coverage === 'settled' ? 'Terrain settled' : 'Overview terrain', detail:coverage === 'settled' ? null : error},
       device:{tone:'unavailable',label:'Device timing unmeasured'}},
-    streaming:{activeSurfaceId,coverage,boundary:'Published source extent',receivedBytes,
-      selectionError:Number.isFinite(selectionError) ? selectionError.toFixed(2) + ' px · nominal overview bound' : undefined},
+    streaming:{activeSurfaceId,coverage,boundary:'Published source extent',
+      receivedBytes:received == null ? 'Observed completed terrain transfers unavailable' :
+        bytes(received) + ' · completed same-origin terrain transfers observed',
+      encodedSelectionBytes:Number.isFinite(encoded) ? bytes(encoded) + ' · selected encoded geometry and data textures' : undefined,
+      residentBytes,
+      selectionError:Number.isFinite(selectionError) ? selectionError.toFixed(2) +
+        (coverage === 'settled' ? ' px · nominal selected surface bound' : ' px · nominal overview bound') : undefined},
   };
 }
 
@@ -1317,6 +1345,7 @@ const chunkScheduler = new ChunkScheduler({
   dispose:geometry => geometry.dispose(),
 });
 let retryRefinement;
+let streamingPriority;
 
 function identityRow({id,k,sha256,edge_sha256}) {
   if (!/^c[0-3]_[0-3]$/.test(id) || !Number.isSafeInteger(k) || k < 0 || !/^[a-f0-9]{64}$/.test(sha256) ||
@@ -1346,18 +1375,30 @@ async function surfaceIdentity(request,coverage,chunks,textures) {
 }
 
 function afterSurfaceFrame(activeSurfaceId,signal) {
-  if (viewer.frameSurface?.id === activeSurfaceId || signal.aborted) return Promise.resolve();
+  if (signal.aborted) return Promise.resolve();
   return new Promise(resolve => {
-    const stop = new AbortController();
-    const unlock = () => { stop.abort(); signal.removeEventListener('abort',unlock); resolve(); };
+    let animation;
+    let afterPaint;
+    const unlock = () => {
+      if (animation !== undefined) cancelAnimationFrame(animation);
+      if (afterPaint !== undefined) clearTimeout(afterPaint);
+      window.removeEventListener('terrain-surface-presented',match);
+      signal.removeEventListener('abort',unlock);
+      resolve();
+    };
+    const match = () => {
+      if (viewer.frameSurface?.id !== activeSurfaceId || animation !== undefined) return;
+      // The event is raised in the drawing callback. Leave the next paint callback
+      // and its observers before starting canonical transfers.
+      animation = requestAnimationFrame(() => { afterPaint = setTimeout(unlock,0); });
+    };
     signal.addEventListener('abort',unlock,{once:true});
-    window.addEventListener('terrain-surface-presented',() => {
-      if (viewer.frameSurface?.id === activeSurfaceId) unlock();
-    },{signal:stop.signal});
+    window.addEventListener('terrain-surface-presented',match);
+    match();
   });
 }
 
-function chunkPriority(tile,chunk) {
+function chunkPriority(chunk) {
   const groupCenter = chunk.aabb.min.map((value,index) => (value + chunk.aabb.max[index])/2);
   const world = new THREE.Vector3(...groupCenter).applyMatrix4(tableFromTL(viewer.exaggeration));
   const point = world.clone().project(viewer.camera);
@@ -1365,16 +1406,28 @@ function chunkPriority(tile,chunk) {
   return (onScreen ? 100 : 0) - world.distanceTo(viewer.controls.target);
 }
 
+function updateStreamingPriority() {
+  const task = streamingPriority;
+  if (!task || chunkScheduler.snapshot().queued < 2) return;
+  const {camera} = viewer;
+  const pose = [...camera.matrixWorld.elements,...camera.projectionMatrix.elements,viewer.exaggeration];
+  if (task.pose?.every((value,index) => value === pose[index])) return;
+  task.pose = pose;
+  chunkScheduler.reprioritize(task.context,new Map(task.chunks.map(chunk => [chunk.id,chunkPriority(chunk)])));
+}
+
 async function stageChunks(request,tile,prof,selected,signal) {
   const identity = await payloadDigest(JSON.stringify([request.aoi,request.contentProfile,selected.map(row => row.sha256)]));
   signal.throwIfAborted();
   const context = chunkScheduler.begin({aoiId:request.aoi,contentId:identity});
+  const priorityTask = {context,chunks:tile.chunks};
+  streamingPriority = priorityTask;
   const cancel = () => chunkScheduler.cancel(context);
   signal.addEventListener('abort',cancel,{once:true});
   let jobs;
   const geometries = [];
   try {
-    const priorities = new Map(tile.chunks.map(chunk => [chunk.id,chunkPriority(tile,chunk)]));
+    const priorities = new Map(tile.chunks.map(chunk => [chunk.id,chunkPriority(chunk)]));
     const ordered = [...selected].sort((left,right) => priorities.get(right.id)-priorities.get(left.id));
     jobs = await Promise.all(ordered.map(descriptor => chunkScheduler.request({
       ...descriptor,...context,lod:descriptor.k,chunkId:descriptor.id,inBounds:true,
@@ -1398,6 +1451,7 @@ async function stageChunks(request,tile,prof,selected,signal) {
     geometries.forEach(geometry => geometry.dispose());
     throw error;
   } finally {
+    if (streamingPriority === priorityTask) streamingPriority = null;
     signal.removeEventListener('abort',cancel);
     jobs?.forEach(row => row.payload?.dispose());
   }
@@ -1455,6 +1509,7 @@ function setBenchmarkHero(id) {
 async function loadWorkbenchContext(request, {signal,publish}) {
   const {aoi,contentProfile} = request;
   const root = `data/${aoi}/`;
+  const transfers = observeTerrainTransfers(new URL(root,document.baseURI),signal);
   const options = {signal,track:false};
   const [tile,sceneDoc] = await Promise.all([fetchJson(root + 'tile.json',false,options),
     fetchJson(root + 'scene.json',false,options)]);
@@ -1481,17 +1536,21 @@ async function loadWorkbenchContext(request, {signal,publish}) {
     viewer.activeSurfaceId = activeSurfaceId;
     viewer.committedSurface = record;
     coarse = {activeSurfaceId,items:[],assetsBytes:startup.assets_bytes,nominalPixels:startup.projected_nominal_px?.[contentProfile]};
-    publish({version:++version,activeSurfaceId,coverage:'refining',items:[],
-      ...describeContext(tile,aoi,activeSurfaceId,'refining',coarse.assetsBytes,coarse.nominalPixels)});
+    const overviewReceipt = () => describeContext(tile,aoi,activeSurfaceId,'refining',{
+      transfers,encoded:coarse.assetsBytes,selectionError:coarse.nominalPixels,residentBytes:coarse.residentBytes,
+    });
+    publish({version:++version,activeSurfaceId,coverage:'refining',items:[],...overviewReceipt()});
     await afterSurfaceFrame(activeSurfaceId,signal);
     signal.throwIfAborted();
+    coarse.residentBytes = contentTextureEstimate();
+    publish({version:++version,activeSurfaceId,coverage:'refining',...overviewReceipt()});
   }
 
   async function refine() {
     if (signal.aborted) return;
     let stage;
     let chunks;
-    let transferred;
+    let encoded;
     let adopted = false;
     try {
       if (tile.terrain_geometry) {
@@ -1513,7 +1572,7 @@ async function loadWorkbenchContext(request, {signal,publish}) {
         }
         stage.geometries = chunks.geometries;
         stage.encodedBytes += selected.reduce((size,item) => size + item.bytes,0);
-        transferred = selected.reduce((size,item) => size + item.bytes,0) + tile.textures.reduce((size,item) => size+item.bytes,0);
+        encoded = selected.reduce((size,item) => size + item.bytes,0) + tile.textures.reduce((size,item) => size+item.bytes,0);
         attachWorkbenchScene(tile,sceneDoc,contentProfile,prof,stage,'settled');
         viewer.activeSurfaceId = record.active_surface_id;
         viewer.committedSurface = record;
@@ -1528,8 +1587,14 @@ async function loadWorkbenchContext(request, {signal,publish}) {
       }
       adopted = true;
       retryRefinement = null;
-      const snapshot = {activeSurfaceId:viewer.activeSurfaceId,coverage:'settled',items:sceneItems(tile),
-        ...describeContext(tile,aoi,viewer.activeSurfaceId,'settled',transferred ?? prof.web_payload_bytes)};
+      const activeSurfaceId = viewer.activeSurfaceId;
+      await afterSurfaceFrame(activeSurfaceId,signal);
+      if (signal.aborted || viewer.activeSurfaceId !== activeSurfaceId) return;
+      const snapshot = {activeSurfaceId,coverage:'settled',items:sceneItems(tile),
+        ...describeContext(tile,aoi,activeSurfaceId,'settled',{
+          transfers,encoded:encoded ?? prof.web_payload_bytes,selectionError:prof.error_px_nominal,
+          residentBytes:contentTextureEstimate(),
+        })};
       publish({version:++version,...snapshot});
       const syntheticReplay = await loadSyntheticReplay(tile,root,stage.cpu.height,signal);
       if (syntheticReplay && !signal.aborted && viewer.activeSurfaceId === snapshot.activeSurfaceId) {
@@ -1543,8 +1608,10 @@ async function loadWorkbenchContext(request, {signal,publish}) {
       if (!coarse) throw error;
       const unavailable = error.unavailable ?? [{id:'canonical',label:'canonical terrain',retryable:true,
         reason:'Fine terrain could not be loaded. Overview remains visible.'}];
-      const {activeSurfaceId,assetsBytes,nominalPixels} = coarse;
-      const snapshot = describeContext(tile,aoi,activeSurfaceId,'refining',assetsBytes,nominalPixels);
+      const {activeSurfaceId,assetsBytes,nominalPixels,residentBytes} = coarse;
+      const snapshot = describeContext(tile,aoi,activeSurfaceId,'refining',{
+        transfers,encoded:assetsBytes,selectionError:nominalPixels,residentBytes,
+      });
       snapshot.streaming.unavailable = unavailable;
       retryRefinement = {activeSurfaceId,ids:new Set(unavailable.map(row => row.id)),run:refine,busy:false};
       publish({version:++version,activeSurfaceId,coverage:'refining',...snapshot});

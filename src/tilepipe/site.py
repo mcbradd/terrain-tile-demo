@@ -18,7 +18,10 @@ MIME = {".glb": "model/gltf-binary", ".bin": "application/octet-stream", ".js": 
         ".npy": "application/octet-stream", ".json": "application/json", ".map": "application/json", ".css": "text/css", ".html": "text/html",
         ".jpg": "image/jpeg"}
 BUDGET_KEYS = ("terrain_tris_max", "frame_tris_max", "draw_calls_max", "texture_bytes_max")
-VISITOR_CAPTURE_SOURCES = ("tools/capture/performance/session.mjs", "tools/capture/performance/queries.mjs")
+VISITOR_CAPTURE_SOURCES = (
+    "tools/capture/performance/session.mjs", "tools/capture/performance/queries.mjs",
+    "tools/capture/performance/resources.mjs", "tools/capture/performance/validation.mjs",
+)
 
 # Reads one JSON options object on stdin. A node script is the one way to use esbuild's API from Python, and it
 # is the same API tests/viewer_check.mjs calls.

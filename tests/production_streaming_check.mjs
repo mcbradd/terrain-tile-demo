@@ -50,12 +50,17 @@ try {
   release = null;
   await page.getByText('Streaming coverage',{exact:true}).click();
   await page.getByRole('button',{name:'Retry c0_0',exact:true}).waitFor();
+  const details = page.locator('details').filter({has:page.getByText('Streaming coverage',{exact:true})});
+  await details.getByText(/completed same-origin terrain transfers observed/).waitFor();
+  await details.getByText(/content texture estimate at commit/).waitFor();
+  await details.getByText(/nominal overview bound/).waitFor();
   assert.equal([...calls].find(([path]) => path.includes('terrain_c0_0_'))[1],3);
   assert.ok(highwater <= 4);
   assert.equal(await page.evaluate(() => window.tilepipe.activeSurfaceId),first.frame.id);
   blocked = null;
   await page.getByRole('button',{name:'Retry c0_0',exact:true}).click();
   await page.waitForFunction(() => window.tilepipe?.frameSurface?.coverage === 'settled');
+  await details.getByText(/nominal selected surface bound/).waitFor();
   const fine = await page.evaluate(() => ({
     surface:window.tilepipe.committedSurface,visible:window.tilepipe.frameSurface,
     profile:window.tilepipe.profile,triangles:window.tilepipe.sceneInfo.triangles,
