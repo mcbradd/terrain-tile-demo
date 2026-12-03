@@ -22,6 +22,7 @@ from tilepipe.release_server import candidate_server
 from tilepipe.release_startup import check_startup
 from tools.release.check_geometry import check_geometry
 from tools.release.check_measurements import check_measurements
+from tools.release.live_experience import verify_ui_timing
 
 
 def passed(result, label):
@@ -125,6 +126,8 @@ def check_candidate(candidate, source_inputs, witness, roles, policy, scratch, *
                        or row["R02"]["retryGenerations"] != 10 or row["R02"]["cancelBackCycles"] != 10
                        for row in rows)):
             raise ReleaseError("Exact candidate recovery and release smoke are incomplete or use the wrong identity")
+        for row in rows:
+            verify_ui_timing(row["timing"])
         results["experience_release_smoke"] = smoke
         playback_path = scratch / "playback.json"
         run_node([ROOT / "tools/release/check_playback.mjs", "--candidate", candidate,
