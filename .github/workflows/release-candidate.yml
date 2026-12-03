@@ -85,8 +85,9 @@ jobs:
       - run: uv sync --locked --no-build
       - run: npm ci
       - run: npx --no-install playwright install chromium firefox
-      - name: Install pinned native Firefox and media decoders
+      - name: Verify pinned stable browsers and install media decoders
         run: |
+          & tools/browser/prepare_finalizer_browsers.ps1
           $firefox = & tools/browser/install_firefox.ps1 -Out (Join-Path $env:RUNNER_TEMP 'terrain-firefox-161.0.1')
           "TERRAIN_FIREFOX_BINARY=$firefox" >> $env:GITHUB_ENV
           ./tools/media/install_ffmpeg.ps1 -Out (Join-Path $env:RUNNER_TEMP 'terrain-ffmpeg')
