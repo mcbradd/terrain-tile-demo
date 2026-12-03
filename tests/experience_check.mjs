@@ -15,11 +15,13 @@ const {values} = parseArgs({options:{
   out:{type:'string',default:'build/audit/experience/candidate'},
   story:{type:'string',default:'W10E.3'},
   sample:{type:'boolean'},list:{type:'boolean'},screenshots:{type:'boolean'},
-  candidate:{type:'string'},'content-manifest-sha256':{type:'string'},'browser-versions':{type:'string'},
+  candidate:{type:'string'},'content-manifest-sha256':{type:'string'},'source-sha':{type:'string'},'browser-versions':{type:'string'},
 }});
-if (values.mode !== 'candidate' || values.story !== 'W10E.3') {
-  throw new Error('This entry runs the W10E.3 candidate task matrix. Use dedicated live, fixture and performance checks for those phases.');
+const frozenOnly = values.mode === 'frozen-runtime';
+if ((!frozenOnly && values.mode !== 'candidate') || values.story !== 'W10E.3') {
+  throw new Error('Select the frozen-runtime subset or the full W10E.3 candidate matrix.');
 }
+const CORE_TASKS = ['T01','T03','T06','T11'];
 const browserNames = [...new Set(values.browsers.split(','))];
 if (!browserNames.length || browserNames.some(name => !['chrome','edge','firefox'].includes(name))) throw new Error('Browser list invalid');
 const base = new URL(values['base-url']);
@@ -37,8 +39,8 @@ const matrix = (names,variants) => names.flatMap(browser => [
     browser,idCode:id,variant}))),
   ...[...TASK_IDS,...TRANSITION_IDS].map(id => ({id:'W10E.3:' + id + ':' + browser,browser,idCode:id})),
 ]);
-const expected = matrix(STABLE_BROWSERS,layouts);
-const inventory = {schema:1,phase:'candidate',story:'W10E.3',cases:expected};
+const expected = matrix(STABLE_BROWSERS,layouts).filter(row => !frozenOnly || CORE_TASKS.includes(row.idCode));
+const inventory = {schema:1,phase:values.mode,story:'W10E.3',cases:expected};
 if (values.list) {
   console.log(JSON.stringify(inventory,null,2));
   process.exit(0);
@@ -46,7 +48,12 @@ if (values.list) {
 
 const artifactDir = resolve(values.out);
 const fullCandidate = values.candidate !== undefined;
-const runtime = ['index.html','app.js','workbench.css','library/index.html','report/index.html','walkthrough/index.html','unity/index.html'];
+const runtime = ['index.html','app.js','workbench.css','library/index.html','report/index.html',
+  ...(!frozenOnly ? ['walkthrough/index.html','unity/index.html'] : [])];
+const expectedSourceCommit = frozenOnly ? values['source-sha'] : undefined;
+if (frozenOnly && (!fullCandidate || !/^[a-f0-9]{40}$/.test(expectedSourceCommit ?? ''))) {
+  throw new Error('Frozen-runtime tasks need --candidate and the authenticated --source-sha');
+}
 let binding;
 let versions;
 if (fullCandidate) {
@@ -60,7 +67,7 @@ if (fullCandidate) {
       !STABLE_BROWSERS.every(name => /^\d+(?:\.\d+)+$/.test(versions[name] ?? ''))) {
     throw new Error('Trusted stable browser versions are required');
   }
-  binding = await inspectCandidate(values.candidate,base,{expectedManifestSha:values['content-manifest-sha256'],requiredRuntime:runtime});
+  binding = await inspectCandidate(values.candidate,base,{expectedManifestSha:values['content-manifest-sha256'],expectedSourceCommit,requiredRuntime:runtime});
 }
 const outside = path => {
   if (!binding) return;
@@ -85,8 +92,8 @@ const config = binding?.config ?? await fetch(new URL('config.json',base)).then(
 });
 if (fullCandidate) await Promise.all(Object.keys(config.aois).map(aoi => binding.runtime('report/'+aoi+'/index.html')));
 const records = new Map();
-const requestedLayouts = values.sample ? layouts.filter(({id}) => ['1024x768','320x568','844x390'].includes(id)) : layouts;
-const requestedTasks = values.sample ? ['T01','T02','T03','T04','T05','T06','T07','T09','T11','P01','P02','P03','P04'] :
+const requestedLayouts = frozenOnly ? [] : values.sample ? layouts.filter(({id}) => ['1024x768','320x568','844x390'].includes(id)) : layouts;
+const requestedTasks = frozenOnly ? CORE_TASKS : values.sample ? ['T01','T02','T03','T04','T05','T06','T07','T09','T11','P01','P02','P03','P04'] :
   [...TASK_IDS,...TRANSITION_IDS];
 
 function reuseCheckedCase(browser,id) {
@@ -140,7 +147,9 @@ const caseFiles = [];
 for (const browserName of browserNames) {
   const browser = await launchBrowser(browserName,{software:true});
   if (!browser) {
-    for (const plan of matrix([browserName],requestedLayouts)) records.set(plan.id,{...plan,status:'unavailable',reason:'Browser launch unavailable'});
+    for (const plan of matrix([browserName],requestedLayouts).filter(row => row.variant || requestedTasks.includes(row.idCode))) {
+      records.set(plan.id,{...plan,status:'unavailable',reason:'Browser launch unavailable'});
+    }
     continue;
   }
   const version = browser.version();
@@ -206,7 +215,7 @@ for (const browserName of browserNames) {
     for (const id of requestedTasks) {
       const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
       const nativeFirefoxResize = browserName === 'firefox' && process.env.EXPERIENCE_STABLE === '1' && ['P03','P04'].includes(id);
-      const action = nativeFirefoxResize ? () => firefoxResizeTask(page,id) : taskFunctions(page,base,config)[id];
+      const action = nativeFirefoxResize ? () => firefoxResizeTask(page,id) : taskFunctions(page,base,config,{frozenOnly})[id];
       const plan = {id:'W10E.3:' + id + ':' + browserName,browser:browserName,idCode:id};
       try {
         await run(plan,page,action ?? (() => reuseCheckedCase(browserName,id)));
@@ -222,9 +231,9 @@ const missing = expected.filter(plan => !records.has(plan.id)).map(plan => plan.
 const failures = [...records.values()].filter(record => record.status !== 'pass');
 const accepted = fullCandidate && missing.length === 0 && failures.length === 0 && caseFiles.length === expected.length;
 if (accepted) {
-  await inspectCandidate(values.candidate,base,{expectedManifestSha:binding.manifestSha,requiredRuntime:runtime});
+  await inspectCandidate(values.candidate,base,{expectedManifestSha:binding.manifestSha,expectedSourceCommit,requiredRuntime:runtime});
 }
-await put('summary.json',{schema:1,phase:'candidate',story:'W10E.3',candidateContentId:ids.contentId,
+await put('summary.json',{schema:1,phase:values.mode,story:'W10E.3',candidateContentId:ids.contentId,
   contentManifestSha256:ids.contentManifestSha256,sourceCommit:ids.sourceCommit,expectedManifestSha256,
   browserVersions:versions ?? null,expected:expected.length,recorded:records.size,accepted,missing,failures,cases:caseFiles});
 console.log(JSON.stringify({expected:expected.length,recorded:records.size,accepted,missing:missing.length,

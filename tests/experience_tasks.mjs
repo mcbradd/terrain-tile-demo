@@ -220,7 +220,7 @@ async function checkCompanionFallback(page,base,context) {
   }
 }
 
-export function taskFunctions(page,base,config,{resize = size => page.setViewportSize(size)} = {}) {
+export function taskFunctions(page,base,config,{resize = size => page.setViewportSize(size),frozenOnly = false} = {}) {
   return {
     async T01() {
       await ownContext(page,base,'?profile=mobile_ar');
@@ -228,6 +228,11 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
       assert.ok(place);
       await page.getByRole('button',{name:/Quality/}).click();
       await shown(page.getByRole('heading',{name:'Evidence',exact:true}));
+      if (frozenOnly) {
+        const release = page.locator('#release-status');
+        await shown(release.getByText('Current release verification unavailable',{exact:true}));
+        assert.equal(await release.getByText('Verified',{exact:true}).count(),0);
+      }
       await page.goBack();
       const item = await pick(page);
       await makeWarning(page);

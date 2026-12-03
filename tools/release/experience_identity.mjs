@@ -13,7 +13,7 @@ export function projectBase(address) {
   return base;
 }
 
-export async function inspectCandidate(directory,base,{expectedManifestSha,requiredRuntime=[]}={}) {
+export async function inspectCandidate(directory,base,{expectedManifestSha,expectedSourceCommit,requiredRuntime=[]}={}) {
   const root = await realpath(directory);
   const read = async path => {
     const local = await realpath(join(root,...path.split('/')));
@@ -51,10 +51,15 @@ export async function inspectCandidate(directory,base,{expectedManifestSha,requi
   });
   if (sha256(JSON.stringify({files:rows,kind:'content',schema:1})) !== manifest.content_id) throw new Error('Frozen content ID differs');
 
-  const [info,config] = await Promise.all([parse('release-info.json'),parse('config.json')]);
-  if (info?.schema !== 1 || info.contentId !== manifest.content_id || !sha(info.sourceCommit) ||
-      !Number.isSafeInteger(info.freezeRunId) || info.freezeRunId <= 0 || info.sourceCommit !== config.sourceCommit) {
-    throw new Error('Candidate source and runtime identity differ');
+  const config = await parse('config.json');
+  const sourceCommit = config?.sourceCommit;
+  if (!sha(sourceCommit)) throw new Error('Frozen config source identity unavailable');
+  if (expectedSourceCommit !== undefined) {
+    if (sourceCommit !== expectedSourceCommit) throw new Error('Frozen config and authenticated source commit differ');
+  } else {
+    const info = await parse('release-info.json');
+    if (info?.schema !== 1 || info.contentId !== manifest.content_id || info.sourceCommit !== sourceCommit ||
+        !Number.isSafeInteger(info.freezeRunId) || info.freezeRunId <= 0) throw new Error('Candidate source and runtime identity differ');
   }
   const runtime = async path => {
     const bytes = await served(path);
@@ -62,5 +67,5 @@ export async function inspectCandidate(directory,base,{expectedManifestSha,requi
     return bytes;
   };
   await Promise.all([...new Set(['config.json',...requiredRuntime])].map(runtime));
-  return {root,read,served,runtime,config,contentId:manifest.content_id,manifestSha,sourceCommit:info.sourceCommit};
+  return {root,read,served,runtime,config,contentId:manifest.content_id,manifestSha,sourceCommit};
 }

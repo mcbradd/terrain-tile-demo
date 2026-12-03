@@ -1,10 +1,14 @@
+from hashlib import sha256
+import json
 from pathlib import Path
 
 import pytest
 
 from tilepipe.evidence import canonical_bytes, parse_json
 from tilepipe.release_archive import ReleaseError, digest_file
-from tilepipe.release_experience import BROWSERS, verify_experience
+from tilepipe.release_experience import (
+    BROWSERS, FROZEN_KIND, _frozen_plan, verify_experience, verify_frozen_task_proof,
+)
 
 IDENTITY = {"content_id": "a" * 64, "source_sha": "b" * 40, "content_manifest_sha256": "c" * 64}
 BINDING = {"contentId": IDENTITY["content_id"], "sourceCommit": IDENTITY["source_sha"],
@@ -74,3 +78,26 @@ def test_summary_cannot_certify_wrong_or_incomplete_case_receipts(matrix, failur
     write(summary_file, summary)
     with pytest.raises(ReleaseError):
         verify_experience(*matrix, **IDENTITY, browser_versions=VERSIONS)
+
+
+def test_frozen_subset_rechecks_case_digests_and_cannot_promote_to_full_g5():
+    binding = {"contentId": IDENTITY["content_id"], "contentManifestSha256": IDENTITY["content_manifest_sha256"],
+               "sourceCommit": IDENTITY["source_sha"]}
+    plan = _frozen_plan()
+    expected = {**plan, **binding, "browserVersions": VERSIONS}
+    expected_sha = sha256((json.dumps(expected, indent=2, ensure_ascii=False) + "\n").encode()).hexdigest()
+    cases = []
+    for row in plan["cases"]:
+        record = {**row, **binding, "expectedManifestSha256": expected_sha, "browserVersion": VERSIONS[row["browser"]],
+                  "status": "pass", "steps": ["Frozen fixture case"], "issues": [], "elapsedMs": 1}
+        cases.append({"record": record, "sha256": sha256(canonical_bytes(record)).hexdigest()})
+    proof = {"schema": 1, "kind": FROZEN_KIND, **IDENTITY, "browser_versions": VERSIONS,
+             "expected_manifest_sha256": expected_sha, "cases": cases,
+             "scope": "observed frozen-runtime tasks, before supplemental evidence or release verification"}
+    assert verify_frozen_task_proof(proof, **IDENTITY, browser_versions=VERSIONS)["case_count"] == 12
+    with pytest.raises(ReleaseError):
+        verify_frozen_task_proof({**proof, "scope": "G5 passed"}, **IDENTITY, browser_versions=VERSIONS)
+    cases[0]["record"]["browserVersion"] = "161.0.9"
+    cases[0]["sha256"] = sha256(canonical_bytes(cases[0]["record"])).hexdigest()
+    with pytest.raises(ReleaseError):
+        verify_frozen_task_proof(proof, **IDENTITY, browser_versions=VERSIONS)

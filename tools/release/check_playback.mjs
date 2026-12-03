@@ -236,12 +236,12 @@ async function checkBrowser(name,base,media) {
   }
 }
 
-export async function checkPlayback({candidate,address,manifestSha,browsers=STABLE_BROWSERS,fixture=false}) {
+export async function checkPlayback({candidate,address,manifestSha,sourceSha,browsers=STABLE_BROWSERS,fixture=false}) {
   const base = projectBase(address);
   if (!fixture && (!digest(manifestSha) || [...browsers].sort().join() !== [...STABLE_BROWSERS].sort().join())) {
     throw new Error('Playback acceptance requires the independently frozen manifest digest and all three stable channels');
   }
-  const identity = await inspectCandidate(candidate,base,{expectedManifestSha:manifestSha,requiredRuntime:PLAYER});
+  const identity = await inspectCandidate(candidate,base,{expectedManifestSha:manifestSha,expectedSourceCommit:sourceSha,requiredRuntime:PLAYER});
   const [capture,chapterDoc] = await Promise.all(['media/capture.json','media/chapters.json'].map(async path =>
     JSON.parse((await identity.served(path)).toString('utf-8'))));
   const media = validateMedia(capture,chapterDoc,identity.contentId);
@@ -270,7 +270,7 @@ export async function checkPlayback({candidate,address,manifestSha,browsers=STAB
 
 async function main() {
   const {values} = parseArgs({options:{candidate:{type:'string'},'base-url':{type:'string'},
-    'content-manifest-sha256':{type:'string'},out:{type:'string'},browsers:{type:'string'},fixture:{type:'boolean'}}});
+    'content-manifest-sha256':{type:'string'},'source-sha':{type:'string'},out:{type:'string'},browsers:{type:'string'},fixture:{type:'boolean'}}});
   if (!values.candidate || !values['base-url'] || !values.out) throw new Error('Use --candidate, --base-url and --out');
   const browsers = values.browsers?.split(',') ?? STABLE_BROWSERS;
   if (!browsers.length || new Set(browsers).size !== browsers.length || browsers.some(name => !STABLE_BROWSERS.includes(name))) {
@@ -289,7 +289,7 @@ async function main() {
   const parent = await realpath(dirname(output));
   outside(parent);
   const receipt = await checkPlayback({candidate,address:values['base-url'],manifestSha:values['content-manifest-sha256'],
-    browsers,fixture:values.fixture});
+    sourceSha:values['source-sha'],browsers,fixture:values.fixture});
   await writeFile(output,JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
 }
 
