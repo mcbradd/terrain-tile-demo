@@ -75,7 +75,7 @@ try{
   await writeFile(resolve(output,'capture.json'),JSON.stringify(result)+'\n');
   await page.screenshot({path:resolve(output,'capture.png')});
   console.log(JSON.stringify({output,frames:captured.trace.frames.length,timing:result.timing.status,scope:o.suite}));
-  if(errors.length)process.exitCode=1;
+  if(errors.length||(!software&&result.timing.status!=='pass'))process.exitCode=1;
 }catch(error){
   await writeFile(resolve(output,'failure.json'),JSON.stringify({status:'failed',reason:error.message})+'\n');
   throw error;
