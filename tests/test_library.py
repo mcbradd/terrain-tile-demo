@@ -169,3 +169,18 @@ def test_committed_library_entities_are_not_in_the_scene():
     lib = set(config.load_entity_lods(ROOT)["library"])
     assert set(ENTITIES) <= lib and len(lib - set(ENTITIES)) >= 4
     assert all(e["version"] >= 1 for e in config.load_entity_lods(ROOT)["library"].values())
+
+
+def test_initial_catalog_keeps_descriptor_usage_without_revision_enrichment(root):
+    directory = write_entity(root)
+    descriptor = directory / "entity.json"
+    assert library.entry(root, ENT)["usage_domain"] == "scene"
+    doc = json.loads(descriptor.read_text(encoding="utf-8"))
+    doc["usage_domain"] = "inspection_only"
+    descriptor.write_text(json.dumps(doc), encoding="utf-8")
+    result = json.loads(library.write(root, [ENT], []).read_text(encoding="utf-8"))
+    assert result["entities"][0]["usage_domain"] == "inspection_only"
+    doc["usage_domain"] = "unknown"
+    descriptor.write_text(json.dumps(doc), encoding="utf-8")
+    with pytest.raises(config.UsageError, match="usage_domain"):
+        library.write(root, [ENT], [])

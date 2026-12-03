@@ -234,6 +234,8 @@ three scene entities keep their bytes, and the demo scene, its budgets, and `til
 - `dist/entities/library.json` (`tilepipe.library.write`, schema `library.schema.json`) lists every exported entity
   with name, class, version, `content_sha256` (of its entity.json), thumbnail and hash, and per LOD `tris`,
   `tris_max`, `error_m`, `error_px`, `error_px_max`, `sha256`, plus source and deliverable gate status.
+  The optional `usage_domain` is `scene` or `inspection_only`; current builds copy the descriptor domain, with
+  legacy entity descriptors treated as scene assets. This labels inspection-only scans before revision enrichment.
 - LOD error: two-sided vertex-to-surface distance between LOD n and LOD 0, scaled to the token and projected per 8.3
   at the LOD's `view_distance_m` and `ppd`. The limit is the `pixel_error` of the profiles with that `ppd`.
 - Rules: ENTD-07 checks that LOD error against that limit. ENTD-08 checks that the library.json entry matches the
