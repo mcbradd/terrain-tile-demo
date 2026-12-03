@@ -29,7 +29,7 @@ function defaultPage(task, label, body) {
  */
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
   name = 'Terrain workbench', compactName = name, sceneDescription = '', sourceLabel = '', extraPages = () => ({}),
-  displayHint = 'Preview · physical readability unmeasured'} = {}) {
+  presentation, displayHint = 'Preview · physical readability unmeasured'} = {}) {
   const reduce = createUiReducer(routes);
   const names = new Map(places);
   const budgets = new Map(CONTENT_BUDGETS);
@@ -93,8 +93,11 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (state.contextRequest.generation !== previous.contextRequest.generation) startLoad();
     if (state.baseMap !== previous.baseMap || state.overlays !== previous.overlays ||
         state.displayPreview !== previous.displayPreview || state.selectedItem !== previous.selectedItem) notifyRenderer();
-    if (['navigation/route', 'content/request', 'selection/change'].includes(action.type)) changeHistory('pushState');
-    render();
+    if (!action.transient && !state.sessionId && ['navigation/route', 'content/request', 'selection/change'].includes(action.type)) {
+      changeHistory('pushState');
+    }
+    if (state.actualSessionBlend !== previous.actualSessionBlend) updateLayout();
+    else render();
   }
 
   function acceptSurface(request, snapshot) {
@@ -141,6 +144,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const navigation = element('nav', {class: 'wb-nav', 'aria-label': 'Workbench'}, ...routeButtons.values());
   const picker = selectField('Place', places, state.aoi, aoi => requestContext(aoi, state.contentProfile));
   picker.element.classList.add('wb-place-select');
+  picker.select.setAttribute('aria-label', 'Place');
   const header = element('header', {class: 'wb-context'},
     element('span', {class: 'wb-context-brand'}, element('span', {class: 'wb-context-mark', 'aria-hidden': 'true'}),
       element('span', {class: 'wb-brand-wide'}, name), element('span', {class: 'wb-brand-compact'}, compactName)),
@@ -185,6 +189,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     return [id, row];
   }));
   const budget = selectField('Content budget', CONTENT_BUDGETS, state.contentProfile, profile => requestContext(state.aoi, profile));
+  const customPresentation = presentation?.({dispatch, getState:() => state});
   const preview = selectField('Display preview', PREVIEWS, state.displayPreview, value => dispatch({type: 'display/preview', value}));
   const theme = selectField('Theme', [['dark', 'Dark studio'], ['light', 'Light mineral']], 'dark', value => {
     document.documentElement.dataset.theme = value;
@@ -205,8 +210,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet, baseMap.element,
       element('section', {class: 'wb-layer-list'}, element('h2', {}, 'Layers'),
         ...[...layerRows.values()].flatMap(row => [row.element, row.note])),
-      element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'}, budget.element, preview.element,
-        element('p', {class: 'wb-muted'}, displayHint), theme.element, density.element), inspector.element,
+      element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'}, budget.element,
+        customPresentation?.element ?? element('div', {class:'wb-views'}, preview.element,
+          element('p', {class: 'wb-muted'}, displayHint)), theme.element, density.element), inspector.element,
       replayPanel.element, diagnostics.element));
 
   const extras = extraPages({selectItem});
@@ -260,6 +266,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     picker.select.value = state.aoi;
     budget.select.value = state.contentProfile;
     preview.select.value = state.displayPreview;
+    customPresentation?.update?.(state);
     baseMap.setValue(state.baseMap);
     for (const [key, row] of layerRows) {
       const availability = sceneData.layers?.[key];
@@ -305,7 +312,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     statusBar.hidden = state.taskRoute !== 'scene';
     extras.update?.(state);
     if (state.focusRequest) {
-      const target = state.taskRoute === 'scene' ? (focused ? back : heading) :
+      if (state.focusRequest.target === 'xr-entry') customPresentation?.focusEntry?.();
+      const target = state.focusRequest.target === 'xr-entry' && customPresentation?.focusEntry ? null :
+        state.taskRoute === 'scene' ? (focused ? back : heading) :
         (state.taskRoute === 'assets' ? assets : evidence).querySelector('h1');
       target?.focus();
       state = reduce(state, {type: 'focus/handled', id: state.focusRequest.id});
@@ -370,6 +379,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     requestAbort?.abort();
     observer.disconnect();
     replayPanel.dispose();
+    customPresentation?.destroy?.();
     bridge.dispose?.();
     root.replaceChildren();
   }});

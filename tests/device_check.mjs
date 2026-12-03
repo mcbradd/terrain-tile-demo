@@ -42,7 +42,7 @@ async function benchCheck(browser) {
   const foreign = [];
   const page = await newPage(browser, foreign);
   const aoi = values.aoi ? '&aoi=' + encodeURIComponent(values.aoi) : '';
-  await page.goto(ORIGIN + '/?tour=0' + aoi);
+  await page.goto(ORIGIN + '/?legacy=1&tour=0' + aoi);
   await page.evaluate(() => window.tilepipe.ready);
   const capability = await page.evaluate(() => {
     const gl = window.tilepipe.renderer?.getContext();
@@ -88,7 +88,7 @@ async function benchCheck(browser) {
 
 async function defaultCheck(browser) {
   const page = await newPage(browser, []);
-  await page.goto(`${ORIGIN}/`);
+  await page.goto(`${ORIGIN}/?legacy=1&tour=0`);
   await page.waitForFunction(() => window.tilepipe && window.tilepipe.hud, null, { timeout: 30000 });
   check(!(await page.evaluate(() => document.body.classList.contains('present'))), 'default page is not in presenter mode');
   check(await page.$eval('.debug-row', (e) => getComputedStyle(e).display !== 'none'), 'default page keeps its debug controls');

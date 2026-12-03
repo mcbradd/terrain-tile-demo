@@ -11,8 +11,8 @@ import classFrag from './shaders/scatter_class.frag.glsl';
 const MAX_CLASSES = 8; // u_classColor in scatter_class.frag.glsl
 const FLOATS = 5; // per instance: x, y, z (TL m), heading_deg, scale
 
-async function getBuffer(url) {
-  const res = await fetch(url);
+async function getBuffer(url, signal) {
+  const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return res.arrayBuffer();
 }
@@ -22,43 +22,69 @@ export function createScatter(deps) {
   const group = new THREE.Group();
   group.name = 'scatter';
   group.visible = false;
-  const state = { tile: null, prof: null, loading: null, classMat: null, meshes: [] }; // meshes: { mesh, rows, info }
+  const state = { tile:null, prof:null, loading:null, classMat:null, meshes:[], controller:new AbortController() };
 
-  async function load() {
-    const { tile } = state;
+  function disposeResource(classMat, meshes) {
+    classMat?.uniforms.u_class.value.dispose();
+    classMat?.dispose();
+    for (const {mesh} of meshes) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+      mesh.dispose();
+    }
+  }
+
+  async function load(tile, signal) {
     const s = tile.scatter;
     const base = `data/${tile.tile_id}/`;
     const [mask, ...parts] = await Promise.all([
-      getBuffer(base + s.mask.file),
-      ...s.meshes.flatMap((m) => [getBuffer(base + m.file), getBuffer(base + m.instances_file)]),
+      getBuffer(base + s.mask.file, signal),
+      ...s.meshes.flatMap(m => [getBuffer(base + m.file, signal), getBuffer(base + m.instances_file, signal)]),
     ]);
+    signal.throwIfAborted();
     const tex = new THREE.DataTexture(new Uint8Array(mask), s.mask.width, s.mask.height, THREE.RedFormat,
       THREE.UnsignedByteType);
-    Object.assign(tex, { colorSpace: THREE.NoColorSpace, generateMipmaps: false, flipY: false, unpackAlignment: 1,
-      minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, needsUpdate: true });
-    const colors = Array.from({ length: MAX_CLASSES }, (_, i) => new THREE.Vector3(
+    Object.assign(tex, { colorSpace:THREE.NoColorSpace, generateMipmaps:false, flipY:false, unpackAlignment:1,
+      minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter, needsUpdate:true });
+    const colors = Array.from({length:MAX_CLASSES}, (_, i) => new THREE.Vector3(
       ...deps.srgbHexToLinear(s.classes[Math.min(i, s.classes.length - 1)].color_srgb)));
-    state.classMat = deps.rawMaterial(terrainVert, classFrag, {
-      u_viewProj: deps.U.u_viewProj, u_tableFromTL: deps.U.u_tableFromTL, u_nao: deps.U.u_nao,
-      u_extent: deps.U.u_extent, u_lightDir: deps.U.u_lightDir, u_class: { value: tex },
-      u_classColor: { value: colors },
-    }, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const classMat = deps.rawMaterial(terrainVert, classFrag, {
+      u_viewProj:deps.U.u_viewProj, u_tableFromTL:deps.U.u_tableFromTL, u_nao:deps.U.u_nao,
+      u_extent:deps.U.u_extent, u_lightDir:deps.U.u_lightDir, u_class:{value:tex},
+      u_classColor:{value:colors},
+    }, {polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1});
+    const meshes = [];
     const loader = new GLTFLoader();
-    for (const [i, info] of s.meshes.entries()) {
-      const res = await loader.parseAsync(parts[2 * i], '');
-      let geom = null;
-      res.scene.traverse((o) => { if (o.isMesh && !geom) geom = o.geometry; });
-      geom = geom.toNonIndexed(); // flat facets
-      geom.computeVertexNormals();
-      const rows = new Float32Array(parts[2 * i + 1]);
-      if (rows.length !== FLOATS * info.instances) throw new Error(`${info.instances_file}: ${rows.length} floats`);
-      const mesh = new THREE.InstancedMesh(geom, deps.entityMaterial(info.color_srgb), Math.max(1, info.instances));
-      mesh.name = `scatter_${info.id}`;
-      mesh.frustumCulled = false;
-      group.add(mesh);
-      state.meshes.push({ mesh, rows, info });
+    try {
+      for (const [i, info] of s.meshes.entries()) {
+        const rows = new Float32Array(parts[2*i + 1]);
+        if (rows.length !== FLOATS * info.instances) throw new Error(`${info.instances_file}: ${rows.length} floats`);
+        const res = await loader.parseAsync(parts[2*i], '');
+        let geometry = null;
+        res.scene.traverse(object => {
+          if (!object.isMesh) return;
+          if (!geometry) geometry = object.geometry.index ? object.geometry.toNonIndexed() : object.geometry.clone();
+          object.geometry.dispose();
+          for (const material of [].concat(object.material)) material.dispose();
+        });
+        if (!geometry) throw new Error('Scatter mesh has no geometry');
+        geometry.computeVertexNormals();
+        const mesh = new THREE.InstancedMesh(geometry,deps.entityMaterial(info.color_srgb),Math.max(1,info.instances));
+        mesh.name = `scatter_${info.id}`;
+        mesh.frustumCulled = false;
+        meshes.push({mesh,rows,info});
+        signal.throwIfAborted();
+      }
+      state.classMat = classMat;
+      state.meshes = meshes;
+      for (const {mesh} of meshes) group.add(mesh);
+      setCounts();
+      return true;
+    } catch (error) {
+      disposeResource(classMat,meshes);
+      throw error;
     }
-    setCounts();
   }
 
   function setCounts() {
@@ -69,11 +95,24 @@ export function createScatter(deps) {
   return {
     group,
     get loaded() { return state.meshes.length > 0; },
-    setTile(tile) { state.tile = tile; },
+    setTile(tile) {
+      if (state.tile?.tile_id === tile?.tile_id) { state.tile = tile; return; }
+      state.controller.abort();
+      disposeResource(state.classMat,state.meshes);
+      Object.assign(state,{tile,prof:null,loading:null,classMat:null,meshes:[],controller:new AbortController()});
+      group.visible = false;
+    },
     // Resolves when both views can draw. Returns false when the tile has no scatter block.
     ensure() {
       if (!state.tile || !state.tile.scatter) return Promise.resolve(false);
-      if (!state.loading) state.loading = load().then(() => true);
+      if (!state.loading) {
+        const {tile,controller} = state;
+        state.loading = load(tile,controller.signal).catch(error => {
+          if (controller.signal.aborted) return false;
+          state.loading = null;
+          throw error;
+        });
+      }
       return state.loading;
     },
     // Instance counts of one profile (tile.json profiles.<name>.scatter); the instance list is a shared prefix.

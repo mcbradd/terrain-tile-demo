@@ -36,7 +36,7 @@ def served():
 @NEEDS_DIST
 def test_site_tree_matches_13_9(served):
     out = ROOT / "site"
-    for f in ("index.html", "app.js", "app.js.map", "styles.css", "config.json", ".nojekyll",
+    for f in ("index.html", "app.js", "app.js.map", "styles.css", "workbench.css", "config.json", ".nojekyll",
               "look/opaque.json", "look/additive.json"):
         assert (out / f).is_file(), f
     tile = json.loads((out / "data" / AOI / "tile.json").read_text(encoding="utf-8"))
@@ -51,7 +51,12 @@ def test_site_tree_matches_13_9(served):
     else:
         assert not any("_lod" in n for n in names), "legacy batch-only publication"
     cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
-    assert cfg.keys() == {"aoi", "aois", "video_url", "repo_url", "room"}
+    assert {"aoi", "aois", "video_url", "repo_url", "room", "contexts", "reports"} <= cfg.keys()
+    assert cfg["contexts"][AOI] == sorted(tile["profiles"])
+    assert (out / cfg["reports"][AOI]).is_file()
+    assert (out / "library" / "catalog.html").is_file()
+    for route in ("library", "report"):
+        assert '<base href="../">' in (out / route / "index.html").read_text(encoding="utf-8")
     assert cfg["aois"][AOI] == tile["name"]
     hosted = sorted(d.name for d in (out / "data").iterdir() if d.name != "entities")
     assert sorted(cfg["aois"]) == hosted, "every hosted AOI is offered in the HUD switch (D-22)"
@@ -99,6 +104,13 @@ def test_published_component_gallery(served):
 def test_integrated_pbr_scene_and_target_lifetime(served):
     result = subprocess.run(["node", "tests/scene_material_check.mjs", served + "/"], cwd=ROOT,
                             capture_output=True, text=True, timeout=120)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.functional
+def test_production_workbench_routes(served):
+    result = subprocess.run(["node", "tests/production_workbench_check.mjs", served + "/"], cwd=ROOT,
+                            capture_output=True, text=True, timeout=45)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -251,16 +263,18 @@ def test_site_report_matches_final_validation_json(served):
     doc = json.loads((ROOT / "dist" / AOI / "validation.json").read_text(encoding="utf-8"))
     profiles = [s.split(":", 1)[1] for s in doc["summary"] if s.startswith("profile:")]
     stale = {**doc, "summary": {s: {**c, "fail": c["fail"] + 1} for s, c in doc["summary"].items()}}
-    report = ROOT / "site" / "report" / "index.html"
+    report = ROOT / "site" / "report" / "technical.html"
 
     def cells():
         html = report.read_text(encoding="utf-8")
         return {p: re.search(rf'<tr><td>{p}</td><td><span class="chip \w+">([^<]*)</span>', html)[1] for p in profiles}
 
     try:
-        render(ROOT, AOI, stale)   # what a later failing validate leaves in site/report/
+        # Simulate a stale artifact at the preserved static report route.
+        staged = render(ROOT, AOI, stale, ROOT / "build" / "report-regression")
+        report.write_bytes(staged.read_bytes())
         assert profiles and all(v.startswith("FAIL") for v in cells().values())
         site.build(ROOT, AOI)
         assert cells() == {p: verdict_text(doc["summary"][f"profile:{p}"]) for p in profiles}
     finally:
-        render(ROOT, AOI, doc)
+        site.build(ROOT, AOI)

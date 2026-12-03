@@ -62,6 +62,20 @@ def _copy(src: Path, dst: Path) -> None:
     shutil.copy2(src, dst)
 
 
+def _workbench(root: Path, out: Path) -> None:
+    """Share one shell across root, Assets and Evidence routes."""
+    source = root / "viewer" / "src" / "ui"
+    styles = ("theme.css", "components/components.css", "scene/workbench.css", "assets/assets.css",
+              "evidence/evidence.css", "display/display.css")
+    styles_text = "\n".join((source / name).read_text(encoding="utf-8") for name in styles)
+    (out / "workbench.css").write_text(styles_text, encoding="utf-8", newline="\n")
+    shell = (out / "index.html").read_text(encoding="utf-8")
+    for route in ("library", "report"):
+        target = out / route / "index.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(shell.replace("<head>", '<head>\n<base href="../">', 1), encoding="utf-8", newline="\n")
+
+
 def _gallery(root: Path, out: Path) -> None:
     """Publish the independently labeled component verification surface."""
     source = root / "viewer" / "src" / "ui"
@@ -121,10 +135,14 @@ def build(root: Path, aoi: str) -> None:
     cfg_path = out / "config.json"  # the viewer reads `aoi` from here when the URL has no ?aoi= (17.14, D-16),
     # and fetches assets/room.jpg only when `room` is true
     cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {"video_url": "", "repo_url": ""}
-    # `aois` maps every hosted AOI id to its tile name, so the HUD can offer a switch between them (Deviation D-22)
-    hosted = {a: json.loads((dist / a / "tile.json").read_text(encoding="utf-8"))["name"]
-              for a, files in todo.items() if files is not None}
-    config.write_json(cfg_path, {**cfg, "aoi": aoi, "aois": hosted, "room": (root / "assets" / "room.jpg").exists()})
+    # The normal workbench resolves route defaults from exactly this hosted catalog.
+    hosted_tiles = {a: json.loads((dist / a / "tile.json").read_text(encoding="utf-8"))
+                    for a, files in todo.items() if files is not None}
+    hosted = {a: tile["name"] for a, tile in hosted_tiles.items()}
+    contexts = {a: sorted(tile["profiles"]) for a, tile in hosted_tiles.items()}
+    reports = {a: f"report/technical-{a}.html" for a in hosted if (dist / a / "validation.json").is_file()}
+    config.write_json(cfg_path, {**cfg, "aoi": aoi, "aois": hosted, "contexts": contexts, "reports": reports,
+                                 "room": (root / "assets" / "room.jpg").exists()})
     for name in ("room.jpg", "fallback.jpg"):  # [HUMAN] files; copied only when present
         if (root / "assets" / name).exists():
             _copy(root / "assets" / name, out / "assets" / name)
@@ -141,12 +159,14 @@ def build(root: Path, aoi: str) -> None:
                 _copy(dist / a / f, out / "data" / a / f)
             else:
                 print(f"site: dist/{a}/{f} is absent; run `uv run tilepipe validate`")
-    # site/report/ is one file shared by every AOI, written by whichever `validate` ran last. Re-render it from the
-    # hosted AOI's validation.json so the report always matches the verdicts the site ships.
-    final = dist / aoi / "validation.json"
-    if final.exists():
-        from tilepipe.report.render import render
-        render(root, aoi, json.loads(final.read_text(encoding="utf-8")))
+    # Render inspected reports at the same depth as the legacy report for its relative links.
+    from tilepipe.report.render import render
+    for place, path in reports.items():
+        validation = json.loads((dist / place / "validation.json").read_text(encoding="utf-8"))
+        rendered = render(root, place, validation, root / "build" / "report-staging" / place)
+        _copy(rendered, out / path)
+        if place == aoi:
+            _copy(rendered, out / "report" / "technical.html")
     from tilepipe.report.health import render_health   # own page, so the report keeps its 12 sections (14.1)
     render_health(root)
     from tilepipe.report.measurements import render_measurements   # device measurements page (D-27)
@@ -160,9 +180,12 @@ def build(root: Path, aoi: str) -> None:
         if (ents / "library.json").exists():   # entity library catalog (D-25)
             from tilepipe import library
             _copy(ents / "library.json", out / "data" / "entities" / "library.json")
-            library.write_catalog(out)
+            catalog = library.write_catalog(out)
+            if catalog:
+                catalog.replace(catalog.with_name("catalog.html"))
     else:
         print("site: dist/entities is absent; run `uv run tilepipe entities`. The viewer draws no entities.")
+    _workbench(root, out)
     print(f"site: wrote {out.name}/")
 
 

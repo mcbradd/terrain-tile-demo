@@ -19,8 +19,8 @@ const MARKER_PX = 14; // marker diameter in drawing-buffer pixels
 const MARKER_LIFT_M = 0.002; // above the surface, on the table
 const REPLAY_RATE = 60; // track seconds per wall-clock second
 
-async function getBuffer(url) {
-  const res = await fetch(url);
+async function getBuffer(url, signal) {
+  const res = await fetch(url, {signal});
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return res.arrayBuffer();
 }
@@ -77,14 +77,15 @@ export function createLayers(deps) {
   group.name = 'layers';
   group.visible = false;
   const state = { tile: null, loading: null, mat: null, marker: null, rows: null, t: 0, playing: true,
-    last: null, place: null };
+    last:null, place:null, controller:new AbortController() };
 
-  async function load() {
-    const L = state.tile.layers;
-    const base = `data/${state.tile.tile_id}/`;
-    const [sb, tb] = await Promise.all([getBuffer(base + L.streams.file), getBuffer(base + L.track.file)]);
+  async function load(tile, signal) {
+    const L = tile.layers;
+    const base = `data/${tile.tile_id}/`;
+    const [sb, tb] = await Promise.all([getBuffer(base + L.streams.file,signal),getBuffer(base + L.track.file,signal)]);
+    signal.throwIfAborted();
     const n = L.overlay.width;
-    const extent = state.tile.extent_m;
+    const extent = tile.extent_m;
     const px = new Uint8Array(n * n * 4);
     for (const line of decodeStreams(new Uint16Array(sb), extent)) rasterize(px, n, extent, line, 0);
     state.rows = new Float32Array(tb);
@@ -121,10 +122,30 @@ export function createLayers(deps) {
   return {
     group,
     get loaded() { return Boolean(state.marker); },
-    setTile(tile) { state.tile = tile; },
+    setTile(tile) {
+      if (state.tile?.tile_id === tile?.tile_id) { state.tile = tile; return; }
+      state.controller.abort();
+      if (state.marker) {
+        state.marker.removeFromParent();
+        state.marker.geometry.dispose();
+        state.marker.material.dispose();
+      }
+      state.mat?.uniforms.u_layers.value.dispose();
+      state.mat?.dispose();
+      Object.assign(state,{tile,loading:null,mat:null,marker:null,rows:null,t:0,playing:true,last:null,
+        place:null,now:null,controller:new AbortController()});
+      group.visible = false;
+    },
     ensure() {
       if (!state.tile || !state.tile.layers) return Promise.resolve(false);
-      if (!state.loading) state.loading = load().then(() => { position(); return true; });
+      if (!state.loading) {
+        const {tile,controller} = state;
+        state.loading = load(tile,controller.signal).then(() => {position(); return true;}).catch(error => {
+          if (controller.signal.aborted) return false;
+          state.loading = null;
+          throw error;
+        });
+      }
       return state.loading;
     },
     // Swap the terrain batches to the overlay material while the view is on (after any class view swap).

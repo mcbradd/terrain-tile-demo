@@ -3,7 +3,7 @@
 // Every URL is relative and same-origin.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createCamera, createControls, resetView } from './camera.js';
+import { createCamera, createControls, DEFAULT_VIEW, resetView } from './camera.js';
 import terrainVert from './shaders/terrain.vert.glsl';
 import terrainFrag from './shaders/terrain.frag.glsl';
 import entityVert from './shaders/entity.vert.glsl';
@@ -16,6 +16,12 @@ import overdrawHeatFrag from './shaders/overdraw_heat.frag.glsl';
 import { createScatter } from './scatter.js';
 import { createLayers } from './layers.js';
 import { createEntityLighting, disposeEntityMaterial, loadPbrEntity } from './entity_materials.js';
+import { mountProductionWorkbench } from './ui/production.js';
+import { createBackdropTexture } from './ui/display/backdrop-texture.js';
+import { createTerrainView } from './ui/scene/camera-bridge.js';
+
+const params = new URLSearchParams(location.search);
+export const legacyMode = ['probe', 'bench', 'present', 'tour', 'legacy'].some(key => params.get(key) === '1');
 
 const FALLBACK_TEXT = 'This demo needs WebGL2 with float render targets. Watch the 3-minute walkthrough instead.';
 const LIGHT_DIR = [-0.5, 0.70710678, -0.5]; // TL: light from the northwest, 45 degrees up (10.2)
@@ -76,9 +82,10 @@ function showProgress() {
 }
 
 // Fetch with byte counting for the progress bar (13.2 step 7).
-async function fetchBytes(url) {
-  const res = await fetch(url);
+async function fetchBytes(url, {signal, track = legacyMode} = {}) {
+  const res = await fetch(url, {signal});
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  if (!track) return new Uint8Array(await res.arrayBuffer());
   const parts = [];
   let n = 0;
   const reader = res.body.getReader();
@@ -99,9 +106,9 @@ async function fetchBytes(url) {
   return out;
 }
 
-async function fetchJson(url, optional = false) {
+async function fetchJson(url, optional = false, options) {
   try {
-    return JSON.parse(new TextDecoder().decode(await fetchBytes(url)));
+    return JSON.parse(new TextDecoder().decode(await fetchBytes(url, options)));
   } catch (e) {
     if (optional) return null;
     throw e;
@@ -272,6 +279,7 @@ let terrainMat;
 let wireMat;
 let stemMat;
 let discMesh;
+let featureMarker;
 let stems = null; // { mesh, items: [{ instance, x, z }] }
 let instances = []; // { mesh, index, entry, yTL, scale }
 let rt;
@@ -343,12 +351,19 @@ function applyUniformsFromLook() {
   U.u_alphaIndex.value = look.alpha_index * c;
   U.u_alphaGrid.value = look.alpha_grid * (viewer.toggles.grid ? 1 : 0);
   stemMat.uniforms.u_baseColor.value.copy(U.u_lineColor.value);
+  const treatment = viewer.display?.treatment;
+  const alpha = treatment?.blend === 'alpha-blend';
   compositeMat.uniforms.u_additive.value = additive ? 1 : 0;
-  compositeMat.uniforms.u_bgGain.value = additive ? look.bg_gain : 0;
+  compositeMat.uniforms.u_alphaBlend.value = alpha ? 1 : 0;
+  compositeMat.uniforms.u_bgGain.value = additive ? legacyMode ? look.bg_gain : 1 : 0;
   compositeMat.uniforms.u_displayGain.value = additive ? look.display_gain : 1;
-  viewer.renderer.setClearColor(new THREE.Color().setRGB(...srgbHexToLinear(look.clear_srgb),
-    THREE.LinearSRGBColorSpace), 1);
-  discMesh.visible = !additive && viewer.groundDiscEnabled;
+  viewer.renderer.setClearColor(new THREE.Color().setRGB(...srgbHexToLinear(
+    alpha || additive ? '#000000' : look.clear_srgb), THREE.LinearSRGBColorSpace), alpha ? 0 : 1);
+  if (treatment) {
+    U.u_alphaMinor.value *= treatment.contourDensity;
+    U.u_alphaGrid.value *= treatment.contourDensity;
+  }
+  discMesh.visible = !additive && !alpha && viewer.groundDiscEnabled;
   entityGroup.visible = viewer.toggles.entities;
   U.u_debugLod.value = viewer.debug === 'lod' || viewer.debug === 'both' ? 0.5 : 0; // 'both' is for the tour (13.7)
   U.u_slopeClasses.value = viewer.toggles.slope ? 1 : 0;
@@ -366,18 +381,21 @@ export function setLook(name) {
 export function setToggles(t) {
   Object.assign(viewer.toggles, t);
   applyUniformsFromLook();
+  const tile = viewer.tile;
   if (viewer.toggles.scatter || viewer.toggles.classes) {
-    viewer.scatterReady = scatter.ensure().then((ok) => {
-      if (ok) placeInstances();
+    viewer.scatterReady = scatter.ensure().then(ok => {
+      if (!ok || viewer.tile !== tile) return false;
+      placeInstances();
       applyUniformsFromLook();
-      return ok;
-    });
+      return true;
+    }).catch(() => false);
   }
   if (viewer.toggles.layers) {
-    viewer.layersReady = layers.ensure().then((ok) => {
+    viewer.layersReady = layers.ensure().then(ok => {
+      if (!ok || viewer.tile !== tile) return false;
       applyUniformsFromLook();
-      return ok;
-    });
+      return true;
+    }).catch(() => false);
   }
 }
 
@@ -437,8 +455,8 @@ function applyTable(k = viewer.rise) {
 
 const gltf = new GLTFLoader();
 
-async function loadGeometry(url) {
-  const bytes = await fetchBytes(url);
+async function loadGeometry(url, options, bytes = null) {
+  bytes ??= await fetchBytes(url, options);
   const res = await gltf.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
   res.scene.updateMatrixWorld(true);
   // keep the geometry only (13.2 step 5); node transforms are baked in
@@ -473,27 +491,27 @@ function disposeProfile() {
 }
 
 // One InstancedMesh per entity at the profile's entity LOD (13.2 step 6). A missing entity is skipped.
-async function loadEntities(prof) {
+async function loadEntities(prof, tile = viewer.tile, sceneDoc = viewer.scene, options) {
   const n = prof.entity_lod;
   const byEntity = new Map();
-  for (const entry of viewer.scene.instances) {
+  for (const entry of sceneDoc.instances) {
     if (!byEntity.has(entry.entity)) byEntity.set(entry.entity, []);
     byEntity.get(entry.entity).push(entry);
   }
-  const loaded = await Promise.all(viewer.tile.entities.map(async (id) => {
+  const loaded = await Promise.all(tile.entities.map(async (id) => {
     try {
-      const meta = await fetchJson(`data/entities/${id}/entity.json`);
+      const meta = await fetchJson(`data/entities/${id}/entity.json`, false, options);
       const lod = meta.lods.find((l) => l.n === n);
       if (meta.schema === 2) {
-        const bytes = await fetchBytes(`data/entities/${id}/${lod.file}`);
+        const bytes = await fetchBytes(`data/entities/${id}/${lod.file}`, options);
         const {geometry, material} = await loadPbrEntity(gltf, bytes, meta, lod, {scenePlacement: true});
         return {id, meta, geom: geometry, material};
       }
-      const geom = await loadGeometry(`data/entities/${id}/${lod.file}`);
+      const geom = await loadGeometry(`data/entities/${id}/${lod.file}`, options);
       if (!geom.attributes.normal) geom.computeVertexNormals();
       return { id, meta, geom };
     } catch (e) {
-      console.warn(`entity ${id} not loaded: ${e.message}`);
+      if (!options?.signal?.aborted) console.warn(`entity ${id} not loaded: ${e.message}`);
       return null;
     }
   }));
@@ -517,7 +535,8 @@ async function loadEntities(prof) {
     const b = item.meta.bbox_m;
     const dim = Math.max(...b.max.map((v, i) => v - b.min[i]));
     const scale = item.meta.display.table_size_m / dim; // 0.025 / max(bbox dimensions)
-    entries.forEach((entry, index) => out.push({ mesh, index, entry, scale, yTL: 0 }));
+    entries.forEach((entry, index) => out.push({mesh, index, entry, scale, yTL:0, meta:item.meta,
+      selectionId:item.id + '-' + (entry.cell ? entry.cell.join('-') : index)}));
   }
   return out;
 }
@@ -601,7 +620,13 @@ export async function setProfile(name) {
     meshes.forEach((m) => { m.geometry.dispose(); disposeEntityMaterial(m.material); m.dispose(); });
     return;
   }
+  installProfile(name, prof, geoms, ents);
+  if (progressBar.el) progressBar.el.hidden = true;
+}
+
+function installProfile(name, prof, geoms, ents) {
   disposeProfile();
+  const meshes = new Set(ents.map(it => it.mesh));
   instances = ents;
   meshes.forEach((m) => entityGroup.add(m));
 
@@ -632,7 +657,6 @@ export async function setProfile(name) {
   placeInstances();
   buildStems();
   applyUniformsFromLook();
-  progressBar.el.hidden = true;
 }
 
 // Per-profile facts that tile.json does not carry (class description, budget limits, look default, texture samples,
@@ -664,15 +688,18 @@ export function profileLabel(name) {
 
 // ---------- render path (13.4) ----------
 
-function resize() {
+function resize(rect) {
   const r = viewer.renderer;
-  r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  r.setSize(window.innerWidth, window.innerHeight);
+  const width = Math.max(1, rect?.width ?? window.innerWidth);
+  const height = Math.max(1, rect?.height ?? window.innerHeight);
+  r.setPixelRatio(Math.min(rect?.dpr ?? (window.devicePixelRatio || 1), 2));
+  r.setSize(width, height, legacyMode);
   const size = r.getDrawingBufferSize(new THREE.Vector2());
   rt.setSize(size.x, size.y);
   countRT?.setSize(size.x, size.y);
   compositeMat.uniforms.u_viewSize.value.copy(size);
-  viewer.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  viewer.camera.clearViewOffset();
+  viewer.camera.aspect = width / height;
   viewer.camera.updateProjectionMatrix();
 }
 
@@ -682,6 +709,7 @@ function frame() {
   viewer.entitySubmissions = [];
   const cam = viewer.camera;
   viewer.controls.update();
+  if (!viewer.tile || !viewer.look) return;
   cam.updateMatrixWorld();
   U.u_viewProj.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
   updateStems();
@@ -872,6 +900,7 @@ function buildPasses() {
     u_scene: { value: rt.texture },
     u_bg: { value: null },
     u_additive: { value: 0 },
+    u_alphaBlend: { value: 0 },
     u_hasBg: { value: 0 },
     u_bgGain: { value: 0 },
     u_displayGain: { value: 1 },
@@ -917,9 +946,178 @@ function buildPasses() {
   discMesh = new THREE.InstancedMesh(disc, entityMaterial(GROUND_DISC), 1);
   discMesh.setMatrixAt(0, new THREE.Matrix4());
   discMesh.name = 'ground_disc';
+  featureMarker = new THREE.Mesh(new THREE.RingGeometry(0.018,0.021,36).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({color:'#92e2eb',depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+  featureMarker.name = 'selected_scene_feature';
+  featureMarker.visible = false;
+  scene.add(featureMarker);
   discMesh.frustumCulled = false;
   discMesh.renderOrder = -1;
   scene.add(discMesh);
+}
+
+// ---------- workbench renderer bridge ----------
+
+async function payloadDigest(value) {
+  const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value;
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+    .map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function matchedBytes(root, descriptor, options) {
+  if (!descriptor || !/^[a-zA-Z0-9_.-]+$/.test(descriptor.file) || !/^[a-f0-9]{64}$/.test(descriptor.sha256)) {
+    throw new Error('Invalid scene asset descriptor');
+  }
+  const bytes = await fetchBytes(root + descriptor.file, options);
+  if ((descriptor.bytes != null && bytes.byteLength !== descriptor.bytes) || await payloadDigest(bytes) !== descriptor.sha256) {
+    throw new Error('Scene asset identity mismatch');
+  }
+  return bytes;
+}
+
+function dissolveInstances(all) {
+  for (const mesh of new Set(all.map(item => item.mesh))) {
+    mesh.geometry.dispose();
+    disposeEntityMaterial(mesh.material);
+    mesh.dispose();
+  }
+}
+
+async function stageScene({tile, sceneDoc, prof, aoi, batches, textures, includeEntities}, signal) {
+  const root = `data/${aoi}/`;
+  const options = {signal, track:false};
+  const staged = {geometries:[], entities:[], textures:{}, cpu:{}};
+  const results = await Promise.allSettled([
+    ...batches.map(async (descriptor,index) => {
+      staged.geometries[index] = await loadGeometry(root + descriptor.file, options, await matchedBytes(root, descriptor, options));
+    }),
+    ...textures.map(async descriptor => {
+      const bytes = await matchedBytes(root, descriptor, options);
+      staged.textures[descriptor.id] = makeDataTexture(descriptor, bytes);
+      staged.cpu[descriptor.id] = {data:bytes.subarray(0, descriptor.width * descriptor.height * BYTES_PER_TEXEL[descriptor.format]),
+        width:descriptor.width, height:descriptor.height, cellM:tile.extent_m / descriptor.width};
+    }),
+    ...(includeEntities ? [loadEntities(prof, tile, sceneDoc, options).then(value => {staged.entities = value;})] : []),
+  ]);
+  const failure = results.find(result => result.status === 'rejected');
+  if (failure || signal.aborted) {
+    staged.geometries.forEach(geometry => geometry.dispose());
+    Object.values(staged.textures).forEach(texture => texture.dispose());
+    dissolveInstances(staged.entities);
+    if (failure) throw failure.reason;
+    signal.throwIfAborted();
+  }
+  return staged;
+}
+
+function attachWorkbenchScene(tile, sceneDoc, name, prof, stage, coverage) {
+  const oldTile = viewer.tile;
+  const oldHeight = U.u_height.value;
+  const oldNao = U.u_nao.value;
+  Object.assign(viewer, {tile, scene:sceneDoc, validation:null, cpu:stage.cpu, coverage,
+    textureBytesLoaded:Object.values(stage.textures).reduce((sum, tex) => sum + tex.mipmaps.reduce((bytes, level) => bytes + level.data.length, 0), 0)});
+  if (oldTile?.tile_id !== tile.tile_id) viewer.exaggeration = tile.table.exaggeration_default;
+  U.u_height.value = stage.textures.height;
+  U.u_nao.value = stage.textures.nao;
+  U.u_hMin.value = tile.height.min;
+  U.u_hMax.value = tile.height.max;
+  U.u_extent.value = tile.extent_m;
+  U.u_gridOffset.value.set(tile.origin.E0 % 1000, tile.origin.N_top % 1000);
+  scatter.setTile(tile);
+  layers.setTile(tile);
+  installProfile(name, prof, stage.geometries, stage.entities);
+  oldHeight?.dispose();
+  oldNao?.dispose();
+}
+
+function sceneItems(tile, entities = instances) {
+  const items = new Map();
+  for (const item of entities) {
+    const {selectionId, meta, entry, yTL} = item;
+    const details = {name:meta.title ?? meta.name ?? entry.entity,
+      type:meta.class ?? 'Scene entity', coordinates:`E ${(tile.origin.E0 + entry.x).toFixed(1)} m · N ${(tile.origin.N_top - entry.z).toFixed(1)} m · ${yTL.toFixed(1)} m NAVD88`,
+      source:meta.authoring?.license ?? meta.license ?? 'Tile-local placement'};
+    items.set(selectionId, {id:selectionId, origin:'public', revision:meta.revision, details});
+    if (!items.has(entry.entity)) items.set(entry.entity, {id:entry.entity, origin:'public', revision:meta.revision, details});
+  }
+  return [...items.values()];
+}
+
+function describeContext(tile, aoi, activeSurfaceId, coverage, receivedBytes) {
+  const error = 'Overview approximation. Site measurements require settled terrain.';
+  return {
+    layers:{streams:tile.layers ? {state:'available'} : {state:'unavailable', reason:'Stream data unavailable for this place'},
+      scatter:tile.scatter ? {state:'available'} : {state:'unavailable', reason:'Scatter data unavailable for this place'}},
+    provenance:{horizontalCrs:tile.crs?.epsg ? 'EPSG:' + tile.crs.epsg : 'UTM',
+      horizontalUnits:'Metres', verticalDatum:'NAVD88', verticalUnits:'Metres', cellSpacing:tile.cell_m + ' m',
+      meshApproximation:tile.terrain_geometry?.version},
+    replayContext:{aoiId:aoi,crs:'EPSG:' + tile.crs.epsg,verticalDatum:'NAVD88',
+      bounds:{x:[0,tile.extent_m],y:[tile.height.min,tile.height.max],z:[0,tile.extent_m]}},
+    evidence:{activeSurfaceId,quality:{tone:coverage === 'settled' ? 'neutral' : 'warning',
+      label:coverage === 'settled' ? 'Terrain settled' : 'Overview terrain', detail:coverage === 'settled' ? null : error},
+      device:{tone:'unavailable',label:'Device timing unmeasured'}},
+    streaming:{activeSurfaceId,coverage,boundary:'Published source extent',receivedBytes},
+  };
+}
+
+async function loadWorkbenchContext(request, {signal,publish}) {
+  const {aoi,contentProfile,generation} = request;
+  const root = `data/${aoi}/`;
+  const options = {signal,track:false};
+  const [tile,sceneDoc] = await Promise.all([fetchJson(root + 'tile.json', false, options),
+    fetchJson(root + 'scene.json', false, options)]);
+  const prof = tile.profiles?.[contentProfile];
+  if (tile.tile_id !== aoi || sceneDoc.aoi !== aoi || !prof || !tile.textures?.length) {
+    throw new Error('The requested place or content budget has no matching scene');
+  }
+  const batches = prof.batches;
+  const activeSurfaceId = await payloadDigest(JSON.stringify([aoi,contentProfile,generation,'batches',
+    batches.map(row => row.sha256),tile.textures.map(row => row.sha256)]));
+  const stage = await stageScene({tile,sceneDoc,prof,aoi,batches,textures:tile.textures,includeEntities:true},signal);
+  attachWorkbenchScene(tile,sceneDoc,contentProfile,prof,stage,'settled');
+  viewer.activeSurfaceId = activeSurfaceId;
+  publish({version:1,activeSurfaceId,coverage:'settled',items:sceneItems(tile),
+    ...describeContext(tile,aoi,activeSurfaceId,'settled',prof.web_payload_bytes)});
+}
+
+function pickSceneItem({x,y,rect,rendered}) {
+  if (rendered?.activeSurfaceId !== viewer.activeSurfaceId || !viewer.toggles.entities ||
+      rect.width < 1 || rect.height < 1) return null;
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(2*x/rect.width-1,1-2*y/rect.height),viewer.camera);
+  const meshes = [...new Set(instances.map(item => item.mesh))];
+  const hit = ray.intersectObjects(meshes,false)[0];
+  if (!hit || (ray.intersectObjects(terrainGroup.children,false)[0]?.distance ?? Infinity) < hit.distance) return null;
+  const item = instances.find(item => item.mesh === hit.object && item.index === hit.instanceId);
+  return item ? {id:item.selectionId,origin:'public'} : null;
+}
+
+function updateWorkbenchScene({baseMap,overlays,selectedItem,renderedContext}) {
+  if (!viewer.tile || viewer.activeSurfaceId !== renderedContext?.activeSurfaceId) return;
+  viewer.selectedItem = selectedItem;
+  const selected = selectedItem && instances.find(item => item.selectionId === selectedItem.id || item.entry.entity === selectedItem.id);
+  featureMarker.visible = !!selected && overlays.entities;
+  if (selected) {
+    const half = viewer.tile.extent_m / 2, scale = viewer.tile.table.scale;
+    featureMarker.position.set((selected.entry.x - half) / scale,tableY(selected.yTL) + selected.entry.hover_table_m + 0.002,
+      (selected.entry.z - half) / scale);
+  }
+  setToggles({contours:overlays.contours,grid:overlays.grid,entities:overlays.entities,scatter:overlays.scatter,
+    layers:overlays.streams,slope:baseMap === 'slope',classes:baseMap === 'surface'});
+}
+
+function applyDisplayTreatment(display) {
+  const previous = viewer.display;
+  viewer.display = display;
+  if (display.backdrop !== previous?.backdrop) {
+    const texture = display.backdrop ? createBackdropTexture(display.backdrop) : null;
+    const uniforms = compositeMat.uniforms;
+    uniforms.u_bg.value?.dispose();
+    uniforms.u_bg.value = texture;
+    uniforms.u_hasBg.value = texture ? 1 : 0;
+    if (texture) uniforms.u_bgSize.value.set(texture.image.width, texture.image.height);
+  }
+  setLook(display.treatment.blend === 'additive' ? 'additive' : 'opaque');
 }
 
 // ---------- boot (13.2) ----------
@@ -935,8 +1133,8 @@ function chooseProfile(profiles) {
 async function boot() {
   const canvas = document.getElementById('view') || document.body.appendChild(document.createElement('canvas'));
   canvas.id = 'view';
-  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block';
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false,
+  if (legacyMode) canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block';
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: !legacyMode, depth: !legacyMode, stencil: false,
     powerPreference: 'high-performance' });
   if (!supportsFloatTarget(gl)) {
     await showFallback(canvas);
@@ -952,12 +1150,27 @@ async function boot() {
   viewer.camera = createCamera(window.innerWidth / Math.max(1, window.innerHeight));
   viewer.controls = createControls(viewer.camera, canvas);
   buildPasses();
-  resize();
-  window.addEventListener('resize', resize);
+  if (legacyMode) {
+    resize();
+    window.addEventListener('resize', () => resize());
+  }
 
   // The AOI comes from data only (17.14): `?aoi=`, else the `aoi` key of the site's config.json.
   const cfg = await fetchJson('config.json', true);
-  const aoi = new URLSearchParams(location.search).get('aoi') || cfg?.aoi;
+  if (!legacyMode) {
+    const [opaque, additive] = await Promise.all([fetchJson('look/opaque.json'), fetchJson('look/additive.json')]);
+    Object.assign(viewer, {looks:{opaque, additive}, look:'opaque'});
+    renderer.setAnimationLoop(frame);
+    const camera = createTerrainView({viewer, canvas, resetView, defaultView:DEFAULT_VIEW});
+    viewer.workbench = mountProductionWorkbench({
+      canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
+      resize, fit:camera.fit, view:camera.view, pick:pickSceneItem, updateScene:updateWorkbenchScene,
+      setDisplay:applyDisplayTreatment,
+    });
+    await viewer.workbench.ready;
+    return;
+  }
+  const aoi = params.get('aoi') || cfg?.aoi;
   if (!aoi) throw new Error('no AOI: add ?aoi=<id> to the URL or "aoi" to config.json');
   if (!/^[a-z0-9_]+$/.test(aoi)) throw new Error(`bad aoi ${aoi}`);
   const [tile, sceneDoc, validation, opaque, additive] = await Promise.all([

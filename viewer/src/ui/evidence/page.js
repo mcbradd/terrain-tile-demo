@@ -18,6 +18,7 @@ function link(base, path, label) {
 }
 
 function contextLink(base, path, context, label) {
+  if (typeof path !== 'string' || !path) return '';
   try {
     const url = new URL(path, base);
     url.searchParams.set('aoi', context.aoi);
@@ -119,7 +120,7 @@ function workflow(base, name, id, rows) {
 }
 
 /** Render public evidence projections supplied by W02/W04/W07/W08/W12. */
-export function createEvidencePage({projectBase, loadEvidence, reportPath = () => 'report/index.html',
+export function createEvidencePage({projectBase, loadEvidence, reportPath = () => 'report/technical.html',
   unityPath, videoPath, localBenchmarkPath} = {}) {
   let currentKey;
   let pending;
@@ -178,7 +179,7 @@ export function createEvidencePage({projectBase, loadEvidence, reportPath = () =
       link(projectBase, 'gallery/', 'Component gallery'),
       unityPath ? contextLink(projectBase, unityPath, context, 'Unity companion') : '',
       videoPath ? contextLink(projectBase, videoPath, context, 'Walkthrough and transcript') : '',
-      link(projectBase, localBenchmarkPath, 'Run and export a local benchmark'),
+      contextLink(projectBase, localBenchmarkPath, context, 'Run and export a local benchmark'),
       element('a', {href: '#asset-revision-history'}, 'Asset revision history'), element('a', {href: '#perforce-workflow'}, 'Perforce workflow'));
     load(context);
   }};

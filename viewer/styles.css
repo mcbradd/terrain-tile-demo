@@ -141,3 +141,7 @@ body.present #legend { display: none; }
   /* An open panel takes the place of the panel it would cover: Budget the title card, View the Cursor panel. */
   #hud:has(#budget.open) #title, body.touring #title, #hud:has(#view-panel.open) #cursor { display: none; }
 }
+
+.workbench-mode #hud { display: none; }
+.workbench-mode .wb-terrain { touch-action: none; }
+.wb-views { display: grid; gap: 6px; }

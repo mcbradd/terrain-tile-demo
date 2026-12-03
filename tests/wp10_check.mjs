@@ -86,7 +86,7 @@ async function probeCheck(page, tile, logs) {
 }
 
 async function controlsCheck(page, tile) {
-  await page.goto(url('tour=0&profile=workstation'));
+  await page.goto(url('legacy=1&tour=0&profile=workstation'));
   await page.evaluate(() => window.tilepipe.ready);
   await frames(page, 3);
   if (values.software && values.browser !== 'firefox') {
@@ -218,7 +218,7 @@ async function tourCheck(ctx, tile, newPage) {
     String(n), { timeout: TOUR_WAIT }).then((h) => h.jsonValue());
   const tourPage = await newPage(ctx);
   await recordTour(tourPage);
-  await tourPage.goto(`${ORIGIN}/?aoi=${AOI}&profile=workstation`);
+  await tourPage.goto(`${ORIGIN}/?aoi=${AOI}&profile=workstation&tour=1`);
   await tourPage.evaluate(() => window.tilepipe.ready);
   const s0 = await tourStep(tourPage, 0);
   check(s0.caption.startsWith((tile.extent_m / 1000) + ' km of ' + tile.name), 'tour caption 1', s0.caption);
@@ -241,7 +241,7 @@ async function tourCheck(ctx, tile, newPage) {
 
   const cancelPage = await newPage(ctx);
   await recordTour(cancelPage);
-  await cancelPage.goto(`${ORIGIN}/?aoi=${AOI}&profile=workstation`);
+  await cancelPage.goto(`${ORIGIN}/?aoi=${AOI}&profile=workstation&tour=1`);
   await cancelPage.evaluate(() => window.tilepipe.ready);
   await tourStep(cancelPage, 1);
   await cancelPage.mouse.move(300, 300);

@@ -134,7 +134,7 @@ async function check() {
   page.on('pageerror', (e) => fail(`page error: ${e.message}`));
 
   for (const profile of ['workstation', 'mobile_ar']) {
-    await page.goto(`${ORIGIN}/?profile=${profile}&tour=0`);
+    await page.goto(`${ORIGIN}/?profile=${profile}&legacy=1&tour=0`);
     await page.evaluate(() => window.tilepipe.ready);
     for (const look of ['opaque', 'additive']) {
       const info = await page.evaluate(async (l) => {
