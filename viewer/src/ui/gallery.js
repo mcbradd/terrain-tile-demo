@@ -38,8 +38,10 @@ const bridge = {
   loadContext(request, {signal, publish}) {
     const timer = window.setTimeout(() => {
       const activeSurfaceId = `gallery-${request.generation}`;
+      const replayContext = fixtureReplayContext(request.aoi);
       publish({version: 1, coverage: 'settled', items: [SAMPLE], activeSurfaceId,
-        evidence: {...fixtureEvidence, activeSurfaceId}});
+        evidence: {...fixtureEvidence, activeSurfaceId}, replayContext,
+        syntheticReplay: fixtureReplay(replayContext)});
     }, request.generation === 1 ? 0 : 320);
     signal.addEventListener('abort', () => window.clearTimeout(timer), {once: true});
   },
@@ -60,15 +62,16 @@ function section(id, title, summary, ...contents) {
     element('header', {}, heading, element('p', {class: 'wb-muted'}, summary)), ...contents);
 }
 
-function replayExample() {
-  const context = {aoiId: 'anza_borrego_01', crs: 'EPSG:32611', verticalDatum: 'NAVD88',
+function fixtureReplayContext(aoiId) {
+  return {aoiId, crs: aoiId === PLACES[0][0] ? 'EPSG:32611' : 'EPSG:32610', verticalDatum: 'NAVD88',
     bounds: {x: [-10, 10], y: [-10, 10], z: [-10, 10]}};
-  const timestamp = '2026-01-01T12:00:00Z';
-  const event = {sourceId: 'gallery', sequence: 1, entityId: 'synthetic-track', timestamp,
-    payload: {x: -2, y: 5, z: 1}};
+}
+
+function fixtureReplay(context) {
+  const event = {sourceId: 'gallery', sequence: 1, entityId: 'synthetic-track', timestamp: '2026-01-01T12:00:00Z',
+    payload: {x: -2, y: 5, z: 1, label: 'Illustrative service track'}};
   const {bounds, ...identity} = context;
-  const dataset = parseReplay(JSON.stringify({version: 1, ...identity, units: 'm', events: [event]}), context);
-  return replayAt(dataset, Date.parse(timestamp) + 45000)[0];
+  return parseReplay(JSON.stringify({version: 1, ...identity, units: 'm', events: [event]}), context);
 }
 
 function fixturePages({selectItem}) {
@@ -83,7 +86,8 @@ function fixturePages({selectItem}) {
     hashDisclosure('2d119ed9e0e4ab583a3053afa47dd012ee5634fcb39d8abba86d805806942ee3'));
   assets.querySelector('.wb-cards').append(assetDetails);
 
-  const replay = replayExample();
+  const dataset = fixtureReplay(fixtureReplayContext(PLACES[0][0]));
+  const replay = replayAt(dataset, dataset.events[0].timeMs + 45000)[0];
   const validationStatus = element('div', {role: 'status'}, status('neutral', 'Ready to show a validation failure'));
   const recover = button('Show recovery', () => {
     validationStatus.replaceChildren(status('success', 'Corrected fixture state'));

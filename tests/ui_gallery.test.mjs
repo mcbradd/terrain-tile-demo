@@ -225,3 +225,74 @@ test('workbench bridge preserves rendered evidence during supersession and fits 
   assert.equal(await page.locator('#test-workbench').evaluate(root => root.children.length), 0);
   await page.close();
 });
+
+test('local replay and terrain diagnostics run through C06 without changing the rendered surface', async t => {
+  const {browser, url} = await browserFixture(t);
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}});
+  const fixture = JSON.parse(await readFile(new URL('./fixtures/scene_state/v1/contract.json', import.meta.url), 'utf8'));
+  const externalRequests = [];
+  page.on('request', request => { if (new URL(request.url()).origin !== new URL(url).origin) externalRequests.push(request.url()); });
+  await page.goto(new URL('/workbench-test.html', url).href);
+  await page.evaluate(async fixture => {
+    const {parseReplay} = await import('/replay.js');
+    const {createRouteCodec} = await import('/ui/routes.js');
+    const {mountWorkbench} = await import('/ui/workbench.js');
+    const {context} = fixture;
+    const routes = createRouteCodec({baseUrl: location.origin + '/', defaultAoi: context.aoiId,
+      places: {[context.aoiId]: {profiles: ['integrated_laptop'], defaultProfile: 'integrated_laptop'}}});
+    window.bridgeEvents = [];
+    const bridge = {
+      loadContext(request, {publish}) {
+        window.bridgeEvents.push(['load', request.generation]);
+        publish({version: 1, activeSurfaceId: 'replay-grid', coverage: 'settled', items: [], replayContext: context,
+          syntheticReplay: parseReplay(JSON.stringify(fixture.replay), context),
+          analysis: {grid: fixture.analysis.grid, crs: context.crs},
+          provenance: {horizontalCrs: context.crs, verticalDatum: context.verticalDatum},
+          streaming: {activeSurfaceId: 'replay-grid', coverage: 'Partial fixture coverage', receivedBytes: 20,
+            unavailable: [{id: 'sample-chunk', label: 'Sample region', reason: 'Fixture unavailable', retryable: true}]}});
+      },
+      retryChunk(id, rendered) { window.bridgeEvents.push(['retry', id, rendered.activeSurfaceId]); },
+    };
+    window.workbench = mountWorkbench(document.getElementById('test-workbench'), {canvas: document.createElement('canvas'),
+      bridge, routes, places: [[context.aoiId, 'Test place']], history: window.history});
+  }, fixture);
+  await page.getByText('Replay', {exact: true}).click();
+  await page.getByText('Synthetic replay', {exact: true}).waitFor();
+  const file = page.getByLabel('Import local replay');
+  const local = structuredClone(fixture.replay);
+  for (const event of local.events) event.payload.label = '<Private replay label>';
+  await file.setInputFiles({name: 'private-sentinel.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(local))});
+  await page.getByText('Local replay loaded').waitFor();
+  await page.getByLabel('Simulated time').focus();
+  await page.keyboard.press('End');
+  await page.getByText(/Track stale/).waitFor();
+  await file.setInputFiles({name: 'wrong.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({...local, crs: 'EPSG:32610'}))});
+  await page.getByText(/crs: does not match current terrain/).waitFor();
+  assert.match(await page.getByLabel('Replay track').locator('option:checked').textContent(), /<Private replay label>/);
+  await page.getByRole('button', {name: 'Evidence', exact: true}).click();
+  await page.goBack();
+  await page.getByText(/Track stale/).waitFor();
+  assert.equal(await page.evaluate(() => JSON.stringify([location.href, history.state, localStorage, sessionStorage])
+    .includes('private-sentinel')), false);
+  assert.equal(await page.evaluate(() => JSON.stringify([location.href, history.state, localStorage, sessionStorage])
+    .includes('Private replay label')), false);
+
+  await page.getByText('Terrain cross-section', {exact: true}).click();
+  for (const [side, point] of [['Start', fixture.analysis.start], ['End', fixture.analysis.end]]) {
+    for (const [axis, label] of [['x', 'East X'], ['y', 'Elevation Y'], ['z', 'South Z']]) {
+      await page.getByLabel(`${side} ${label} (m)`).fill(String(point[axis]));
+    }
+  }
+  await page.getByRole('button', {name: 'Analyze terrain'}).click();
+  await page.getByText('Terrain-only result · blocked').waitFor();
+  await page.getByText('Source vertical uncertainty unknown.').waitFor();
+  await page.getByText('Source and provenance', {exact: true}).click();
+  await page.getByText('NAVD88', {exact: true}).waitFor();
+  await page.getByText('Streaming coverage', {exact: true}).click();
+  await page.getByRole('button', {name: 'Retry Sample region'}).click();
+  assert.deepEqual(await page.evaluate(() => window.bridgeEvents), [['load', 1], ['retry', 'sample-chunk', 'replay-grid']]);
+  assert.deepEqual(externalRequests, []);
+  await page.evaluate(() => window.workbench.destroy());
+  await page.close();
+});

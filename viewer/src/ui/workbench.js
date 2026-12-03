@@ -1,7 +1,9 @@
 import {button, checkRow, choices, element, selectField} from './components/controls.js';
 import {createUiReducer, createUiState} from './state.js';
+import {createSceneDiagnostics} from './scene/diagnostics.js';
 import {createSelectionInspector, evidenceStatus} from './scene/inspector.js';
 import {sceneLayout, unobscuredSceneRect} from './scene/layout.js';
+import {createReplayPanel} from './scene/replay-panel.js';
 
 export const CONTENT_BUDGETS = [
   ['workstation', 'Workstation content budget'], ['integrated_laptop', 'Laptop content budget'],
@@ -102,13 +104,16 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (state.renderedContext === previous) return;
     const keptPlace = previous?.aoi === state.renderedContext.aoi;
     sceneData = {...(keptPlace ? sceneData : {}), ...snapshot,
-      evidence: snapshot.evidence?.activeSurfaceId === snapshot.activeSurfaceId ? snapshot.evidence : null};
+      evidence: snapshot.evidence?.activeSurfaceId === snapshot.activeSurfaceId ? snapshot.evidence : null,
+      streaming: snapshot.streaming?.activeSurfaceId === snapshot.activeSurfaceId ? snapshot.streaming : null};
     const {generation, version, activeSurfaceId} = state.renderedContext;
     if (snapshot.evidence?.activeSurfaceId === activeSurfaceId) {
       state = reduce(state, {type: 'evidence/update', generation, renderVersion: version, activeSurfaceId,
         selectionEpoch: state.selectionEpoch, value: snapshot.evidence});
     }
     notifyRenderer();
+    replayPanel.updateContext(sceneData.replayContext, sceneData.syntheticReplay);
+    diagnostics.update(state.renderedContext.aoi, sceneData);
     if (state.contextRequest.generation === generation) changeHistory('replaceState');
     render();
     measure();
@@ -188,13 +193,21 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     state.densityPreference, value => { dispatch({type: 'density/change', value}); updateLayout(); });
   const selectItem = item => dispatch({type: 'selection/change', item});
   const inspector = createSelectionInspector(selectItem);
+  const replayPanel = createReplayPanel(frame => {
+    const rendered = state.renderedContext;
+    if (!rendered) return;
+    state = reduce(state, {type: 'replay/update', generation: rendered.generation, value: frame});
+    bridge.updateReplay?.(frame, rendered);
+  });
+  const diagnostics = createSceneDiagnostics(id => bridge.retryChunk?.(id, state.renderedContext));
   const panel = element('aside', {id: 'workbench-detail', class: 'wb-detail', 'aria-labelledby': panelTitle.id},
     element('header', {class: 'wb-detail-head'}, panelTitle, back),
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet, baseMap.element,
       element('section', {class: 'wb-layer-list'}, element('h2', {}, 'Layers'),
         ...[...layerRows.values()].flatMap(row => [row.element, row.note])),
       element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'}, budget.element, preview.element,
-        element('p', {class: 'wb-muted'}, displayHint), theme.element, density.element), inspector.element));
+        element('p', {class: 'wb-muted'}, displayHint), theme.element, density.element), inspector.element,
+      replayPanel.element, diagnostics.element));
 
   const extras = extraPages({selectItem});
   const evidenceBody = element('div', {class: 'wb-card'});
@@ -348,12 +361,15 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   if (history) listen(window, 'popstate', () => dispatch({type: 'navigation/restore', url: window.location.href}));
   const observer = new ResizeObserver(measure);
   observer.observe(canvas);
+  replayPanel.updateContext(undefined, undefined);
+  diagnostics.update(undefined, {});
   readInput();
   startLoad();
   return Object.freeze({dispatch, getState: () => state, destroy() {
     events.abort();
     requestAbort?.abort();
     observer.disconnect();
+    replayPanel.dispose();
     bridge.dispose?.();
     root.replaceChildren();
   }});
