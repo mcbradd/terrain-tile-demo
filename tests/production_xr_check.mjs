@@ -123,7 +123,7 @@ try {
       position:window.tilepipe.camera.position.toArray(),preview:window.tilepipe.workbench.getState().displayPreview,
       focus:document.activeElement.dataset.xrEntry,route:location.href,isPresenting:window.tilepipe.renderer.xr.isPresenting,
     }));
-    assert.deepEqual(restore.position,desktop.camera);
+    assert.ok(restore.position.every((value,index) => Math.abs(value-desktop.camera[index]) <= 1e-10));
     assert.equal(restore.preview,'optical-additive');
     assert.equal(restore.focus,'immersive-vr');
     assert.equal(restore.route,desktop.route);

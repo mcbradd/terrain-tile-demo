@@ -154,3 +154,12 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-status-bar .wb-status-detail { display:none; }
 .wb-status-cluster .wb-status { white-space:nowrap; }
 .wb-shell[data-layout='phone'] .wb-status-resources { display:none; }
+
+
+.wb-short-quality .wb-status-detail { display:none; }
+.wb-short-quality .wb-button { border-color:transparent; padding-inline:4px; }
+.wb-shell[data-layout='phone'][data-short='true'] .wb-north-wide { display:none; }
+.wb-shell[data-layout='phone'][data-short='true'] .wb-north-compact { display:inline; }
+
+.wb-scene-title > p:empty { display:none; }
+.wb-shell[data-layout='phone'][data-short='true'] .wb-scene-title h1 { font-size:20px; line-height:1.15; }

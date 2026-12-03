@@ -212,7 +212,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   });
   const viewLegend = orientation.element.querySelector('legend');
   viewLegend.classList.add('wb-visually-hidden');
-  const orientationHome = element('div', {}, orientation.element);
+  const orientationHome = element('div',{},orientation.element);
+  const shortQuality = element('div',{class:'wb-short-quality',hidden:true});
   const orientationInPanel = element('div', {hidden: true});
   const layers = button('Layers', () => setPanel(!wantsPanel()), {'aria-controls': 'workbench-detail'});
   canvas.classList.add('wb-terrain');
@@ -221,7 +222,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const scene = element('section', {class: 'wb-scene', 'aria-labelledby': heading.id},
     element('header', {class: 'wb-scene-title'}, heading, element('p', {class: 'wb-muted'}, sceneDescription), loadStatus, retry),
     canvas, element('div', {class: 'wb-scene-controls'},
-      element('div', {class: 'wb-tool-group'}, layers, fitButton, north), orientationHome));
+      element('div',{class:'wb-tool-group'},layers,fitButton,north),orientationHome,shortQuality));
 
   const panelTitle = element('h2', {id: 'workbench-detail-heading', tabindex: -1}, 'Scene controls');
   const back = button('Close', () => setPanel(false));
@@ -272,8 +273,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const evidence = extras.evidence ?? defaultPage('evidence', 'Evidence', evidenceBody);
   const quality = button('', () => navigate('evidence'));
   const resources = element('span',{class:'wb-status-resources'});
+  const qualityHome = element('span',{},quality);
   const device = element('span',{class:'wb-status-secondary'});
-  const statusBar = element('footer', {class: 'wb-status-bar'}, element('div',{class:'wb-status-cluster'},quality,resources,device),
+  const statusBar = element('footer', {class: 'wb-status-bar'}, element('div',{class:'wb-status-cluster'},qualityHome,resources,device),
     element('span', {class: 'wb-status-source wb-muted'}, sourceLabel));
   const workspace = element('main', {class: 'wb-workspace'}, scene, panel, assets, evidence);
   root.classList.add('wb-shell');
@@ -296,7 +298,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (focusWithinInspector) panelPreference = true;
     layout = sceneLayout({width,height,actualSessionBlend:state.actualSessionBlend,
       inputCapabilities: state.inputCapabilities, densityPreference: state.densityPreference});
-    compactToolbar = layout.layoutClass === 'phone' && width <= 350;
+    compactToolbar = layout.layoutClass === 'phone' && (width <= 350 || layout.shortHeight);
     state = reduce(state, {type: 'layout/change', value: layout.layoutClass});
     root.style.setProperty('--wb-viewport-height', `${height}px`);
     root.style.setProperty('--wb-phone-sheet-height', `${Math.floor(height * .45)}px`);
@@ -375,7 +377,15 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     }
     assets.hidden = state.taskRoute !== 'assets';
     evidence.hidden = state.taskRoute !== 'evidence';
-    statusBar.hidden = state.taskRoute !== 'scene';
+    const compactQuality = layout.layoutClass === 'phone' && layout.shortHeight;
+    shortQuality.hidden = !compactQuality;
+    statusBar.hidden = state.taskRoute !== 'scene' || compactQuality;
+    const qualityTarget = compactQuality ? shortQuality : qualityHome;
+    if (quality.parentNode !== qualityTarget) {
+      const hadFocus = document.activeElement === quality;
+      qualityTarget.append(quality);
+      if (hadFocus) quality.focus();
+    }
     extras.update?.(state,sceneData);
     guide?.update();
     if (state.focusRequest) {

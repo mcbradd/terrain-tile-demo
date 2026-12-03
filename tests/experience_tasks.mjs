@@ -101,7 +101,9 @@ export async function layoutCases(page,base,config,variant,record) {
   await record('L01',async () => {
     await assertLayout();
     const area = await page.locator('#view').boundingBox();
-    assert.ok(area.width >= width*0.55 && area.height >= height*0.45);
+    const heightFloor = expected === 'phone' ? 0.5 : 0.45;
+    assert.ok(area.width >= width*0.55 && area.height >= height*heightFloor,
+      `canvas ${area.width}×${area.height} within ${width}×${height} viewport`);
     const inside = await page.evaluate(() => {
       const v = window.tilepipe;
       const {width,height} = document.querySelector('#view').getBoundingClientRect();
@@ -432,9 +434,25 @@ export function taskFunctions(page,base,config) {
     },
     async P06() {
       await ownContext(page,base,'?profile=mobile_ar');
+      const item = await pick(page);
       await makeWarning(page);
-      if (!config.unity_path) return {unavailable:'Real warning exercised; Unity and encoded video return evidence still required'};
-      return {unavailable:'Real warning exercised; companion and recorded-media return matrix still required'};
+      const camera = await pose(page);
+      await page.getByRole('button',{name:/Quality warning/}).click();
+      const launch = page.getByRole('link',{name:/Walkthrough and transcript/});
+      await shown(launch);
+      const opened = page.waitForEvent('popup');
+      await launch.click();
+      const video = await opened;
+      try {await shown(video.getByRole('link',{name:'Back to evidence'}));}
+      finally {await video.close();}
+      await routeButton(page,'Scene').click();
+      await shown(page.getByRole('button',{name:/Quality warning/}));
+      assert.deepEqual(await pose(page),camera);
+      assert.equal((await app(page)).selectedItem.id,item.id);
+      const steps = ['zoom to real warning','open media in a new tab','return to exact warning and selection'];
+      return {steps,unavailable:config.unity_path ?
+        'Video route return passed. Actual Unity and encoded playback return proof still required.' :
+        'Video route return passed. Unity and encoded playback are unavailable.'};
     },
   };
 }

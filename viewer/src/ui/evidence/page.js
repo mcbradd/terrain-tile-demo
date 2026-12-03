@@ -18,7 +18,7 @@ function link(base, path, label) {
   } catch { return ''; }
 }
 
-function contextLink(base, path, context, label) {
+function contextLink(base,path,context,label,{newTab = false} = {}) {
   if (typeof path !== 'string' || !path) return '';
   try {
     const url = new URL(path, base);
@@ -26,7 +26,8 @@ function contextLink(base, path, context, label) {
     url.searchParams.set('profile', context.profile);
     if (context.publicSelection) url.searchParams.set('item', context.publicSelection);
     if (url.origin === new URL(base).origin && url.pathname.startsWith(new URL(base).pathname)) {
-      return element('a', {href: url.href}, label);
+      return element('a',{href:url.href,target:newTab?'_blank':null,rel:newTab?'noopener':null},
+        label + (newTab ? ' (new tab)' : ''));
     }
   } catch { /* Unavailable routes are left unlinked. */ }
   return '';
@@ -242,8 +243,8 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,report
     currentKey = key;
     shortcuts.replaceChildren(contextLink(projectBase, reportPath(aoi), context, 'Full report'),
       link(projectBase, 'gallery/', 'Component gallery'),
-      unityPath ? contextLink(projectBase, unityPath, context, 'Unity companion') : '',
-      videoPath ? contextLink(projectBase, videoPath, context, 'Walkthrough and transcript') : '',
+      unityPath ? contextLink(projectBase,unityPath,context,'Unity companion',{newTab:true}) : '',
+      videoPath ? contextLink(projectBase,videoPath,context,'Walkthrough and transcript',{newTab:true}) : '',
       contextLink(projectBase, localBenchmarkPath, context, 'Run and export a local benchmark'),
       sectionLink('asset-revision-history','Asset revision history'),sectionLink('perforce-workflow','Perforce workflow'));
     load(context);
