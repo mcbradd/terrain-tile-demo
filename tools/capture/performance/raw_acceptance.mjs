@@ -6,6 +6,7 @@ import {WORKLOADS,AOIS,PROFILES} from './workloads.mjs';
 import {denseArray,digest} from './validation.mjs';
 import {expectedQueryId} from './queries.mjs';
 import {createHash} from 'node:crypto';
+import {captureRuntimePrerequisites} from './content_binding.mjs';
 
 const matches = (actual,expected) => expected && Object.entries(expected).every(([key,value])=>actual?.[key]===value);
 const equalNumber = (a,b) => Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<.001;
@@ -17,8 +18,12 @@ const sameCamera = (actual,expected) => expected && ['position','quaternion','pr
 export function evaluateRawCapture(raw,plan) {
   const errors=new Set(),fail=reason=>errors.add(reason);
   const workload=WORKLOADS.find(value=>value.id===plan?.workloadId);
+  const runtime=plan?.runtimeFiles;
   if(!workload||!AOIS.includes(plan?.aoi)||!PROFILES.includes(plan?.profile)||!['short','sustained'].includes(plan?.duration)||
-    !['contentId','checkerHash','workloadHash','activeSurfaceId'].every(key=>digest(plan?.[key]))||
+    !['contentId','contentManifestSha256','checkerHash','workloadHash','activeSurfaceId'].every(key=>digest(plan?.[key]))||
+    !runtime||typeof runtime!=='object'||Array.isArray(runtime)||
+    !Number.isSafeInteger(plan.verifiedRuntimeFiles)||plan.verifiedRuntimeFiles!==Object.keys(runtime).length||
+    !Object.values(runtime).every(digest)||captureRuntimePrerequisites(plan.aoi).some(path=>!Object.hasOwn(runtime,path))||
     !plan.layout?.viewport||!plan.layout?.drawingBuffer||!plan.reference||!plan.resourceInventory||!plan.budget||
     !['device','browser','browserVersion','renderer'].every(key=>typeof plan.reference[key]==='string'&&plan.reference[key].trim())||
     !['viewport','drawingBuffer'].every(key=>['width','height','dpr'].every(field=>
@@ -34,10 +39,14 @@ export function evaluateRawCapture(raw,plan) {
   for(const stage of ['before','after']) {
     const binding=raw?.contentBinding?.[stage];
     if(binding?.contentId!==plan.contentId||binding?.checkerHash!==plan.checkerHash||
-      !Number.isSafeInteger(binding?.verifiedRuntimeFiles)||binding.verifiedRuntimeFiles<1||
-      binding.verifiedRuntimeFiles!==raw?.contentBinding?.before?.verifiedRuntimeFiles)
+      binding?.contentManifestSha256!==plan.contentManifestSha256||binding?.verifiedRuntimeFiles!==plan.verifiedRuntimeFiles)
       fail('capture_runtime_bytes_unbound');
   }
+  const browser=raw?.contentBinding?.browser, browserFiles=browser?.files;
+  if(!browserFiles||typeof browserFiles!=='object'||Array.isArray(browserFiles)||browser?.duringTimingRequests!==0||
+    captureRuntimePrerequisites(plan.aoi).some(path=>!Object.hasOwn(browserFiles,path))||
+    Object.entries(browserFiles).some(([path,sha])=>!Object.hasOwn(runtime,path)||runtime[path]!==sha))
+    fail('capture_browser_bytes_unbound');
   if(raw?.workload?.id!==workload.id)fail('workload_identity_mismatch');
   if(createHash('sha256').update(JSON.stringify(raw?.workload??null)).digest('hex')!==workloadHash)
     fail('workload_payload_mismatch');

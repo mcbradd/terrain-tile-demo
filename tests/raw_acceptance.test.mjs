@@ -10,7 +10,9 @@ function fixture(){
   const hash='a'.repeat(64),renderer='ANGLE (NVIDIA, fixture adapter)';
   const reference={device:'synthetic fixture',browser:'fixture',browserVersion:'1',renderer};
   const camera={position:[0,1,2],quaternion:[0,0,0,1],projection:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],target:[0,0,0]};
-  const plan={contentId:hash,checkerHash:hash,workloadHash:createHash('sha256').update(JSON.stringify(WORKLOADS[0])).digest('hex'),
+  const runtimeFiles=Object.fromEntries(['index.html','app.js','config.json','data/anza_borrego_01/tile.json'].map(path=>[path,hash]));
+  const plan={contentId:hash,checkerHash:hash,contentManifestSha256:'c'.repeat(64),runtimeFiles,verifiedRuntimeFiles:4,
+    workloadHash:createHash('sha256').update(JSON.stringify(WORKLOADS[0])).digest('hex'),
     camera,activeSurfaceId:hash,aoi:'anza_borrego_01',
     profile:'mobile_ar',workloadId:'B0',duration:'short',layout:REFERENCE_LAYOUT,reference,
     resourceInventory:{passes:[{id:'terrain',scope:'terrain'},{id:'composite',scope:'overhead'}],textureIds:['color']},
@@ -32,7 +34,9 @@ function fixture(){
   const frames=samples.slice(0,600).map((s,i)=>({frameId:String(s.frameId),queryId:`query-${s.frameId}`,
     startMs:s.timestampMs,intervalMs:samples[i+1].timestampMs-s.timestampMs,foreground:true,gpuStatus:'valid',gpuMs:2}));
   const raw={version:1,kind:'raw-renderer-capture',scope:'reference',...plan,workload:WORKLOADS[0],errors:[],
-    contentBinding:Object.fromEntries(['before','after'].map(stage=>[stage,{contentId:hash,checkerHash:hash,verifiedRuntimeFiles:2}])),
+    contentBinding:{...Object.fromEntries(['before','after'].map(stage=>[stage,{contentId:hash,checkerHash:hash,
+      contentManifestSha256:plan.contentManifestSha256,verifiedRuntimeFiles:4}])),
+      browser:{files:{...runtimeFiles},duringTimingRequests:0}},
     trace:{environment,warmupFrames:60,frames,schedule:frames.map(({frameId,queryId})=>({frameId,queryId}))},
     samples:samples.slice(0,600),terminalSample:samples[600],queryRecords:[
       ...Array.from({length:60},(_,i)=>({frameId:String(i+1),queryId:`query-${i+1}`})),
@@ -63,4 +67,12 @@ test('qualification is recomputed and stale identity or software scope cannot pa
 test('missing independent context and sparse raw arrays remain unavailable',()=>{
   const {raw,plan}=fixture();assert.equal(evaluateRawCapture(raw,{}).status,'unavailable');
   delete raw.samples[100];assert.equal(evaluateRawCapture(raw,plan).status,'unavailable');
+});
+
+test('verified capture cannot invent subset counts, omit browser hashes or overlap runtime I/O',()=>{
+  const mutations=[r=>{r.contentBinding.before.verifiedRuntimeFiles=1;r.contentBinding.after.verifiedRuntimeFiles=1},
+    r=>r.contentBinding.before.contentManifestSha256='d'.repeat(64),r=>r.contentBinding.browser.duringTimingRequests++,
+    r=>delete r.contentBinding.browser.files['app.js'],r=>r.contentBinding.browser.files['app.js']='d'.repeat(64),
+    r=>r.contentBinding.browser.files['unbound.js']='d'.repeat(64)];
+  for(const mutate of mutations){const {raw,plan}=fixture();mutate(raw);assert.notEqual(evaluateRawCapture(raw,plan).status,'pass');}
 });

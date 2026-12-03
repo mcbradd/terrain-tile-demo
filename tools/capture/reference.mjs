@@ -9,12 +9,13 @@ import {chromium} from 'playwright';
 import {AOIS,PROFILES,WORKLOADS} from './performance/workloads.mjs';
 import {evaluateTimingTrace,evaluateSustainedTrace} from './performance/timing.mjs';
 import {REFERENCE_LAYOUT,deviceEvidence,displayEvidence,qualifyReference} from './performance/reference_environment.mjs';
-import {validateBinding,verifyServedRuntime} from './performance/content_binding.mjs';
+import {bindCaptureBrowser,validateBinding,verifyServedRuntime} from './performance/content_binding.mjs';
 
 const {values:o} = parseArgs({options:{base:{type:'string'},aoi:{type:'string'},profile:{type:'string'},
   workload:{type:'string'},out:{type:'string'},device:{type:'string'},suite:{type:'string',default:'functional'},
-  sustain:{type:'string',default:'0'},'content-manifest':{type:'string'},'checker-hash':{type:'string'},help:{type:'boolean'}}});
-if(o.help){console.log('node tools/capture/capture.mjs --base URL --aoi ID --profile ID --workload B0..B4 --out DIR --suite functional|reference --device LABEL [--sustain 300] [--content-manifest FILE --checker-hash SHA256]');process.exit(0);}
+  sustain:{type:'string',default:'0'},'content-manifest':{type:'string'},'content-manifest-sha256':{type:'string'},
+  'checker-hash':{type:'string'},help:{type:'boolean'}}});
+if(o.help){console.log('node tools/capture/capture.mjs --base URL --aoi ID --profile ID --workload B0..B4 --out DIR --suite functional|reference --device LABEL [--sustain 300] [--content-manifest FILE --content-manifest-sha256 SHA256 --checker-hash SHA256]');process.exit(0);}
 const workload=WORKLOADS.find(w=>w.id===o.workload),seconds=Number(o.sustain);
 if(!workload||!AOIS.includes(o.aoi)||!PROFILES.includes(o.profile)||!o.out||!o.device?.trim()||
   !['functional','reference'].includes(o.suite)||![0,300].includes(seconds))throw new Error('Invalid required capture arguments; use --help');
@@ -22,16 +23,21 @@ const address=new URL(o.base);
 if(!['http:','https:'].includes(address.protocol)||address.username||address.password||address.search||address.hash)
   throw new Error('Capture base must be an HTTP(S) project directory');
 const base=new URL(address);
-const manifest=o['content-manifest']?JSON.parse(await readFile(o['content-manifest'],'utf8')):null;
-const binding=manifest?validateBinding(manifest,manifest.content_id,o['checker-hash']):null;
-if(o.suite==='reference'&&!binding)throw new Error('Reference capture requires --content-manifest and --checker-hash');
+const manifestBytes=o['content-manifest']?await readFile(o['content-manifest']):null;
+const manifest=manifestBytes?JSON.parse(manifestBytes):null;
+const witnessHash=o['content-manifest-sha256'];
+if(o.suite==='reference'&&(!manifest||!witnessHash))
+  throw new Error('Reference capture requires the independently authenticated content manifest and exact --content-manifest-sha256');
+if(witnessHash&&(!manifestBytes||createHash('sha256').update(manifestBytes).digest('hex')!==witnessHash))
+  throw new Error('Independent detached content manifest differs from its trusted SHA-256');
+const binding=manifest?validateBinding(manifest,manifest.content_id,o['checker-hash'],witnessHash):null;
 address.searchParams.set('aoi',o.aoi);address.searchParams.set('profile',o.profile);
 const output=resolve(o.out);
 await mkdir(dirname(output),{recursive:true});
 await mkdir(output,{recursive:false}); // Never overwrite a prior observation.
 const software=o.suite==='functional';
 const errors=[];
-let browser,environment;
+let browser,environment,browserBinding;
 
 async function fetchBytes(url,limit) {
   const response=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(60000)});
@@ -75,7 +81,8 @@ try{
   browser=await chromium.launch({headless:software,args:software?
     ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]});
   const {width,height,dpr}=REFERENCE_LAYOUT.viewport;
-  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr});
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr,serviceWorkers:'block'});
+  browserBinding=binding?.contentManifestSha256?bindCaptureBrowser(page,base,binding):null;
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console', message=>{
     if(message.type()==='error')errors.push(message.text());
@@ -125,6 +132,7 @@ try{
     activeSurfaceId:observed.surface.active_surface_id,
     drawingBuffer:software?observed.drawingBuffer:REFERENCE_LAYOUT.drawingBuffer};
   await page.evaluate(bundle.outputFiles[0].text);
+  await browserBinding?.beginTiming(o.aoi);
   const outcome=await page.evaluate(async({environment,expected,durationMs})=>{
     const inventory=TerrainCapture.createResourceInventory();
     if(window.tilepipe.resourceCapture)throw new Error('Resource collector already occupied');
@@ -140,11 +148,15 @@ try{
       inventory.dispose();
     }
   },{environment,expected,durationMs:seconds*1000});
+  const boundBrowser=browserBinding?.endTiming()??null;
+  if(boundBrowser?.duringTimingRequests){
+    outcome.error={code:'runtime_io_during_timing',message:'Reference timing overlaps new network requests'};
+  }
   const captured=outcome.capture;
   const bindingAfter=binding?await verifyServedRuntime(base,binding,fetchBytes):null;
   const result={version:1,kind:'raw-renderer-capture',capturedAt:new Date().toISOString(),
     contentId:binding?.contentId??null,checkerHash:binding?.checkerHash??null,
-    contentBinding:{before:bindingBefore,after:bindingAfter},
+    contentBinding:{before:bindingBefore,after:bindingAfter,browser:boundBrowser},
     aoi:o.aoi,profile:o.profile,workload,workloadHash:createHash('sha256').update(JSON.stringify(workload)).digest('hex'),
     scope:o.suite,activeSurfaceId:observed.surface.active_surface_id,errors,...captured,
     captureFailure:outcome.error,
@@ -159,4 +171,4 @@ try{
 }catch(error){
   await writeFile(resolve(output,'failure.json'),JSON.stringify({status:'failed',reason:error.message,environment,errors})+'\n');
   throw error;
-}finally{await browser?.close();}
+}finally{browserBinding?.dispose();await browser?.close();}
