@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from tilepipe.media_check import captions, validate_probe
+from tilepipe.media_check import captions, validate_probe, check_chapters
 from tilepipe.release_archive import ReleaseError
 
 ID = "a" * 64
@@ -38,3 +38,16 @@ def test_duration_and_actual_bytes_limits(duration, size):
 def test_stale_or_malformed_captions_rejected(text):
     with pytest.raises(ReleaseError):
         captions(text, 2, ID)
+
+
+def test_chapters_match_complete_timeline_and_transcript():
+    doc = {"schema": 1, "content_id": ID, "chapters": [{"id": "intro", "title": "Introduction", "start": 0, "end": 2}]}
+    transcript = f'<section id="intro">A readable caption</section><footer>{ID}</footer>'
+    cues = [{"text": "A readable caption"}]
+    assert len(check_chapters(doc, transcript, cues, duration=2, content_id=ID)) == 1
+    with pytest.raises(ReleaseError):
+        check_chapters(doc, transcript.replace('id="intro"', 'id="wrong"'), cues, duration=2, content_id=ID)
+    with pytest.raises(ReleaseError):
+        check_chapters(doc, transcript, [{"text": "Missing caption"}], duration=2, content_id=ID)
+    with pytest.raises(ReleaseError):
+        check_chapters(doc, transcript, cues, duration=3, content_id=ID)

@@ -50,7 +50,9 @@ async function measureIdleCadence(page) {
 }
 
 try{
-  const bundle=await build({entryPoints:['tools/capture/performance/session.mjs'],bundle:true,format:'iife',
+  const bundle=await build({stdin:{resolveDir:process.cwd(),contents:
+    "export {captureSession} from './tools/capture/performance/session.mjs';\n"+
+    "export {createResourceInventory} from './viewer/src/resource_inventory.js';"},bundle:true,format:'iife',
     globalName:'TerrainCapture',write:false});
   browser=await chromium.launch({headless:software,args:software?
     ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]});
@@ -106,12 +108,18 @@ try{
     drawingBuffer:software?observed.drawingBuffer:REFERENCE_LAYOUT.drawingBuffer};
   await page.evaluate(bundle.outputFiles[0].text);
   const outcome=await page.evaluate(async({environment,expected,durationMs})=>{
+    const inventory=TerrainCapture.createResourceInventory();
+    if(window.tilepipe.resourceCapture)throw new Error('Resource collector already occupied');
+    window.tilepipe.resourceCapture=inventory;
     try {
       return {capture:await TerrainCapture.captureSession(window.tilepipe,
         {environment,expected,durationMs,timeoutMs:durationMs+240000})};
     } catch (error) {
       return {capture:error.capture,error:{code:error.code ?? 'capture_failed',message:error.message,
         cleanupErrors:error.cleanupErrors ?? []}};
+    } finally {
+      window.tilepipe.resourceCapture=null;
+      inventory.dispose();
     }
   },{environment,expected,durationMs:seconds*1000});
   const captured=outcome.capture;
