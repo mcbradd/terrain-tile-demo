@@ -26,6 +26,8 @@ try {
   const route = (name) => page.getByRole('navigation',{name:'Workbench'}).getByRole('button',{name,exact:true});
   await page.goto(base.href);
   await settled();
+  await page.getByRole('button',{name:/^Quality · /}).waitFor({timeout:5000});
+  await page.locator('.wb-status-resources').getByText(/triangles/).waitFor({timeout:5000});
   const original = await rendered();
   await page.getByLabel('Display preview').selectOption('optical-additive');
   await page.getByLabel('Illustration backdrop').selectOption('bright');

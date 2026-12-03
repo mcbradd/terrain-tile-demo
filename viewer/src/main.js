@@ -831,6 +831,9 @@ function observeSceneEvidence(listener) {
 function reportSceneEvidence(timestampMs) {
   if (!evidenceObservers.size || viewer.coverage !== 'settled' || timestampMs - recentEvidenceMs < 100) return;
   const {tile,profile,activeSurfaceId,camera,controls,exaggeration} = viewer;
+  // The renderer presents the new surface before the workbench commits it.
+  // Wait for that commit before recording the deduplication key.
+  if (viewer.workbench?.getState().renderedContext?.activeSurfaceId !== activeSurfaceId) return;
   const model = PROFILE_INFO[profile]?.projection;
   const data = tile.profiles[profile];
   const limits = PROFILE_INFO[profile]?.budget;
