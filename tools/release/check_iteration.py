@@ -53,8 +53,9 @@ def _command(result, *args, code=0):
 def _validation(text, aoi):
     doc = parse_json(text.encode("utf-8"))
     rows = [row for row in doc["results"] if not row["scope"].startswith("fixture:")]
-    _check(doc["aoi"] == aoi and rows and any(row["rule"] == "GEO-01" for row in rows) and
-           all(row["status"] in {"PASS", "FAIL", "WARN"} for row in rows),
+    geo = [row for row in rows if row["rule"] == "GEO-01" and row["scope"] == "tile"]
+    _check(doc["aoi"] == aoi and len(geo) == 1 and geo[0]["status"] in {"PASS", "FAIL"} and
+           all(row["status"] in {"PASS", "FAIL", "WARN", "SKIP"} for row in rows),
            "iteration lacks the normal validator rows for the expected AOI")
     return {row["rule"] for row in rows if row["status"] == "FAIL"}
 

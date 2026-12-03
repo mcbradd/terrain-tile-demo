@@ -201,6 +201,7 @@ def test_five_pairs_recompute_from_raw_build_and_mutation_ledgers(tmp_path, tool
 @pytest.mark.parametrize(("problem", "message"), [
     ("omitted", "five ordered"), ("repeat", "reused identical"), ("claimed", "claimed means"),
     ("stale", "stale-source"), ("mutation", "propagate changed"), ("toolchain", "toolchain"),
+    ("skipped_geo", "normal validator rows"),
 ])
 def test_cold_warm_cannot_pass_from_aggregate_claims(tmp_path, tools, iteration_inputs, problem, message):
     artifact, plan = iteration_inputs
@@ -217,5 +218,9 @@ def test_cold_warm_cannot_pass_from_aggregate_claims(tmp_path, tools, iteration_
         report["mutation"]["grid_after_sha256"] = report["mutation"]["grid_before_sha256"]
     elif problem == "toolchain":
         report["toolchain"]["tilepipe_package"] = "an editable external source"
+    elif problem == "skipped_geo":
+        skipped = artifact["pairs"][0]["cold"]["validation"].replace('"PASS"', '"SKIP"')
+        artifact["pairs"][0]["cold"]["validation"] = skipped
+        report["pairs"][0]["cold"]["validation_sha256"] = digest(skipped)
     with pytest.raises(ReleaseError, match=message):
         tools.verify_iteration(artifact, plan, tmp_path)
