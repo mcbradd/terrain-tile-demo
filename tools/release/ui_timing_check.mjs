@@ -1,4 +1,17 @@
 import assert from 'node:assert/strict';
+import {launchStableBrowser} from './stable_browser.mjs';
+
+export async function observeFit(browser,name,base) {
+  const {checkFit} = await import('../../tests/production_fit_check.mjs');
+  let reducedBrowser;
+  try {
+    if (name === 'firefox') {
+      reducedBrowser = await launchStableBrowser(name,{reducedMotion:true});
+      assert.equal(reducedBrowser.version(),browser.version());
+    }
+    return await checkFit(browser,base,{reducedBrowser});
+  } finally {await reducedBrowser?.close();}
+}
 
 function maxUpdatesPerSecond(rows) {
   let start = 0;

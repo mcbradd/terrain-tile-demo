@@ -142,6 +142,7 @@ def verify_extra_result(case, row, identity):
                 "Live viewed release and the controlled attempt cache case are incomplete")
     else:
         verify_ui_timing(record["timing"])
+        verify_fit_motion(record["fit"],row["record"]["browser"])
 
 
 def verify_ui_timing(timing):
@@ -173,6 +174,25 @@ def verify_ui_timing(timing):
     for rows in (timing["quality"], timing["selection"], timing["resources"], timing["device"], overlay["resources"]):
         require(peak(rows,distinct=0) <= 10 and all(row["unchanged"] is False for row in rows),
                 "UI replaced a field with unchanged displayed precision")
+
+
+def verify_fit_motion(fit, browser):
+    required = ["keyboard", "orientation", "resize", "route", "place", "destroy"]
+    if browser != "firefox":
+        required.append("motion preference")
+    request = "unavailable in Firefox BiDi" if browser == "firefox" else "verified"
+    require(fit["interruptions"] == required and fit["livePreferenceChange"] == request,
+            "Fit interruption coverage or preference evidence differs")
+    for name in ("animated", "reduced", "sheet", "repeated"):
+        record = fit[name]
+        require(all(isinstance(record[key],list) and len(record[key]) == 8 and
+                    all(type(value) in (int,float) and isfinite(value) for value in record[key]) for key in ("start", "end")),
+                "Fit motion missing camera endpoints")
+        require(type(record["movingFrames"]) is int and
+                (record["movingFrames"] == 0 if name == "reduced" else record["movingFrames"] >= 2 and 250 <= record["durationMs"] <= 350),
+                "Fit motion does not meet the applicable motion preference")
+    require(all(abs(value-fit["animated"]["end"][index]) < 1e-4 for index,value in enumerate(fit["reduced"]["end"])),
+            "Fit applied different target geometry under reduced motion")
 
 
 def run_live_experience(checked, base, directory, identity, versions, run_node):

@@ -6,7 +6,7 @@ import {checkRecovery} from '../../tests/production_recovery_check.mjs';
 import {AOIS,PROFILES} from '../capture/performance/workloads.mjs';
 import {digest,inspectCandidate,projectBase,sha256} from './experience_identity.mjs';
 import {launchStableBrowser,STABLE_BROWSERS} from './stable_browser.mjs';
-import {observeUiTiming} from './ui_timing_check.mjs';
+import {observeFit,observeUiTiming} from './ui_timing_check.mjs';
 
 const {values} = parseArgs({options:{candidate:{type:'string'},'base-url':{type:'string'},'manifest-sha256':{type:'string'},
   'release-id':{type:'string'},'browser-versions':{type:'string'},out:{type:'string'}}});
@@ -161,7 +161,7 @@ for (const name of STABLE_BROWSERS) {
     const timingPage = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
     const timing = await observeUiTiming(timingPage,base);
     await timingPage.close();
-    browserResults.push({name,version,S01,S02,...recovery,timing});
+    browserResults.push({name,version,S01,S02,...recovery,timing,fit:await observeFit(browser,name,base)});
     console.log(name+' '+version+' Candidate R01/R02/S01/S02 PASS');
   } finally {
     await browser.close();
