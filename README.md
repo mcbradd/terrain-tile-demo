@@ -22,7 +22,7 @@ Open the address printed by `serve`. Omit `--no-blender` to run the source and e
 
 - **Terrain and source evidence.** Scene starts with an interactive overview and refines to its canonical selection. Provenance, slope, coordinates, and cross-sections identify the data they use.
 - **Three hardware profiles.** JSON outputs record the selected geometry and its error. Renderer observations distinguish submitted primitives, estimated GPU allocations, received bytes, and measured timing. The profiles are design budgets derived from public guidance.
-- **Eight entities.** The library holds six procedural legacy tokens, one authored PBR generator, and one processed CC0 scan. Each AOI places 24 legacy tokens and one generator. The scan is available for inspection at its documented source scale. [Asset provenance](docs/PROVENANCE.md)
+- **Eight entities.** The library holds seven Tripo-generated PBR assets with three Blender-authored LODs each, plus one processed CC0 scan. Each terrain area places the generator, mast, truck, and quadrotor. The other assets are available in Asset Studio. [Asset provenance](docs/PROVENANCE.md)
 - **Asset changes.** An isolated revision workflow records a rejected export, correction, promotion, and rollback. The companion Perforce replay shows exclusive checkout, a resolved merge, and server validation of the exact shelved bytes.
 - **Engine companion and media.** The Unity companion is opt-in. Evidence links to the captioned walkthrough when a checked bundle is available for the viewed runtime.
 

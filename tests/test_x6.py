@@ -32,11 +32,14 @@ def test_readme_profile_count_matches_the_profile_files():
 def test_entity_count_in_text_matches_the_assets():
     records = [json.loads(path.read_text(encoding="utf-8"))
                for path in (ROOT / "assets" / "entities").glob("ent_*/export/entity.json")]
-    legacy = sum(record["schema"] == 1 for record in records)
-    domains = {record["usage_domain"] for record in records if record["schema"] == 2}
-    assert domains == {"scene", "inspection_only"}
-    assert f"{WORDS[legacy]} procedural legacy tokens" in read("README.md")
-    assert f"{WORDS[legacy]} legacy tokens" in read("docs/PROVENANCE.md")
+    assert all(record["schema"] == 2 for record in records)
+    scene = sum(record["usage_domain"] == "scene" for record in records)
+    scans = sum(record["usage_domain"] == "inspection_only" and record["provenance"]["kind"] == "processed_scan"
+                for record in records)
+    assert scene + scans == len(records)
+    assert f"{WORDS[scene]} Tripo-generated PBR assets" in read("README.md")
+    assert f"{WORDS[scans]} processed CC0 scan" in read("README.md")
+    assert f"{WORDS[scene]} field equipment meshes" in read("docs/PROVENANCE.md")
     assert f"{WORDS[len(records)]} entities" in read("docs/VERIFICATION_GUIDE.md")
 
 

@@ -269,6 +269,8 @@ def test_schema_entity_complete_drops_blender_version(tmp_path):
     from tilepipe import entities
     export = ROOT / "assets" / "entities" / "ent_uas_quad_a" / "export"
     assert "blender_version" in json.loads((export / "entity.json").read_text(encoding="utf-8"))
-    doc = entities.complete(export, tmp_path / "d")
+    max_texture_dim = min(profile["budget"]["max_texture_dim"] for profile in config.load_profiles(ROOT).values())
+    doc = entities.complete(export, tmp_path / "d", entity_lods=config.load_entity_lods(ROOT),
+                            max_texture_dim=max_texture_dim)
     assert "blender_version" not in doc
-    assert config.schema_errors(json.loads((tmp_path / "d" / "entity.json").read_text(encoding="utf-8")), "entity") == []
+    assert config.schema_errors(json.loads((tmp_path / "d" / "entity.json").read_text(encoding="utf-8")), "entity/v2") == []
