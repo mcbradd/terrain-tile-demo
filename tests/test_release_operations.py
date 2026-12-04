@@ -67,7 +67,7 @@ def test_actual_projected_operation_inventories_bind_release_bytes(operation_pro
     authored = read(ROOT / "assets/entities" / HERO / "asset.json")["revision"]
     assert revision == {"events": [7, 8, 9, 10, 11], "prior_revision": authored,
                         "changed_revision": authored + 1, "dependents": 2}
-    assert p4 == {"changes": [2, 5, 6, 7, 10], "rejected_pending_change": 5, "released_files": 16}
+    assert p4 == {"changes": [2, 5, 6, 7, 10], "rejected_pending_change": 5, "released_files": 19}
 
 
 @pytest.mark.parametrize(("file", "mutate", "message"), [

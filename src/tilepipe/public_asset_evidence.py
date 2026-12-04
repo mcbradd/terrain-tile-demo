@@ -23,7 +23,7 @@ _LIFECYCLE = (
     ("promote", "PASS", "Promoted and invalidated dependents"),
     ("rollback", "PASS", "Rolled back exact prior bytes"),
 )
-_ARTIFACT = re.compile(r"data/asset-evidence/(?:revision-[1-5]|perforce-[a-z-]+|native-generator)\.json")
+_ARTIFACT = re.compile(r"data/asset-evidence/(?:revision-[1-5]|perforce-[a-z-]+|native-generator(?:-r[1-9][0-9]*)?)\.json")
 
 
 def _read(path: Path) -> dict:
@@ -245,7 +245,7 @@ def _rule_results(rows, family: str) -> list[dict]:
     return output
 
 
-def prepare_public_inputs(lifecycle: Path, perforce: Path, output: Path) -> None:
+def prepare_public_inputs(lifecycle: Path, perforce: Path, output: Path, *, retained: Path | None = None) -> None:
     """Export only reviewed schemas and exact portable files from local workflow results."""
     if output.exists() and any(output.iterdir()):
         raise ReleaseError("stage recorded evidence into an empty directory")
@@ -285,10 +285,15 @@ def prepare_public_inputs(lifecycle: Path, perforce: Path, output: Path) -> None
               "staged_digest": require_digest(initial["staged_digest"]),
               "source_sha256": require_digest(proof["source"]["sha256"]),
               "portable_sha256": require_digest(proof["portable"]["sha256"]), "rules": rules}
-    _write(artifacts / "native-generator.json", native)
-    catalog[f'{HERO}/{check["revision"]}']["native_record"] = {
-        "file": "data/asset-evidence/native-generator.json",
-        "sha256": digest_file(artifacts / "native-generator.json"),
+    current = catalog[f'{HERO}/{check["revision"]}']
+    if (not current["current_in_demonstration"] or current["source_sha256"] != native["source_sha256"]
+            or current["descriptor_sha256"] != native["portable_sha256"]):
+        raise ReleaseError("native generator proof differs from the lifecycle rollback identity")
+    native_name = f'native-generator-r{check["revision"]}.json' if retained is not None else "native-generator.json"
+    _write(artifacts / native_name, native)
+    current["native_record"] = {
+        "file": f"data/asset-evidence/{native_name}",
+        "sha256": digest_file(artifacts / native_name),
         "checker_sha256": native["checker_sha256"],
     }
     prefix = f"revisions/{HERO}/{_positive(corrected['revision'])}/"
@@ -297,12 +302,53 @@ def prepare_public_inputs(lifecycle: Path, perforce: Path, output: Path) -> None
         if not name.startswith(prefix) or "/" in name.removeprefix(prefix):
             raise ReleaseError("historical file lies outside its exact revision")
         _exact_copy(lifecycle.parent / name, output / name, ref["sha256"])
+    _copy_revision_brief(lifecycle.parent, output, corrected["descriptor"]["file"])
     history = {"id": HERO, "revision": corrected["revision"], "descriptor": corrected["descriptor"],
                "thumbnail": corrected["thumbnail"], "lods": [{key: lod[key] for key in ("n", "file", "sha256", "tris")}
                                                              for lod in corrected["lods"]]}
-    _write(output / "recorded-catalog.json", {"schema": 1, "revisions": catalog, "historical": [history]})
+    prior_history = _retain_generator_history(retained, output, catalog) if retained is not None else []
+    _write(output / "recorded-catalog.json", {"schema": 1, "revisions": catalog, "historical": [*prior_history, history]})
     if scan_candidate(output)["status"] != "pass":
         raise ReleaseError("selected public workflow files failed privacy screening")
+
+
+def _copy_revision_brief(source: Path, output: Path, descriptor_file: str) -> None:
+    path = Path(*safe_path(descriptor_file))
+    brief = _read(output / path)["brief"]
+    if brief["file"] != "brief.md":
+        raise ReleaseError("unexpected generator brief path")
+    brief_path = path.with_name(brief["file"])
+    _exact_copy(source / brief_path, output / brief_path, brief["sha256"])
+
+
+def _retain_generator_history(retained: Path, output: Path, catalog: dict) -> list:
+    old = _read(retained / "recorded-catalog.json")
+    if old.get("schema") != 1:
+        raise ReleaseError("unknown retained asset evidence schema")
+    for row in old["historical"]:
+        revision = _positive(row["revision"])
+        key = f"{HERO}/{revision}"
+        if row["id"] != HERO or key in catalog:
+            raise ReleaseError("retained generator revision collides with the current recording")
+        record = old["revisions"][key]
+        if row["descriptor"]["sha256"] != record["descriptor_sha256"]:
+            raise ReleaseError("retained generator descriptor differs from its recorded identity")
+        for ref in [row["descriptor"], row["thumbnail"], *row["lods"]]:
+            path = safe_path(ref["file"])
+            if len(path) != 4 or list(path[:3]) != ["revisions", HERO, str(revision)]:
+                raise ReleaseError("retained file lies outside its exact revision")
+            name = "/".join(path)
+            _exact_copy(retained / name, output / name, ref["sha256"])
+        _copy_revision_brief(retained, output, row["descriptor"]["file"])
+        if native := record.get("native_record"):
+            if not _ARTIFACT.fullmatch(native["file"]):
+                raise ReleaseError("unexpected retained native asset evidence path")
+            path = Path("artifacts") / Path(native["file"]).name
+            if (output / path).is_file():
+                raise ReleaseError("retained native record collides with the current recording")
+            _exact_copy(retained / path, output / path, native["sha256"])
+        catalog[key] = record
+    return old["historical"]
 
 
 def _placement_uses(root: Path) -> dict:
@@ -329,7 +375,11 @@ def _known_record(source: dict, descriptor: dict, version: int, descriptor_sha: 
     if binding and record.get("native_record"):
         native = record["native_record"]
         path = assets / "artifacts" / Path(native["file"]).name
-        if digest_file(path) != native["sha256"] or _read(path)["portable_sha256"] != descriptor_sha:
+        proof = _read(path)
+        if (digest_file(path) != native["sha256"] or proof["portable_sha256"] != descriptor_sha
+                or proof["source_sha256"] != descriptor["source_blend_sha256"]
+                or proof["asset"]["id"] != descriptor["id"] or proof["asset"]["revision"] != version
+                or proof["checker_sha256"] != native["checker_sha256"]):
             raise ReleaseError("native record no longer matches the published entity descriptor")
         validation["file"] = native["file"]
         validation["native_checker_sha256"] = native["checker_sha256"]
@@ -398,9 +448,11 @@ def _asset_data(root: Path, site: Path, inputs: Path, catalog: dict) -> dict:
             if not name.startswith(f'revisions/{HERO}/'):
                 raise ReleaseError("unexpected historical asset path")
             _exact_copy(inputs / name, entities / name, item["sha256"])
+        _copy_revision_brief(inputs, entities, prior["descriptor"]["file"])
         descriptor = _read(entities / prior["descriptor"]["file"])
         if descriptor["id"] != prior["id"] or descriptor["revision"] != prior["revision"]:
             raise ReleaseError("historical portable revision differs from the recorded project")
+        _copy_revision_brief(inputs, entities, prior["descriptor"]["file"])
         rows.append({
             **prior, "digest": ref["digest"], "current": False, "status": "Historical demonstration",
             "title": "Portable generator", "class": descriptor["class"], "usage_domain": descriptor["usage_domain"],

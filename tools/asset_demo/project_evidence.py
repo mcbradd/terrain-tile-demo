@@ -14,5 +14,6 @@ if __name__ == "__main__":
     parser.add_argument("--lifecycle", type=Path, required=True)
     parser.add_argument("--perforce", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--retain-history", type=Path, help="Preserve exact generator revisions from this evidence tree")
     args = parser.parse_args()
-    prepare_public_inputs(args.lifecycle, args.perforce, args.out)
+    prepare_public_inputs(args.lifecycle, args.perforce, args.out, retained=args.retain_history)

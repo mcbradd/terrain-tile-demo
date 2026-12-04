@@ -45,13 +45,17 @@ def test_current_catalog_and_recorded_history_are_separate_and_links_rehash(cata
     current = [row for row in rows if row["current"]]
     historic = [row for row in rows if not row["current"]]
     assert len(current) == 8
-    assert {(row["id"], row["revision"]) for row in historic} == {(HERO, 8), (HERO, 9)}
+    assert {(row["id"], row["revision"]) for row in historic} == {(HERO, 8), (HERO, 9), (HERO, 11)}
     assert all(row["status"] == "Historical demonstration" and not row["direct_uses"] for row in historic)
     hero = next(row for row in current if row["id"] == HERO)
     authored = _read(ROOT / "assets/entities" / HERO / "asset.json")["revision"]
     assert hero["revision"] == authored == 10
-    # The old native witness remains historical until a fresh current-source replay is admitted.
-    assert hero["validation"]["status"] == "portable_only" and "native_checker_sha256" not in hero["validation"]
+    assert hero["validation"]["status"] == "recorded"
+    assert hero["validation"]["file"] == "data/asset-evidence/native-generator-r10.json"
+    native = _read(catalog / hero["validation"]["file"])
+    assert native["source_sha256"] == hero["source_refs"][0]["sha256"]
+    assert native["portable_sha256"] == hero["descriptor"]["sha256"]
+    assert _read(catalog / "data/asset-evidence/native-generator.json")["asset"]["revision"] == 8
     assert not hero["dependencies"]
     scan = next(row for row in current if row["id"] == SCAN)
     assert not scan["compatibility"]["scene"] and not scan["direct_uses"]
@@ -64,6 +68,9 @@ def test_current_catalog_and_recorded_history_are_separate_and_links_rehash(cata
     for row in rows:
         for ref in (row["descriptor"], row["thumbnail"], *row["lods"]):
             assert digest_file(catalog / "data/entities" / ref["file"]) == ref["sha256"]
+        descriptor_file = catalog / "data/entities" / row["descriptor"]["file"]
+        if brief := _read(descriptor_file).get("brief"):
+            assert digest_file(descriptor_file.with_name(brief["file"])) == brief["sha256"]
         if row.get("downloads"):
             assert digest_file(catalog / row["downloads"]["source"]) == row["source_refs"][0]["sha256"]
     assert scan_candidate(catalog)["status"] == "pass"
@@ -85,6 +92,22 @@ def test_real_workflow_projection_binds_rejected_and_corrected_steps(catalog):
     assert rejected["checker_sha256"] == corrected["checker_sha256"]
     assert p4["perforce-pinned"]["head_sha256"] != p4["perforce-pinned"]["pinned_sha256"]
     assert [edge["change"] for edge in data["perforceDiagram"]["edges"]] == [2, 6, 7]
+
+
+def test_rehashed_native_record_with_a_different_source_is_rejected(catalog, tmp_path):
+    root = tmp_path / "changed"
+    shutil.copytree(ROOT / INPUT_DIRECTORY, root / INPUT_DIRECTORY)
+    recorded = root / INPUT_DIRECTORY / "recorded-catalog.json"
+    ledger = _read(recorded)
+    reference = ledger["revisions"][f"{HERO}/10"]["native_record"]
+    path = root / INPUT_DIRECTORY / "artifacts" / Path(reference["file"]).name
+    proof = _read(path)
+    proof["source_sha256"] = ledger["revisions"][f"{HERO}/8"]["source_sha256"]
+    config.write_json(path, proof)
+    reference["sha256"] = digest_file(path)
+    config.write_json(recorded, ledger)
+    with pytest.raises(ReleaseError, match="native record no longer matches"):
+        publish_asset_evidence(root, catalog)
 
 
 def test_changed_public_proof_archive_is_rejected(catalog, tmp_path):
