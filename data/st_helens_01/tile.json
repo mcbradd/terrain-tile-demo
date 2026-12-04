@@ -2478,7 +2478,8 @@
     "ent_vehicle_wheeled_a",
     "ent_mast_comms_a",
     "ent_uas_quad_a",
-    "ent_generator_portable_a"
+    "ent_generator_portable_a",
+    "ent_tank_water_a"
   ],
   "extent_m": 10240.0,
   "frame": {
@@ -2938,7 +2939,7 @@
           "shrub": 830
         },
         "tris": 41060,
-        "tris_max": 178126
+        "tris_max": 176626
       },
       "selection": {
         "c0_0": 0,
@@ -2963,7 +2964,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 144358,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 10483956
+      "web_payload_bytes": 10590994
     },
     "mobile_ar": {
       "batches": [
@@ -3081,11 +3082,11 @@
         "bytes": 1097960,
         "draws": 2,
         "instances": {
-          "rock": 772,
-          "shrub": 407
+          "rock": 716,
+          "shrub": 375
         },
-        "tris": 20324,
-        "tris_max": 20328
+        "tris": 18820,
+        "tris_max": 18828
       },
       "selection": {
         "c0_0": 1,
@@ -3110,7 +3111,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 110906,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 10075044
+      "web_payload_bytes": 10182082
     },
     "workstation": {
       "batches": [
@@ -3496,7 +3497,7 @@
           "shrub": 830
         },
         "tris": 41060,
-        "tris_max": 220626
+        "tris_max": 213626
       },
       "selection": {
         "c0_0": 0,
@@ -3521,7 +3522,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 144358,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 11209300
+      "web_payload_bytes": 11356418
     }
   },
   "scatter": {
