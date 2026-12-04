@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {validateLivePointers} from '../tools/release/live_status_check.mjs';
+import {readLivePointers,validateLivePointers} from '../tools/release/live_status_check.mjs';
 
 const B = {contentId:'b'.repeat(64),releaseId:'c'.repeat(64),sourceCommit:'d'.repeat(40),candidateSha256:'e'.repeat(64)};
 const A = {contentId:'1'.repeat(64),releaseId:'2'.repeat(64),sourceCommit:'3'.repeat(40),candidateSha256:'4'.repeat(64),
@@ -33,4 +33,16 @@ test('stale generation, divergent pointer and pending self-verification fail clo
   const malformed = {...B,verifiedAt:A.verifiedAt};
   const own = bound(B,7,'pending',malformed,{predecessor:malformed});
   assert.throws(()=>validateLivePointers(own.status,malformed,own.witness),/own verified predecessor/);
+});
+
+test('a missing verified endpoint is admitted only for the first pending deployment',async()=>{
+  const first = bound(B,1,'pending',null,{predecessor:null});
+  const following = bound(B,2,'pending',A,{predecessor:A});
+  const response = body => ({status:()=>200,json:async()=>body});
+  const missing = {status:()=>404,json:async()=>{throw new Error('A 404 body is not a pointer');}};
+  assert.equal((await readLivePointers(response(first.status),missing,first.witness)).verifiedReleaseId,null);
+  await assert.rejects(readLivePointers(response(following.status),missing,following.witness));
+  await assert.rejects(readLivePointers(response(first.status),{...missing,status:()=>503},first.witness));
+  await assert.rejects(readLivePointers(response(first.status),missing,{...first.witness,deploymentGeneration:2}));
+  assert.equal((await readLivePointers(response(following.status),response(A),following.witness)).verifiedReleaseId,A.releaseId);
 });

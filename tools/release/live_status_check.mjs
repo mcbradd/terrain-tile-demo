@@ -24,6 +24,18 @@ export function validateLivePointers(deployment,verified,expected) {
     selectedPredecessorId:deployment.active.predecessor?.releaseId ?? null};
 }
 
+export async function readLivePointers(deploymentResponse,verifiedResponse,expected) {
+  assert.equal(deploymentResponse.status(),200);
+  const deployment = await deploymentResponse.json();
+  const initialPending = deployment?.active?.transition === 'pending' &&
+    deployment.active.predecessor === null && deployment.verified === null;
+  if (verifiedResponse.status() === 404 && initialPending) {
+    return validateLivePointers(deployment,null,expected);
+  }
+  assert.equal(verifiedResponse.status(),200);
+  return validateLivePointers(deployment,await verifiedResponse.json(),expected);
+}
+
 // The exact artifact and generation are checked independently by the caller.
 // Only the attempt endpoint is local-faulted. Deployment and verified pointers
 // always reach the actual server.
@@ -59,9 +71,7 @@ export async function checkLiveStatus(page,base,expected,{exerciseAttempt=true}=
     const [deployment,verified] = await Promise.all([
       responseAt(deployUrl),responseAt(verifiedUrl),page.goto(target.href,{waitUntil:'domcontentloaded'}),
     ]);
-    assert.equal(deployment.status(),200);
-    assert.equal(verified.status(),200);
-    const observation = validateLivePointers(await deployment.json(),await verified.json(),expected);
+    const observation = await readLivePointers(deployment,verified,expected);
     await readRows(observation);
     if (!exerciseAttempt) return {...observation,reportUrl:target.href,checkedAttemptOutage:false};
 
@@ -78,7 +88,7 @@ export async function checkLiveStatus(page,base,expected,{exerciseAttempt=true}=
 
     await page.route(attemptUrl,fault);faultActive=true;
     const [depAfter,verifiedAfter] = await Promise.all([responseAt(deployUrl),responseAt(verifiedUrl),refresh.click()]);
-    assert.deepEqual(validateLivePointers(await depAfter.json(),await verifiedAfter.json(),expected),observation);
+    assert.deepEqual(await readLivePointers(depAfter,verifiedAfter,expected),observation);
     await readRows(observation);
     await rows.nth(2).getByText('Latest attempt unavailable · last known result',{exact:true}).waitFor();
     assert.equal(await rows.nth(2).locator('time').textContent(),actual.capturedAt);
