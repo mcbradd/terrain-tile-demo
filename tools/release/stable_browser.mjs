@@ -34,7 +34,7 @@ async function installFirefoxAdapter() {
   firefoxAdapterInstalled = true;
 }
 
-export async function launchStableBrowser(name,{software=false,coarse=false,reducedMotion}={}) {
+export async function launchStableBrowser(name,{software=false,coarse=false,reducedMotion,warp=false}={}) {
   if (!STABLE_BROWSERS.includes(name)) throw new Error('Unsupported stable browser '+name);
   const hostedSoftware = software && process.env.GITHUB_ACTIONS === 'true';
   const options = {headless:true,timeout:hostedSoftware ? 60000 : 20000};
@@ -48,8 +48,9 @@ export async function launchStableBrowser(name,{software=false,coarse=false,redu
     }
   }
   if (name !== 'firefox') {
-    return launch(chromium,{...options,channel:name === 'edge' ? 'msedge' : 'chrome',
-      ...(software ? {args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']} : {})});
+    const args = warp ? ['--use-gl=angle','--use-angle=d3d11-warp'] :
+      ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];
+    return launch(chromium,{...options,channel:name === 'edge' ? 'msedge' : 'chrome',...(software ? {args} : {})});
   }
   const binary = process.env.TERRAIN_FIREFOX_BINARY;
   if (binary) {

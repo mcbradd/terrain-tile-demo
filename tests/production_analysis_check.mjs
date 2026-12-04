@@ -17,7 +17,10 @@ async function enterCoordinate(page,label,value,{touch = false} = {}) {
   await input.press('Tab');
   assert.equal(await input.evaluate(control => control.valueAsNumber),value,label);
 }
-const settled = page => page.waitForFunction(() => window.tilepipe?.frameSurface?.coverage === 'settled');
+const hostedFirefox = browserName === 'firefox' && process.env.TERRAIN_HOSTED_CANDIDATE === '1';
+const settled = (page, timeout = 30000) => page.waitForFunction(
+  () => window.tilepipe?.frameSurface?.coverage === 'settled', undefined, {polling:100,timeout},
+);
 try {
   const config = await fetch(new URL('config.json',base)).then(response => response.json());
   const page = await browser.newPage({viewport:{width:1366,height:768}});
@@ -62,6 +65,9 @@ try {
     await page.getByRole('button',{name:'Analyze terrain',exact:true}).press('Enter');
     await page.getByText('An endpoint is outside source coverage.',{exact:true}).waitFor();
   }
+  // Keep the desktop checks and tampered-grid case on the same page, but
+  // release its software-rendered scene while the separate Gecko touch profile runs.
+  if (hostedFirefox) await page.goto('about:blank');
   const coarse = browserName === 'firefox' && process.env.EXPERIENCE_STABLE === '1'
     ? await launchStableBrowser(browserName,{software:true,coarse:true}) : browser;
   try {
@@ -69,7 +75,7 @@ try {
     try {
       touch.on('pageerror',error => errors.push(error.message));
       await touch.goto(new URL('?profile=mobile_ar',base).href,{waitUntil:'domcontentloaded'});
-      await settled(touch);
+      await settled(touch,hostedFirefox ? 65000 : 30000);
       await touch.getByRole('button',{name:'Layers',exact:true}).tap();
       await touch.getByRole('list',{name:'Selectable features'}).getByRole('button').first().tap();
       const selected = new URL(touch.url()).searchParams.get('item');
