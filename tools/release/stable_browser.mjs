@@ -54,6 +54,11 @@ export async function launchStableBrowser(name,{software=false,coarse=false,redu
     options.firefoxUserPrefs = {'ui.primaryPointerCapabilities':1,'ui.allPointerCapabilities':1,
       'dom.w3c_touch_events.enabled':1};
   }
+  if (software && process.env.TERRAIN_FIREFOX_WARP === '1') {
+    if (process.platform !== 'win32') throw new Error('Firefox WARP requires Windows');
+    options.firefoxUserPrefs = {...options.firefoxUserPrefs,
+      'webgl.angle.force-warp':true,'webgl.force-enabled':true};
+  }
   if (reducedMotion) options.firefoxUserPrefs = {...options.firefoxUserPrefs,'ui.prefersReducedMotion':1};
   return firefox.launch({...options,channel:'moz-firefox',args:['-no-remote','-new-instance']});
 }

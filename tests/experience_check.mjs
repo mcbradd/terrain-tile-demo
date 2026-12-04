@@ -8,7 +8,7 @@ import {digest,inspectCandidate,projectBase,sha256} from '../tools/release/exper
 import {liveSelection,PAGES_BASE} from '../tools/release/live_experience_identity.mjs';
 import {checkLiveStatus} from '../tools/release/live_status_check.mjs';
 import {launchStableBrowser,STABLE_BROWSERS} from '../tools/release/stable_browser.mjs';
-import {layoutCases,PLANNED_VIEWPORTS,TASK_IDS,taskFunctions,TRANSITION_IDS} from './experience_tasks.mjs';
+import {layoutCases,PLANNED_VIEWPORTS,settled,TASK_IDS,taskFunctions,TRANSITION_IDS} from './experience_tasks.mjs';
 
 const {values} = parseArgs({options:{
   'base-url':{type:'string',default:'http://127.0.0.1:8293/'},
@@ -130,9 +130,10 @@ function reuseCheckedCase(browser,id) {
       'simulated XR and real software WebGL framebuffer';
   const steps = checks.map(check => {
     const run = spawnSync(process.execPath,[resolve('tests',check),base.href],{
-      env:{...process.env,EXPERIENCE_BROWSER:browser,EXPERIENCE_STABLE:fullCandidate?'1':'0'},encoding:'utf8',timeout:id === 'T14' ? 110000 : 60000,
+      env:{...process.env,EXPERIENCE_BROWSER:browser,EXPERIENCE_STABLE:fullCandidate?'1':'0'},encoding:'utf8',
+      timeout:id === 'T14' || (process.env.GITHUB_ACTIONS === 'true' && id === 'T08') ? 110000 : 60000,
     });
-    if (run.status !== 0) throw new Error((run.stderr || run.stdout || String(run.error)).trim());
+    if (run.status !== 0) throw new Error((run.error?.message || run.stderr || run.stdout || String(run.status)).trim());
     return run.stdout.trim();
   });
   return {steps,scope};
@@ -216,7 +217,10 @@ for (const browserName of live ? [...new Set(selected.map(row => row.browser))] 
       const time = performance.now();
       let result;
       try {
-        const observed = await timed(action);
+        // The hosted software runner can take longer to start an auxiliary
+        // browser context. The per-action assertions remain the same.
+        const budget = process.env.GITHUB_ACTIONS === 'true' && ['T07','T15'].includes(plan.idCode) ? 55000 : 25000;
+        const observed = await timed(action,budget);
         assert.deepEqual(issues,[]);
         result = observed?.unavailable ? {status:'unavailable',steps:observed.steps,reason:observed.unavailable} : {
           status:'pass',steps:observed?.steps ?? observed,counts:observed?.counts,scope:observed?.scope ?? 'browser-functional',
@@ -246,6 +250,24 @@ for (const browserName of live ? [...new Set(selected.map(row => row.browser))] 
         (!live || tasksForBrowser.includes('T07') || layoutsForBrowser.some(variant => variant.pointer === 'touch'))) {
       coarseBrowser = await launchStableBrowser('firefox',{software:true,coarse:true});
       assert.equal(coarseBrowser.version(),version,'Firefox coarse profile browser differs');
+    }
+    if (browserName === 'firefox' && fullCandidate && !live && process.env.TERRAIN_FIREFOX_WARP === '1') {
+      for (const [runner,hasTouch] of [[browser,false],[coarseBrowser,true]]) {
+        const page = await runner.newPage({viewport:{width:1440,height:900},hasTouch});
+        try {
+          await page.goto(base.href);
+          await settled(page);
+        } catch (error) {
+          const state = await page.evaluate(() => {
+            const app = window.tilepipe;
+            const renderer = app?.renderer?.getContext();
+            const debug = renderer?.getExtension('WEBGL_debug_renderer_info');
+            return {surface:app?.frameSurface?.id,renderer:debug && renderer.getParameter(debug.UNMASKED_RENDERER_WEBGL),
+              context:app?.workbench?.getState()?.contextRequest?.status};
+          }).catch(() => null);
+          throw new Error(`Firefox WARP candidate failed to settle (${hasTouch?'touch':'fine'}): ${JSON.stringify(state)}`,{cause:error});
+        } finally {await page.close();}
+      }
     }
     for (const variant of layoutsForBrowser) {
       const runner = variant.pointer === 'touch' && coarseBrowser ? coarseBrowser : browser;

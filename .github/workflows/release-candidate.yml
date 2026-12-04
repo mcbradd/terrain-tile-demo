@@ -63,6 +63,8 @@ jobs:
     needs: intake
     runs-on: windows-latest
     timeout-minutes: 45
+    env:
+      TERRAIN_FIREFOX_WARP: '1'
     permissions:
       contents: read
       actions: read
@@ -91,6 +93,8 @@ jobs:
           $firefox = & tools/browser/install_firefox.ps1 -Out (Join-Path $env:RUNNER_TEMP 'terrain-firefox-161.0.1')
           "TERRAIN_FIREFOX_BINARY=$firefox" >> $env:GITHUB_ENV
           ./tools/media/install_ffmpeg.ps1 -Out (Join-Path $env:RUNNER_TEMP 'terrain-ffmpeg')
+      - name: Verify Firefox software WebGL2 before the acceptance matrix
+        run: node tools/release/probe_firefox_warp.mjs
       - name: Assemble only outer evidence and check frozen bytes
         run: uv run --locked python tools/release/build.py finalize --intake build/release/intake --out build/release/candidate
         env:
