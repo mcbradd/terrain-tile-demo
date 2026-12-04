@@ -443,6 +443,8 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
   border: 1px solid var(--wb-separator); border-radius: var(--wb-radius); object-fit: contain; }
 .wb-studio-canvas { background: var(--wb-raised); touch-action: none; }
 .wb-studio-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.wb-studio-controls > .wb-studio-lighting,
+.wb-studio-controls > [role='status'],
 .wb-studio-controls > .wb-tool-group { grid-column: 1 / -1; }
 .wb-studio-tabs { display: flex; gap: 4px; margin-block-end: 12px; }
 .wb-studio-tabs > [aria-selected='true'] { background: var(--wb-raised); border-color: var(--wb-accent); color: var(--wb-accent); }
