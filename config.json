@@ -23,5 +23,6 @@
     "anza_borrego_01": "report/technical-anza_borrego_01.html",
     "st_helens_01": "report/technical-st_helens_01.html"
   },
-  "room": false
+  "room": false,
+  "portfolio": true
 }
