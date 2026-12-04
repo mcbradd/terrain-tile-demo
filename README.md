@@ -43,4 +43,4 @@ uv run --locked tilepipe all --aoi st_helens_01 --no-blender
 uv run --locked tilepipe serve
 ```
 
-Open the address printed by the last command. Remove `--no-blender` to run the source and export gates with Blender 5.2. The two elevation crops ship with the repository. See the [verification guide](docs/VERIFICATION_GUIDE.md), [Unity integration notes](integrations/unity/README.md), and [data licenses](DATA_LICENSE.md) for the details.
+Open the address printed by the last command. Remove `--no-blender` to run the source and export gates with Blender 5.2. The two elevation crops ship with the repository. See the [verification guide](docs/VERIFICATION_GUIDE.md) and [data licenses](DATA_LICENSE.md) for the details.
