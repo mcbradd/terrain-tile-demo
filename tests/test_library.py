@@ -166,9 +166,12 @@ def test_catalog_page_is_static_same_origin_and_plain(root):
 
 def test_committed_library_entities_are_not_in_the_scene():
     from tilepipe.scene import ENTITIES
-    lib = set(config.load_entity_lods(ROOT)["library"])
-    assert set(ENTITIES) <= lib and len(lib - set(ENTITIES)) >= 4
-    assert all(e["version"] >= 1 for e in config.load_entity_lods(ROOT)["library"].values())
+    library = config.load_entity_lods(ROOT)["library"]
+    library_only = {"ent_canopy_shade_a", "ent_fence_segment_a", "ent_scan_avocado_a"}
+    assert set(ENTITIES) <= library.keys()
+    assert library_only <= library.keys()
+    assert library_only.isdisjoint(ENTITIES)
+    assert all(entity["version"] >= 1 for entity in library.values())
 
 
 def test_initial_catalog_keeps_descriptor_usage_without_revision_enrichment(root):
