@@ -95,6 +95,7 @@ try {
     },{aoi,profile});
   }
   await page.getByRole('heading',{name:'Evidence',exact:true}).waitFor();
+  await settledContext();
   await page.getByText(aoi+' · '+profile,{exact:true}).waitFor();
   await page.getByText('Verification pending',{exact:true}).waitFor();
   const rows = page.locator('.wb-evidence-release-row');
