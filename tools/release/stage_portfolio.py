@@ -19,6 +19,7 @@ if not (site / "data/entities/library.json").is_file():
     parser.error("build the asset library before staging")
 for key in ("video_url", "walkthrough_path"):
     config.pop(key, None)
+config["portfolio"] = True
 config["repo_url"] = "https://github.com/mcbradd/terrain-tile-demo"
 
 destination.mkdir(parents=True)

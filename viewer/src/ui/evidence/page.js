@@ -149,7 +149,7 @@ function workflowDiagram(base,value,records = []) {
 
 /** Render public evidence projections supplied by W02/W04/W07/W08/W12. */
 export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRelease,reportPath = () => 'report/technical.html',
-  unityPath,videoPath,localBenchmarkPath,localBenchmarkAction} = {}) {
+  unityPath,videoPath,localBenchmarkPath,localBenchmarkAction,portfolio = false} = {}) {
   let currentKey;
   let pending;
   let requestedSection;
@@ -178,7 +178,7 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
     back?.();
   },{hidden:true});
   const page = element('section', {class: 'wb-route-page wb-evidence-page', 'aria-labelledby': heading.id},
-    element('header',{},heading,summary,shortcuts,guideBack),renderFacts,provenance,releaseCard,content);
+    element('header',{},heading,summary,shortcuts,guideBack),renderFacts,provenance,portfolio ? '' : releaseCard,content);
 
   function setGuideReturn(callback) {
     returnToGuide = callback;
@@ -243,7 +243,7 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
       {class:'wb-cards','aria-label':'Project-wide evidence'},element('h2',{},'Project-wide evidence'),
       ...project.map(item => observationCard(projectBase,source,context,item,{projectWide:true,bound:!!loadRelease}))) : '';
     if (!loadRelease) releaseContent.replaceChildren(...releaseRows(source?.release));
-    content.replaceChildren(observations,projectWide,revisions,perforce);
+    content.replaceChildren(portfolio && !values.length ? '' : observations,projectWide,revisions,perforce);
     if (requestedSection) reveal(requestedSection);
   }
 

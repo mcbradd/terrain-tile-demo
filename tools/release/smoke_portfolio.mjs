@@ -2,6 +2,34 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 
 const base = new URL(process.argv[2]);
+async function checkQuickGuide(page, mobile) {
+  const guide = page.locator('#wb-guide-panel');
+  const activate = control => mobile ? control.tap() : control.click();
+  const entry = page.getByRole('button',{name:'Quick guide',exact:true});
+  await guide.waitFor({state:'hidden',timeout:10000});
+  await activate(entry);
+  const first = guide.getByText('Step 1 of 4',{exact:true});
+  await first.waitFor({timeout:10000});
+  const heading = await guide.getByRole('heading',{level:3}).innerText();
+  await page.clock.fastForward(20000);
+  assert.ok(await first.isVisible(),'Quick guide advanced without input');
+  assert.equal(await guide.getByRole('heading',{level:3}).innerText(),heading);
+  assert.ok(await guide.getByRole('button',{name:'Back',exact:true}).isDisabled());
+
+  await activate(guide.getByRole('button',{name:'Next',exact:true}));
+  await guide.getByText('Step 2 of 4',{exact:true}).waitFor({timeout:10000});
+  assert.notEqual(await guide.getByRole('heading',{level:3}).innerText(),heading);
+  await activate(guide.getByRole('button',{name:'Back',exact:true}));
+  await first.waitFor({timeout:10000});
+  await activate(guide.getByRole('button',{name:'Exit guide',exact:true}));
+  await guide.waitFor({state:'hidden',timeout:10000});
+  assert.ok(await entry.evaluate(node => document.activeElement === node),'Guide exit did not return focus');
+  await activate(entry);
+  await first.waitFor({timeout:10000});
+  await page.keyboard.press('Escape');
+  await guide.waitFor({state:'hidden',timeout:10000});
+}
+
 const browser = await chromium.launch({channel:'chrome',args:['--use-gl=angle','--use-angle=d3d11-warp']});
 try {
   for (const viewport of [{width:1440,height:900},{width:390,height:844}]) {
@@ -9,6 +37,7 @@ try {
     const page = await browser.newPage({viewport,hasTouch:mobile});
     const errors = [];
     page.on('pageerror',error => errors.push(error.message));
+    await page.clock.install();
     await page.goto(base.href);
     const waitForPlace = aoi => page.waitForFunction(expected => {
       const app = window.tilepipe;
@@ -17,6 +46,7 @@ try {
         state.renderedContext.aoi === expected && state.renderedContext.activeSurfaceId === app.frameSurface?.id;
     },aoi,{timeout:45000});
     await waitForPlace('anza_borrego_01');
+    await checkQuickGuide(page,mobile);
     assert.equal(await page.getByRole('combobox',{name:'Place',exact:true}).inputValue(),'anza_borrego_01');
     await page.getByRole('combobox',{name:'Place',exact:true}).selectOption('st_helens_01');
     await waitForPlace('st_helens_01');
@@ -25,9 +55,12 @@ try {
     await page.getByRole('button',{name:'Evidence',exact:true}).click();
     await page.getByRole('heading',{name:'Evidence',exact:true}).waitFor();
     assert.equal(await page.getByRole('link',{name:/walkthrough|transcript/i}).count(),0);
+    assert.equal(await page.getByRole('heading',{name:'Release status',exact:true}).count(),0);
+    await page.getByRole('heading',{name:'Perforce workflow',exact:true}).waitFor();
+    assert.equal(await page.getByText('No matching evidence records',{exact:true}).count(),0);
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log(JSON.stringify({viewport,mobile,checks:['both places settled','assets opened','evidence opened','no video link or browser errors']}));
+    console.log(JSON.stringify({viewport,mobile,checks:['manual guide stayed on step until input','guide advanced, went back, and exited','both places settled','assets opened','evidence opened','no video link or browser errors']}));
   }
   for (const path of ['library/catalog.html','report/technical-anza_borrego_01.html','report/technical-st_helens_01.html']) {
     assert.equal((await fetch(new URL(path,base))).status,200,path);

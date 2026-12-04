@@ -190,7 +190,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       navigate(snapshot.taskRoute,true);
       if (snapshot.focused?.isConnected && !snapshot.focused.closest('[hidden]')) snapshot.focused.focus();
     },
-    actions:guideOptions.actions,includeVideo:guideOptions.includeVideo,
+    actions:guideOptions.actions,includeVideo:guideOptions.includeVideo,includeUnity:guideOptions.includeUnity,manual:guideOptions.manual,
     runChapter(action,value) {
       if (action === 'provenance' || action === 'replay') {
         const moved = state.taskRoute !== 'scene';
@@ -289,8 +289,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     help.open = false;
     return helpSummary;
   };
-  const explore = button('Explore', () => setPanel(true,fromIntro(explore)));
-  const tour = guide ? button('Take the 30-second tour',() => guide.startOverview(fromIntro(tour))) : '';
+  const explore = button(guideOptions?.manual ? 'Explore terrain' : 'Explore', () => setPanel(true,fromIntro(explore)));
+  const tour = guide && !guideOptions.manual ? button('Take the 30-second tour',() => guide.startOverview(fromIntro(tour))) : '';
   const scaleText = element('span',{});
   const scaleRule = element('span',{class:'wb-scale-rule','aria-hidden':'true'});
   const scale = element('div',{class:'wb-scale',hidden:true,'aria-label':'Scene scale at the focal point'},scaleRule,scaleText);
@@ -494,7 +494,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     statusExplore.hidden = !phoneIntro;
     const sourceCaption = tinyPhone ? compactSourceLabel : sourceLabel;
     if (statusSource.textContent !== sourceCaption) statusSource.textContent = sourceCaption;
-    compactPurpose.hidden = !phoneIntro || tinyPhone || !compactSceneDescription;
+    compactPurpose.hidden = !phoneIntro || (tinyPhone && !guideOptions?.manual) || !compactSceneDescription;
     const resetParent = layout.layoutClass === 'phone' && layout.shortHeight ? helpCard : cameraTools;
     if (resetButton.parentNode !== resetParent) {
       const resetFocused = document.activeElement === resetButton;

@@ -249,3 +249,22 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 
 .wb-scene-title > p:empty { display:none; }
 .wb-shell[data-layout='phone'][data-short='true'] .wb-scene-title h1 { font-size:20px; line-height:1.15; }
+
+.wb-guide--manual {
+  inset-block-start:clamp(72px, 15%, 140px);
+  inset-block-end:auto;
+  inline-size:min(380px, calc(100% - 24px));
+  max-block-size:calc(100% - 92px);
+  padding:16px;
+}
+.wb-guide--manual .wb-guide-head { margin-block-end:12px; }
+.wb-guide--manual :is(h2,h3,p) { margin-block:0 8px; }
+.wb-guide--manual h2 { font-size:1.125rem; }
+.wb-guide--manual h3 { font-size:1.35rem; line-height:1.2; }
+.wb-guide--manual .wb-guide-actions + .wb-guide-actions { margin-block-start:10px; }
+.wb-guide--manual .wb-button { min-block-size:40px; }
+.wb-shell[data-layout='phone'] .wb-guide--manual {
+  inset-block-start:auto;
+  inset-block-end:calc(98px + env(safe-area-inset-bottom));
+  max-block-size:calc(100% - 160px);
+}

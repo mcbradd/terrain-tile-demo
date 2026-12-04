@@ -21,7 +21,7 @@ function guideActions(action,config,base,state) {
   if (action === 'provenance') return [{label:'Show source and provenance'}];
   if (action === 'generator') return [{label:'Open portable generator',value:GENERATOR}];
   if (action === 'validation') return [{label:'Open portable validation',value:GENERATOR},
-    {label:'Show Blender validation evidence',value:'native-blender'}];
+    ...(config.portfolio ? [] : [{label:'Show Blender validation evidence',value:'native-blender'}])];
   if (action === 'evidence') return [{label:'Open Evidence'}];
   if (action === 'replay') return [{label:'Open replay'}];
   if (action === 'revision') return [{label:'Asset revision history',value:'asset-revision-history'},
@@ -77,10 +77,12 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
 
   const app = mountWorkbench(root, {
     canvas,routes,places:Object.entries(aois),address:location.href,history:window.history,
-    name:'Terrain workbench',compactName:'Terrain',sourceLabel:'USGS elevation',compactSourceLabel:'USGS terrain in 3D',
-    sceneDescription:'Explore how public elevation data becomes interactive terrain.',
-    compactSceneDescription:'Terrain from USGS elevation.',loadPreview,
-    guideOptions:{includeVideo:Boolean(config.walkthrough_path),actions:(action,state) => guideActions(action,config,base,state)},
+    name:config.portfolio ? 'Terrain Workbench' : 'Terrain workbench',compactName:'Terrain',sourceLabel:'USGS elevation',compactSourceLabel:'USGS terrain in 3D',
+    sceneDescription:config.portfolio ? 'Explore real landscapes, inspect the 3D assets, and see what changes when you lower the geometry budget.' :
+      'Explore how public elevation data becomes interactive terrain.',
+    compactSceneDescription:config.portfolio ? 'Explore real terrain, inspect 3D assets, and compare detail budgets.' :
+      'Terrain from USGS elevation.',loadPreview,
+    guideOptions:{manual:config.portfolio === true,includeVideo:Boolean(config.walkthrough_path),includeUnity:!config.portfolio || Boolean(config.unity_path),actions:(action,state) => guideActions(action,config,base,state)},
     runBenchmark:runBenchmark ? options => runBenchmark({...options,projectBase:base}) : undefined,
     bridge:{resize,fit,cancelFit,dispose,view,pick,updateScene,projectSelection,retryChunk,updateReplay,loadAnalysis,getStation,observeEvidence,readScale,async loadContext(request,{signal,publish}) {
       try {
@@ -138,7 +140,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
           return result.assets;
         } : undefined});
       const evidence = createEvidencePage({projectBase:base,
-        reportPath:id => config.reports?.[id],
+        reportPath:id => config.reports?.[id],portfolio:config.portfolio === true,
         unityPath:config.unity_path,videoPath:config.walkthrough_path,localBenchmarkAction:openBenchmark,
         loadWorkflow:config.asset_workflows === true ? ({signal}) => json(base,'data/workflows.json',{signal}) : undefined,
         loadEvidence:release?.loadEvidence,loadRelease:release?.loadRelease});

@@ -19,7 +19,7 @@ export const GUIDE_TRACKS = Object.freeze({
 export function createGuideTimeline({
   now = () => performance.now(), schedule = (callback,delay) => setTimeout(callback,delay),
   clear = timer => clearTimeout(timer), change = () => {}, finish = () => {},
-  tracks = GUIDE_TRACKS,
+  tracks = GUIDE_TRACKS, autoAdvance = true,
 } = {}) {
   let track;
   let index = 0;
@@ -62,7 +62,7 @@ export function createGuideTimeline({
     start(value) {
       if (!Object.hasOwn(tracks,value)) return false;
       track = value;
-      playing = true;
+      playing = autoAdvance;
       index = 0;
       advance(0);
       return true;
@@ -83,19 +83,22 @@ export function createGuideTimeline({
   };
 }
 
-export function createGuide({getContext, capture, restore, runChapter, actions,onChapterChange,includeVideo = true}) {
+export function createGuide({getContext, capture, restore, runChapter, actions,onChapterChange,includeVideo = true,includeUnity = true,manual = false}) {
   let opened = false;
   let launch;
   let origin;
   let changedTask = false;
   let lastChapter;
-  const entry = button('Guide',() => {
+  const entry = button(manual ? 'Quick guide' : 'Guide',() => {
     launch = entry;
+    if (manual && !opened) {opened = true;start('overview');return;}
+    if (manual) {stop('exit');return;}
     opened = !opened;
     draw(timeline.read());
     if (opened) (timeline.read().track ? heading : overview).focus();
   },{'aria-controls':'wb-guide-panel','aria-expanded':'false',class:'wb-button wb-guide-entry'});
-  const heading = element('h2',{id:'wb-guide-heading',tabindex:'-1'},'Guide');
+  const heading = element('h2',{id:'wb-guide-heading',tabindex:'-1'},manual ? 'Quick guide' : 'Guide');
+  const chapterTitle = manual ? element('h3',{class:'wb-guide-chapter',tabindex:'-1'}) : null;
   const summary = element('p',{class:'wb-muted'});
   const announce = element('p',{class:'wb-guide-note',role:'status'});
   const detail = element('p',{class:'wb-guide-detail'});
@@ -103,23 +106,28 @@ export function createGuide({getContext, capture, restore, runChapter, actions,o
   const chapterActions = element('div',{class:'wb-guide-actions'});
   const transport = element('div',{class:'wb-guide-actions'});
   const overview = button('30-second overview',() => start('overview'),{variant:'primary'});
-  const workflow = button('3-minute workflow',() => start('workflow'));
+  const workflow = button(includeVideo && includeUnity ? '3-minute workflow' : 'Guided workflow',() => start('workflow'));
   const back = button('Back',() => perform(() => timeline.back()));
-  const next = button('Next',() => perform(() => timeline.next()));
+  const next = button('Next',() => perform(() => timeline.next()),manual ? {variant:'primary'} : {});
   const pause = button('Pause',() => timeline.toggle());
   const skip = button('Skip chapter',() => perform(() => timeline.skip()));
   const reset = button('Reset guide',() => perform(() => timeline.reset()));
   const exit = button('Exit guide',() => stop('exit'));
-  const region = element('section',{id:'wb-guide-panel','aria-labelledby':heading.id,class:'wb-guide wb-card',hidden:true},
-    element('div',{class:'wb-guide-head'},heading,exit),summary,detail,menu,chapterActions,transport,announce);
+  const region = element('section',{id:'wb-guide-panel','aria-labelledby':heading.id,class:manual ? 'wb-guide wb-guide--manual wb-card' : 'wb-guide wb-card',hidden:true},
+    element('div',{class:'wb-guide-head'},heading,exit),summary,chapterTitle ?? '',detail,menu,chapterActions,transport,announce);
   menu.append(overview,workflow);
-  transport.append(back,next,pause,skip,reset);
+  transport.append(back,next,...(manual ? [] : [pause,skip,reset]));
   const live = element('div',{class:'wb-visually-hidden',role:'status'});
 
-  const tracks = includeVideo ? GUIDE_TRACKS : {
-    ...GUIDE_TRACKS, workflow:GUIDE_TRACKS.workflow.filter(chapter => chapter.action !== 'video'),
-  };
-  const timeline = createGuideTimeline({tracks,change:draw,finish(reason) {
+  const tracks = {...GUIDE_TRACKS, workflow:GUIDE_TRACKS.workflow.filter(chapter =>
+    (includeVideo || chapter.action !== 'video') && (includeUnity || chapter.action !== 'unity'))};
+  if (manual) tracks.overview = chapters([
+    ['Real terrain','See the elevation source and how I turned it into an interactive landscape.','provenance'],
+    ['Real-time assets','Inspect the generator and compare how much geometry each level of detail uses.','generator'],
+    ['Catch an export error','Compare a rejected export with the version that passes its triangle budget.','validation'],
+    ['Inspect the evidence','See the current geometry and follow an asset correction through review and promotion.','evidence'],
+  ],[8,7,8,7]);
+  const timeline = createGuideTimeline({tracks,autoAdvance:!manual,change:draw,finish(reason) {
     opened = false;
     draw(timeline.read());
     const snapshot = origin;
@@ -148,7 +156,10 @@ export function createGuide({getContext, capture, restore, runChapter, actions,o
 
   function perform(action) {
     action();
-    if (opened) heading.focus();
+    if (opened) {
+      if (chapterTitle) chapterTitle.focus();
+      else heading.focus();
+    }
   }
 
   function draw({chapter,index,length,playing,track}) {
@@ -156,9 +167,13 @@ export function createGuide({getContext, capture, restore, runChapter, actions,o
     entry.setAttribute('aria-expanded',String(opened));
     menu.hidden = Boolean(track);
     transport.hidden = !track;
-    heading.textContent = chapter?.name ?? 'Guide';
-    summary.textContent = chapter ? `Chapter ${index + 1} of ${length}` : 'Choose a guided walkthrough.';
-    announce.textContent = track ? (playing ? 'Playing' : 'Paused') : '';
+    if (manual) {
+      chapterTitle.textContent = chapter?.name ?? '';
+      back.disabled = index === 0;
+      next.textContent = index === length - 1 ? 'Finish' : 'Next';
+    } else heading.textContent = chapter?.name ?? 'Guide';
+    summary.textContent = chapter ? `${manual ? 'Step' : 'Chapter'} ${index + 1} of ${length}` : 'Choose a guided walkthrough.';
+    announce.textContent = !manual && track ? (playing ? 'Playing' : 'Paused') : '';
     detail.textContent = chapter?.detail ?? '';
     back.disabled = index === 0;
     next.textContent = index === length - 1 ? 'Finish' : 'Next';
