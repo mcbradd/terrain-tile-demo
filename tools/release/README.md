@@ -93,3 +93,16 @@ uv run --locked python -m pytest -q tests/test_release_publish.py tests/test_rel
 When the current public tree is legacy, establish A from a successful full candidate and live check. An honest B can add the actual A rollout record to `docs/BUILD_LOG.md` as an outer publication change. Confirm unchanged frozen source inputs and runtime, bind a new evidence draft to B's finalization source with the same exact supplemental bytes, and run B's trusted candidate gate and live check. Require equal content IDs and distinct sealed release IDs and archive digests before the rehearsal. Keep both archives through the final G7 check.
 
 GitHub references. [Release assets](https://docs.github.com/en/rest/releases/assets) · [Actions artifacts](https://docs.github.com/en/rest/actions/artifacts) · [Pages build request](https://docs.github.com/en/rest/pages/pages#request-a-github-pages-build)
+
+## Portfolio publication
+
+For routine presentation changes, I rebuild the static site from the existing terrain outputs, stage only the public workbench, and run the same smoke check before and after deployment. Geometry, texture, and pipeline changes still get their corresponding build and verification tests. The portfolio staging command leaves out video and the historical release metadata.
+
+```powershell
+uv run --locked tilepipe site --aoi anza_borrego_01
+python tools/release/stage_portfolio.py site build/portfolio-public
+uv run --locked python tools/release/scan_privacy.py --candidate build/portfolio-public --out build/portfolio-byte-scan.json
+node tools/release/smoke_portfolio.mjs <http-url-serving-the-staged-directory>
+```
+
+Use a fresh staging path and scan report per release. Confirm the public tree against the staged inventory, append it to the current `gh-pages` tip, and repeat the smoke check on the canonical Pages URL. Keep the previous Pages commit for a forward revert if the public check fails.

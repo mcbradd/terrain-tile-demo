@@ -1,6 +1,8 @@
 # Verification log
 
-## Open verification failures
+I scope each result to the revision, device or fixture that produced it. Use the [reproduction guide](VERIFICATION_GUIDE.md) to follow a check yourself.
+
+## Earlier hosted checks
 
 Hosted core CI on source `9770031` finished with 837 passing tests and 12 declared skips. The earlier run on `a640229` had 833 passing tests, 12 declared skips and a report-reload timeout. The corrected test waits for the requested rendered context before checking the canonical URL. [Passing run](https://github.com/mcbradd/terrain-tile-demo/actions/runs/47147201281) · [Earlier run](https://github.com/mcbradd/terrain-tile-demo/actions/runs/47134049156)
 
@@ -18,8 +20,8 @@ All 30 short reference captures on frozen `9770031` passed independent checks. T
 | Model resource disposal | Chromium 159 software WebGL completed 20 actual AOI and profile switch-and-return cycles. The tested 1600 × 885 Mobile AR selection used an estimated 28,563,188 resident bytes. |
 | Release tooling | Archive and state fixtures passed. Authenticated read-only retrieval verified an existing Actions archive against its published SHA-256. |
 
-The final artifact still requires its own trusted freeze, matched reference measurements and playback evidence, hosted byte verification, and rollback check. Physical phone and headset performance remain unmeasured. [Reproduction steps](VERIFICATION_GUIDE.md) · [Historical runs](BUILD_LOG.md)
+These checks cover the December 3 preparation run. Physical phone and headset performance remain unmeasured. [Reproduction steps](VERIFICATION_GUIDE.md) · [Historical runs](BUILD_LOG.md)
 
 ## Historical verification
 
-On 2026-11-18, an agent compared the Anza-Borrego center with an independent MGRS converter and obtained 11SNS5307082470. The same session recorded Chrome 157, Edge 157, Playwright Firefox 159, and WebKit 27.2 checks on that version. The December 1 publication and earlier approval record remain in the dated build log.
+On 2026-11-18, I commissioned a cross-check of the Anza-Borrego center against an independent MGRS converter. It returned 11SNS5307082470. The same session recorded Chrome 157, Edge 157, Playwright Firefox 159, and WebKit 27.2 checks on that version. The December 1 publication and earlier approval record remain in the dated build log.

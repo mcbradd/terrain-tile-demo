@@ -19,6 +19,7 @@ export const GUIDE_TRACKS = Object.freeze({
 export function createGuideTimeline({
   now = () => performance.now(), schedule = (callback,delay) => setTimeout(callback,delay),
   clear = timer => clearTimeout(timer), change = () => {}, finish = () => {},
+  tracks = GUIDE_TRACKS,
 } = {}) {
   let track;
   let index = 0;
@@ -27,8 +28,8 @@ export function createGuideTimeline({
   let started = 0;
   let timer;
 
-  const read = () => ({track,index,playing,chapter:track ? GUIDE_TRACKS[track][index] : null,
-    length:track ? GUIDE_TRACKS[track].length : 0,
+  const read = () => ({track,index,playing,chapter:track ? tracks[track][index] : null,
+    length:track ? tracks[track].length : 0,
     remainingMs:playing ? Math.max(0,remaining - (now() - started)) : remaining});
 
   function timeChapter() {
@@ -50,16 +51,16 @@ export function createGuideTimeline({
 
   function advance(by) {
     if (!track) return;
-    if (index + by >= GUIDE_TRACKS[track].length) return stop('finished');
+    if (index + by >= tracks[track].length) return stop('finished');
     index = Math.max(0,index + by);
-    remaining = GUIDE_TRACKS[track][index].durationMs;
+    remaining = tracks[track][index].durationMs;
     timeChapter();
     change(read());
   }
 
   return {read,
     start(value) {
-      if (!Object.hasOwn(GUIDE_TRACKS,value)) return false;
+      if (!Object.hasOwn(tracks,value)) return false;
       track = value;
       playing = true;
       index = 0;
@@ -82,7 +83,7 @@ export function createGuideTimeline({
   };
 }
 
-export function createGuide({getContext, capture, restore, runChapter, actions,onChapterChange}) {
+export function createGuide({getContext, capture, restore, runChapter, actions,onChapterChange,includeVideo = true}) {
   let opened = false;
   let launch;
   let origin;
@@ -115,7 +116,10 @@ export function createGuide({getContext, capture, restore, runChapter, actions,o
   transport.append(back,next,pause,skip,reset);
   const live = element('div',{class:'wb-visually-hidden',role:'status'});
 
-  const timeline = createGuideTimeline({change:draw,finish(reason) {
+  const tracks = includeVideo ? GUIDE_TRACKS : {
+    ...GUIDE_TRACKS, workflow:GUIDE_TRACKS.workflow.filter(chapter => chapter.action !== 'video'),
+  };
+  const timeline = createGuideTimeline({tracks,change:draw,finish(reason) {
     opened = false;
     draw(timeline.read());
     const snapshot = origin;

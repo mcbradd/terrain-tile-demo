@@ -1,6 +1,6 @@
 # Verify the terrain pipeline
 
-Run commands from the repository root. Use the [verification log](VERIFICATION.md) for prior results and the [release procedure](../tools/release/README.md) for final hosted checks.
+These are the checks I'd start with if you want to go beyond the demo. Run them from the repository root. I've kept earlier results in the [verification log](VERIFICATION.md).
 
 ## Build both areas
 
@@ -13,7 +13,7 @@ uv run --locked tilepipe all --aoi st_helens_01 --no-blender
 uv run --locked tilepipe serve
 ```
 
-Use Blender 5.2 for the full source path. Run `uv run --locked tilepipe entities` to validate and re-export the eight entities. The no-Blender build uses the checked-in exports. A successful validation exits 0. A deliberately failing fixture belongs to the expected fixture count. An unexpected failure stops candidate preparation.
+Use Blender 5.2 for the full source path. Run `uv run --locked tilepipe entities` to validate and re-export the eight entities. The no-Blender build uses the checked-in exports. A successful validation exits 0. I use intentionally bad fixtures to make sure the validator catches real failures. An unexpected failure stops candidate preparation.
 
 In the workbench, switch **Place** between Anza-Borrego and Mount St. Helens and **Content budget** among all three profiles. Inspect **Scene streaming** for the active coverage and projected error. Use **Evidence** to follow the validation report for the selected area. Repeat from the direct report route. Check that the area, profile, and selection survive Back.
 
@@ -61,4 +61,4 @@ For physical Android compatibility, enable USB debugging, connect the phone, and
 
 ## Verify the checked publication
 
-Run the read-only artifact checks, then the live HTTPS checks against the exact checked bytes. Test both AOIs, report and asset routes, Unity on demand, and the captioned walkthrough. Keep the Pages build, observed hashes, and rollback result. [Release procedure](../tools/release/README.md)
+I check both terrain areas, their reports, and the asset library against the build that actually reached Pages. Keep the deployed commit and compare the served files with the staged site. [Release procedure](../tools/release/README.md)

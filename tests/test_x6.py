@@ -47,10 +47,10 @@ def test_readme_does_not_call_the_generated_entities_hand_modeled():
     assert "hand-modeled" not in read("README.md")
 
 
-def test_readme_routes_walkthrough_through_checked_evidence():
+def test_readme_points_to_the_live_workbench():
     text = read("README.md")
     assert "walkthrough.mp4" not in text
-    assert "checked bundle is available for the viewed runtime" in text
+    assert "https://mcbradd.github.io/terrain-tile-demo/" in text
 
 
 def test_device_measurement_steps_are_written_and_claim_no_measurement():

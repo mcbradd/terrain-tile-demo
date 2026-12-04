@@ -1,5 +1,7 @@
 # Standards
 
+I use these conventions so terrain and props keep the same scale, orientation, and validation rules from Blender to the browser. Start with units for geometry or the gate table for delivery.
+
 ## Units and axes
 
 All runtime data is in meters. The tile-local frame is right-handed and Y-up. The origin is the tile's northwest corner at elevation 0. +X is east, +Y is up, +Z is south. Data on disk is always true scale. Exaggeration is applied only at draw time.

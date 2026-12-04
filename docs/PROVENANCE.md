@@ -1,21 +1,21 @@
 # Provenance
 
-## Who made what
+## What I used and what I made
 
-- Code: written by AI coding agents, directed by Bradd McBrearty from a written spec.
-- Look values: set by Bradd McBrearty.
-- Entity assets: seven field equipment meshes from original agent-generated reference images, Tripo Studio Smart Mesh P2.0, Texture and PBR. Blender supplies the editable sources, normalized portable atlases, and all three LODs. Top-facing surfaces of the four scene assets have a matte finish. The processed scan uses ambientCG's 3D Avocado 001 under CC0 1.0. Its source digest, units and processing role are recorded in the asset descriptor. [Asset licenses](../DATA_LICENSE.md).
+- I wrote the specification and directed AI coding agents through implementation and verification.
+- I set the look values for the workbench.
+- My prop library includes seven field equipment meshes made from original agent-generated reference images with Tripo Studio Smart Mesh P2.0 and PBR texturing. Blender supplies the editable sources, normalized portable atlases, and all three LODs. Top-facing surfaces of the four scene assets have a matte finish. The processed scan uses ambientCG's 3D Avocado 001 under CC0 1.0. Its source digest, units and processing role are recorded in the asset descriptor. [Asset licenses](../DATA_LICENSE.md).
 - Elevation data: U.S. Geological Survey, 3D Elevation Program, 1/3 arc-second DEM. Source URLs, retrieval time, and SHA-256 are in `data/source/`.
 - Stream lines: U.S. Geological Survey, National Hydrography Dataset, public domain (D-26). The query URL, retrieval time, and SHA-256 are in `data/source/<aoi>_streams.json`.
-- Track: synthetic. Stage `layers` generates it from a fixed seed. It is not a recording of a real trip.
+- The replay track is synthetic. I use a fixed seed in the `layers` stage so it can be reproduced.
 
-## How correctness is established
+## How I check the work
 
 - Rules: every rule has an ID, a severity, a measured value, and a limit. `uv run tilepipe validate` writes the results.
 - Fixtures: every rule has a test asset or input built to break it.
 - Tests: `uv run pytest` covers the code. Determinism is checked by building twice and comparing `outputs.sha256`.
 
-Recorded asset checks include actual headless Blender exports, portable validation, and a scripted revision exercise. The original generator revision replay remains available as historical evidence, with the same revision 8 and 9 digests. The revision replay attributes each result to its checker and exact asset bytes.
+I use headless Blender exports, portable validation, and a scripted revision exercise to check both the source and the handoff. The original generator revision replay remains available as historical evidence, with the same revision 8 and 9 digests. The revision replay attributes each result to its checker and exact asset bytes.
 
 Software-browser resource checks and local engine checks have separate scopes. No headset performance was measured. [Verification log](VERIFICATION.md)
 

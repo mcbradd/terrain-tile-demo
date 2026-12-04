@@ -2,86 +2,86 @@
 
 ## Current implementation
 
-The viewer streams adaptive geometry. Asset and release checks have their own identities and applicability. [Verification log](VERIFICATION.md)
+I built the viewer to stream terrain detail as you work. I keep the asset checks tied to the files they inspect and the release checks tied to the site they exercise. [Verification log](VERIFICATION.md)
 
 ## Historical decision records
 
-Each `Why` gives the reason for the decision.
+These records follow the project from its first design through implementation. I kept the original decisions so you can see where the design changed.
 
 ### D1 Core logic lives outside the DCC; Blender is a front end
 
 - Decision: the rules and pipeline are Python with no Blender dependency. The extension calls the same rule shapes.
-- Why: Plain Python rules run in tests and CI without Blender. The extension reuses the same rule shapes, so both agree.
+- Why: I wanted artists and CI to run the same validation logic.
 - Alternative rejected: all validation inside Blender.
 - Revisit when: the receiving team's DCC of record is not Blender.
 
 ### D2 Regular-grid chunks with skirts, not adaptive triangulation
 
 - Decision: the tile is 16 chunks on a regular grid, each with skirts.
-- Why: A regular grid is simple to chunk, index, and pick LODs for. Skirts hide cracks where neighbor LODs differ.
+- Why: I chose a predictable grid and used skirts to cover gaps between levels of detail.
 - Alternative rejected: adaptive triangulation.
 - Revisit when: the engine's mesh format is known.
 
 ### D3 Static per-profile LOD selection in the pipeline; runtime LOD policy left to the engine
 
 - Decision: the build picks one LOD per chunk per profile and reports the error.
-- Why: Static selection makes each profile's error measurable and reproducible. Runtime LOD policy belongs to the engine team.
+- Why: I started with fixed levels so I could reproduce profile error figures.
 - Alternative rejected: a runtime LOD policy in the viewer.
 - Revisit when: a team names who owns runtime LOD policy.
 
 ### D4 Shading from full-resolution data textures so the look is independent of geometric LOD
 
 - Decision: normals, occlusion, and height come from data textures, not from mesh attributes.
-- Why: Texture shading keeps the look the same at every LOD. Only silhouettes show the geometric error.
+- Why: I wanted stable lighting across LODs. Silhouettes still reveal mesh error.
 - Alternative rejected: vertex normals and UVs.
 - Revisit when: the engine requires per-vertex shading data.
 
 ### D5 Raw binary textures with 16-bit height packed in RG8, not PNG or float
 
 - Decision: textures are raw `.bin` files and height uses two 8-bit channels.
-- Why: Raw bytes need no decoder and hash exactly. RG8 holds 16-bit height in a format every WebGL2 device can sample.
+- Why: I wanted byte-for-byte checks and 16-bit heights without an image decoder.
 - Alternative rejected: PNG files, or float textures.
 - Revisit when: the engine's texture formats are known.
 
 ### D6 Textures ship uncompressed and budgets count actual bytes; compression is a next step
 
 - Decision: no texture compression, and payload budgets use real byte counts.
-- Why: Real byte counts keep budgets honest. The compression format depends on the target engine, which is not chosen yet.
+- Why: I counted what actually ships and left compression to a specific engine.
 - Alternative rejected: KTX2 or Basis compression.
 - Revisit when: the target compression format is chosen.
 
 ### D7 glTF plus a JSON manifest as an engine-agnostic contract; terrain GLBs carry positions only
 
 - Decision: `tile.json` plus GLB files are the interface. Terrain GLBs hold positions only.
-- Why: glTF and JSON are open formats any engine can read. Positions only keep terrain GLBs small, since shading comes from textures (D4).
+- Why: I chose open formats. Textures supply the shading data (D4).
 - Alternative rejected: an engine-specific format.
 - Revisit when: the receiving engine and its import path are known.
 
 ### D8 The additive look is a first-order preview, not a display model
 
 - Decision: the additive look approximates an optical see-through display and models no real headset.
-- Why: No target display is named, so a model of one would claim accuracy it does not have.
+- Why: I wanted to illustrate additive blending without claiming device accuracy.
 - Alternative rejected: a display model for a specific headset.
 - Revisit when: a target display is named with its measured response.
 
 ### D9 Entities are fixed-size tokens because 1:8000 makes true scale invisible
 
 - Decision: entities have a fixed table size set in `entity_lods.toml`.
-- Why: At 1:8000 a 10 m object is just over 1 mm on the table, too small to read.
+- Why: I wanted recognizable props. At 1:8000, 10 m is barely 1 mm.
 - Alternative rejected: entities drawn at true scale.
 - Revisit when: the table scale changes.
 
 ### D10 Budgets are public anchors times a content share, all in config
 
 - Decision: each budget is a public anchor times a share, and lives in the profile file.
-- Why: Public anchors make each budget traceable to a source. Config lets a budget change without a code change.
+- Why: I wanted traceable numbers and profile changes without code edits.
 - Alternative rejected: hard-coded budgets in code.
 - Revisit when: real device budgets are available.
 
 ### D11 three.js as scaffolding around standalone GLSL
 
 - Decision: the viewer uses three.js for setup. The terrain shader is standalone GLSL ES 3.00.
-- Why: three.js removes setup code. Standalone GLSL ports to another engine with little change.
+- Why: I used three.js for setup and kept the shader portable.
 - Alternative rejected: a three.js material system for the terrain.
 - Revisit when: the shader is ported to the engine.
 

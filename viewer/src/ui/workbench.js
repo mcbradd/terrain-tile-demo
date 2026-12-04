@@ -190,7 +190,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       navigate(snapshot.taskRoute,true);
       if (snapshot.focused?.isConnected && !snapshot.focused.closest('[hidden]')) snapshot.focused.focus();
     },
-    actions:guideOptions.actions,
+    actions:guideOptions.actions,includeVideo:guideOptions.includeVideo,
     runChapter(action,value) {
       if (action === 'provenance' || action === 'replay') {
         const moved = state.taskRoute !== 'scene';

@@ -80,7 +80,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
     name:'Terrain workbench',compactName:'Terrain',sourceLabel:'USGS elevation',compactSourceLabel:'USGS terrain in 3D',
     sceneDescription:'Explore how public elevation data becomes interactive terrain.',
     compactSceneDescription:'Terrain from USGS elevation.',loadPreview,
-    guideOptions:{actions:(action,state) => guideActions(action,config,base,state)},
+    guideOptions:{includeVideo:Boolean(config.walkthrough_path),actions:(action,state) => guideActions(action,config,base,state)},
     runBenchmark:runBenchmark ? options => runBenchmark({...options,projectBase:base}) : undefined,
     bridge:{resize,fit,cancelFit,dispose,view,pick,updateScene,projectSelection,retryChunk,updateReplay,loadAnalysis,getStation,observeEvidence,readScale,async loadContext(request,{signal,publish}) {
       try {

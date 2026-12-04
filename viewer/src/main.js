@@ -38,7 +38,7 @@ if (shellBase) shellBase.href = projectBase.href;
 const params = new URLSearchParams(location.search);
 export const legacyMode = ['probe', 'bench', 'present', 'tour', 'legacy'].some(key => params.get(key) === '1');
 
-const FALLBACK_TEXT = 'This demo needs WebGL2 with float render targets. Watch the 3-minute walkthrough instead.';
+const FALLBACK_TEXT = 'This demo needs WebGL2 with float render targets. You can still browse the asset catalog.';
 const LIGHT_DIR = [-0.5, 0.70710678, -0.5]; // TL: light from the northwest, 45 degrees up (10.2)
 const ACCENT = '#FF7A1A';
 const GROUND_DISC = '#15181C';

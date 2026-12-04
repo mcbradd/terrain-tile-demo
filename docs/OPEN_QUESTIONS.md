@@ -1,6 +1,6 @@
 # Open questions
 
-Each row is an assumption made here, the question for the receiving team, and what changes if the answer differs.
+I made these assumptions to give the workbench a concrete target. If I were adapting it to another engine, device, or art pipeline, these are the questions I'd settle first.
 
 | # | Assumption made here | Question | What changes if the answer differs |
 | --- | --- | --- | --- |
