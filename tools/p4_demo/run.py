@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
+from tilepipe import config
 from tilepipe.asset_checks import AssetGate
 from tilepipe.asset_stage import digest_bytes, write_staged_tree
 from tilepipe.cli import blender_exe
@@ -150,7 +151,7 @@ def _open_staged_files(author, workspace, branch, before, staged):
 def _historical_dependency(author, workspace, set_mode, approved, dependency):
     """Prove a new depot head cannot replace an older dependency named by the candidate."""
     unrelated_id = "ent_fence_segment_a"
-    unrelated = record(ROOT / "assets/entities" / unrelated_id, unrelated_id, "Fence segment", 1)
+    unrelated = record(ROOT / "assets/entities" / unrelated_id, unrelated_id, "Fence segment")
     independent = _material_stage(author.sandbox, "independent-asset", unrelated)
     _open_staged_files(author, workspace, DEV, approved, independent)
     set_mode("native")
@@ -162,10 +163,25 @@ def _historical_dependency(author, workspace, set_mode, approved, dependency):
     thumbnail = f"export/{dep_id}_thumb.png"
     original_png = original[thumbnail]
     # Use a deterministic valid PNG annotation to make the newer depot bytes distinct.
-    chunk = b"tEXtDemo revision\x002"
+    revision = metadata["revision"] + 1
+    chunk = b"tEXtDemo revision\x00" + str(revision).encode("ascii")
     annotated = original_png[:-12] + struct.pack(">I", len(chunk) - 4) + chunk
     annotated += struct.pack(">I", zlib.crc32(chunk)) + original_png[-12:]
-    new_dependency = ({**metadata, "revision": metadata["revision"] + 1}, {**original, thumbnail: annotated})
+    revised = {**original, thumbnail: annotated}
+    if "asset.json" in original:
+        settings = json.loads(original["asset.json"])
+        settings["revision"] = revision
+        descriptor = json.loads(original["export/entity.json"])
+        descriptor["revision"] = revision
+        descriptor["preview"]["sha256"] = digest_bytes(annotated)
+        brief = original["brief.md"].decode("utf-8").replace(
+            f'Revision {metadata["revision"]}.', f'Revision {revision}.', 1,
+        ).encode("utf-8")
+        descriptor["brief"]["sha256"] = digest_bytes(brief)
+        revised.update({"asset.json": config.dumps_json(settings).encode("utf-8"),
+                        "export/entity.json": config.dumps_json(descriptor).encode("utf-8"),
+                        "brief.md": brief, "export/brief.md": brief})
+    new_dependency = ({**metadata, "revision": revision}, revised)
     newer = _material_stage(author.sandbox, "new-dependency", new_dependency)
     _open_staged_files(author, workspace, DEV, branch, newer)
     set_mode("native")
@@ -195,10 +211,10 @@ def _run(author, reviewer, endpoint, binaries, shared_revision=None):
     set_mode("native")
     sources = ROOT / "assets/entities"
     generator = sources / GENERATOR
-    generator_rev = json.loads((generator / "asset.json").read_bytes())["revision"]
     dep_id = "ent_canopy_shade_a"
-    dependency = record(sources / dep_id, dep_id, "Shade canopy", 1)
-    current = record(generator, GENERATOR, "Portable generator", generator_rev, [dependency])
+    dependency = record(sources / dep_id, dep_id, "Shade canopy")
+    current = record(generator, GENERATOR, "Portable generator", [dependency])
+    generator_rev = current[0]["revision"]
     staged = _material_stage(author.sandbox, "initial-stage", current, dependency)
     _open_staged_files(author, workspace, MAIN, {}, staged)
     _write_workspace(workspace / MAIN / NOTE, b"finish=unmarked mineral enamel\n")

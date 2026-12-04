@@ -17,13 +17,21 @@ from tilepipe.asset_cli import scene_uses
 from tilepipe.asset_lifecycle import AssetStore
 from tilepipe.asset_stage import digest_bytes, revision_digest, validate_staged_tree, write_staged_tree
 from tilepipe.cli import _blender_cmd, blender_exe
+from tilepipe.glb import parse_glb
 
 GENERATOR = "ent_generator_portable_a"
 DEPENDENT = "ent_mast_comms_a"
 TRANSITIVE = "ent_uas_quad_a"
 
 
-def record(root, asset_id, title, revision, dependencies=(), *, license="MIT"):
+def record(root, asset_id, title, dependencies=()):
+    settings_path = root / "asset.json"
+    if settings_path.is_file():
+        settings = json.loads(settings_path.read_bytes())
+        revision, license = settings["revision"], settings["provenance"]["license"]
+    else:
+        revision = config.load_entity_lods(ROOT)["library"][asset_id]["version"]
+        license = "MIT"
     paths = [p for p in root.rglob("*") if p.is_file() and p.suffix != ".blend1"]
     files = {p.relative_to(root).as_posix(): p.read_bytes() for p in paths}
     refs = [{"id": metadata["id"], "revision": metadata["revision"],
@@ -47,17 +55,50 @@ def prepare_revision(temp: Path, blender: Path) -> tuple[dict, dict]:
     revision = settings["revision"] + 1
     config.write_json(source / "asset.json", {**settings, "revision": revision})
     brief = (base / "brief.md").read_text(encoding="utf-8")
-    (source / "brief.md").write_text(brief + "\nRevision finish: muted green enamel on the enclosure.\n", encoding="utf-8")
+    previous_summary = f'Revision {settings["revision"]}.'
+    brief = "\n\n".join(part for part in brief.strip().split("\n\n") if not part.startswith(previous_summary))
+    (source / "brief.md").write_text(
+        brief + f"\n\nRevision {revision} applies muted green enamel to the enclosure. "
+        "The portable descriptor records triangle counts and payload sizes.\n",
+        encoding="utf-8", newline="\n",
+    )
     blend = source / f"{GENERATOR}.blend"
     generate = Path(__file__).with_name("revise_generator.py")
     export = ROOT / "blender/scripts/export_blend.py"
-    for command in (_blender_cmd(blender, generate, str(blend)),
+    for command in (_blender_cmd(blender, generate, str(base / blend.name), str(blend)),
                     _blender_cmd(blender, export, "--blend", str(blend), "--profiles", str(authoring / "profiles"),
                                  "--out-dir", str(source / "export"))):
         result = subprocess.run(command, cwd=temp, capture_output=True, text=True, timeout=120)
         if result.returncode:
             raise RuntimeError(f"revision authoring failed (exit {result.returncode})\n{result.stdout}\n{result.stderr}")
-    return record(source, GENERATOR, "Portable generator", revision)
+    _verify_material_revision(base / "export", source / "export")
+    return record(source, GENERATOR, "Portable generator")
+
+
+def _geometry(file: Path) -> dict:
+    document, binary = parse_glb(file.read_bytes())
+    primitive = document["meshes"][0]["primitives"][0]
+    attributes = {**primitive["attributes"], "indices": primitive["indices"]}
+    payloads = {}
+    for key, index in attributes.items():
+        accessor = dict(document["accessors"][index])
+        view = document["bufferViews"][accessor.pop("bufferView")]
+        offset, length = view.get("byteOffset", 0), view["byteLength"]
+        payloads[key] = (accessor, view.get("byteStride"), binary[offset:offset + length])
+    return payloads
+
+
+def _verify_material_revision(prior: Path, revised: Path) -> None:
+    before = json.loads((prior / "entity.json").read_bytes())
+    after = json.loads((revised / "entity.json").read_bytes())
+    before_maps, after_maps = before["material"]["maps"], after["material"]["maps"]
+    changed_maps = {key for key in before_maps.keys() | after_maps.keys()
+                    if before_maps.get(key) != after_maps.get(key)}
+    if changed_maps != {"base_color"} or before["bbox_m"] != after["bbox_m"]:
+        raise ValueError("The generator revision must change only the base-color atlas and nominal paint")
+    for old, new in zip(before["lods"], after["lods"], strict=True):
+        if _geometry(prior / old["file"]) != _geometry(revised / new["file"]):
+            raise ValueError(f'The generator revision changed LOD {old["n"]} geometry or UV data')
 
 
 def require(result, *, status="PASS", reason=None):
@@ -109,13 +150,12 @@ def run(out: Path, *, revision_output: Path | None = None) -> dict:
         store = AssetStore(scratch / "revisions.db", gate)
         placement = scene_uses(ROOT)
         assets = ROOT / "assets/entities"
-        prior_revision = json.loads((assets / GENERATOR / "asset.json").read_text(encoding="utf-8"))["revision"]
-        prior = record(assets / GENERATOR, GENERATOR, "Portable generator", prior_revision)
-        dependency = record(assets / DEPENDENT, DEPENDENT, "Communications mast", 1, [prior])
-        parent = record(assets / TRANSITIVE, TRANSITIVE, "Quadrotor", 1, [dependency])
-        scan_source = assets / "ent_scan_avocado_a"
-        scan_revision = json.loads((scan_source / "asset.json").read_text(encoding="utf-8"))["revision"]
-        scan = record(scan_source, "ent_scan_avocado_a", "3D Avocado 001", scan_revision, license="CC0-1.0")
+        prior = record(assets / GENERATOR, GENERATOR, "Portable generator")
+        prior_revision = prior[0]["revision"]
+        dependency = record(assets / DEPENDENT, DEPENDENT, "Communications mast", [prior])
+        parent = record(assets / TRANSITIVE, TRANSITIVE, "Quadrotor", [dependency])
+        scan = record(assets / "ent_scan_avocado_a", "ent_scan_avocado_a", "3D Avocado 001")
+        scan_revision = scan[0]["revision"]
         changed = prepare_revision(scratch, blender)
         revision = changed[0]["revision"]
 
@@ -128,8 +168,8 @@ def run(out: Path, *, revision_output: Path | None = None) -> dict:
         require(register("prior", parent, dependency, prior))
         require(register("scan", scan))
         require(store.promote(scan[0]["id"], scan_revision, None, usage_domain="inspection_only"))
-        for key, number in ((GENERATOR, prior_revision), (DEPENDENT, 1), (TRANSITIVE, 1)):
-            require(store.promote(key, number, None))
+        for metadata, _files in (prior, dependency, parent):
+            require(store.promote(metadata["id"], metadata["revision"], None))
         original = store.revision_bytes(GENERATOR, prior_revision)
         bad_files = {**changed[1], f"export/{GENERATOR}_LOD0.glb": b"invalid portable bytes"}
         rejected = require(register("bad-export", (changed[0], bad_files)), status="FAIL", reason="validation_rejected")
