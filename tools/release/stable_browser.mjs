@@ -34,7 +34,7 @@ async function installFirefoxAdapter() {
   firefoxAdapterInstalled = true;
 }
 
-export async function launchStableBrowser(name,{software=false,coarse=false,reducedMotion=false}={}) {
+export async function launchStableBrowser(name,{software=false,coarse=false,reducedMotion}={}) {
   if (!STABLE_BROWSERS.includes(name)) throw new Error('Unsupported stable browser '+name);
   const options = {headless:true,timeout:20000};
   if (name !== 'firefox') {
@@ -59,6 +59,8 @@ export async function launchStableBrowser(name,{software=false,coarse=false,redu
     options.firefoxUserPrefs = {...options.firefoxUserPrefs,
       'webgl.angle.force-warp':true,'webgl.force-enabled':true};
   }
-  if (reducedMotion) options.firefoxUserPrefs = {...options.firefoxUserPrefs,'ui.prefersReducedMotion':1};
+  if (reducedMotion !== undefined) {
+    options.firefoxUserPrefs = {...options.firefoxUserPrefs,'ui.prefersReducedMotion':reducedMotion ? 1 : 0};
+  }
   return firefox.launch({...options,channel:'moz-firefox',args:['-no-remote','-new-instance']});
 }

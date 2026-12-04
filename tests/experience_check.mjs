@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
 import {mkdir,readFile,realpath,writeFile} from 'node:fs/promises';
 import {isAbsolute,relative,resolve,sep} from 'node:path';
 import {parseArgs} from 'node:util';
@@ -9,6 +8,7 @@ import {liveSelection,PAGES_BASE} from '../tools/release/live_experience_identit
 import {checkLiveStatus} from '../tools/release/live_status_check.mjs';
 import {launchStableBrowser,STABLE_BROWSERS} from '../tools/release/stable_browser.mjs';
 import {layoutCases,PLANNED_VIEWPORTS,settled,TASK_IDS,taskFunctions,TRANSITION_IDS} from './experience_tasks.mjs';
+import {runProcess} from './verification_process.mjs';
 
 const {values} = parseArgs({options:{
   'base-url':{type:'string',default:'http://127.0.0.1:8293/'},
@@ -121,21 +121,25 @@ const requestedLayouts = frozenOnly ? [] : values.sample ? layouts.filter(({id})
 const requestedTasks = frozenOnly ? CORE_TASKS : values.sample ? ['T01','T02','T03','T04','T05','T06','T07','T09','T11','P01','P02','P03','P04'] :
   [...TASK_IDS,...TRANSITION_IDS];
 
-function reuseCheckedCase(browser,id) {
+async function reuseCheckedCase(browser,id) {
   const checks = id === 'T10' ? ['production_analysis_check.mjs','production_streaming_check.mjs'] :
     id === 'T14' ? ['production_benchmark_check.mjs'] : id === 'T13' ? ['production_release_status_check.mjs'] :
       ['production_xr_check.mjs'];
   const scope = id === 'T10' ? 'browser-functional' : id === 'T14' ? 'visitor-local functional capture' :
     id === 'T13' ? 'isolated deployment pointer transitions exercised through candidate UI' :
       'simulated XR and real software WebGL framebuffer';
-  const steps = checks.map(check => {
-    const run = spawnSync(process.execPath,[resolve('tests',check),base.href],{
-      env:{...process.env,EXPERIENCE_BROWSER:browser,EXPERIENCE_STABLE:fullCandidate?'1':'0'},encoding:'utf8',
-      timeout:id === 'T14' || (process.env.GITHUB_ACTIONS === 'true' && id === 'T08') ? 110000 : 60000,
+  const deadline = performance.now() + 115000;
+  const steps = [];
+  for (const check of checks) {
+    const timeoutMs = Math.ceil(deadline - performance.now());
+    if (timeoutMs <= 0) throw new Error(`No time left to run ${check}`);
+    const run = await runProcess(process.execPath,[resolve('tests',check),base.href],{
+      env:{...process.env,EXPERIENCE_BROWSER:browser,EXPERIENCE_STABLE:fullCandidate?'1':'0'},timeoutMs,
     });
-    if (run.status !== 0) throw new Error((run.error?.message || run.stderr || run.stdout || String(run.status)).trim());
-    return run.stdout.trim();
-  });
+    if (run.timedOut) throw new Error(`${check} exceeded its ${timeoutMs} ms child-process watchdog`);
+    if (run.exitCode !== 0) throw new Error((run.error || run.stderr || run.stdout || String(run.exitCode)).trim());
+    steps.push(run.stdout.trim());
+  }
   return {steps,scope};
 }
 
@@ -206,7 +210,7 @@ for (const browserName of live ? [...new Set(selected.map(row => row.browser))] 
         assert.deepEqual(fetched,{contentManifestSha256:ids.contentManifestSha256,releaseManifestSha256:ids.releaseManifestSha256});
       } finally {await witnessPage.close();}
     }
-    async function run(plan,page,action) {
+    async function run(plan,page,action,{delegated=false}={}) {
       const issues = [];
       const onError = error => issues.push(error.message);
       const onConsole = message => {
@@ -219,7 +223,8 @@ for (const browserName of live ? [...new Set(selected.map(row => row.browser))] 
       try {
         // The hosted software runner can take longer to start an auxiliary
         // browser context. The per-action assertions remain the same.
-        const budget = process.env.GITHUB_ACTIONS === 'true' && ['T07','T15'].includes(plan.idCode) ? 55000 : 25000;
+        const budget = delegated ? 120000 :
+          process.env.GITHUB_ACTIONS === 'true' && ['T06','T07','T15'].includes(plan.idCode) ? 55000 : 25000;
         const observed = await timed(action,budget);
         assert.deepEqual(issues,[]);
         result = observed?.unavailable ? {status:'unavailable',steps:observed.steps,reason:observed.unavailable} : {
@@ -298,7 +303,7 @@ for (const browserName of live ? [...new Set(selected.map(row => row.browser))] 
       };
       const plan = identityFor(id);
       try {
-        await run(plan,page,action ?? (() => reuseCheckedCase(browserName,id)));
+        await run(plan,page,action ?? (() => reuseCheckedCase(browserName,id)),{delegated:!action});
       } finally {await page.close();}
     }
   } finally {

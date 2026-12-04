@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import {launchBrowser} from './verification_browser.mjs';
+import {launchStableBrowser} from '../tools/release/stable_browser.mjs';
 
 const base = new URL(process.argv[2] ?? 'http://127.0.0.1:8293/');
-const browser = await launchBrowser(process.env.EXPERIENCE_BROWSER ?? 'chromium',{software:true});
-if (!browser) throw new Error('Required Chromium browser unavailable');
+const browserName = process.env.EXPERIENCE_BROWSER ?? 'chromium';
+const stableFirefox = browserName === 'firefox' && process.env.EXPERIENCE_STABLE === '1';
+// Gecko BiDi does not apply the context media override. Pin motion only in this fixture's Firefox profile.
+const browser = stableFirefox ? await launchStableBrowser(browserName,{software:true,reducedMotion:false}) :
+  await launchBrowser(browserName,{software:true});
+if (!browser) throw new Error('Required XR browser unavailable');
+if (stableFirefox) console.log('Browser: firefox ' + browser.version());
 try {
-  const page = await browser.newPage({viewport:{width:1366,height:768}});
+  const page = await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'no-preference'});
   const errors = [];
   page.on('pageerror',error => errors.push(error.message));
   page.on('console',message => {
@@ -91,21 +97,33 @@ try {
   await page.waitForFunction(() => window.tilepipe?.workbench?.getState().renderedContext?.coverage === 'settled' &&
     !document.querySelector('[data-xr-entry="immersive-vr"]').disabled);
   assert.equal(await page.evaluate(() => window.fixtureXr.requested),0);
+  assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),false,
+    'XR Fit interruption fixture requires the browser to enable motion');
+  const desktopPose = () => page.evaluate(() => window.fixtureXr.desktopPose());
+  const initial = await desktopPose();
+  await page.locator('canvas#view').press('Shift+ArrowRight');
+  const panned = await desktopPose();
+  assert.ok(Math.hypot(panned[3]-initial[3],panned[5]-initial[5]) > 0.01,'Pan moves the target before Fit starts');
   // Start Fit and request the fixture session in one browser task. Hold the renderer
   // attachment open past the tween deadline to detect any stale desktop camera updates.
-  await page.locator('canvas#view').press('Shift+ArrowRight');
-  await page.getByRole('button',{name:'Fit',exact:true}).evaluate(button => {
+  const fitStarted = await page.getByRole('button',{name:'Fit',exact:true}).evaluate(button => {
     window.fixtureXr.pauseAttachment = true;
+    const before = window.fixtureXr.desktopPose();
     button.click();
+    const after = window.fixtureXr.desktopPose();
     document.querySelector('[data-xr-entry="immersive-vr"]').click();
+    return {before,after};
   });
+  assert.deepEqual(fitStarted.after,fitStarted.before,'Fit starts without snapping the panned camera');
   await page.waitForFunction(() => !!window.fixtureXr.resumeAttachment);
   const saved = await page.evaluate(() => window.fixtureXr.attachPose);
-  assert.ok(Math.abs(saved[3]) > 0.01,'XR attaches before Fit reaches the terrain target');
+  assert.ok(Math.hypot(saved[3]-initial[3],saved[5]-initial[5]) > 0.01,
+    'XR attaches before Fit reaches the terrain target');
   const assertPose = actual => assert.ok(actual.every((value,index) => Math.abs(value-saved[index]) <= 1e-10),
     'Fit changes a camera pose saved for immersive handoff: ' + JSON.stringify({saved,actual}));
   await page.waitForTimeout(350);
-  assertPose(await page.evaluate(() => window.fixtureXr.desktopPose()));
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+  assertPose(await desktopPose());
   await page.evaluate(() => {
     window.fixtureXr.pauseAttachment = false;
     window.fixtureXr.resumeAttachment();
@@ -113,7 +131,7 @@ try {
   const mirror = page.getByRole('region',{name:'Immersive tool controls'});
   await mirror.getByRole('button',{name:'Exit XR'}).click();
   await page.waitForFunction(() => window.tilepipe.workbench.getState().actualSessionBlend === null);
-  assertPose(await page.evaluate(() => window.fixtureXr.desktopPose()));
+  assertPose(await desktopPose());
 
   await page.getByLabel('Display preview').selectOption('optical-additive');
   const desktop = await page.evaluate(() => ({
