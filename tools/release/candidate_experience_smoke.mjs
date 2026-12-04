@@ -138,10 +138,31 @@ async function candidateStatus(page) {
 }
 
 for (const name of STABLE_BROWSERS) {
-  const browser = await launchStableBrowser(name,{software:true});
+  const warp = process.platform === 'win32' && process.env.GITHUB_ACTIONS === 'true' && name !== 'firefox';
+  const browser = await launchStableBrowser(name,{software:true,warp});
   try {
     const version = browser.version();
     assert.equal(version,versions[name]);
+    if (warp) {
+      const probe = await browser.newPage();
+      try {
+        const observed = await probe.evaluate(() => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 1;
+          const gl = canvas.getContext('webgl2');
+          const debug = gl?.getExtension('WEBGL_debug_renderer_info');
+          if (!debug) return null;
+          gl.clearColor(17 / 255, 34 / 255, 51 / 255, 1);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          const pixel = new Uint8Array(4);
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+          return {renderer:gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),pixel:[...pixel]};
+        });
+        assert.match(observed?.renderer ?? '',/Microsoft Basic Render Driver.*D3D11/i);
+        assert.deepEqual(observed.pixel,[17,34,51,255]);
+        console.log(name+' software renderer: '+observed.renderer);
+      } finally {await probe.close();}
+    }
     const context = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
     const page = await context.newPage();
     const errors = [];
