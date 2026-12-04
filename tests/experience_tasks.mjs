@@ -349,7 +349,7 @@ async function checkCompanionFallback(page,base,context,{launch,direct = false} 
   }
 }
 
-export function taskFunctions(page,base,config,{resize = size => page.setViewportSize(size),pointer = page.mouse,frozenOnly = false,mode = 'fixture',
+export function taskFunctions(page,base,config,{resize = size => page.setViewportSize(size),pointer = page.mouse,networkPage = page,frozenOnly = false,mode = 'fixture',
   touchPage = () => page.context().browser().newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'})} = {}) {
   return {
     async T01() {
@@ -751,7 +751,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
       const requested = held();
       const path = '**/data/' + other + '/startup.json';
       const holdPlace = async route => {requested.release();await heldRequest.promise;await route.continue().catch(() => {});};
-      await page.route(path,holdPlace);
+      await networkPage.route(path,holdPlace);
       try {
         await page.getByLabel('Place',{exact:true}).selectOption(other);
         await requested.promise;
@@ -762,7 +762,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
         await settled(page);
       } finally {
         heldRequest.release();
-        await page.unroute(path,holdPlace);
+        await networkPage.unroute(path,holdPlace);
       }
       const after = await app(page);
       assert.equal(after.renderedContext.aoi,other);

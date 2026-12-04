@@ -154,7 +154,7 @@ async function firefoxResizeTask(page,id) {
     },{width,height});
     await frame.waitForFunction(({width,height}) => innerWidth === width && innerHeight === height,{width,height});
   };
-  const steps = await taskFunctions(frame,base,config,{resize,pointer:page.mouse})[id]();
+  const steps = await taskFunctions(frame,base,config,{resize,pointer:page.mouse,networkPage:page})[id]();
   return {scope:'browser-functional in a same-origin resizable CSS viewport',steps};
 }
 
