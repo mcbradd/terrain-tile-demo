@@ -4,7 +4,24 @@
     "anza_borrego_01": "Anza-Borrego, Borrego Palm Canyon",
     "st_helens_01": "Mount St. Helens"
   },
+  "asset_revisions": true,
+  "asset_workflows": true,
+  "contexts": {
+    "anza_borrego_01": [
+      "integrated_laptop",
+      "mobile_ar",
+      "workstation"
+    ],
+    "st_helens_01": [
+      "integrated_laptop",
+      "mobile_ar",
+      "workstation"
+    ]
+  },
   "repo_url": "https://github.com/mcbradd/terrain-tile-demo",
-  "room": false,
-  "video_url": ""
+  "reports": {
+    "anza_borrego_01": "report/technical-anza_borrego_01.html",
+    "st_helens_01": "report/technical-st_helens_01.html"
+  },
+  "room": false
 }

@@ -1,0 +1,54 @@
+{
+  "aoi": "st_helens_01",
+  "bounds_xz_m": [
+    0,
+    0,
+    10240.0,
+    10240.0
+  ],
+  "bytes": 5308544,
+  "cell_m": 10.0,
+  "crs": {
+    "epsg": 32610,
+    "horizontal_units": "m",
+    "vertical_datum": "NAVD88",
+    "vertical_units": "m"
+  },
+  "diagonal": "ne-sw",
+  "file": "source-grid.npy",
+  "format": "npy-float32le-row-major",
+  "kind": "canonical-source-grid",
+  "nodata": {
+    "analysis": "indeterminate across any missing source triangle",
+    "encoding": "NaN"
+  },
+  "origin_center_xz_m": [
+    -635.0,
+    -635.0
+  ],
+  "registration": {
+    "column_direction": "east",
+    "easting_at_x0": 557040,
+    "northing_at_z0": 5120720,
+    "row_direction": "south"
+  },
+  "schema": 1,
+  "sha256": "32c45cb459cdc4e56ced60cf705a738d196eaf549b59d4ab993e602ca1b91908",
+  "shape": [
+    1152,
+    1152
+  ],
+  "source": {
+    "credit": "Elevation: U.S. Geological Survey, 3D Elevation Program, 1/3 arc-second DEM. Public domain.",
+    "crop_sha256": "c299e67e26f930fcf418ab1bb741ddb367511921313ba880beff16591e4e0699",
+    "product": "USGS 3DEP 1/3 arc-second DEM",
+    "retrieved_utc": "2026-11-19T20:13:23Z",
+    "vertical_uncertainty_basis": null,
+    "vertical_uncertainty_m": null
+  },
+  "transforms": [
+    "Bilinear reprojection of source DEM into local UTM",
+    "10 m pixel-centred grid",
+    "Piecewise-linear triangles with a northeast-to-southwest diagonal"
+  ]
+}

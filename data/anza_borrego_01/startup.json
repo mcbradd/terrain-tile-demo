@@ -1,0 +1,348 @@
+{
+  "aoi": "anza_borrego_01",
+  "assets_bytes": 1092892,
+  "batches": [
+    {
+      "aabb": {
+        "max": [
+          5120.0,
+          1475.69751,
+          5120.0
+        ],
+        "min": [
+          0.0,
+          76.676483,
+          0.0
+        ]
+      },
+      "bytes": 190744,
+      "chunks": [
+        {
+          "edge_sha256": [
+            "d2e9723fde8e9dfeaddc3d999fea032db84528efabdb590da9c68394e08e631e",
+            "8ce11a06562fe17b5515410eb71641b69309e39c9cd56d0bd63f292c1dce2c90",
+            "f1a184f5af1b12ac7e8f350df350acd69b0807ed48f61c688382c1bc0c63ea9a",
+            "14d789f70249fa4f3d19123be2af9e71c6fd0637fdadcd04c30001a90187fd1b"
+          ],
+          "id": "c0_0",
+          "k": 4,
+          "sha256": "02d6104a7445a8ba394dbe8aab25efc1ed1fb38d701719f761ccd9488c40bb59"
+        },
+        {
+          "edge_sha256": [
+            "a0948abe97b9a442c35c91389b03bcdf49ba0f15c44d156e51c8ae09b3fe8759",
+            "149f7ce04b9e484557cc76a05ab6b31bb45067affac5cb435fb086e5e915f469",
+            "0fd09b2c7f069410ed473fb66fd5a9bb8547006698f82f4af83476b7cb1e2d91",
+            "8ce11a06562fe17b5515410eb71641b69309e39c9cd56d0bd63f292c1dce2c90"
+          ],
+          "id": "c1_0",
+          "k": 4,
+          "sha256": "d9d6c7c3f339d5042f3bc47fe82efddc268518967f43f3d713d35a76d5751c98"
+        },
+        {
+          "edge_sha256": [
+            "f1a184f5af1b12ac7e8f350df350acd69b0807ed48f61c688382c1bc0c63ea9a",
+            "3c71ea58a60b8d676e875149d5c500e20dc8cd2ffc7ca74757af126d2f572bdd",
+            "c4ea950d98c3d9f5c8a5861e6b3954aa7bcdd18c56e4308e758cb1f6827adbc5",
+            "4678fcc4bed5fd034bbc019da0a70d0425de780f1f73c72cce1670a558103c42"
+          ],
+          "id": "c0_1",
+          "k": 4,
+          "sha256": "f521dc35fde949a070ea18919338c751d34d01b68c10dc06cf4169f5460dc4dc"
+        },
+        {
+          "edge_sha256": [
+            "0fd09b2c7f069410ed473fb66fd5a9bb8547006698f82f4af83476b7cb1e2d91",
+            "4882bbcd8ba628ba31ce2c25741dc58258a7ae3566556f4924c0e681c606219a",
+            "289b850c6d22009a8b59722e6eae206e35a8fe3a04ecb92e56a9bb9c1d2d6a7a",
+            "3c71ea58a60b8d676e875149d5c500e20dc8cd2ffc7ca74757af126d2f572bdd"
+          ],
+          "id": "c1_1",
+          "k": 4,
+          "sha256": "330cead23a82be289efbc46b28d7a90660145aee0f11d65b50b7bbf9828e2340"
+        }
+      ],
+      "file": "startup_quadrant_0.glb",
+      "geometry_storage_bytes": 190122,
+      "index_type": "uint16",
+      "sha256": "7260956e09b5f11632bd73bfd39eacb6ccf95aec902e11c083b5afcd237b908f",
+      "tris": 13677,
+      "tris_skirt": 2192,
+      "tris_surface": 11485,
+      "vertices": 9005
+    },
+    {
+      "aabb": {
+        "max": [
+          10240.0,
+          1206.232544,
+          5120.0
+        ],
+        "min": [
+          5120.0,
+          76.676483,
+          0.0
+        ]
+      },
+      "bytes": 142208,
+      "chunks": [
+        {
+          "edge_sha256": [
+            "791a35466cadb5f43aca01e277fea10186e6805f24c640b2af73a38369fa46d0",
+            "17b9d2a3702bd3e122b0f1cccb9bc4242d321c068a8953bfbcaf62538a02d0cc",
+            "e32e4fe6219f3bc835b8758d0639a190c7eade948209926a6d9e1d83eea343d9",
+            "149f7ce04b9e484557cc76a05ab6b31bb45067affac5cb435fb086e5e915f469"
+          ],
+          "id": "c2_0",
+          "k": 4,
+          "sha256": "c4ae65e994a98d2ec514409f6a2666b8acb41a402ba4646c5f87862e7529b6f5"
+        },
+        {
+          "edge_sha256": [
+            "bb00a4605cbe8899d8dc42e5533b176e0c5b48a9426ebfe2390b6516034f522c",
+            "f066b79a454980ca767b4365ace53c7213ad66d20d8343fabff81b7e898eafbf",
+            "8dbb391fe9b84c331c2525dce51a035e0e8c7d272e2f03df3f6c80d6d4d011c0",
+            "17b9d2a3702bd3e122b0f1cccb9bc4242d321c068a8953bfbcaf62538a02d0cc"
+          ],
+          "id": "c3_0",
+          "k": 4,
+          "sha256": "08ffb8b5c4644408b602b9948664f5d61dfc22fbcaeef35227e01af3bae7ffea"
+        },
+        {
+          "edge_sha256": [
+            "e32e4fe6219f3bc835b8758d0639a190c7eade948209926a6d9e1d83eea343d9",
+            "a84e8f15943ebbd21f6a8ea9a494787cb89e4a075558ec6a89a3df925a40e176",
+            "fc6d1a24784a014e0386d5096ddbfd863274e2cd71b0b40382e1294c81b699dc",
+            "4882bbcd8ba628ba31ce2c25741dc58258a7ae3566556f4924c0e681c606219a"
+          ],
+          "id": "c2_1",
+          "k": 4,
+          "sha256": "13e3cea5b502fb9fba2046e8b6290de740b191177322eb5af46eb69dd4d06fad"
+        },
+        {
+          "edge_sha256": [
+            "8dbb391fe9b84c331c2525dce51a035e0e8c7d272e2f03df3f6c80d6d4d011c0",
+            "61c221d1ccf2bc4b659d47cabf7839e5cdce2f1912025ca4e8b96c0e5835fc86",
+            "7ebf3535d67ac83cfd5f87985203aa0617d49e5dc97023b0e163a8f1752df328",
+            "a84e8f15943ebbd21f6a8ea9a494787cb89e4a075558ec6a89a3df925a40e176"
+          ],
+          "id": "c3_1",
+          "k": 4,
+          "sha256": "6f9730e62c78f4c1ec9718ead11cfd378bfdee2dbab464de1ab64a495041c498"
+        }
+      ],
+      "file": "startup_quadrant_1.glb",
+      "geometry_storage_bytes": 141582,
+      "index_type": "uint16",
+      "sha256": "35e9c76d1bb35fc346db75469b9164b44b1181be797781d07373c90877ad434c",
+      "tris": 9709,
+      "tris_skirt": 2072,
+      "tris_surface": 7637,
+      "vertices": 6944
+    },
+    {
+      "aabb": {
+        "max": [
+          5120.0,
+          1786.490845,
+          10240.0
+        ],
+        "min": [
+          0.0,
+          76.676483,
+          5120.0
+        ]
+      },
+      "bytes": 148988,
+      "chunks": [
+        {
+          "edge_sha256": [
+            "c4ea950d98c3d9f5c8a5861e6b3954aa7bcdd18c56e4308e758cb1f6827adbc5",
+            "900cfe493af5e26be39088d0dc475a4c83e9b869824c20ef429eaf8d5b366323",
+            "e2d892a75ebcc74926c88574e6db026b043c10ccefae240494490e76fbb308c6",
+            "48c6fbd94f91dd55de665836d588912ec6e41181f97f80434cb34797e7fcc54a"
+          ],
+          "id": "c0_2",
+          "k": 4,
+          "sha256": "e13e3baf7af0d012e9eabb41c613bdc73cbe043149e3539eb2f11b4494365b43"
+        },
+        {
+          "edge_sha256": [
+            "289b850c6d22009a8b59722e6eae206e35a8fe3a04ecb92e56a9bb9c1d2d6a7a",
+            "e399149cf2c3cf6c959ad013b7d058a2c8053715a9b431529ba8dcc4ed4025de",
+            "3fd24e80c172115cff5dc6e7cd080fc39015c94089ab831e21a5a0111d0c342d",
+            "900cfe493af5e26be39088d0dc475a4c83e9b869824c20ef429eaf8d5b366323"
+          ],
+          "id": "c1_2",
+          "k": 4,
+          "sha256": "c8030ca573e8aa7b4dc3c7f29fafd3db634d5d23946c80d017a9cef069f116ff"
+        },
+        {
+          "edge_sha256": [
+            "e2d892a75ebcc74926c88574e6db026b043c10ccefae240494490e76fbb308c6",
+            "6d468ec3588d77519977a79ca4540a478045d52eda8c9ba5d468f8a9516714b7",
+            "d34fa56c454e3347f00635ef1d7bc91b52911bfd4cd3782c875be2f95ab73078",
+            "9495e87f3f44cd746ed123caa1a6671e77d19e11a6512e18d2786dac0303c16e"
+          ],
+          "id": "c0_3",
+          "k": 4,
+          "sha256": "93d8f091c1983434fb78147cf738e2b4f7ee8e1a39c144aee29c9dcb79481f17"
+        },
+        {
+          "edge_sha256": [
+            "3fd24e80c172115cff5dc6e7cd080fc39015c94089ab831e21a5a0111d0c342d",
+            "74c65e1f1289c39cfa4339a705a37a9f9170662fd8f0e824720337e0a6bbab8c",
+            "581d376f71eb95d94dc867cff851f9ba73626b28a8bb83f7478f1b7777044709",
+            "6d468ec3588d77519977a79ca4540a478045d52eda8c9ba5d468f8a9516714b7"
+          ],
+          "id": "c1_3",
+          "k": 4,
+          "sha256": "c6682110752af85fa6e2a192e7e30d9fff38c841d1d84baf0075414dd24ba083"
+        }
+      ],
+      "file": "startup_quadrant_2.glb",
+      "geometry_storage_bytes": 148362,
+      "index_type": "uint16",
+      "sha256": "21b698a2599a12ceb86fc215476fd3803ae77fe9dfff9b07951c6d19385afdb4",
+      "tris": 10271,
+      "tris_skirt": 2084,
+      "tris_surface": 8187,
+      "vertices": 7228
+    },
+    {
+      "aabb": {
+        "max": [
+          10240.0,
+          798.185669,
+          10240.0
+        ],
+        "min": [
+          5120.0,
+          76.676483,
+          5120.0
+        ]
+      },
+      "bytes": 130356,
+      "chunks": [
+        {
+          "edge_sha256": [
+            "fc6d1a24784a014e0386d5096ddbfd863274e2cd71b0b40382e1294c81b699dc",
+            "22a3ea69993b13ecb9ee5db6a8e5dc10b53ab8a88d562241675cb2770e0fdaee",
+            "6e09a86339e3dd720e1e7ca5f9593bcaee5e667bf64f9da1cfaa5e8622a9ccc0",
+            "e399149cf2c3cf6c959ad013b7d058a2c8053715a9b431529ba8dcc4ed4025de"
+          ],
+          "id": "c2_2",
+          "k": 4,
+          "sha256": "63d693fee9ff2de52a320c691634b0616ccd53df16c96d7690e74bb4b0b4691a"
+        },
+        {
+          "edge_sha256": [
+            "7ebf3535d67ac83cfd5f87985203aa0617d49e5dc97023b0e163a8f1752df328",
+            "f300b660bb1020b51ac706aa8ab9c8ec22859c9ff647b67ca6eb270d5b8f6ec7",
+            "9403409c87bb0b64a88666666e331418ef2819e47b26504a4fca1db48a5b9faf",
+            "22a3ea69993b13ecb9ee5db6a8e5dc10b53ab8a88d562241675cb2770e0fdaee"
+          ],
+          "id": "c3_2",
+          "k": 4,
+          "sha256": "9b058de5a48e7e695d43f1b9902d88045819337be71836ef5c1945d1a8c3583a"
+        },
+        {
+          "edge_sha256": [
+            "6e09a86339e3dd720e1e7ca5f9593bcaee5e667bf64f9da1cfaa5e8622a9ccc0",
+            "a8d02a0a1b0bb9d3ec234241c3c3c3b02cd7803a57e9912ebe80973f8003df0b",
+            "eac5459e6646a9b09d6b42a94abc638431184c75d87cd99b8e58a9a921b51111",
+            "74c65e1f1289c39cfa4339a705a37a9f9170662fd8f0e824720337e0a6bbab8c"
+          ],
+          "id": "c2_3",
+          "k": 4,
+          "sha256": "9d7e6352b640691f71318651f92797de088f1f44376ae4eade565d03bc4dd636"
+        },
+        {
+          "edge_sha256": [
+            "9403409c87bb0b64a88666666e331418ef2819e47b26504a4fca1db48a5b9faf",
+            "917c16359238e1b990385b1d825e3f0a05adafe7bac49d870bb05c590857be31",
+            "c2b2e1cde16ca6caa10b41acaf6844e0010429fa7cec03a77f3df0c0a07af838",
+            "a8d02a0a1b0bb9d3ec234241c3c3c3b02cd7803a57e9912ebe80973f8003df0b"
+          ],
+          "id": "c3_3",
+          "k": 4,
+          "sha256": "14cb414482eca405602c0e25541b94ee2e3bee713b42906af85216618bea906c"
+        }
+      ],
+      "file": "startup_quadrant_3.glb",
+      "geometry_storage_bytes": 129726,
+      "index_type": "uint16",
+      "sha256": "352886fed502d82c44b8f165dfba01e45d2ea1888fc89d0e43291dbe41ea7987",
+      "tris": 8737,
+      "tris_skirt": 2048,
+      "tris_surface": 6689,
+      "vertices": 6442
+    }
+  ],
+  "bounds_xz_m": [
+    0,
+    0,
+    10240,
+    10240
+  ],
+  "checker": "triangle-overlay-v1",
+  "geometry_version": "edge-constrained-delaunay-v1",
+  "maximum_simplification_bound_m": 21.998964,
+  "overview_registration": {
+    "authoritative_for_coordinates_or_elevation": false,
+    "cell_m": 40.0,
+    "height_max_m": 1787.322144,
+    "height_min_m": 176.676483,
+    "method": "linear-block-mean-height-and-canonical-nao-mips-v1",
+    "origin_center_xz_m": [
+      20.0,
+      20.0
+    ]
+  },
+  "projected_nominal_px": {
+    "integrated_laptop": 8.823046,
+    "mobile_ar": 9.453263,
+    "workstation": 7.877719
+  },
+  "schema": 1,
+  "source_grid": {
+    "cell_m": 10.0,
+    "diagonal": "ne-sw",
+    "epsg": 32611,
+    "origin_center_xz_m": [
+      -635.0,
+      -635.0
+    ],
+    "sha256": "dee4a2be33f3e6f259b67f50fd4b41ec857ec48e7cd0b945b7053816d5445366",
+    "vertical_datum": "NAVD88"
+  },
+  "state": "coarse",
+  "textures": [
+    {
+      "bytes": 131072,
+      "colorspace": "linear",
+      "file": "startup_height.rg8.bin",
+      "filter": "bilinear",
+      "format": "RG8_UNORM",
+      "height": 256,
+      "id": "height",
+      "mip_levels": 1,
+      "sha256": "447b5bc3777e70fb57e358ade9be13c3d6ed641a3c7c201ff7de0d49819fb2ff",
+      "width": 256,
+      "wrap": "clamp"
+    },
+    {
+      "bytes": 349524,
+      "colorspace": "linear",
+      "file": "startup_nao.rgba8.bin",
+      "filter": "trilinear",
+      "format": "RGBA8_UNORM",
+      "height": 256,
+      "id": "nao",
+      "mip_levels": 9,
+      "sha256": "281e23cb7422c6f4a37a99561d8c68e82dfadb7f6b6fc6cd30d7bf9437041a80",
+      "width": 256,
+      "wrap": "clamp"
+    }
+  ]
+}

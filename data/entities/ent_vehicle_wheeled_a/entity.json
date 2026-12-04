@@ -1,5 +1,5 @@
 {
-  "base_color_srgb": "#F2F0EA",
+  "base_color_srgb": "#DEDED6",
   "bbox_m": {
     "max": [
       1.0,
@@ -12,6 +12,10 @@
       -2.5
     ]
   },
+  "brief": {
+    "file": "brief.md",
+    "sha256": "1bcd251d50edad8958381193cecdc51ee03eeac0396f14f3ca34dfb03f90e1e6"
+  },
   "class": "vehicle",
   "display": {
     "mode": "token",
@@ -21,41 +25,87 @@
   "id": "ent_vehicle_wheeled_a",
   "lods": [
     {
-      "bytes": 46200,
+      "bytes": 480784,
       "file": "ent_vehicle_wheeled_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "cb7b5240c2ce7c31beb20ec3823d51ea2c55c22b5ce51563cd2bea11299ae7ba",
-      "texture_bytes": 0,
-      "tris": 1060,
-      "vertices": 1616
+      "sha256": "2f3abcdde3f046f2880a5076c2bc8ff5429779735ab3b39c2089098da5dc49a5",
+      "texture_bytes": 262140,
+      "tris": 5798,
+      "vertices": 8113
     },
     {
-      "bytes": 19312,
+      "bytes": 191556,
       "file": "ent_vehicle_wheeled_a_LOD1.glb",
       "materials": 1,
       "n": 1,
       "primitives": 1,
-      "sha256": "0139329b56d6ff3a36be101ebc932afef108b50b24bead4df68acc260b756c0d",
-      "texture_bytes": 0,
-      "tris": 420,
-      "vertices": 656
+      "sha256": "4726868e164b370a7c9c38d9dfad0d9d36c789a8d7145f1f7bbc6a3a332038b3",
+      "texture_bytes": 262140,
+      "tris": 1490,
+      "vertices": 2626
     },
     {
-      "bytes": 8556,
+      "bytes": 95184,
       "file": "ent_vehicle_wheeled_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "cfd40e209fcbcf82bf76e698078d0f5fb0e5ad13ae20f2cff352e0f511f250ec",
-      "texture_bytes": 0,
-      "tris": 164,
-      "vertices": 272
+      "sha256": "9d421c73f9f76c1ca0878f4fc5f7ffd3d9daf6b0e599386fd35d9186826a0027",
+      "texture_bytes": 262140,
+      "tris": 398,
+      "vertices": 755
     }
   ],
+  "material": {
+    "atlas": {
+      "height": 128,
+      "uv_set": 0,
+      "width": 128
+    },
+    "maps": {
+      "base_color": {
+        "channels": "rgba",
+        "color_space": "srgb",
+        "mime": "image/png",
+        "sha256": "e67fb2b2843ead1ac018e3ec7ddd54a932a589ebd7ade2c18fcb3d8a5631ef4d"
+      },
+      "metallic_roughness": {
+        "channels": "g_roughness_b_metallic",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "f6506a9b442d03f060797951168e08021528a25e078a71532c06e2bc283abd6a"
+      },
+      "normal": {
+        "channels": "rgb_tangent_xyz",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "20d9406149206b294d78ccd0104cd6eb3858540f86a199404a67ded09e216043"
+      }
+    },
+    "model": "gltf_metallic_roughness",
+    "sampler": {
+      "mag": 9729,
+      "min": 9987,
+      "wrap_s": 10497,
+      "wrap_t": 10497
+    }
+  },
   "origin": "ground footprint center",
-  "schema": 1,
-  "source_blend_sha256": "33a09a6f8189af1b7e75f8e65fa3f500d982d179b6553562fec05b7ceecc5de9",
-  "up": "+Y"
+  "preview": {
+    "file": "ent_vehicle_wheeled_a_thumb.png",
+    "sha256": "6f068a1c6eee94dd09666c904c88609e400c13e871e7874aa40c71b2a7424012"
+  },
+  "provenance": {
+    "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
+    "kind": "authored",
+    "license": "LicenseRef-Tripo-Studio-Output-Terms"
+  },
+  "revision": 2,
+  "schema": 2,
+  "source_blend_sha256": "42efc4832255d9015073d8dcce4f6dde9175116c8302304054df74f3b74f07d7",
+  "units": "m",
+  "up": "+Y",
+  "usage_domain": "scene"
 }

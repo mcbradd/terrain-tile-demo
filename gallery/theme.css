@@ -1,0 +1,59 @@
+:root {
+  color-scheme: dark;
+  --wb-canvas: #0e1418;
+  --wb-surface: #182229;
+  --wb-raised: #223039;
+  --wb-text: #eef3f5;
+  --wb-muted: #b1c0c9;
+  --wb-separator: #3c505c;
+  --wb-control-border: #78909c;
+  --wb-accent: #78d3df;
+  --wb-accent-ink: #111e25;
+  --wb-warning: #ffd17a;
+  --wb-failure: #ff9b94;
+  --wb-success: #94d8b0;
+  --wb-stream: #82aee2;
+  --wb-contour: #cca979;
+  --wb-grid: #acb6ae;
+  --wb-entity: #ddd0ae;
+  --wb-scatter: #a2bb9b;
+  --wb-shadow: 0 8px 24px #0003;
+  --wb-radius: 8px;
+  --wb-control-radius: 6px;
+  --wb-control-height: 36px;
+  --wb-body-size: 14px;
+  --wb-meta-size: 12px;
+  --wb-transition: 150ms;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --wb-canvas: #e7ecef;
+  --wb-surface: #ffffff;
+  --wb-raised: #f1f5f7;
+  --wb-text: #15232d;
+  --wb-muted: #4c606d;
+  --wb-separator: #bcc9d1;
+  --wb-control-border: #697e89;
+  --wb-accent: #006575;
+  --wb-accent-ink: #ffffff;
+  --wb-warning: #755000;
+  --wb-failure: #a12828;
+  --wb-success: #21623b;
+  --wb-stream: #28639d;
+  --wb-contour: #825a38;
+  --wb-grid: #55675e;
+  --wb-entity: #6d5e33;
+  --wb-scatter: #456846;
+  --wb-shadow: 0 8px 24px #293d4e1f;
+}
+
+[data-density='comfortable'] {
+  --wb-control-height: 48px;
+  --wb-body-size: 16px;
+  --wb-meta-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --wb-transition: 0ms; }
+}
