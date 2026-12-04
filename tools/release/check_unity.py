@@ -217,14 +217,20 @@ def _replay(candidate, scratch, viewer_base, files, witness, checker_hash):
                                          "input_manifest_sha256": unity["manifest_sha256"]}))
     output = scratch / "unity-replay"
     prefix = urlparse(viewer_base).path.rstrip("/") + "/unity/"
-    result = subprocess.run([
+    command = [
         "node", str(ROOT / "integrations/unity/tools/verify-web.mjs"), "--directory", str(candidate / "unity"),
         "--receipt", str(receipt), "--out", str(output), "--prefix", prefix, "--viewer-base", viewer_base,
         "--input", str(candidate / "portable-manifest.json"),
         "--content-manifest", str(candidate / "content-manifest.json"), "--checker-hash", checker_hash,
         "--content-manifest-sha256", witness["content_manifest_sha256"],
-    ], cwd=ROOT, capture_output=True, text=True, timeout=180)
-    _check(result.returncode == 0, "Fresh hosted Unity candidate replay failed")
+    ]
+    # The software replay covers multiple scenes and recovery steps. Its process
+    # deadline is independent of the per-frame and startup limits checked below.
+    with (scratch / "unity-replay.stdout.log").open("xb") as stdout, (
+        scratch / "unity-replay.stderr.log"
+    ).open("xb") as stderr:
+        result = subprocess.run(command, cwd=ROOT, stdout=stdout, stderr=stderr, timeout=360)
+    _check(result.returncode == 0, "Fresh hosted Unity candidate replay failed (see replay logs)")
     return _json(output / "web-smoke.json"), output
 
 

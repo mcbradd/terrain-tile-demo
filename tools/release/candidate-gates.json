@@ -1329,7 +1329,7 @@
   "w06-reference-web": {
     "context": {
       "aoi": "project-wide",
-      "checker_hash": "0f050ae8b0a904cc2c5dcdf16d03796b90d11646ac71b89587b5dfd1947668ce",
+      "checker_hash": "aaca4c5582060327e4bd5bac16c2b338a970eb1a805df8a23c75d5ad348c8e77",
       "environment": {
         "browser": {
           "name": "Chromium",
