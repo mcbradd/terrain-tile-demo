@@ -1,4 +1,5 @@
 import {button, element, hashDisclosure, status} from '../components/controls.js';
+import {isEvidenceSection} from '../routes.js';
 import {assetUrl} from '../assets/files.js';
 import {releaseStatus} from '../release_status.js';
 import {createEvidenceStatus} from '../scene/inspector.js';
@@ -149,8 +150,9 @@ function workflowDiagram(base,value,records = []) {
 
 /** Render public evidence projections supplied by W02/W04/W07/W08/W12. */
 export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRelease,reportPath = () => 'report/technical.html',
-  unityPath,videoPath,localBenchmarkPath,localBenchmarkAction,portfolio = false} = {}) {
+  unityPath,videoPath,localBenchmarkPath,localBenchmarkAction,openEvidenceSection,portfolio = false} = {}) {
   let currentKey;
+  let currentSection;
   let pending;
   let requestedSection;
   let releasePending;
@@ -186,7 +188,7 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
   }
 
   function reveal(sectionId) {
-    if (!['asset-revision-history','perforce-workflow'].includes(sectionId)) return;
+    if (!isEvidenceSection(sectionId)) return;
     requestedSection = sectionId;
     const section = document.getElementById(sectionId);
     if (!section || !content.contains(section) || page.hidden) return;
@@ -201,7 +203,12 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
     const url = new URL(location.href);
     url.hash = id;
     const control = element('a',{href:url.href},label);
-    control.addEventListener('click',event => {event.preventDefault();reveal(id);});
+    control.addEventListener('click',event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      if (openEvidenceSection && currentSection !== id) openEvidenceSection(id);
+      else reveal(id);
+    });
     return control;
   }
 
@@ -272,6 +279,7 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
       pending?.abort();
       releasePending?.abort();
       currentKey = null;
+      currentSection = requestedSection = null;
       return;
     }
     const aoi = state.renderedContext?.aoi ?? state.aoi;
@@ -306,7 +314,16 @@ export function createEvidencePage({projectBase,loadEvidence,loadWorkflow,loadRe
     const contextSummary = `${aoi} · ${profile}${requested ? ' · showing the rendered context while the requested context loads' : ''}`;
     if (summary.textContent !== contextSummary) summary.textContent = contextSummary;
     const key = JSON.stringify(context);
-    if (currentKey === key) return;
+    const sectionChanged = currentSection !== state.evidenceSection;
+    currentSection = state.evidenceSection;
+    if (currentKey === key) {
+      if (sectionChanged) {
+        requestedSection = currentSection;
+        reveal(currentSection);
+      }
+      return;
+    }
+    if (currentSection) requestedSection = currentSection;
     if (currentKey == null) void refreshRelease();
     currentKey = key;
     shortcuts.replaceChildren(contextLink(projectBase, reportPath(aoi), context, 'Full report'),

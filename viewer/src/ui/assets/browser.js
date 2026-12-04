@@ -216,7 +216,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
       const descriptor = parseAssetJson(bytes);
       if (descriptor.id !== row.id) throw new Error('Descriptor belongs to another asset');
       if (descriptor.schema === 2) {
-        studio = createAssetStudio({descriptor,descriptorUrl:row.descriptorUrl,row:{...row,blenderEvidenceUrl,blenderRecordingUrl}});
+        studio = createAssetStudio({descriptor,descriptorUrl:row.descriptorUrl,projectBase,row:{...row,blenderEvidenceUrl,blenderRecordingUrl}});
         studio.updateRecordingContext(activeState);
         detail.replaceChildren(studio.element);
         studio.start();

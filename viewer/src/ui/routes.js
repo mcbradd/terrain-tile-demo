@@ -1,4 +1,9 @@
 export const TASK_ROUTES = Object.freeze(['scene', 'assets', 'evidence']);
+const EVIDENCE_SECTIONS = ['asset-revision-history','perforce-workflow'];
+
+export function isEvidenceSection(value) {
+  return EVIDENCE_SECTIONS.includes(value);
+}
 
 const ROUTE_PATHS = Object.freeze({ scene: '', assets: 'library/', evidence: 'report/' });
 const STATIC_PATHS = new Map([
@@ -90,7 +95,9 @@ export function createRouteCodec({ baseUrl, defaultAoi, places }) {
     const changedPlace = notices.has('unsupported-aoi') || notices.has('invalid-aoi') ||
       notices.has('report-aoi-conflict');
     const selectedItem = id && !changedPlace && !notice ? { id, origin: 'public' } : null;
-    return { taskRoute, aoi, contentProfile, selectedItem, notices: [...notices] };
+    const fragment = url.hash.slice(1);
+    const section = taskRoute === 'evidence' && isEvidenceSection(fragment) ? {evidenceSection:fragment} : {};
+    return { taskRoute, aoi, contentProfile, selectedItem, notices: [...notices], ...section };
   }
 
   function historyEntry(state) {
@@ -107,7 +114,8 @@ export function createRouteCodec({ baseUrl, defaultAoi, places }) {
       params.set('item', selectedItem.id);
     }
     // Never pass the in-memory store, focus metadata or replay contents to pushState/replaceState.
-    return { url: `${base.pathname}${ROUTE_PATHS[taskRoute]}?${params}`, historyState: null };
+    const fragment = taskRoute === 'evidence' && isEvidenceSection(state.evidenceSection) ? '#' + state.evidenceSection : '';
+    return { url: `${base.pathname}${ROUTE_PATHS[taskRoute]}?${params}${fragment}`, historyState: null };
   }
 
   return Object.freeze({ read, historyEntry, supportsContext });

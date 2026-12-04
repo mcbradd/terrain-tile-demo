@@ -33,7 +33,7 @@ MEDIA_FILES = {
 }
 PUBLIC_DOCS = {"README.md", "docs/PROVENANCE.md", "docs/DECISIONS.md", "docs/VERIFICATION.md",
                "docs/VERIFICATION_GUIDE.md", "docs/TEAM_PRACTICE.md", "docs/BUILD_LOG.md"}
-_SOURCE_DIRS = ("src/tilepipe/", "viewer/", "assets/entities/", "profiles/", "look/", "data/source/", "data/public_asset_evidence/", "scene/",
+_SOURCE_DIRS = ("src/tilepipe/", "viewer/", "assets/entities/", "assets/studio/", "profiles/", "look/", "data/source/", "data/public_asset_evidence/", "scene/",
                 "integrations/unity/", "blender/", "tools/launcher/", "tools/validate_gltf.mjs")
 _SOURCE_FILES = {"aois.toml", "biomes.toml", "entity_lods.toml", "package.json", "package-lock.json",
                  "pyproject.toml", "uv.lock", ".python-version", "assets/room.jpg", "assets/fallback.jpg",

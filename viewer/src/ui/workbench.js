@@ -120,7 +120,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (state.contextRequest.generation !== previous.contextRequest.generation) startLoad();
     if (state.baseMap !== previous.baseMap || state.overlays !== previous.overlays ||
         state.displayPreview !== previous.displayPreview || state.selectedItem !== previous.selectedItem) notifyRenderer();
-    if (!action.transient && !state.sessionId && ['navigation/route', 'content/request', 'selection/change'].includes(action.type)) {
+    if (!action.transient && !state.sessionId &&
+        ['navigation/route', 'navigation/evidence-section', 'content/request', 'selection/change'].includes(action.type)) {
       changeHistory('pushState');
     }
     if (state.actualSessionBlend !== previous.actualSessionBlend) updateLayout();
@@ -393,7 +394,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
 
   const benchmark = runBenchmark ? createLocalBenchmark({getState:()=>state,run:runBenchmark,
     beginScene:()=>navigate('scene',true),restoreRoute:route=>navigate(route,true)}) : null;
-  const extras = extraPages({selectItem,getState:()=>state,openBenchmark:benchmark?.open});
+  const extras = extraPages({selectItem,getState:()=>state,openBenchmark:benchmark?.open,
+    openEvidenceSection:section => dispatch({type:'navigation/evidence-section',section})});
   const qualityReadout = createEvidenceStatus('Quality unavailable');
   const resourceReadout = createEvidenceStatus('Resources unavailable');
   const deviceReadout = createEvidenceStatus('Device timing unmeasured');

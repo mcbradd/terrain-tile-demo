@@ -125,7 +125,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
         destroy() {entry.destroy(); void xr.destroy().finally(() => overlay.root.remove());},
       };
     },
-    extraPages({selectItem,getState,openBenchmark}) {
+    extraPages({selectItem,getState,openBenchmark,openEvidenceSection}) {
       const assets = createAssetsPage({projectBase:base,selectItem(item) {
         const state = getState();
         if (state.selectedItem?.details?.assetId === item.id ||
@@ -139,7 +139,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
           if (result.schema !== 1 || !Array.isArray(result.assets)) throw new Error('Revision list unavailable');
           return result.assets;
         } : undefined});
-      const evidence = createEvidencePage({projectBase:base,
+      const evidence = createEvidencePage({projectBase:base,openEvidenceSection,
         reportPath:id => config.reports?.[id],portfolio:config.portfolio === true,
         unityPath:config.unity_path,videoPath:config.walkthrough_path,localBenchmarkAction:openBenchmark,
         loadWorkflow:config.asset_workflows === true ? ({signal}) => json(base,'data/workflows.json',{signal}) : undefined,

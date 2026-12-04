@@ -1,11 +1,18 @@
-import {AmbientLight, ArrowHelper, Box3, CanvasTexture, Color, DirectionalLight, GridHelper, Mesh, MeshBasicMaterial,
-  NoColorSpace, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderer} from 'three';
+import {ACESFilmicToneMapping, ArrowHelper, Box3, CanvasTexture, Color, DirectionalLight, Group, GridHelper, Mesh, MeshBasicMaterial,
+  NoColorSpace, PMREMGenerator, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderer} from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createEntityLighting, disposeEntityMaterial, loadPbrEntity} from '../../entity_materials.js';
+import {disposeEntityMaterial, loadPbrEntity} from '../../entity_materials.js';
 
 const channels = {
   base_color: ['map', 0], normal: ['normalMap', 0], roughness: ['roughnessMap', 2],
   metallic: ['metalnessMap', 3], occlusion: ['aoMap', 1],
+};
+const lightingPresets = {
+  rendered: {intensity: .95, exposure: 1.15, key: 2.1, rim: 1.15, rotation: .25},
+  softbox: {file: 'softbox.hdr', intensity: 1.35, exposure: 1.15, key: .35, rim: .12, rotation: .55},
+  daylight: {file: 'daylight.hdr', intensity: 1.1, exposure: 1.1, key: .4, rim: .16, rotation: 1.1},
 };
 const orbitStart = Object.freeze({azimuth: .68, elevation: .32});
 
@@ -61,10 +68,65 @@ export function createTurntable(canvas, descriptor) {
   const loader = new GLTFLoader();
   const camera = new PerspectiveCamera(37, 1, radius / 30, radius * 80);
   const scene = new Scene();
-  const lights = createEntityLighting();
-  const fill = new DirectionalLight(0xb6c8d1, .7);
-  fill.position.set(.6, 1.2, 1.4);
-  scene.add(lights, fill, new AmbientLight(0xffffff, .25));
+  renderer.toneMapping = ACESFilmicToneMapping;
+  const lights = new Group();
+  const key = new DirectionalLight(0xfff4e6);
+  key.position.set(1.6, 2.4, 1.4);
+  const rim = new DirectionalLight(0xc7e1ff);
+  rim.position.set(-1.4, 1.1, -.8);
+  lights.add(key, rim);
+  scene.add(lights);
+  const pmrem = new PMREMGenerator(renderer);
+  function createNeutralEnvironment() {
+    const room = new RoomEnvironment();
+    try {
+      return pmrem.fromScene(room, .04);
+    } finally {
+      room.dispose();
+    }
+  }
+  let neutral = createNeutralEnvironment();
+  const environments = new Map();
+  let lightingRequest = 0;
+
+  function applyLighting(name, target) {
+    const preset = lightingPresets[name];
+    scene.environment = target.texture;
+    scene.environmentIntensity = preset.intensity;
+    scene.environmentRotation.y = preset.rotation;
+    renderer.toneMappingExposure = preset.exposure;
+    key.intensity = preset.key;
+    rim.intensity = preset.rim;
+    canvas.dataset.lighting = name;
+    draw();
+  }
+
+  async function setLighting(name, base) {
+    const generation = ++lightingRequest;
+    const preset = lightingPresets[name];
+    if (!preset.file) {
+      applyLighting(name, neutral);
+      return true;
+    }
+    let pending = environments.get(name);
+    if (!pending) {
+      pending = new HDRLoader().loadAsync(new URL(preset.file, base).href).then(texture => {
+        try {
+          return closed ? null : pmrem.fromEquirectangular(texture);
+        } finally {
+          texture.dispose();
+        }
+      }).catch(error => {
+        if (environments.get(name) === pending) environments.delete(name);
+        throw error;
+      });
+      environments.set(name, pending);
+    }
+    const target = await pending;
+    if (closed || !target || generation !== lightingRequest) return false;
+    applyLighting(name, target);
+    return true;
+  }
   const spacing = radius >= .3 ? .25 : .025;
   const divisions = Math.ceil(radius * 4 / spacing);
   const grid = new GridHelper(divisions * spacing, divisions, 0x789594, 0xa4aaa4);
@@ -158,7 +220,21 @@ export function createTurntable(canvas, descriptor) {
     mesh = null;
   }
 
+  function releaseEnvironments() {
+    for (const environment of environments.values()) {
+      void environment.then(target => target?.dispose(), () => {});
+    }
+    environments.clear();
+  }
+
   const {signal} = listeners;
+  canvas.addEventListener('webglcontextrestored', () => {
+    ++lightingRequest;
+    releaseEnvironments();
+    neutral.dispose();
+    neutral = createNeutralEnvironment();
+    applyLighting('rendered', neutral);
+  }, {signal});
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
     drag = {id: event.pointerId, x: event.clientX, y: event.clientY};
@@ -180,6 +256,7 @@ export function createTurntable(canvas, descriptor) {
   }, {signal});
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
+  applyLighting('rendered', neutral);
   setBackground('studio');
   resize();
 
@@ -199,7 +276,7 @@ export function createTurntable(canvas, descriptor) {
       setChannel(channel);
       return true;
     },
-    setChannel, setBackground, setRotating, orient,
+    setChannel, setBackground, setLighting, setRotating, orient,
     reset() { setRotating(false); view = {...orbitStart}; pose(); },
     captureView() { return {camera: camera.position.toArray(), target: target.toArray(), projection: camera.projectionMatrix.toArray(),
       spinning, light: lights.children.map(node => ({intensity: node.intensity, position: node.position.toArray()}))}; },
@@ -213,6 +290,9 @@ export function createTurntable(canvas, descriptor) {
       releaseMesh();
       for (const node of [grid, heading.line, heading.cone, shadow]) { node.geometry.dispose(); node.material.dispose(); }
       shadow.material.map.dispose();
+      neutral.dispose();
+      releaseEnvironments();
+      pmrem.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },

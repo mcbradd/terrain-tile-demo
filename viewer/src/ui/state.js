@@ -1,4 +1,4 @@
-import { isStableId, TASK_ROUTES } from './routes.js';
+import { isEvidenceSection, isStableId, TASK_ROUTES } from './routes.js';
 
 export const UI_STATE_CONTRACT_VERSION = 1;
 export const BASE_MAPS = Object.freeze(['terrain', 'slope', 'surface']);
@@ -26,6 +26,7 @@ export function createUiState(routes, address) {
     aoi: route.aoi,
     contentProfile: route.contentProfile,
     taskRoute: route.taskRoute,
+    evidenceSection: route.evidenceSection ?? null,
     contextRequest: request(1, route.aoi, route.contentProfile),
     renderedContext: null,
     selectedItem: null,
@@ -91,15 +92,17 @@ function restoreRoute(state, route) {
   const keepImported = !route.selectedItem && state.selectedItem?.origin === 'imported' &&
     state.renderedContext?.aoi === route.aoi;
   const requestedSelection = keepImported ? null : { item: route.selectedItem };
-  const scoped = { ...state, taskRoute: route.taskRoute, routeNotices: route.notices };
+  const scoped = { ...state, taskRoute: route.taskRoute, routeNotices: route.notices,
+    evidenceSection: route.evidenceSection ?? null };
+  const focusRoute = next => route.evidenceSection ? next : focus(next, 'route-heading');
 
   if (route.aoi !== state.aoi || route.contentProfile !== state.contentProfile) {
-    return focus(startContext(scoped, route.aoi, route.contentProfile, requestedSelection), 'route-heading');
+    return focusRoute(startContext(scoped, route.aoi, route.contentProfile, requestedSelection));
   }
   if (state.renderedContext?.generation !== state.contextRequest.generation) {
-    return focus({ ...scoped, pendingSelection: requestedSelection }, 'route-heading');
+    return focusRoute({ ...scoped, pendingSelection: requestedSelection });
   }
-  return focus(keepImported ? scoped : select(scoped, route.selectedItem), 'route-heading');
+  return focusRoute(keepImported ? scoped : select(scoped, route.selectedItem));
 }
 
 function matchesRequest(current, action) {
@@ -176,7 +179,10 @@ export function createUiReducer(routes) {
     switch (action.type) {
       case 'navigation/route':
         return TASK_ROUTES.includes(action.taskRoute)
-          ? focus({ ...state, taskRoute: action.taskRoute }, action.focusTarget ?? 'route-heading') : state;
+          ? focus({ ...state, taskRoute: action.taskRoute, evidenceSection: null }, action.focusTarget ?? 'route-heading') : state;
+      case 'navigation/evidence-section':
+        return state.taskRoute === 'evidence' && isEvidenceSection(action.section) && action.section !== state.evidenceSection
+          ? { ...state, evidenceSection: action.section } : state;
       case 'navigation/restore':
         return restoreRoute(state, routes.read(action.url));
       case 'content/request': {

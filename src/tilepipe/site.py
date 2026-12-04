@@ -178,6 +178,10 @@ def build(root: Path, aoi: str) -> None:
             _copy(root / "assets" / name, out / "assets" / name)
         else:
             print(f"site: assets/{name} is absent and is not created here")
+    for name in ("softbox.hdr", "daylight.hdr"):
+        source = root / "assets" / "studio" / name
+        if source.is_file():
+            _copy(source, out / "assets" / "studio" / name)
     for look in sorted((root / "look").glob("*.json")):
         _copy(look, out / "look" / look.name)
     for a, files in sorted(todo.items()):

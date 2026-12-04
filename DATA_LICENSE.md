@@ -27,6 +27,13 @@ The historical procedural tokens and the original portable-generator revisions a
 
 The original inspection-only 3D Avocado 001 scan and the revision 3 processed example retain ambientCG's CC0 1.0 attribution. The current inspection model was generated with Tripo Studio from a Blender render of that scan. Its separate Tripo output terms and the source archive attribution are recorded in its descriptor. [Publisher asset](https://ambientcg.com/view?id=3DAvocado001), [ambientCG license](https://docs.ambientcg.com/license/).
 
+## Asset Studio lighting
+
+I use two unmodified 1K Radiance HDR images for the Asset Studio lighting previews. Both are distributed under [Poly Haven’s CC0 license](https://polyhaven.com/license).
+
+- `assets/studio/softbox.hdr` uses Sergej Majboroda’s neutral softbox studio. [Studio Small 08](https://polyhaven.com/a/studio_small_08)
+- `assets/studio/daylight.hdr` uses Sergej Majboroda’s outdoor capture with Jarod Guest’s sky-only edit. [Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky)
+
 ## Generated outputs
 
 Files produced by the pipeline from these inputs carry the license of their inputs.

@@ -3,7 +3,7 @@ import {portableCorrection} from './correction.js';
 import {assetUrl, fetchAsset} from './files.js';
 import {createTurntable} from './turntable.js';
 
-const CHANNELS = [['material', 'Lit material'], ['base_color', 'Base color'], ['normal', 'Tangent-space normals'],
+const CHANNELS = [['material', 'PBR material'], ['base_color', 'Base color'], ['normal', 'Tangent-space normals'],
   ['roughness', 'Roughness · G'], ['metallic', 'Metallic · B'], ['occlusion', 'Occlusion · R']];
 
 function facts(pairs) {
@@ -56,7 +56,7 @@ function httpsLink(value, label) {
   return '';
 }
 
-export function createAssetStudio({descriptor, descriptorUrl, row, inspectRenderer = createTurntable}) {
+export function createAssetStudio({descriptor, descriptorUrl, projectBase, row, inspectRenderer = createTurntable}) {
   const available = [...descriptor.lods].sort((a, b) => a.n - b.n);
   const dir = new URL('.', descriptorUrl);
   const dimensions = descriptor.bbox_m.max.map((n, axis) => (n - descriptor.bbox_m.min[axis]).toFixed(3));
@@ -72,6 +72,26 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
   const background = selectField('Background', [['studio', 'Neutral studio'], ['tabletop', 'Dark tabletop']], 'studio', value => {
     frame?.setBackground(value);
   });
+  const lightingStatus = element('p', {class: 'wb-muted', role: 'status', hidden: true});
+  const lighting = selectField('Lighting', [['rendered', 'PBR rendered'], ['softbox', 'Softbox studio HDRI'],
+    ['daylight', 'Warm daylight HDRI']], 'rendered', value => void changeLighting(value));
+  lighting.element.classList.add('wb-studio-lighting');
+  let lightingChange = 0;
+  async function changeLighting(value) {
+    if (!frame?.setLighting) return;
+    const generation = ++lightingChange;
+    lightingStatus.hidden = value === 'rendered';
+    lightingStatus.textContent = value === 'rendered' ? '' : 'Loading HDRI�';
+    try {
+      await frame.setLighting(value, new URL('assets/studio/', projectBase ?? document.baseURI));
+      if (generation === lightingChange) lightingStatus.hidden = true;
+    } catch {
+      if (generation !== lightingChange || life.signal.aborted) return;
+      lighting.select.value = 'rendered';
+      await frame.setLighting('rendered');
+      if (generation === lightingChange) lightingStatus.textContent = 'HDRI unavailable. PBR rendered lighting is active.';
+    }
+  }
   const rotate = button('Start rotation', () => {
     if (frame) setRotation(!isRotating);
   }, {'aria-pressed': 'false'});
@@ -88,7 +108,7 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
   let isRotating = false;
   let graphicsLost = false;
   let still;
-  const renderControls = [range.select,background.select,channel.select,left,right,rotate,reset];
+  const renderControls = [range.select,background.select,lighting.select,channel.select,left,right,rotate,reset];
 
   const setRotation = value => {
     isRotating = frame?.setRotating(value) ?? false;
@@ -128,6 +148,7 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
     canvas.hidden = false;
     fallback.hidden = true;
     for (const control of renderControls) control.disabled = false;
+    void changeLighting(lighting.select.value);
     void load(range.select.value);
   }),{signal:life.signal});
 
@@ -198,7 +219,7 @@ export function createAssetStudio({descriptor, descriptorUrl, row, inspectRender
       recording ?? '',
       row.validationUrl ? element('a', {href: row.validationUrl}, 'Source and export validation records') : ''), correction?.element ?? '');
   const view = element('div', {class: 'wb-studio-preview'}, canvas, fallback,
-    element('div', {class: 'wb-studio-controls'}, range.element, background.element,
+    element('div', {class: 'wb-studio-controls'}, range.element, background.element, lighting.element, lightingStatus,
       element('div', {class: 'wb-tool-group'}, left, right, rotate, reset)), scale, floor,
     element('div', {class: 'wb-tool-group'}, current, retry));
   const inspection = tabs(descriptor.id,[['Material',materials],['Geometry',geometry],['Evidence',evidence]]);

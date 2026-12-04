@@ -58,9 +58,17 @@ try {
     assert.equal(await page.getByRole('heading',{name:'Release status',exact:true}).count(),0);
     await page.getByRole('heading',{name:'Perforce workflow',exact:true}).waitFor();
     assert.equal(await page.getByText('No matching evidence records',{exact:true}).count(),0);
+    await page.goto(new URL('report/#perforce-workflow',base).href);
+    await waitForPlace('anza_borrego_01');
+    await page.waitForFunction(() => {
+      const heading = document.querySelector('#perforce-workflow h2');
+      const top = heading?.getBoundingClientRect().top;
+      return location.hash === '#perforce-workflow' && heading === document.activeElement &&
+        top >= 0 && top < innerHeight * .5;
+    },null,{timeout:10000});
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log(JSON.stringify({viewport,mobile,checks:['manual guide stayed on step until input','guide advanced, went back, and exited','both places settled','assets opened','evidence opened','no video link or browser errors']}));
+    console.log(JSON.stringify({viewport,mobile,checks:['manual guide stayed on step until input','guide advanced, went back, and exited','both places settled','assets opened','evidence opened','Perforce deep link landed at focused workflow','no video link or browser errors']}));
   }
   for (const path of ['library/catalog.html','report/technical-anza_borrego_01.html','report/technical-st_helens_01.html']) {
     assert.equal((await fetch(new URL(path,base))).status,200,path);

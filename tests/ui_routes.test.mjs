@@ -36,6 +36,19 @@ test('pins direct report links to the AOI in their path', () => {
   }
 });
 
+test('round trips only allowlisted Evidence fragments below the project base', () => {
+  const routes = routeFixture();
+  const perforce = routes.read(`report/?aoi=${HELENS}&profile=${MOBILE}#perforce-workflow`);
+  assert.equal(perforce.evidenceSection, 'perforce-workflow');
+  assert.equal(routes.historyEntry(perforce).url, `${new URL(BASE).pathname}report/?aoi=${HELENS}&profile=${MOBILE}#perforce-workflow`);
+  assert.equal(routes.read('report/#asset-revision-history').evidenceSection, 'asset-revision-history');
+  for (const address of ['report/#arbitrary', 'report/#Perforce-workflow', 'library/#perforce-workflow', '#perforce-workflow']) {
+    const route = routes.read(address);
+    assert.equal(route.evidenceSection, undefined);
+    assert.ok(!routes.historyEntry(route).url.includes('#'));
+  }
+});
+
 test('falls back from unsupported context and invalid or duplicate allowlisted parameters without echoing values', () => {
   const routes = routeFixture();
   const invalid = routes.read(`?aoi=other_place&profile=unknown_budget&item=${GENERATOR}#private`);
