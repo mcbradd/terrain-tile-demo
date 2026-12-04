@@ -17,7 +17,7 @@ export function createDisplayLab({dispatch, onTreatment}) {
     backdrop = value;
     update(state);
   }
-  const backdropSelect = selectField('Illustration backdrop', DISPLAY_BACKDROPS.map(({id,label}) => [id,label]), 'bright', setBackdrop);
+  const backdropSelect = selectField('Checkerboard backdrop', DISPLAY_BACKDROPS.map(({id,label}) => [id,label]), 'bright', setBackdrop);
   backdropSelect.element.hidden = true;
   const root = element('section', {class:'wb-display-lab', 'aria-label':'Display lab'},
     recipeSelect.element, backdropSelect.element, description, source);
@@ -29,7 +29,7 @@ export function createDisplayLab({dispatch, onTreatment}) {
     recipeSelect.select.value = preview.recipe.id;
     backdropSelect.element.hidden = !preview.backdrop;
     if (preview.backdrop) backdropSelect.select.value = preview.backdrop;
-    description.textContent = preview.recipe.description + (preview.backdrop ? ' Generated background.' : '');
+    description.textContent = preview.recipe.description + (preview.backdrop ? ' Four-tone grayscale checkerboard.' : '');
     source.textContent = active.source === 'runtime'
       ? 'Actual XR display · ' + blendLabels[active.treatment.blend] + '. Preview resumes on exit.'
       : 'Screen preview · Physical display properties unmeasured.';

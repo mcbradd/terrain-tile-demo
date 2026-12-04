@@ -30,7 +30,7 @@ try {
   await page.locator('.wb-status-resources').getByText(/triangles/).waitFor({timeout:5000});
   const original = await rendered();
   await page.getByLabel('Display preview').selectOption('optical-additive');
-  await page.getByLabel('Illustration backdrop').selectOption('bright');
+  await page.getByLabel('Checkerboard backdrop').selectOption('bright');
   // Late replay metadata increments the render version without replacing the surface.
   assert.deepEqual(surface(await rendered()),surface(original));
   assert.equal(await page.evaluate(() => window.tilepipe.look),'additive');
@@ -58,7 +58,7 @@ try {
   const anchorDot = annotation.locator('.wb-annotation-dot');
   await selected.waitFor();
   await page.getByLabel('Display preview').selectOption('optical-additive');
-  await page.getByLabel('Illustration backdrop').selectOption('bright');
+  await page.getByLabel('Checkerboard backdrop').selectOption('bright');
   const dim = page.getByRole('button',{name:'Use dim backdrop'});
   await dim.waitFor();
   await page.getByRole('radio',{name:'Top'}).check();
@@ -66,9 +66,9 @@ try {
   assert.equal(await annotation.getAttribute('data-position'),'in-view');
   assert.equal(await annotation.locator('.wb-annotation-label').evaluate(label=>getComputedStyle(label).backgroundColor),'rgba(0, 0, 0, 0)');
   assert.equal(await annotation.locator('.wb-annotation-leader').evaluate(leader=>getComputedStyle(leader).color),'rgb(255, 255, 255)');
-  await page.getByLabel('Illustration backdrop').selectOption('high-detail');
+  await page.getByLabel('Checkerboard backdrop').selectOption('high-contrast');
   await dim.click();
-  assert.equal(await page.getByLabel('Illustration backdrop').inputValue(),'dim');
+  assert.equal(await page.getByLabel('Checkerboard backdrop').inputValue(),'dim');
   assert.equal(await dim.isVisible(),false);
   assert.equal(await selected.evaluate(node=>node === document.activeElement),true);
   await page.getByLabel('Entities',{exact:true}).uncheck();

@@ -82,9 +82,22 @@ test('four preview recipes leave runtime authoritative and use deterministic lin
   assert.ok(Math.abs(srgbToLinear(linearToSrgb(0.18)) - 0.18) < 1e-10);
   assert.throws(() => compositePreview([0,0,NaN,1], background,'additive'), /finite/);
   const hash = backdrop => createHash('sha256').update(backdrop.bytes).digest('hex');
-  const ids = ['dim','bright','high-detail'];
+  const ids = ['dim','bright','high-contrast'];
   const hashes = ids.map(id => hash(generateDisplayBackdrop(id, 72, 36)));
   assert.equal(new Set(hashes).size, 3);
+  for (const id of ids) {
+    const {bytes} = generateDisplayBackdrop(id, 72, 36);
+    const levels = new Set();
+    for (let offset = 0; offset < bytes.length; offset += 4) {
+      const [r,g,b,a] = bytes.subarray(offset, offset + 4);
+      assert.ok(r === g && g === b && a === 255);
+      levels.add(r);
+    }
+    assert.equal(levels.size, 4);
+    const cell = (x,y) => bytes[(y * 72 + x) * 4];
+    assert.equal(new Set([cell(0,0),cell(6,0),cell(0,6),cell(6,6)]).size, 4);
+    assert.equal(cell(0,0),cell(12,12));
+  }
   assert.deepEqual(hashes, ids.map(id => hash(generateDisplayBackdrop(id, 72, 36))));
   assert.equal(B4_DISPLAY_IDENTITY.backdropRevision, generateDisplayBackdrop(B4_DISPLAY_IDENTITY.backdrop).revision);
   assert.equal(B4_DISPLAY_IDENTITY.toneMap, ADDITIVE_TONE_MAP);

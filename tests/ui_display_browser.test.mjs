@@ -225,8 +225,8 @@ test('browser renders fixed scene previews and dispatches identical DOM and worl
   }
   assert.equal(new Set(results.map(result => result[0])).size,1);
   assert.equal(new Set(results.map(result => result[1])).size,4);
-  const backdrop = page.getByLabel('Illustration backdrop');
-  for (const name of ['dim','bright','high-detail']) {
+  const backdrop = page.getByLabel('Checkerboard backdrop');
+  for (const name of ['dim','bright','high-contrast']) {
     await backdrop.selectOption(name);
     await capture(page,'additive-' + name + '.png');
   }

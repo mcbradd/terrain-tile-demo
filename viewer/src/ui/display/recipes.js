@@ -9,9 +9,9 @@ const treatments = frozen({
 });
 export const SESSION_BLEND_MODES = frozen(Object.keys(treatments));
 export const DISPLAY_BACKDROPS = frozen([
-  frozen({id: 'dim', label: 'Dim illustration'}),
-  frozen({id: 'bright', label: 'Bright illustration'}),
-  frozen({id: 'high-detail', label: 'High-detail illustration'}),
+  frozen({id: 'dim', label: 'Dim'}),
+  frozen({id: 'bright', label: 'Bright'}),
+  frozen({id: 'high-contrast', label: 'High contrast'}),
 ]);
 export const DISPLAY_RECIPES = frozen([
   frozen({id:'flat-opaque', label:'Flat opaque', description:'Solid backing for essential text.',
@@ -23,13 +23,13 @@ export const DISPLAY_RECIPES = frozen([
     treatment: treatments['alpha-blend'], defaultBackdrop:'bright'}),
   frozen({id:'optical-additive', label:'Optical additive preview',
     description:'Additive design preview — physical readability unmeasured',
-    treatment: treatments.additive, defaultBackdrop:'high-detail'}),
+    treatment: treatments.additive, defaultBackdrop:'high-contrast'}),
 ]);
 const recipes = new Map(DISPLAY_RECIPES.map(recipe => [recipe.id, recipe]));
-export const DISPLAY_BACKDROP_REVISION = 'generated-room-v1';
+export const DISPLAY_BACKDROP_REVISION = 'grayscale-checker-v2';
 export const ADDITIVE_TONE_MAP = 'linear-sum-clip-srgb-v1';
 export const B4_DISPLAY_IDENTITY = frozen({
-  id:'additive-preview', recipe:'optical-additive', backdrop:'high-detail', backdropRevision: DISPLAY_BACKDROP_REVISION,
+  id:'additive-preview', recipe:'optical-additive', backdrop:'high-contrast', backdropRevision: DISPLAY_BACKDROP_REVISION,
   toneMap: ADDITIVE_TONE_MAP,
 });
 
@@ -40,8 +40,8 @@ export function displayTreatment({displayPreview, actualSessionBlend}, backdrop)
     if (!treatment) throw new RangeError('Unknown runtime blend mode');
     return {source:'runtime', backdrop:null, recipe:null, treatment};
   }
-  const illustration = DISPLAY_BACKDROPS.some(item => item.id === backdrop) ? backdrop : recipe.defaultBackdrop;
-  return {source:'preview', backdrop: recipe.defaultBackdrop ? illustration : null, recipe, treatment:recipe.treatment};
+  const selectedBackdrop = DISPLAY_BACKDROPS.some(item => item.id === backdrop) ? backdrop : recipe.defaultBackdrop;
+  return {source:'preview', backdrop: recipe.defaultBackdrop ? selectedBackdrop : null, recipe, treatment:recipe.treatment};
 }
 
 const clamp = (n) => Math.max(0, Math.min(1, n));
@@ -68,31 +68,26 @@ export function compositePreview(scene, background, blend, {premultiplied = fals
   });
 }
 
-// Normalized sRGB backdrop samples. The generated wall/window/floor shapes are deliberately
-// illustrative. Their stable revision identifies the comparison and B4 workload.
-function backdropSample(id, x, y) {
-  const floor = y > 0.69;
-  if (id === 'dim') return floor ? [0.12, 0.14, 0.16] : [0.18 + x * 0.09, 0.21 + x * 0.06, 0.24 + x * 0.05];
-  const window = x > 0.56 && x < 0.87 && y > 0.08 && y < 0.65;
-  const seam = window && (Math.abs(x - 0.71) < 0.009 || Math.abs(y - 0.38) < 0.01);
-  if (window && !seam) return [0.93, 0.95, 0.96];
-  if (id === 'bright') return floor ? [0.66, 0.65, 0.61] : [0.78, 0.77, 0.73];
-  const shadow = ((Math.floor(x * 22) + Math.floor(y * 17)) % 4 === 0) ? -0.10 : 0;
-  if (floor) return [0.55 + shadow, 0.51 + shadow, 0.44 + shadow];
-  const furniture = ((x < 0.48 && x > 0.08 && y > 0.52) || (x > 0.90 && y > 0.36));
-  const stripe = Math.floor(x * 32) % 3 === 0 ? 0.12 : 0;
-  return furniture ? [0.35 + stripe, 0.41 + stripe, 0.45 + stripe] :
-    [0.68 + shadow, 0.65 + shadow, 0.6 + shadow];
-}
+// Four neutral sRGB values in a repeating 2 × 2 tile. Every preset
+// uses the same geometry so only the contrast and brightness change.
+const BACKDROP_TONES = frozen({
+  dim: frozen([32, 64, 79, 49]),
+  bright: frozen([148, 194, 218, 172]),
+  'high-contrast': frozen([35, 224, 156, 68]),
+});
 
 export function generateDisplayBackdrop(id, width = 256, height = 144) {
   if (!DISPLAY_BACKDROPS.some(item => item.id === id) || !Number.isInteger(width) || !Number.isInteger(height) ||
-      width < 1 || height < 1 || width > 2048 || height > 2048) throw new RangeError('Invalid illustration dimensions or ID');
+      width < 1 || height < 1 || width > 2048 || height > 2048) throw new RangeError('Invalid checkerboard dimensions or ID');
   const bytes = new Uint8Array(width * height * 4);
+  const cell = Math.max(1, Math.min(width, height) / 6);
+  const tones = BACKDROP_TONES[id];
   for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
     const pixel = (y * width + x) * 4;
-    const rgb = backdropSample(id, (x + 0.5) / width, (y + 0.5) / height);
-    for (let channel = 0; channel < 3; channel += 1) bytes[pixel + channel] = Math.round(clamp(rgb[channel]) * 255);
+    const column = Math.floor(x / cell) % 2;
+    const row = Math.floor(y / cell) % 2;
+    const gray = tones[row * 2 + column];
+    bytes.fill(gray, pixel, pixel + 3);
     bytes[pixel + 3] = 255;
   }
   return {id, revision: DISPLAY_BACKDROP_REVISION, width, height, bytes, colorSpace:'srgb'};

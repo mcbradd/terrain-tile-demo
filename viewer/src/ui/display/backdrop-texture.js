@@ -10,8 +10,8 @@ export function createBackdropTexture(id) {
   }
   const texture = new THREE.DataTexture(pixels, width, height, THREE.RGBAFormat);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.minFilter = THREE.LinearFilter;
-  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.magFilter = THREE.NearestFilter;
   texture.needsUpdate = true;
   return texture;
 }

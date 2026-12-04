@@ -52,7 +52,7 @@ def _terrain_review(candidate, scenes, refs):
         for view in item["views"]:
             mode = view.get("mode")
             require(mode in _MODES and view.get("angle") in _ANGLES and _camera(view.get("camera"))
-                    and view.get("backdrop") in {"neutral", "bright", "high-detail"}
+                    and view.get("backdrop") in {"neutral", "bright", "high-detail", "high-contrast"}
                     and isinstance(view.get("layers"), list) and set(view["layers"]) <= _LAYERS,
                     "terrain review view has an unsupported recipe, camera or display scope")
             recipe = "additive" if mode == "optical-additive-preview" else "opaque"
@@ -64,7 +64,8 @@ def _terrain_review(candidate, scenes, refs):
     require(len(image_paths) == len(expected) and len({refs[path] for path in image_paths}) == len(expected),
             "different terrain review contexts reuse the same captured sheet")
     for observed in coverage.values():
-        require(observed["modes"] == _MODES and observed["angles"] == _ANGLES and {"bright", "high-detail"} <= observed["backdrops"]
+        require(observed["modes"] == _MODES and observed["angles"] == _ANGLES and "bright" in observed["backdrops"]
+                and {"high-detail", "high-contrast"}.intersection(observed["backdrops"])
                 and {"contours", "entities", "scatter", "streams"} <= observed["layers"],
                 "art review misses a terrain look, view angle, overlay or simulated backdrop")
     return image_paths
