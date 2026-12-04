@@ -36,9 +36,19 @@ async function installFirefoxAdapter() {
 
 export async function launchStableBrowser(name,{software=false,coarse=false,reducedMotion}={}) {
   if (!STABLE_BROWSERS.includes(name)) throw new Error('Unsupported stable browser '+name);
-  const options = {headless:true,timeout:20000};
+  const hostedSoftware = software && process.env.GITHUB_ACTIONS === 'true';
+  const options = {headless:true,timeout:hostedSoftware ? 60000 : 20000};
+  async function launch(engine, launchOptions) {
+    try {
+      return await engine.launch(launchOptions);
+    } catch (error) {
+      if (!hostedSoftware || error.name !== 'TimeoutError') throw error;
+      console.error(`${name} startup timed out before browser checks began; retrying once`);
+      return engine.launch(launchOptions);
+    }
+  }
   if (name !== 'firefox') {
-    return chromium.launch({...options,channel:name === 'edge' ? 'msedge' : 'chrome',
+    return launch(chromium,{...options,channel:name === 'edge' ? 'msedge' : 'chrome',
       ...(software ? {args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']} : {})});
   }
   const binary = process.env.TERRAIN_FIREFOX_BINARY;
@@ -62,5 +72,5 @@ export async function launchStableBrowser(name,{software=false,coarse=false,redu
   if (reducedMotion !== undefined) {
     options.firefoxUserPrefs = {...options.firefoxUserPrefs,'ui.prefersReducedMotion':reducedMotion ? 1 : 0};
   }
-  return firefox.launch({...options,channel:'moz-firefox',args:['-no-remote','-new-instance']});
+  return launch(firefox,{...options,channel:'moz-firefox',args:['-no-remote','-new-instance']});
 }
