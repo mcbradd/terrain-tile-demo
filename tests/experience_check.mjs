@@ -250,8 +250,9 @@ for (const browserName of executionBrowsers) {
       try {
         // The hosted software runner can take longer to start an auxiliary
         // browser context. The per-action assertions remain the same.
+        const hostedBudgets = {L05:70000,T07:100000};
         const budget = delegated ? (hostedCandidate && plan.idCode === 'T10' ? 240000 : 120000) :
-          hostedCandidate && !plan.variant ? 55000 : 25000;
+          hostedCandidate ? (hostedBudgets[plan.idCode] ?? (plan.variant ? 25000 : 55000)) : 25000;
         const observed = await timed(action,budget);
         assert.deepEqual(issues,[]);
         result = observed?.unavailable ? {status:'unavailable',steps:observed.steps,reason:observed.unavailable} : {

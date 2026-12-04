@@ -297,7 +297,8 @@ export async function layoutCases(page,base,config,variant,record) {
     await page.unroute('**/data/' + alternate + '/startup.json');
     await retry(page).click();
     await settled(page);
-    return ['request alternate place','handle fixture failure without replacing terrain','retry and settle'];
+    assert.equal((await app(page)).renderedContext.aoi,alternate);
+    return ['request alternate place','handle fixture failure without replacing terrain','retry and settle at the alternate place'];
   });
 }
 
@@ -584,6 +585,9 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
       assert.equal((await app(page)).renderedContext.aoi,aoi);
       assert.equal((await app(page)).renderedContext.contentProfile,'mobile_ar');
       assert.match(await page.locator('#workbench').ariaSnapshot(),/navigation "Workbench"/);
+      // The touch segment uses a separate context. Release the completed keyboard
+      // scene before starting its software-rendered canvas.
+      if (process.env.TERRAIN_HOSTED_CANDIDATE === '1') await page.close();
       const touch = await touchPage();
       try {
         await ownContext(touch,base,'?profile=mobile_ar');
