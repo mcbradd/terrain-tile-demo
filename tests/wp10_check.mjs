@@ -146,10 +146,17 @@ async function controlsCheck(page, tile) {
   await key('h');
   check((await st()).hidden === false, 'key H shows the HUD');
   // buttons and checkboxes
-  await page.click('#seg-profile button[data-value="mobile_ar"]');
-  await page.waitForFunction(() => window.tilepipe.profile === 'mobile_ar');
-  await page.click('#seg-profile button[data-value="workstation"]');
-  await page.waitForFunction(() => window.tilepipe.profile === 'workstation');
+  const profileTimeout = values.software && process.env.GITHUB_ACTIONS === 'true' ? 40_000 : 15_000;
+  for (const expected of ['mobile_ar', 'workstation']) {
+    await page.click(`#seg-profile button[data-value="${expected}"]`);
+    try {
+      await page.waitForFunction((name) => window.tilepipe.profile === name, expected,
+        { polling: 100, timeout: profileTimeout });
+    } catch (error) {
+      throw new Error(`Profile button did not apply ${expected}: ${error.message}`, { cause: error });
+    }
+    check((await st()).profile === expected, `profile button selects ${expected}`);
+  }
   await page.click('#seg-look button[data-value="additive"]');
   check((await st()).look === 'additive', 'Look control');
   await page.click('#seg-look button[data-value="opaque"]');
