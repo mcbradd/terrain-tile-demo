@@ -1,5 +1,5 @@
 {
-  "base_color_srgb": "#DEDED6",
+  "base_color_srgb": "#ECECE4",
   "bbox_m": {
     "max": [
       1.5,
@@ -15,7 +15,7 @@
   "blender_version": "5.2.0 LTS",
   "brief": {
     "file": "brief.md",
-    "sha256": "450c27a556ca66468b69fc76929b023b97158d88d005ea6d02d1f88d52d60b25"
+    "sha256": "1faf6e92decd33efeb34f93bd36c0226c0aea0d8f70b8c83aafbd5c3d20aa4c9"
   },
   "class": "mast",
   "display": {
@@ -26,34 +26,34 @@
   "id": "ent_mast_comms_a",
   "lods": [
     {
-      "bytes": 274856,
+      "bytes": 274556,
       "file": "ent_mast_comms_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "ce4c6c9770fda01a027d4f0d20c45b383405be887e40fb843627f84b52f0ac26",
+      "sha256": "0bb8a755e54e9626535e708db0dfcf0b4bfe3368a767909751b93f2b54640d05",
       "texture_bytes": 262140,
       "tris": 2569,
       "vertices": 3889
     },
     {
-      "bytes": 194448,
+      "bytes": 194148,
       "file": "ent_mast_comms_a_LOD1.glb",
       "materials": 1,
       "n": 1,
       "primitives": 1,
-      "sha256": "e3240ed4cbf369837b3d5ef7f590f9104f639e26f7b2ec90f03ccaeec1743239",
+      "sha256": "09cb132a960516f05c6956ba3991f907324badcd04bd5f9abad8eaa532cc2684",
       "texture_bytes": 262140,
       "tris": 1280,
       "vertices": 2375
     },
     {
-      "bytes": 116328,
+      "bytes": 116028,
       "file": "ent_mast_comms_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "d5f6ed3f2ccc85d7b12df3d858af70b29efbeaece8ec4d3ee430b907de25613e",
+      "sha256": "5154a092b5742f1f93fa23532e9c05fb1d5857a058f02d4cef8960cff03556f9",
       "texture_bytes": 262140,
       "tris": 382,
       "vertices": 860
@@ -70,7 +70,7 @@
         "channels": "rgba",
         "color_space": "srgb",
         "mime": "image/png",
-        "sha256": "b3433d432d29b61dfaa14ec1baef1c96e5ff77499952ae25ea5e3169e94a7256"
+        "sha256": "49b2d14c168e807443a450d47fe43e0a30f90364c126ac637875b6e179f9bf7c"
       },
       "metallic_roughness": {
         "channels": "g_roughness_b_metallic",
@@ -96,7 +96,7 @@
   "origin": "ground footprint center",
   "preview": {
     "file": "ent_mast_comms_a_thumb.png",
-    "sha256": "ca10440843ba255b3fe3e159146fbb6741ababc76b27c4c6aed4141d79503f56"
+    "sha256": "57fb0d6de33240f50a9fc7bf04542ef8a5d6abdb34cab97f7cdceac805e554c8"
   },
   "provenance": {
     "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
@@ -105,7 +105,7 @@
   },
   "revision": 2,
   "schema": 2,
-  "source_blend_sha256": "19286517540cb8105777dced1200e2bbe715772dd49524a902f87fdd826c3ff9",
+  "source_blend_sha256": "07d183a4862948f75d770e7df32b3dbecd5c67772733c4c2f78560c287a61c7f",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene"

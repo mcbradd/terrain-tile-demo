@@ -66,7 +66,7 @@
         "reason": "Source includes open and disconnected surfaces; the closed-manifold global winding method is not applicable. Geometry is an opaque display mesh, not a closed-solid or fabrication claim.",
         "status": "SKIP"
       },
-      "source_sha256": "19286517540cb8105777dced1200e2bbe715772dd49524a902f87fdd826c3ff9"
+      "source_sha256": "07d183a4862948f75d770e7df32b3dbecd5c67772733c4c2f78560c287a61c7f"
     },
     "ent_tank_water_a": {
       "boundary_edges_by_lod": [
