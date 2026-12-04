@@ -21,7 +21,7 @@ of a real trip, vehicle, or person, and it is covered by the repository's [MIT l
 
 ## Entity tokens
 
-The six legacy tokens and the authored portable-generator model and maps are covered by the repository's [MIT license](LICENSE).
+The historical procedural tokens and the original portable-generator revisions and maps are covered by the repository's [MIT license](LICENSE). The seven Tripo-derived replacements are identified separately in their asset descriptors. Their use and distribution are subject to [Tripo Studio output terms](https://www.tripo3d.ai/terms) and applicable rights. No blanket MIT grant is asserted for those files.
 
 ## Photogrammetry scan
 

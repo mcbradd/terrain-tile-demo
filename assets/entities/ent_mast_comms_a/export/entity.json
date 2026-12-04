@@ -1,5 +1,5 @@
 {
-  "base_color_srgb": "#F2F0EA",
+  "base_color_srgb": "#DEDED6",
   "bbox_m": {
     "max": [
       1.5,
@@ -13,6 +13,10 @@
     ]
   },
   "blender_version": "5.2.0 LTS",
+  "brief": {
+    "file": "brief.md",
+    "sha256": "450c27a556ca66468b69fc76929b023b97158d88d005ea6d02d1f88d52d60b25"
+  },
   "class": "mast",
   "display": {
     "mode": "token",
@@ -22,29 +26,87 @@
   "id": "ent_mast_comms_a",
   "lods": [
     {
+      "bytes": 274856,
       "file": "ent_mast_comms_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "texture_bytes": 0
+      "sha256": "ce4c6c9770fda01a027d4f0d20c45b383405be887e40fb843627f84b52f0ac26",
+      "texture_bytes": 262140,
+      "tris": 2569,
+      "vertices": 3889
     },
     {
+      "bytes": 194448,
       "file": "ent_mast_comms_a_LOD1.glb",
       "materials": 1,
       "n": 1,
       "primitives": 1,
-      "texture_bytes": 0
+      "sha256": "e3240ed4cbf369837b3d5ef7f590f9104f639e26f7b2ec90f03ccaeec1743239",
+      "texture_bytes": 262140,
+      "tris": 1280,
+      "vertices": 2375
     },
     {
+      "bytes": 116328,
       "file": "ent_mast_comms_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "texture_bytes": 0
+      "sha256": "d5f6ed3f2ccc85d7b12df3d858af70b29efbeaece8ec4d3ee430b907de25613e",
+      "texture_bytes": 262140,
+      "tris": 382,
+      "vertices": 860
     }
   ],
+  "material": {
+    "atlas": {
+      "height": 128,
+      "uv_set": 0,
+      "width": 128
+    },
+    "maps": {
+      "base_color": {
+        "channels": "rgba",
+        "color_space": "srgb",
+        "mime": "image/png",
+        "sha256": "b3433d432d29b61dfaa14ec1baef1c96e5ff77499952ae25ea5e3169e94a7256"
+      },
+      "metallic_roughness": {
+        "channels": "g_roughness_b_metallic",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "7d16cddbcd296a5486d2d53303332b9905ee137496e6beb8314a5a92f300e8b4"
+      },
+      "normal": {
+        "channels": "rgb_tangent_xyz",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "3abdd620867ee97f1bf6d83ba919692a8b84b55fccb1ce6963af952a7378ab96"
+      }
+    },
+    "model": "gltf_metallic_roughness",
+    "sampler": {
+      "mag": 9729,
+      "min": 9987,
+      "wrap_s": 10497,
+      "wrap_t": 10497
+    }
+  },
   "origin": "ground footprint center",
-  "schema": 1,
-  "source_blend_sha256": "34179157292e4cbc701f8cc827e6e6938bf4b5ffd2e89dd0965b98fc8a433917",
-  "up": "+Y"
+  "preview": {
+    "file": "ent_mast_comms_a_thumb.png",
+    "sha256": "ca10440843ba255b3fe3e159146fbb6741ababc76b27c4c6aed4141d79503f56"
+  },
+  "provenance": {
+    "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
+    "kind": "authored",
+    "license": "LicenseRef-Tripo-Studio-Output-Terms"
+  },
+  "revision": 2,
+  "schema": 2,
+  "source_blend_sha256": "19286517540cb8105777dced1200e2bbe715772dd49524a902f87fdd826c3ff9",
+  "units": "m",
+  "up": "+Y",
+  "usage_domain": "scene"
 }

@@ -1,5 +1,5 @@
 {
-  "base_color_srgb": "#F2F0EA",
+  "base_color_srgb": "#DEDED6",
   "bbox_m": {
     "max": [
       1.3,
@@ -13,6 +13,10 @@
     ]
   },
   "blender_version": "5.2.0 LTS",
+  "brief": {
+    "file": "brief.md",
+    "sha256": "4944eb91208bae95f7c8ebdf9df1888e21366c2d623a0aa04c49a07f759056d9"
+  },
   "class": "tank",
   "display": {
     "mode": "token",
@@ -22,29 +26,87 @@
   "id": "ent_tank_water_a",
   "lods": [
     {
+      "bytes": 146904,
       "file": "ent_tank_water_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "texture_bytes": 0
+      "sha256": "102884fb1ec0ec79bac7675a8dd7738bb3c5e6a24fb0017c8c67856843708588",
+      "texture_bytes": 262140,
+      "tris": 2300,
+      "vertices": 1631
     },
     {
+      "bytes": 106824,
       "file": "ent_tank_water_a_LOD1.glb",
       "materials": 1,
       "n": 1,
       "primitives": 1,
-      "texture_bytes": 0
+      "sha256": "12f7f52d6134cf86fe41c2b792263ee9dc68ae2b74d5c796ab4c4ac23d588088",
+      "texture_bytes": 262140,
+      "tris": 1149,
+      "vertices": 940
     },
     {
+      "bytes": 77552,
       "file": "ent_tank_water_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "texture_bytes": 0
+      "sha256": "e8ec2b555dd5df8431f2411b86574ec356257b118bc140f1e4c107041fbf8645",
+      "texture_bytes": 262140,
+      "tris": 400,
+      "vertices": 424
     }
   ],
+  "material": {
+    "atlas": {
+      "height": 128,
+      "uv_set": 0,
+      "width": 128
+    },
+    "maps": {
+      "base_color": {
+        "channels": "rgba",
+        "color_space": "srgb",
+        "mime": "image/png",
+        "sha256": "321fece720f2280569eff0f8e667f30790e2babc9b299bee3ae92002a6b158cb"
+      },
+      "metallic_roughness": {
+        "channels": "g_roughness_b_metallic",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "36941d2ae555df1c4c657851a24537f299dc18cca6c783d744cadadb3af3a516"
+      },
+      "normal": {
+        "channels": "rgb_tangent_xyz",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "45f7e7b7941f1d1e9674000e5c083fc346a742fe6768f1dd049eb3ca47e5480a"
+      }
+    },
+    "model": "gltf_metallic_roughness",
+    "sampler": {
+      "mag": 9729,
+      "min": 9987,
+      "wrap_s": 10497,
+      "wrap_t": 10497
+    }
+  },
   "origin": "ground footprint center",
-  "schema": 1,
-  "source_blend_sha256": "003906543eb766a81ca96b0f8a67573f02b6d2ecd8ceaf6bd817d8b982cdc717",
-  "up": "+Y"
+  "preview": {
+    "file": "ent_tank_water_a_thumb.png",
+    "sha256": "3261c22720cb5f5a72c21e4677d482a662697e3010660a8019d2616186f8d294"
+  },
+  "provenance": {
+    "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
+    "kind": "authored",
+    "license": "LicenseRef-Tripo-Studio-Output-Terms"
+  },
+  "revision": 2,
+  "schema": 2,
+  "source_blend_sha256": "143be83738fa2772a8a26e54364d5254e87939b05cb4f6070a77131006e0c3c2",
+  "units": "m",
+  "up": "+Y",
+  "usage_domain": "scene"
 }

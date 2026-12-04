@@ -1,5 +1,7 @@
 """WP11 Blender tests (SPEC 12.9): test_rules.py headless, the fixture matrix, the template, and the entities."""
 import importlib.util
+import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -33,11 +35,21 @@ def test_blender_fixture_matrix(gate):
     assert gate["errors"] == []
 
 
-def test_blender_entities_pass_every_ent_rule(gate):
+def test_blender_entities_pass_applicable_ent_rules(gate):
+    dispositions = json.loads((ROOT / "assets/entities/topology-dispositions.json").read_bytes())["entities"]
     for e in source_gate.ENTITIES:
         recs = [r for r in gate["records"] if r["scope"] == f"entity:{e}"]
         assert sorted(r["rule"] for r in recs) == [f"ENT-{i:02d}" for i in range(1, 16)]
-        assert all(r["status"] == "PASS" for r in recs), [r["message"] for r in recs if r["status"] != "PASS"]
+        allowed = dispositions.get(e)
+        expected = {}
+        if allowed:
+            source = ROOT / "assets" / "entities" / e / f"{e}.blend"
+            assert hashlib.sha256(source.read_bytes()).hexdigest() == allowed["source_sha256"]
+            assert allowed["rule"]["status"] == "SKIP" and any(allowed["boundary_edges_by_lod"])
+            expected["ENT-15"] = "SKIP"
+        assert {r["rule"]: r["status"] for r in recs if r["status"] != "PASS"} == expected
+        if expected:
+            assert "not manifold" in next(r["message"] for r in recs if r["rule"] == "ENT-15")
         for n in range(3):
             assert (ROOT / "assets" / "entities" / e / "export" / f"{e}_LOD{n}.glb").read_bytes()[:4] == b"glTF"
 

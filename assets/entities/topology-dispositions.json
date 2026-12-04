@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "ent_canopy_shade_a": {
+      "boundary_edges_by_lod": [
+        2750,
+        232,
+        136
+      ],
+      "many_face_edges_by_lod": [
+        16,
+        38,
+        38
+      ],
+      "rule": {
+        "reason": "Source includes open and disconnected surfaces; the closed-manifold global winding method is not applicable. Geometry is an opaque display mesh, not a closed-solid or fabrication claim.",
+        "status": "SKIP"
+      },
+      "source_sha256": "e7be22c1964d8441f96640f45fd2ba9bbcd4e3ec919b0baee21c9b1388a54a0f"
+    },
+    "ent_fence_segment_a": {
+      "boundary_edges_by_lod": [
+        1384,
+        8,
+        8
+      ],
+      "many_face_edges_by_lod": [
+        0,
+        4,
+        4
+      ],
+      "rule": {
+        "reason": "Source includes open and disconnected surfaces; the closed-manifold global winding method is not applicable. Geometry is an opaque display mesh, not a closed-solid or fabrication claim.",
+        "status": "SKIP"
+      },
+      "source_sha256": "ad3c13498309100598d83e4ad88abc42c48099a325c27c53f77fbdf554a0d364"
+    },
+    "ent_generator_portable_a": {
+      "boundary_edges_by_lod": [
+        7458,
+        407,
+        176
+      ],
+      "many_face_edges_by_lod": [
+        6,
+        12,
+        12
+      ],
+      "rule": {
+        "reason": "Source includes open and disconnected surfaces; the closed-manifold global winding method is not applicable. Geometry is an opaque display mesh, not a closed-solid or fabrication claim.",
+        "status": "SKIP"
+      },
+      "source_sha256": "e9c664091fd9e547dcfbbc16da6ecdc7639542454c289d3fce7b57eb4015c754"
+    },
+    "ent_mast_comms_a": {
+      "boundary_edges_by_lod": [
+        3865,
+        204,
+        105
+      ],
+      "many_face_edges_by_lod": [
+        0,
+        0,
+        0
+      ],
+      "rule": {
+        "reason": "Source includes open and disconnected surfaces; the closed-manifold global winding method is not applicable. Geometry is an opaque display mesh, not a closed-solid or fabrication claim.",
+        "status": "SKIP"
+      },
+      "source_sha256": "19286517540cb8105777dced1200e2bbe715772dd49524a902f87fdd826c3ff9"
+    },
+    "ent_tank_water_a": {
+      "boundary_edges_by_lod": [
+        858,
+        129,
+        78
+      ],
+      "many_face_edges_by_lod": [
+        0,
+        0,
+        0
+      ],
+      "rule": {
+        "reason": "Source includes open and disconnected surfaces; the closed-manifold global winding method is not applicable. Geometry is an opaque display mesh, not a closed-solid or fabrication claim.",
+        "status": "SKIP"
+      },
+      "source_sha256": "143be83738fa2772a8a26e54364d5254e87939b05cb4f6070a77131006e0c3c2"
+    },
+    "ent_uas_quad_a": {
+      "boundary_edges_by_lod": [
+        1696,
+        143,
+        103
+      ],
+      "many_face_edges_by_lod": [
+        0,
+        0,
+        0
+      ],
+      "rule": {
+        "reason": "Source includes open and disconnected surfaces; the closed-manifold global winding method is not applicable. Geometry is an opaque display mesh, not a closed-solid or fabrication claim.",
+        "status": "SKIP"
+      },
+      "source_sha256": "11c030c6ad5ef39a2b688e13acde791f26e4c62870e8feaf502426d373b318d9"
+    },
+    "ent_vehicle_wheeled_a": {
+      "boundary_edges_by_lod": [
+        7817,
+        846,
+        603
+      ],
+      "many_face_edges_by_lod": [
+        28,
+        28,
+        28
+      ],
+      "rule": {
+        "reason": "Source includes open and disconnected surfaces; the closed-manifold global winding method is not applicable. Geometry is an opaque display mesh, not a closed-solid or fabrication claim.",
+        "status": "SKIP"
+      },
+      "source_sha256": "42efc4832255d9015073d8dcce4f6dde9175116c8302304054df74f3b74f07d7"
+    }
+  },
+  "schema": 1
+}

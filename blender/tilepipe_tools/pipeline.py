@@ -16,11 +16,11 @@ def entity_collections(scene) -> list:
     return sorted((c for c in scene.collection.children_recursive if c.name.startswith("ent_")), key=lambda c: c.name)
 
 
-def gate(scene, coll, repo_root: Path, scope: str) -> list[dict]:
+def gate(scene, coll, repo_root: Path, scope: str, *, legacy_fixture: bool = False) -> list[dict]:
     """Run ENT-01 to ENT-15 on one collection. Records keep the `object` key for the panel."""
     limits = rules.tris_limits(rules.load_entity_lods(repo_root))
     asset = rules.Asset(coll, scene, bpy.context.evaluated_depsgraph_get(), limits, scope,
-                        source_settings(repo_root, coll.name))
+                        None if legacy_fixture else source_settings(repo_root, coll.name))
     return rules.run_gate(asset)
 
 

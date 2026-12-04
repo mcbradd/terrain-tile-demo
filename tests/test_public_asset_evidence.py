@@ -43,13 +43,15 @@ def test_current_catalog_and_recorded_history_are_separate_and_links_rehash(cata
     assert publish_asset_evidence(ROOT, catalog) == {"asset_revisions": True, "asset_workflows": True}
     rows = _read(catalog / "data/entities/revisions.json")["assets"]
     current = [row for row in rows if row["current"]]
-    historic, = [row for row in rows if not row["current"]]
-    assert len(current) == 8 and historic["status"] == "Historical demonstration" and not historic["direct_uses"]
+    historic = [row for row in rows if not row["current"]]
+    assert len(current) == 8
+    assert {(row["id"], row["revision"]) for row in historic} == {(HERO, 8), (HERO, 9)}
+    assert all(row["status"] == "Historical demonstration" and not row["direct_uses"] for row in historic)
     hero = next(row for row in current if row["id"] == HERO)
     authored = _read(ROOT / "assets/entities" / HERO / "asset.json")["revision"]
-    assert hero["revision"] == authored and historic["revision"] == authored + 1
-    assert hero["validation"]["status"] == "recorded"
-    assert hero["validation"]["native_checker_sha256"] and hero["demonstration"]["transitive_uses"]
+    assert hero["revision"] == authored == 10
+    # The old native witness remains historical until a fresh current-source replay is admitted.
+    assert hero["validation"]["status"] == "portable_only" and "native_checker_sha256" not in hero["validation"]
     assert not hero["dependencies"]
     scan = next(row for row in current if row["id"] == SCAN)
     assert not scan["compatibility"]["scene"] and not scan["direct_uses"]

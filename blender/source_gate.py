@@ -48,14 +48,15 @@ def run(root: Path) -> dict:
         if blender(root, "export_blend.py", "--blend", blend, "--profiles", profiles, "--out-dir", str(ents / e / "export")):
             errors.append(f"export_blend.py failed on {e}")
     fx_dir = root / "assets" / "fixtures"
-    if blender(root, "make_fixtures.py", "--golden", str(ents / GOLDEN / f"{GOLDEN}.blend"), "--out-dir", str(fx_dir)):
+    if blender(root, "make_fixtures.py", "--golden", str(root / "blender/fixtures" / f"{GOLDEN}.blend"), "--out-dir", str(fx_dir)):
         errors.append("make_fixtures.py failed")
     expected = json.loads((fx_dir / "expected.json").read_text(encoding="utf-8")) if (fx_dir / "expected.json").exists() else {}
     targets = [(e, ents / e / f"{e}.blend") for e in ENTITIES] + [(f, fx_dir / f"{f}.blend") for f in sorted(expected)]
     for name, blend in targets:
         res = out / f"{name}.json"
         res.unlink(missing_ok=True)
-        code = blender(root, "validate_blend.py", "--blend", str(blend), "--profiles", profiles, "--out", str(res))
+        fixture_args = ("--legacy-fixture",) if name in expected else ()
+        code = blender(root, "validate_blend.py", "--blend", str(blend), "--profiles", profiles, "--out", str(res), *fixture_args)
         recs = json.loads(res.read_text(encoding="utf-8")) if res.exists() else []
         records += recs
         actual = sorted({r["rule"] for r in recs if r["status"] == "FAIL"})

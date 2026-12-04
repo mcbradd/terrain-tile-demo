@@ -1,9 +1,9 @@
 {
-  "revision": 8,
-  "usage_domain": "scene",
   "provenance": {
+    "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
     "kind": "authored",
-    "creator": "Terrain Tile Demo, authored procedurally with Codex",
-    "license": "MIT"
-  }
+    "license": "LicenseRef-Tripo-Studio-Output-Terms"
+  },
+  "revision": 10,
+  "usage_domain": "scene"
 }
