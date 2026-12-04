@@ -25,7 +25,7 @@ The historical procedural tokens and the original portable-generator revisions a
 
 ## Photogrammetry scan
 
-The inspection-only 3D Avocado 001 is processed from an ambientCG archive. The source assets and the processed example are distributed under CC0 1.0. The asset descriptor records the original creator, the processing credit and the exact source archive. [Publisher asset](https://ambientcg.com/view?id=3DAvocado001), [ambientCG license](https://docs.ambientcg.com/license/).
+The original inspection-only 3D Avocado 001 scan and the revision 3 processed example retain ambientCG's CC0 1.0 attribution. The current inspection model was generated with Tripo Studio from a Blender render of that scan. Its separate Tripo output terms and the source archive attribution are recorded in its descriptor. [Publisher asset](https://ambientcg.com/view?id=3DAvocado001), [ambientCG license](https://docs.ambientcg.com/license/).
 
 ## Generated outputs
 

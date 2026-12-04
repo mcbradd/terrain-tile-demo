@@ -208,7 +208,7 @@ def ent06(a: Asset) -> dict:
     minimum, maximum = SIZE_MIN_M, SIZE_MAX_M
     if a.settings and a.settings["usage_domain"] == "inspection_only":
         provenance = a.settings["provenance"]
-        if provenance["kind"] == "processed_scan":
+        if provenance["kind"] in {"processed_scan", "scan_reference"}:
             scale = provenance["source"]["scale"]
             minimum, maximum = scale["min_largest_m"], scale["max_largest_m"]
     for o in a.lods.values():

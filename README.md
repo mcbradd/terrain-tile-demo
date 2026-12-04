@@ -25,7 +25,7 @@ Each terrain area spans 10.24 km and uses a 1:8,000 map scale. A 5 m truck is 0.
 | Area | What you can inspect |
 | --- | --- |
 | Terrain | Two public USGS elevation crops, source records, slope and cross-sections |
-| Real-time art | seven Tripo-generated PBR assets with Blender-processed levels of detail, plus one processed CC0 scan |
+| Real-time art | Eight Tripo-generated PBR assets with Blender-processed levels of detail. Seven are field props and one is an inspection-only scan reference. |
 | Quality checks | Geometry and export validation, plus measurements with their scope identified |
 | Asset workflow | A rejected export, its correction, and an example revision rollback |
 

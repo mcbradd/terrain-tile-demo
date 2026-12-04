@@ -2,7 +2,7 @@
   "base_color_srgb": "#DEDED6",
   "bbox_m": {
     "max": [
-      1.5,
+      1.499954,
       1.2,
       0.05
     ],
@@ -15,7 +15,7 @@
   "blender_version": "5.2.0 LTS",
   "brief": {
     "file": "brief.md",
-    "sha256": "016bb651bbe57aed25dfcd4ea11f3161b12bc3bee7021ffba32ddd0f4e7329ad"
+    "sha256": "9ad5e5bb3f939fe7931334c2a4ed2f89a3616e741316aabb291d1f18e4082ff1"
   },
   "class": "fence",
   "display": {
@@ -26,63 +26,63 @@
   "id": "ent_fence_segment_a",
   "lods": [
     {
-      "bytes": 135820,
+      "bytes": 309944,
       "file": "ent_fence_segment_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "cc8d2d274d04f3c100c09ccadc152c12f9263a8640ff6951cea26b53ea908068",
-      "texture_bytes": 262140,
-      "tris": 1504,
-      "vertices": 1608
+      "sha256": "cbf555be6373c50faa1136308b522659da6d4d3e110ecfd1ede6c07ef3cc0e6a",
+      "texture_bytes": 1048572,
+      "tris": 1599,
+      "vertices": 2580
     },
     {
-      "bytes": 99956,
+      "bytes": 249352,
       "file": "ent_fence_segment_a_LOD1.glb",
       "materials": 1,
       "n": 1,
       "primitives": 1,
-      "sha256": "f07e72188d8ed36c4618152372dec171d7403247eb68abd2e0c4d88187c3cd8d",
-      "texture_bytes": 262140,
-      "tris": 752,
-      "vertices": 955
+      "sha256": "c71e7d46178c9244a04c3bea4a2087d4935dad4bf3658ffcc637364f825bffe4",
+      "texture_bytes": 1048572,
+      "tris": 799,
+      "vertices": 1418
     },
     {
-      "bytes": 77728,
+      "bytes": 218764,
       "file": "ent_fence_segment_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "736ff4267d4f82edd2e417ea504805e2309538276aca97450435dd686b37a279",
-      "texture_bytes": 262140,
-      "tris": 376,
-      "vertices": 539
+      "sha256": "04f5d3c719e6b1fd38d1c6484cfbf942d93a176051b23d0b6a9a6c730a9ef854",
+      "texture_bytes": 1048572,
+      "tris": 399,
+      "vertices": 831
     }
   ],
   "material": {
     "atlas": {
-      "height": 128,
+      "height": 256,
       "uv_set": 0,
-      "width": 128
+      "width": 256
     },
     "maps": {
       "base_color": {
         "channels": "rgba",
         "color_space": "srgb",
         "mime": "image/png",
-        "sha256": "818dbc3c93cecee52c7ad47a3a1cadb61d2e065eee9ac63a484a000acf302e48"
+        "sha256": "43854f3874bbb78322a00554c9b11398b1125af0d46cd588ef5cc5da87de90bb"
       },
       "metallic_roughness": {
         "channels": "g_roughness_b_metallic",
         "color_space": "linear",
         "mime": "image/png",
-        "sha256": "4cba930ad5213769cd0cbc37e290efbd1e66ad59d96ee8120dc64286d7712c28"
+        "sha256": "ec80e202f55310c53bb4cda9be0855e5f9f051be542d6b5502149e8a054e7c9e"
       },
       "normal": {
         "channels": "rgb_tangent_xyz",
         "color_space": "linear",
         "mime": "image/png",
-        "sha256": "d90d02311cf2eb7c1def87c4d027a527fef96605fb22610262bc4e7d132d456e"
+        "sha256": "c37ec2c051926ebd1a355fc091d3d8d236cab839ef5e83cd64d2d18ffc1a3af4"
       }
     },
     "model": "gltf_metallic_roughness",
@@ -96,16 +96,16 @@
   "origin": "ground footprint center",
   "preview": {
     "file": "ent_fence_segment_a_thumb.png",
-    "sha256": "f6b8f29f061d7666eb880df4d5e575c882c49b8ec5640d3d03c873dcd60f2f97"
+    "sha256": "88bbea8b268edd6f2467c1dbd700808799268aa703856508573a1ef302c9f467"
   },
   "provenance": {
     "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 2,
+  "revision": 3,
   "schema": 2,
-  "source_blend_sha256": "ad3c13498309100598d83e4ad88abc42c48099a325c27c53f77fbdf554a0d364",
+  "source_blend_sha256": "ff9c8c874867837dca7de990f691d3c61b57623b2813a9f9ed6fafc8870e8020",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene"

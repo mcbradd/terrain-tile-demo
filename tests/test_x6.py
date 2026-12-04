@@ -34,11 +34,11 @@ def test_entity_count_in_text_matches_the_assets():
                for path in (ROOT / "assets" / "entities").glob("ent_*/export/entity.json")]
     assert all(record["schema"] == 2 for record in records)
     scene = sum(record["usage_domain"] == "scene" for record in records)
-    scans = sum(record["usage_domain"] == "inspection_only" and record["provenance"]["kind"] == "processed_scan"
+    scans = sum(record["usage_domain"] == "inspection_only" and record["provenance"]["kind"] == "scan_reference"
                 for record in records)
     assert scene + scans == len(records)
-    assert f"{WORDS[scene]} Tripo-generated PBR assets" in read("README.md")
-    assert f"{WORDS[scans]} processed CC0 scan" in read("README.md")
+    assert f"{WORDS[len(records)].capitalize()} Tripo-generated PBR assets" in read("README.md")
+    assert "inspection-only scan reference" in read("README.md")
     assert f"{WORDS[scene]} field equipment meshes" in read("docs/PROVENANCE.md")
     assert f"{WORDS[len(records)]} entities" in read("docs/VERIFICATION_GUIDE.md")
 

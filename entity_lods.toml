@@ -25,32 +25,32 @@ tris_max = 400
 # Bump an entity's version whenever its content hash changes. Rule ENTD-08 requires version >= 1.
 [library.ent_vehicle_wheeled_a]
 name = "Utility truck"
-version = 2
+version = 3
 
 [library.ent_mast_comms_a]
 name = "Communications mast"
-version = 2
+version = 3
 
 [library.ent_uas_quad_a]
 name = "Quadrotor"
-version = 2
+version = 3
 
 [library.ent_tank_water_a]
 name = "Water tank"
-version = 2
+version = 3
 
 [library.ent_generator_portable_a]
 name = "Portable generator"
-version = 10
+version = 12
 
 [library.ent_scan_avocado_a]
-name = "3D Avocado 001"
-version = 3
+name = "Avocado scan reference"
+version = 4
 
 [library.ent_fence_segment_a]
 name = "Fence segment"
-version = 2
+version = 3
 
 [library.ent_canopy_shade_a]
 name = "Shade canopy"
-version = 2
+version = 3

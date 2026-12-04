@@ -40,7 +40,7 @@ def _problems(record: dict, entity_lods: dict, max_texture_dim: int) -> list[str
         lo_size, hi_size = SCENE_SIZE_M
         if record["display"]["table_size_m"] != entity_lods["token_table_size_m"]:
             problems.append("scene token scale must match entity_lods.toml")
-    elif record["provenance"]["kind"] == "processed_scan":
+    elif record["provenance"]["kind"] in {"processed_scan", "scan_reference"}:
         scale = record["provenance"]["source"]["scale"]
         lo_size, hi_size = scale["min_largest_m"], scale["max_largest_m"]
     else:

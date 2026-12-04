@@ -1,7 +1,9 @@
-# ent_tank_water_a
+# Water tank
 
-An original agent-generated concept image was used with Tripo Studio Smart Mesh P2.0 image-to-model, Texture and PBR. Blender provides the editable source and lower LODs. The source retains a truthful AI-generated provenance record. Distribution is subject to [Tripo Studio output terms](https://www.tripo3d.ai/terms) and applicable rights.
+I used the project reference image to generate the source with Tripo Studio P2.0 Smart Mesh. I generated a de-lit base color and PBR maps, then used Blender to set the measured meter dimensions, ground the pivot, and create three portable levels of detail.
 
-Revision 2. Exact triangle counts LOD 0/1/2: 2300, 1149, 400. Encoded GLB bytes: 146904, 106824, 77552. The shared 128 × 128 atlas has 262,140 bytes of estimated RGBA8 storage including mips.
+The matte molded tank body, ribbing, lid and outlet are visible in studio and overhead views.
 
-The Blender closed-manifold winding rule ENT-15 skips this open-surface display mesh. The triangle, bounds, ground-contact, tangent, UV, texture, and portable checks remain required.
+The Blender exports use 2,300 / 1,150 / 399 triangles across LOD 0, 1, and 2, with one shared 256 px atlas set containing base color, tangent-space normal, and packed roughness and metallic maps.
+
+[Tripo Studio output terms](https://www.tripo3d.ai/terms)

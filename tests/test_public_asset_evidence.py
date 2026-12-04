@@ -45,13 +45,17 @@ def test_current_catalog_and_recorded_history_are_separate_and_links_rehash(cata
     current = [row for row in rows if row["current"]]
     historic = [row for row in rows if not row["current"]]
     assert len(current) == 8
-    assert {(row["id"], row["revision"]) for row in historic} == {(HERO, 8), (HERO, 9), (HERO, 11)}
+    ledger = _read(ROOT / INPUT_DIRECTORY / "recorded-catalog.json")
+    assert {(row["id"], row["revision"]) for row in historic} == {
+        (row["id"], row["revision"]) for row in ledger["historical"]
+    }
+    assert {8, 9, 10, 11, 13} <= {row["revision"] for row in historic if row["id"] == HERO}
     assert all(row["status"] == "Historical demonstration" and not row["direct_uses"] for row in historic)
     hero = next(row for row in current if row["id"] == HERO)
     authored = _read(ROOT / "assets/entities" / HERO / "asset.json")["revision"]
-    assert hero["revision"] == authored == 10
+    assert hero["revision"] == authored
     assert hero["validation"]["status"] == "recorded"
-    assert hero["validation"]["file"] == "data/asset-evidence/native-generator-r10.json"
+    assert hero["validation"]["file"] == f"data/asset-evidence/native-generator-r{authored}.json"
     native = _read(catalog / hero["validation"]["file"])
     assert native["source_sha256"] == hero["source_refs"][0]["sha256"]
     assert native["portable_sha256"] == hero["descriptor"]["sha256"]
@@ -59,12 +63,13 @@ def test_current_catalog_and_recorded_history_are_separate_and_links_rehash(cata
     assert not hero["dependencies"]
     scan = next(row for row in current if row["id"] == SCAN)
     assert not scan["compatibility"]["scene"] and not scan["direct_uses"]
-    assert scan["revision"] == 3 and scan["validation"]["status"] == "recorded"
+    assert scan["revision"] == _read(ROOT / "assets/entities" / SCAN / "asset.json")["revision"]
+    assert scan["validation"]["status"] == "recorded" and scan["provenance"]["kind"] == "scan_reference"
     locations = Counter()
     for row in current:
         for use in row["direct_uses"]:
             locations[use["id"]] += use["placement_count"]
-    assert locations == {"anza_borrego_01": 25, "st_helens_01": 25}
+    assert locations == {"anza_borrego_01": 26, "st_helens_01": 26}
     for row in rows:
         for ref in (row["descriptor"], row["thumbnail"], *row["lods"]):
             assert digest_file(catalog / "data/entities" / ref["file"]) == ref["sha256"]
@@ -99,7 +104,8 @@ def test_rehashed_native_record_with_a_different_source_is_rejected(catalog, tmp
     shutil.copytree(ROOT / INPUT_DIRECTORY, root / INPUT_DIRECTORY)
     recorded = root / INPUT_DIRECTORY / "recorded-catalog.json"
     ledger = _read(recorded)
-    reference = ledger["revisions"][f"{HERO}/10"]["native_record"]
+    revision = _read(ROOT / "assets/entities" / HERO / "asset.json")["revision"]
+    reference = ledger["revisions"][f"{HERO}/{revision}"]["native_record"]
     path = root / INPUT_DIRECTORY / "artifacts" / Path(reference["file"]).name
     proof = _read(path)
     proof["source_sha256"] = ledger["revisions"][f"{HERO}/8"]["source_sha256"]

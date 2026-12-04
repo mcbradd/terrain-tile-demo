@@ -99,7 +99,7 @@
     "provenance": {
       "type": "object", "additionalProperties": false, "required": ["kind", "creator", "license"],
       "properties": {
-        "kind": {"enum": ["authored", "processed_scan"]},
+        "kind": {"enum": ["authored", "processed_scan", "scan_reference"]},
         "creator": {"$ref": "#/$defs/label"},
         "license": {"$ref": "#/$defs/label"},
         "processor": {"$ref": "#/$defs/label"},
@@ -138,12 +138,23 @@
       "else": {"properties": {"display": {"not": {"required": ["table_size_m"]}, "properties": {"mode": {"const": "inspection"}}}}}
     },
     {
-      "if": {"properties": {"provenance": {"properties": {"kind": {"const": "processed_scan"}}}}},
+      "if": {"properties": {"provenance": {"properties": {"kind": {"enum": ["processed_scan", "scan_reference"]}}}}},
       "then": {"properties": {
         "usage_domain": {"const": "inspection_only"},
-        "provenance": {"required": ["processor", "source"], "properties": {"license": {"const": "CC0-1.0"}}}
+        "provenance": {"required": ["processor", "source"]}
       }},
       "else": {"properties": {"provenance": {"not": {"anyOf": [{"required": ["source"]}, {"required": ["processor"]}]}}}}
+    },
+    {
+      "if": {"properties": {"provenance": {"properties": {"kind": {"const": "processed_scan"}}}}},
+      "then": {"properties": {"provenance": {"properties": {"license": {"const": "CC0-1.0"}}}}}
+    },
+    {
+      "if": {"properties": {"provenance": {"properties": {"kind": {"const": "scan_reference"}}}}},
+      "then": {"properties": {"provenance": {"properties": {
+        "license": {"const": "LicenseRef-Tripo-Studio-Output-Terms"},
+        "source": {"properties": {"scale": {"properties": {"basis": {"const": "documented_calibration"}}}}}
+      }}}}
     }
   ],
   "$defs": {

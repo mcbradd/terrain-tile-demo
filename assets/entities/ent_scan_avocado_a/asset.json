@@ -1,11 +1,11 @@
 {
-  "revision": 3,
+  "revision": 4,
   "usage_domain": "inspection_only",
   "provenance": {
-    "kind": "processed_scan",
-    "creator": "ambientCG",
-    "license": "CC0-1.0",
-    "processor": "Terrain Tile Demo, processed with Codex",
+    "kind": "scan_reference",
+    "creator": "Terrain Workbench using Tripo Studio P2.0 and Blender",
+    "license": "LicenseRef-Tripo-Studio-Output-Terms",
+    "processor": "P2.0 Smart Mesh from a Blender render of the CC0 scan, with de-lit texture and PBR maps",
     "source": {
       "asset_id": "3DAvocado001",
       "technique": "3d_photogrammetry",
@@ -15,8 +15,8 @@
       "bytes": 22616678,
       "sha256": "57af725b17346ae501ce4448591b9b553d9fa35f7f1a1c4528da3ea0984b74ea",
       "scale": {
-        "basis": "publisher_units",
-        "audit": "Publisher Blender scene uses metric units with scale 1.0 and a 0.118123 m largest dimension. Independent OBJ extrema match after the Y-up to Blender Z-up axis conversion.",
+        "basis": "documented_calibration",
+        "audit": "Blender fitted the generated geometry to the measured 0.118123 m length of the source photogrammetry scan.",
         "min_largest_m": 0.117,
         "max_largest_m": 0.119
       }
