@@ -79,6 +79,15 @@ async function makeWarning(page) {
   await canvas.focus();
   for (let click = 0; click < 30; click += 1) await page.keyboard.press('+');
   await shown(page.getByRole('button',{name:/Quality warning/}));
+  // Evidence is published on a slower cadence than camera updates.
+  await page.waitForFunction(() => {
+    const {camera,controls,workbench} = window.tilepipe;
+    const state = workbench.getState();
+    const receipt = state.evidenceState;
+    const focalDistance = Math.max(camera.position.distanceTo(controls.target),0.01).toFixed(2);
+    return receipt?.activeSurfaceId === state.renderedContext?.activeSurfaceId &&
+      receipt?.quality?.tone === 'warning' && receipt.quality.detail.includes(`· ${focalDistance} m focal distance ·`);
+  });
 }
 
 function ownContext(page,base,query) {
