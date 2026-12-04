@@ -1,9 +1,9 @@
-# ent_vehicle_wheeled_a
+# Utility truck
 
-An original agent-generated concept image was used with Tripo Studio Smart Mesh P2.0 image-to-model, Texture and PBR. Blender provides the editable source and lower LODs. The source retains a truthful AI-generated provenance record. Distribution is subject to [Tripo Studio output terms](https://www.tripo3d.ai/terms) and applicable rights.
+I used the project reference image to generate the source with Tripo Studio P2.0 Smart Mesh. I generated a de-lit base color and PBR maps, then used Blender to set the measured meter dimensions, ground the pivot, and create three portable levels of detail.
 
-Upward-facing UV islands use a locally applied matte finish for overhead legibility.
+The cab, bed, glass and tires retain distinct material response. The cab faces +Z in the portable coordinate system.
 
-Revision 2. Exact triangle counts LOD 0/1/2: 5798, 1490, 398. Encoded GLB bytes: 480784, 191556, 95184. The shared 128 × 128 atlas has 262,140 bytes of estimated RGBA8 storage including mips.
+The Blender exports use 5,800 / 1,500 / 400 triangles across LOD 0, 1, and 2, with one shared 256 px atlas set containing base color, tangent-space normal, and packed roughness and metallic maps.
 
-The Blender closed-manifold winding rule ENT-15 skips this open-surface display mesh. The triangle, bounds, ground-contact, tangent, UV, texture, and portable checks remain required.
+[Tripo Studio output terms](https://www.tripo3d.ai/terms)

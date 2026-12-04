@@ -2964,7 +2964,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 144358,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 10590994
+      "web_payload_bytes": 11418930
     },
     "mobile_ar": {
       "batches": [
@@ -3111,7 +3111,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 110906,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 10182082
+      "web_payload_bytes": 11010018
     },
     "workstation": {
       "batches": [
@@ -3522,7 +3522,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 144358,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 11356418
+      "web_payload_bytes": 12423774
     }
   },
   "scatter": {

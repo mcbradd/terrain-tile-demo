@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "d69697cca2e9af66d88a669ba53c7524aadbb56d3fe00067243929c78594dd53"
+    "sha256": "241bce44f6f229b71e9a745e2eed1abda4dc6fa9286085c3f247fab2156ff39c"
   },
   "class": "scan",
   "display": {
@@ -24,37 +24,37 @@
   "id": "ent_scan_avocado_a",
   "lods": [
     {
-      "bytes": 524300,
+      "bytes": 349180,
       "file": "ent_scan_avocado_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "c3a35bb3f451dea8b5714069c766f1a4e46a7bfe9855924491b77781671cd547",
+      "sha256": "cba4e60589989add041add343655e36baf1446384e1938db5e8f13f2bfe8cfbe",
       "texture_bytes": 1048572,
-      "tris": 7000,
-      "vertices": 3765
+      "tris": 3098,
+      "vertices": 2874
     },
     {
-      "bytes": 353528,
+      "bytes": 289048,
       "file": "ent_scan_avocado_a_LOD1.glb",
       "materials": 1,
       "n": 1,
       "primitives": 1,
-      "sha256": "1297df09d5d1b2051f8ed193ff5aa17cc3dc319999eba17d9f7ef3a187363dbd",
+      "sha256": "2b39d15bbb01e93576c66d8b5487445e53dd12489cd0580c26b7e918b8d7527c",
       "texture_bytes": 1048572,
       "tris": 1500,
-      "vertices": 895
+      "vertices": 1821
     },
     {
-      "bytes": 317116,
+      "bytes": 235684,
       "file": "ent_scan_avocado_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "fb657eebff6189361a94c321828ed05658616f86294b0738a271ea329916c29e",
+      "sha256": "33675581af34b6412aecb4c3d78f2ce054b241897692d89d9bb7b55b5fdf9ddf",
       "texture_bytes": 1048572,
-      "tris": 400,
-      "vertices": 274
+      "tris": 399,
+      "vertices": 847
     }
   ],
   "material": {
@@ -68,19 +68,19 @@
         "channels": "rgba",
         "color_space": "srgb",
         "mime": "image/png",
-        "sha256": "ed08604382323d600a7cb104a271524b62940772099625d61ecb04033364ceab"
+        "sha256": "291a7ad33f2e1d7e8a5e42e459857e960772579cb43a19177b08cddd48b472e6"
       },
       "metallic_roughness": {
         "channels": "g_roughness_b_metallic",
         "color_space": "linear",
         "mime": "image/png",
-        "sha256": "bbc9c35fbba50ae9e48ce291e31ea3e0e8101a4db42b6514d7734c7f278f1564"
+        "sha256": "539fedda9b3031655e012b857e252e87b1615879897e5da11db22ec04150d529"
       },
       "normal": {
         "channels": "rgb_tangent_xyz",
         "color_space": "linear",
         "mime": "image/png",
-        "sha256": "3ec87d4d7d2946536aff68286c44f603412fce405a81816c56596ffef00dece8"
+        "sha256": "5821ebceb3e9cf818fc05fb2fad2fdd687c0093304222d302688eed53d2a68b2"
       }
     },
     "model": "gltf_metallic_roughness",
@@ -94,21 +94,21 @@
   "origin": "ground footprint center",
   "preview": {
     "file": "ent_scan_avocado_a_thumb.png",
-    "sha256": "2e3eb2c919f09503375a6cdf34abb4f055476bdc6cfe44b7c6f91292f567ef04"
+    "sha256": "4dea582f3c23f60950879b75e17fe24fd7d522b68d476750b1f5b7c345589d9f"
   },
   "provenance": {
-    "creator": "ambientCG",
-    "kind": "processed_scan",
-    "license": "CC0-1.0",
-    "processor": "Terrain Tile Demo, processed with Codex",
+    "creator": "Terrain Workbench using Tripo Studio P2.0 and Blender",
+    "kind": "scan_reference",
+    "license": "LicenseRef-Tripo-Studio-Output-Terms",
+    "processor": "P2.0 Smart Mesh from a Blender render of the CC0 scan, with de-lit texture and PBR maps",
     "source": {
       "archive": "3DAvocado001_HQ-1K-PNG.zip",
       "asset_id": "3DAvocado001",
       "bytes": 22616678,
       "license_url": "https://docs.ambientcg.com/license/",
       "scale": {
-        "audit": "Publisher Blender scene uses metric units with scale 1.0 and a 0.118123 m largest dimension. Independent OBJ extrema match after the Y-up to Blender Z-up axis conversion.",
-        "basis": "publisher_units",
+        "audit": "Blender fitted the generated geometry to the measured 0.118123 m length of the source photogrammetry scan.",
+        "basis": "documented_calibration",
         "max_largest_m": 0.119,
         "min_largest_m": 0.117
       },
@@ -117,9 +117,9 @@
       "technique": "3d_photogrammetry"
     }
   },
-  "revision": 3,
+  "revision": 4,
   "schema": 2,
-  "source_blend_sha256": "29723fac2dd13b03886eb7c91961c668ce9714910dc439ba460ed19c6684a127",
+  "source_blend_sha256": "019a793a26e1ebd199fb740ce22e6dc75b4f95260d12be5daf3e5b994fa69796",
   "units": "m",
   "up": "+Y",
   "usage_domain": "inspection_only"
