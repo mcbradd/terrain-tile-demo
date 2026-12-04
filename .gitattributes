@@ -10,4 +10,4 @@
 *.mp4   binary
 
 # The R9 descriptor binds the original line endings.
-data/public_asset_evidence/revisions/ent_generator_portable_a/9/brief.md -text
+data/public_asset_evidence/revisions/ent_generator_portable_a/9/brief.md -text whitespace=cr-at-eol
