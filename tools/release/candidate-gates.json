@@ -1,0 +1,1593 @@
+{
+  "w04-anza_borrego_01-integrated_laptop-b0": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "6cc45664cf26c94adb311296d98cbeb81e844562245f54bcaacacb24065de950",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "integrated_laptop",
+      "workload_hash": "037f265bb386b50dfeeb1ddf96ec33485f5c79a76d6db9b4c0b92991790cbb53",
+      "workload_id": "B0"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-integrated_laptop-b0/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-integrated_laptop-b1": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "6cc45664cf26c94adb311296d98cbeb81e844562245f54bcaacacb24065de950",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "integrated_laptop",
+      "workload_hash": "5ee97e19a1a152d35c51f306d6308b389652d51f158c58c3bbbf9e45af9d767f",
+      "workload_id": "B1"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-integrated_laptop-b1/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-integrated_laptop-b2": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "6cc45664cf26c94adb311296d98cbeb81e844562245f54bcaacacb24065de950",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "integrated_laptop",
+      "workload_hash": "d5c93de95d7e6afcff08411fd48dbcf4a9eb8d071172c38f6f0a460ca4b22e1c",
+      "workload_id": "B2"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-integrated_laptop-b2/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-integrated_laptop-b3": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "6cc45664cf26c94adb311296d98cbeb81e844562245f54bcaacacb24065de950",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "integrated_laptop",
+      "workload_hash": "577b2ef014b8e4611ea80cb3d5496c016db0b85826249fc8aba0032bd7f1c7bb",
+      "workload_id": "B3"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-integrated_laptop-b3/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-integrated_laptop-b4": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "6cc45664cf26c94adb311296d98cbeb81e844562245f54bcaacacb24065de950",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "integrated_laptop",
+      "workload_hash": "935ad8c10372e11bf2d5fe87d78aad2150532b47e62dcbe1397df45856ad3762",
+      "workload_id": "B4"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-integrated_laptop-b4/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-integrated_laptop-sustained": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "6cc45664cf26c94adb311296d98cbeb81e844562245f54bcaacacb24065de950",
+        "boundary": "Continuous 300-second reference run"
+      },
+      "profile": "integrated_laptop",
+      "workload_hash": "5ee97e19a1a152d35c51f306d6308b389652d51f158c58c3bbbf9e45af9d767f",
+      "workload_id": "B1"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-integrated_laptop-sustained/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-mobile_ar-b0": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "003dbdd507641bd709b545eabcb62e87e9558ba3d34444818bbdff283dceab22",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "mobile_ar",
+      "workload_hash": "037f265bb386b50dfeeb1ddf96ec33485f5c79a76d6db9b4c0b92991790cbb53",
+      "workload_id": "B0"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-mobile_ar-b0/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-mobile_ar-b1": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "003dbdd507641bd709b545eabcb62e87e9558ba3d34444818bbdff283dceab22",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "mobile_ar",
+      "workload_hash": "5ee97e19a1a152d35c51f306d6308b389652d51f158c58c3bbbf9e45af9d767f",
+      "workload_id": "B1"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-mobile_ar-b1/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-mobile_ar-b2": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "003dbdd507641bd709b545eabcb62e87e9558ba3d34444818bbdff283dceab22",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "mobile_ar",
+      "workload_hash": "d5c93de95d7e6afcff08411fd48dbcf4a9eb8d071172c38f6f0a460ca4b22e1c",
+      "workload_id": "B2"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-mobile_ar-b2/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-mobile_ar-b3": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "003dbdd507641bd709b545eabcb62e87e9558ba3d34444818bbdff283dceab22",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "mobile_ar",
+      "workload_hash": "577b2ef014b8e4611ea80cb3d5496c016db0b85826249fc8aba0032bd7f1c7bb",
+      "workload_id": "B3"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-mobile_ar-b3/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-mobile_ar-b4": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "003dbdd507641bd709b545eabcb62e87e9558ba3d34444818bbdff283dceab22",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "mobile_ar",
+      "workload_hash": "935ad8c10372e11bf2d5fe87d78aad2150532b47e62dcbe1397df45856ad3762",
+      "workload_id": "B4"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-mobile_ar-b4/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-mobile_ar-sustained": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "003dbdd507641bd709b545eabcb62e87e9558ba3d34444818bbdff283dceab22",
+        "boundary": "Continuous 300-second reference run"
+      },
+      "profile": "mobile_ar",
+      "workload_hash": "5ee97e19a1a152d35c51f306d6308b389652d51f158c58c3bbbf9e45af9d767f",
+      "workload_id": "B1"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-mobile_ar-sustained/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-workstation-b0": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "127829c5f661fd946e4ebd745e6523cebbcec9c6f0057af98ef60969326c0eef",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "workstation",
+      "workload_hash": "037f265bb386b50dfeeb1ddf96ec33485f5c79a76d6db9b4c0b92991790cbb53",
+      "workload_id": "B0"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-workstation-b0/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-workstation-b1": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "127829c5f661fd946e4ebd745e6523cebbcec9c6f0057af98ef60969326c0eef",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "workstation",
+      "workload_hash": "5ee97e19a1a152d35c51f306d6308b389652d51f158c58c3bbbf9e45af9d767f",
+      "workload_id": "B1"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-workstation-b1/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-workstation-b2": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "127829c5f661fd946e4ebd745e6523cebbcec9c6f0057af98ef60969326c0eef",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "workstation",
+      "workload_hash": "d5c93de95d7e6afcff08411fd48dbcf4a9eb8d071172c38f6f0a460ca4b22e1c",
+      "workload_id": "B2"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-workstation-b2/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-workstation-b3": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "127829c5f661fd946e4ebd745e6523cebbcec9c6f0057af98ef60969326c0eef",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "workstation",
+      "workload_hash": "577b2ef014b8e4611ea80cb3d5496c016db0b85826249fc8aba0032bd7f1c7bb",
+      "workload_id": "B3"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-workstation-b3/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-workstation-b4": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "127829c5f661fd946e4ebd745e6523cebbcec9c6f0057af98ef60969326c0eef",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "workstation",
+      "workload_hash": "935ad8c10372e11bf2d5fe87d78aad2150532b47e62dcbe1397df45856ad3762",
+      "workload_id": "B4"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-workstation-b4/capture.json"
+    ]
+  },
+  "w04-anza_borrego_01-workstation-sustained": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "127829c5f661fd946e4ebd745e6523cebbcec9c6f0057af98ef60969326c0eef",
+        "boundary": "Continuous 300-second reference run"
+      },
+      "profile": "workstation",
+      "workload_hash": "935ad8c10372e11bf2d5fe87d78aad2150532b47e62dcbe1397df45856ad3762",
+      "workload_id": "B4"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-anza_borrego_01-workstation-sustained/capture.json"
+    ]
+  },
+  "w04-cold-warm": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "d0de5d30d23381a860472b4600763e4f7adc0ec1bcc7742d3bb2ba3aa147ee73",
+      "environment": {
+        "browser": null,
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": null,
+        "power_state": null,
+        "refresh_hz": null,
+        "renderer": "offline build pipeline",
+        "viewport": null,
+        "visibility": null
+      },
+      "measurement_scope": {
+        "boundary": "Exact source build and validation, five cold/warm pairs"
+      },
+      "profile": "all-profiles",
+      "workload_hash": "f142fa4ace3a610f866aef89f5e95240a585c289a02c02f236b2088e044e1c4f",
+      "workload_id": "five-paired-cold-warm-builds"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-cold-warm/pipeline-iteration.json"
+    ]
+  },
+  "w04-st_helens_01-integrated_laptop-b0": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "61914b5a73ec70395e4efc8732c13f3f5996236c0d60c1b0a34de11e8bd51221",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "integrated_laptop",
+      "workload_hash": "037f265bb386b50dfeeb1ddf96ec33485f5c79a76d6db9b4c0b92991790cbb53",
+      "workload_id": "B0"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-integrated_laptop-b0/capture.json"
+    ]
+  },
+  "w04-st_helens_01-integrated_laptop-b1": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "61914b5a73ec70395e4efc8732c13f3f5996236c0d60c1b0a34de11e8bd51221",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "integrated_laptop",
+      "workload_hash": "5ee97e19a1a152d35c51f306d6308b389652d51f158c58c3bbbf9e45af9d767f",
+      "workload_id": "B1"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-integrated_laptop-b1/capture.json"
+    ]
+  },
+  "w04-st_helens_01-integrated_laptop-b2": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "61914b5a73ec70395e4efc8732c13f3f5996236c0d60c1b0a34de11e8bd51221",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "integrated_laptop",
+      "workload_hash": "d5c93de95d7e6afcff08411fd48dbcf4a9eb8d071172c38f6f0a460ca4b22e1c",
+      "workload_id": "B2"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-integrated_laptop-b2/capture.json"
+    ]
+  },
+  "w04-st_helens_01-integrated_laptop-b3": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "61914b5a73ec70395e4efc8732c13f3f5996236c0d60c1b0a34de11e8bd51221",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "integrated_laptop",
+      "workload_hash": "577b2ef014b8e4611ea80cb3d5496c016db0b85826249fc8aba0032bd7f1c7bb",
+      "workload_id": "B3"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-integrated_laptop-b3/capture.json"
+    ]
+  },
+  "w04-st_helens_01-integrated_laptop-b4": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "61914b5a73ec70395e4efc8732c13f3f5996236c0d60c1b0a34de11e8bd51221",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "integrated_laptop",
+      "workload_hash": "935ad8c10372e11bf2d5fe87d78aad2150532b47e62dcbe1397df45856ad3762",
+      "workload_id": "B4"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-integrated_laptop-b4/capture.json"
+    ]
+  },
+  "w04-st_helens_01-integrated_laptop-sustained": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "61914b5a73ec70395e4efc8732c13f3f5996236c0d60c1b0a34de11e8bd51221",
+        "boundary": "Continuous 300-second reference run"
+      },
+      "profile": "integrated_laptop",
+      "workload_hash": "d5c93de95d7e6afcff08411fd48dbcf4a9eb8d071172c38f6f0a460ca4b22e1c",
+      "workload_id": "B2"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-integrated_laptop-sustained/capture.json"
+    ]
+  },
+  "w04-st_helens_01-mobile_ar-b0": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "d96e9c255a71ccd0ff0fef5343ca088a52a382aa17d25039c4575bcb1b04b738",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "mobile_ar",
+      "workload_hash": "037f265bb386b50dfeeb1ddf96ec33485f5c79a76d6db9b4c0b92991790cbb53",
+      "workload_id": "B0"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-mobile_ar-b0/capture.json"
+    ]
+  },
+  "w04-st_helens_01-mobile_ar-b1": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "d96e9c255a71ccd0ff0fef5343ca088a52a382aa17d25039c4575bcb1b04b738",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "mobile_ar",
+      "workload_hash": "5ee97e19a1a152d35c51f306d6308b389652d51f158c58c3bbbf9e45af9d767f",
+      "workload_id": "B1"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-mobile_ar-b1/capture.json"
+    ]
+  },
+  "w04-st_helens_01-mobile_ar-b2": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "d96e9c255a71ccd0ff0fef5343ca088a52a382aa17d25039c4575bcb1b04b738",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "mobile_ar",
+      "workload_hash": "d5c93de95d7e6afcff08411fd48dbcf4a9eb8d071172c38f6f0a460ca4b22e1c",
+      "workload_id": "B2"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-mobile_ar-b2/capture.json"
+    ]
+  },
+  "w04-st_helens_01-mobile_ar-b3": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "d96e9c255a71ccd0ff0fef5343ca088a52a382aa17d25039c4575bcb1b04b738",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "mobile_ar",
+      "workload_hash": "577b2ef014b8e4611ea80cb3d5496c016db0b85826249fc8aba0032bd7f1c7bb",
+      "workload_id": "B3"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-mobile_ar-b3/capture.json"
+    ]
+  },
+  "w04-st_helens_01-mobile_ar-b4": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "d96e9c255a71ccd0ff0fef5343ca088a52a382aa17d25039c4575bcb1b04b738",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "mobile_ar",
+      "workload_hash": "935ad8c10372e11bf2d5fe87d78aad2150532b47e62dcbe1397df45856ad3762",
+      "workload_id": "B4"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-mobile_ar-b4/capture.json"
+    ]
+  },
+  "w04-st_helens_01-mobile_ar-sustained": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "d96e9c255a71ccd0ff0fef5343ca088a52a382aa17d25039c4575bcb1b04b738",
+        "boundary": "Continuous 300-second reference run"
+      },
+      "profile": "mobile_ar",
+      "workload_hash": "5ee97e19a1a152d35c51f306d6308b389652d51f158c58c3bbbf9e45af9d767f",
+      "workload_id": "B1"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-mobile_ar-sustained/capture.json"
+    ]
+  },
+  "w04-st_helens_01-workstation-b0": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "492b13583690772eac34e5ce9a9c6b7b7814d97bc6068ccf9e7c07eb4590381a",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "workstation",
+      "workload_hash": "037f265bb386b50dfeeb1ddf96ec33485f5c79a76d6db9b4c0b92991790cbb53",
+      "workload_id": "B0"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-workstation-b0/capture.json"
+    ]
+  },
+  "w04-st_helens_01-workstation-b1": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "492b13583690772eac34e5ce9a9c6b7b7814d97bc6068ccf9e7c07eb4590381a",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "workstation",
+      "workload_hash": "5ee97e19a1a152d35c51f306d6308b389652d51f158c58c3bbbf9e45af9d767f",
+      "workload_id": "B1"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-workstation-b1/capture.json"
+    ]
+  },
+  "w04-st_helens_01-workstation-b2": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "492b13583690772eac34e5ce9a9c6b7b7814d97bc6068ccf9e7c07eb4590381a",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "workstation",
+      "workload_hash": "d5c93de95d7e6afcff08411fd48dbcf4a9eb8d071172c38f6f0a460ca4b22e1c",
+      "workload_id": "B2"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-workstation-b2/capture.json"
+    ]
+  },
+  "w04-st_helens_01-workstation-b3": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "492b13583690772eac34e5ce9a9c6b7b7814d97bc6068ccf9e7c07eb4590381a",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "workstation",
+      "workload_hash": "577b2ef014b8e4611ea80cb3d5496c016db0b85826249fc8aba0032bd7f1c7bb",
+      "workload_id": "B3"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-workstation-b3/capture.json"
+    ]
+  },
+  "w04-st_helens_01-workstation-b4": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "492b13583690772eac34e5ce9a9c6b7b7814d97bc6068ccf9e7c07eb4590381a",
+        "boundary": "600 contiguous reference frame intervals"
+      },
+      "profile": "workstation",
+      "workload_hash": "935ad8c10372e11bf2d5fe87d78aad2150532b47e62dcbe1397df45856ad3762",
+      "workload_id": "B4"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-workstation-b4/capture.json"
+    ]
+  },
+  "w04-st_helens_01-workstation-sustained": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "ef97283dc078207c633b7e9b5d4c4fd6737c55482f59aa180681fc2bd74df9ec",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": "supported",
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "492b13583690772eac34e5ce9a9c6b7b7814d97bc6068ccf9e7c07eb4590381a",
+        "boundary": "Continuous 300-second reference run"
+      },
+      "profile": "workstation",
+      "workload_hash": "5ee97e19a1a152d35c51f306d6308b389652d51f158c58c3bbbf9e45af9d767f",
+      "workload_id": "B1"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-st_helens_01-workstation-sustained/capture.json"
+    ]
+  },
+  "w04-switching-streaming": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "e4f1c639a1872981c8c7b161cd3974069cf9edf865b753892b38b158de1214ab",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local software browser",
+        "gpu_timing": null,
+        "power_state": null,
+        "refresh_hz": null,
+        "renderer": "software WebGL",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": null
+      },
+      "measurement_scope": {
+        "boundary": "Separate software camera movement, rapid switch, debug and 20-cycle resource scope"
+      },
+      "profile": "workstation",
+      "workload_hash": "72a7d4e99444bf7c453489a4484dceeea911441c63466ed99f8ff0c99e6175a4",
+      "workload_id": "interactive-streaming-and-disposal"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/samples/w04-switching-streaming/resource-disposal.json",
+      "evidence/samples/w04-switching-streaming/streaming-diagnostics.json"
+    ]
+  },
+  "w05-blender": {
+    "context": {
+      "aoi": "project-wide",
+      "checker_hash": "11d006fe511c43609c4aaf33a8afb8000354a93ec5310c2a19859ce16b1ff0ea",
+      "environment": {
+        "browser": null,
+        "device": null,
+        "gpu_timing": null,
+        "power_state": null,
+        "refresh_hz": null,
+        "renderer": "Native Blender and software-rendered technical art review",
+        "viewport": null,
+        "visibility": null
+      },
+      "measurement_scope": {
+        "boundary": "Native ENT-03 repair and export plus fixed candidate terrain and studio image review"
+      },
+      "profile": "multiple-contexts",
+      "workload_hash": "c96c5dc4b17cddbfe4224d1eccfc61058a9e325a31861fb275baf084e7c19a0f",
+      "workload_id": "w05-blender"
+    },
+    "extension_sha256": "6b1044df9bba8b40d9ab4ee740bf3c797ecb3526948c0637ebe8fee96586eb64",
+    "kind": "agent_visual_review",
+    "required_artifacts": [
+      "evidence/images/art-anza_borrego_01-integrated_laptop.png",
+      "evidence/images/art-anza_borrego_01-mobile_ar.png",
+      "evidence/images/art-anza_borrego_01-workstation.png",
+      "evidence/images/art-class-wall-before.png",
+      "evidence/images/art-ent_generator_portable_a.png",
+      "evidence/images/art-ent_scan_avocado_a.png",
+      "evidence/images/art-st_helens_01-integrated_laptop.png",
+      "evidence/images/art-st_helens_01-mobile_ar.png",
+      "evidence/images/art-st_helens_01-workstation.png",
+      "evidence/images/blender-exported.png",
+      "evidence/images/blender-scale-corrected.png",
+      "evidence/images/blender-selected-and-framed.png",
+      "evidence/images/blender-source-opened.png",
+      "evidence/images/blender-validation-failed.png",
+      "evidence/images/blender-validation-passed.png",
+      "evidence/native/blender.json",
+      "evidence/samples/art-review.json"
+    ]
+  },
+  "w06-reference-web": {
+    "context": {
+      "aoi": "project-wide",
+      "checker_hash": "0f050ae8b0a904cc2c5dcdf16d03796b90d11646ac71b89587b5dfd1947668ce",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": null,
+        "power_state": null,
+        "refresh_hz": null,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1.0000000521540642,
+          "height_px": 760,
+          "width_px": 1280
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "boundary": "Exact linked Unity Web player on named reference desktop and matched source-derived views"
+      },
+      "profile": "multiple-contexts",
+      "workload_hash": "26c2dd2d23c3cd316ffc2d45f326fe3e598ed6dcfdedb4967c3f349d9bf828f1",
+      "workload_id": "w06-reference-web"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/images/anza-borrego-01-class-browser.png",
+      "evidence/images/anza-borrego-01-class-unity.png",
+      "evidence/images/anza-borrego-01-terrain-browser.png",
+      "evidence/images/anza-borrego-01-terrain-unity.png",
+      "evidence/images/generator-studio-browser.png",
+      "evidence/images/generator-studio-unity.png",
+      "evidence/images/st-helens-01-class-browser.png",
+      "evidence/images/st-helens-01-class-unity.png",
+      "evidence/images/st-helens-01-terrain-browser.png",
+      "evidence/images/st-helens-01-terrain-unity.png",
+      "evidence/samples/w06-reference-web/web-smoke.json"
+    ]
+  },
+  "w07-lifecycle": {
+    "context": {
+      "aoi": "project-wide",
+      "checker_hash": "506e73ca224c7ce6caa31dfd7be1717e07aa1c0bada5e3bdda136dbb62dbc05e",
+      "environment": {
+        "browser": null,
+        "device": null,
+        "gpu_timing": null,
+        "power_state": null,
+        "refresh_hz": null,
+        "renderer": "Asset lifecycle command-line checker",
+        "viewport": null,
+        "visibility": null
+      },
+      "measurement_scope": {
+        "boundary": "Actual local asset lifecycle command-line checker execution"
+      },
+      "profile": "portable-asset-workflow",
+      "workload_hash": "9245f7b67653b30ceec62fbeb3c546fc23883cab0ec343de2997794c767099d7",
+      "workload_id": "w07-lifecycle"
+    },
+    "kind": "deterministic_check",
+    "native_checker_sha256": "942d213b94ec8cd0a42f30b43c20df47aef3cd39df483bc0f3ad85cd43603341",
+    "required_artifacts": [
+      "evidence/native/lifecycle.json"
+    ]
+  },
+  "w08-p4": {
+    "context": {
+      "aoi": "project-wide",
+      "checker_hash": "506e73ca224c7ce6caa31dfd7be1717e07aa1c0bada5e3bdda136dbb62dbc05e",
+      "environment": {
+        "browser": null,
+        "device": null,
+        "gpu_timing": null,
+        "power_state": null,
+        "refresh_hz": null,
+        "renderer": "Loopback Perforce server and two synthetic command-line clients",
+        "viewport": null,
+        "visibility": null
+      },
+      "measurement_scope": {
+        "boundary": "Actual local loopback perforce server and two synthetic command-line clients execution"
+      },
+      "profile": "portable-asset-workflow",
+      "workload_hash": "2867b87b73a1b84cd69a1e549fb1cca19f1e40aa7a9fe0c60c9664d256a97a5a",
+      "workload_id": "w08-p4"
+    },
+    "kind": "deterministic_check",
+    "native_checker_sha256": "92c957886e45afc85b59d54f746db83a61523cf4b31070024c9041134042c7d6",
+    "required_artifacts": [
+      "evidence/native/p4.json"
+    ]
+  },
+  "w10-candidate-tasks": {
+    "context": {
+      "aoi": "both-hosted-aois",
+      "checker_hash": "c800f4f58e51a1ab43f0af6eaba7c4ef1fb2838c3641d6e9d91490114d5fca33",
+      "environment": {
+        "browser": null,
+        "device": null,
+        "gpu_timing": null,
+        "power_state": null,
+        "refresh_hz": null,
+        "renderer": "Stable-browser functional matrix; renderer hardware unqualified",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 900,
+          "width_px": 1440
+        },
+        "visibility": null
+      },
+      "measurement_scope": {
+        "boundary": "Frozen-runtime T01/T03/T06/T11 browser tasks before supplemental release verification",
+        "view_assumptions": {
+          "chrome_version": "158.0.8127.89",
+          "edge_version": "158.0.4370.45",
+          "firefox_version": "161.0.1"
+        }
+      },
+      "profile": "multiple-rendered-budgets",
+      "workload_hash": "780de24163f050e0f36514f557c9f0912023ab9daaca0021d5d36f364121d5b0",
+      "workload_id": "w10e3-frozen-runtime-tasks"
+    },
+    "kind": "deterministic_check",
+    "required_artifacts": [
+      "evidence/samples/experience/frozen-runtime-tasks.json"
+    ]
+  },
+  "w10-startup-anza_borrego_01": {
+    "context": {
+      "aoi": "anza_borrego_01",
+      "checker_hash": "1baaf0d446c2fb13c46f734c16af6485a6908203e58a38a526edf0b4a80edb1c",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": null,
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "56e02ab7e8e71bf8c7fa26847176a1b353bf2b92fec63ba6c172922f1e3e3848",
+        "boundary": "Cold navigation through the first usable terrain presentation"
+      },
+      "profile": "workstation",
+      "workload_hash": "af8e5a5c0693b4b3baa69998bd7a605f31ed3900cdc97c13d5f926c5cc4c0d6e",
+      "workload_id": "initial-terrain-workbench"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/native/startup.json"
+    ]
+  },
+  "w10-startup-st_helens_01": {
+    "context": {
+      "aoi": "st_helens_01",
+      "checker_hash": "1baaf0d446c2fb13c46f734c16af6485a6908203e58a38a526edf0b4a80edb1c",
+      "environment": {
+        "browser": {
+          "name": "Chromium",
+          "version": "159.0.8154.6"
+        },
+        "device": "Local Windows RTX 4090 reference desktop",
+        "gpu_timing": null,
+        "power_state": null,
+        "refresh_hz": 60,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": {
+          "dpr": 1,
+          "height_px": 1080,
+          "width_px": 1920
+        },
+        "visibility": "visible"
+      },
+      "measurement_scope": {
+        "active_surface_id": "b0210ec9f26e4188bb730a81bef2220b81586fad095da9a1b5fea6c02f2a6676",
+        "boundary": "Cold navigation through the first usable terrain presentation"
+      },
+      "profile": "workstation",
+      "workload_hash": "af8e5a5c0693b4b3baa69998bd7a605f31ed3900cdc97c13d5f926c5cc4c0d6e",
+      "workload_id": "initial-terrain-workbench"
+    },
+    "kind": "measured",
+    "required_artifacts": [
+      "evidence/native/startup.json"
+    ]
+  },
+  "w11-media": {
+    "context": {
+      "aoi": "project-wide",
+      "checker_hash": "f89fec3455aeadd8075dee67108b5eedb44ecce4c1974f740f12d1fbf10f01e1",
+      "environment": {
+        "browser": null,
+        "device": null,
+        "gpu_timing": null,
+        "power_state": null,
+        "refresh_hz": null,
+        "renderer": "Encoded media and native stable-browser playback",
+        "viewport": null,
+        "visibility": null
+      },
+      "measurement_scope": {
+        "boundary": "Exact silent walkthrough, semantic captions and observed same-origin playback",
+        "view_assumptions": {
+          "chrome_version": "158.0.8127.89",
+          "edge_version": "158.0.4370.45",
+          "firefox_version": "161.0.1"
+        }
+      },
+      "profile": "multiple-contexts",
+      "workload_hash": "df441384208c3230b55f8cf8ef1744ed3161a151c891b8f39c4d634d4abb81a2",
+      "workload_id": "w11-media"
+    },
+    "kind": "agent_visual_review",
+    "required_artifacts": [
+      "evidence/native/captions-evidence.json",
+      "evidence/native/playback.json",
+      "media/captions.vtt",
+      "media/capture.json",
+      "media/chapters.json",
+      "media/poster.jpg",
+      "media/transcript.html",
+      "media/walkthrough.mp4"
+    ]
+  },
+  "w12-privacy": {
+    "context": {
+      "aoi": "project-wide",
+      "checker_hash": "c34d3c4f676b50a7f7555455c4c5858e89e058bece8b80dc8a681c4a18fe3091",
+      "environment": {
+        "browser": null,
+        "device": null,
+        "gpu_timing": null,
+        "power_state": null,
+        "refresh_hz": null,
+        "renderer": "Decoded media and published raster image review",
+        "viewport": null,
+        "visibility": null
+      },
+      "measurement_scope": {
+        "boundary": "Attributed privacy and readability review of every decoded interval and all published images"
+      },
+      "profile": "multiple-contexts",
+      "workload_hash": "0fe67115096fc7fb5d74b95de8df21facd6e774b965a63558659f6d8e629aac2",
+      "workload_id": "w12-privacy"
+    },
+    "kind": "agent_visual_review",
+    "required_artifacts": [
+      "evidence/native/privacy.json"
+    ]
+  }
+}
