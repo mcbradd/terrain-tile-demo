@@ -1,0 +1,1 @@
+{"capturedAt": "2026-12-04T19:17:07Z", "contentId": null, "outcome": "failed", "releaseId": null, "runUrl": "https://github.com/mcbradd/terrain-tile-demo/actions/runs/47402769340", "sequence": 13313, "sourceCommit": "0e2f5ccb63ac12f26d25654a67bad1aff49c3818", "stages": [{"name": "intake", "outcome": "succeeded"}, {"name": "verify_finalize", "outcome": "skipped"}], "version": 1}
