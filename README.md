@@ -11,8 +11,12 @@ I built a browser-based terrain workbench to make the decisions behind a real-ti
 Open **Quick guide** for four steps you can take at your own pace, or explore the terrain directly.
 
 1. **Pick a place.** Start in Anza-Borrego, then switch to Mount St. Helens. Open the source details to see where the elevation came from and how it was prepared.
-2. **Change the budget.** Compare profiles and look at terrain detail and reported geometric error. Each profile defines a target budget.
+2. **Change the budget.** Compare profiles and look at terrain detail and reported geometric error. Each profile defines a target budget. In **Layers → Asset display scale**, choose **1×** for real-world proportions to the terrain or magnify all props together.
 3. **Inspect a prop.** Open the asset library and compare the generator's levels of detail. The same asset family is used in the scene.
+
+### Scale on the table
+
+Each terrain area spans 10.24 km and uses a 1:8,000 map scale. A 5 m truck is 0.625 mm long at 1× on the model. At the 40× overview setting it reads as 25 mm, alongside a 1.36 m quadrotor at 6.8 mm and a 3.1 m water tank at 15.5 mm tall. A shared multiplier preserves the proportions between those models. The terrain relief and the quadrotor's visual hover cue have separate scales.
 
 ### What I built
 

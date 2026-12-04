@@ -4,7 +4,7 @@
 
 - I wrote the specification and directed AI coding agents through implementation and verification.
 - I set the look values for the workbench.
-- My prop library includes seven field equipment meshes made from original agent-generated reference images with Tripo Studio Smart Mesh P2.0 and PBR texturing. Blender supplies the editable sources, normalized portable atlases, and all three LODs. Top-facing surfaces of the four scene assets have a matte finish. The processed scan uses ambientCG's 3D Avocado 001 under CC0 1.0. Its source digest, units and processing role are recorded in the asset descriptor. [Asset licenses](../DATA_LICENSE.md).
+- My prop library includes seven field equipment meshes made from original agent-generated reference images with Tripo Studio Smart Mesh P2.0 and PBR texturing. Blender supplies the editable sources, normalized portable atlases, and all three LODs. The truck, mast, quadrotor, and generator have matte top-facing surfaces. The processed scan uses ambientCG's 3D Avocado 001 under CC0 1.0. Its source digest, units and processing role are recorded in the asset descriptor. [Asset licenses](../DATA_LICENSE.md).
 - Elevation data: U.S. Geological Survey, 3D Elevation Program, 1/3 arc-second DEM. Source URLs, retrieval time, and SHA-256 are in `data/source/`.
 - Stream lines: U.S. Geological Survey, National Hydrography Dataset, public domain (D-26). The query URL, retrieval time, and SHA-256 are in `data/source/<aoi>_streams.json`.
 - The replay track is synthetic. I use a fixed seed in the `layers` stage so it can be reproduced.

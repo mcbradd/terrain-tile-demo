@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import {launchStableBrowser} from './stable_browser.mjs';
+
+const [target] = process.argv.slice(2);
+if (!target) throw new Error('Usage: node tools/release/smoke_asset_scale.mjs <site-base-url>');
+const base = new URL(target.endsWith('/') ? target : target + '/');
+const profiles = [
+  {name:'desktop',viewport:{width:1440,height:900},profile:'workstation',next:'mobile_ar'},
+  {name:'compact',viewport:{width:390,height:844},profile:'mobile_ar',next:'integrated_laptop',hasTouch:true},
+];
+const aois = ['anza_borrego_01','st_helens_01'];
+const minimumSceneAssets = [
+  'ent_vehicle_wheeled_a','ent_uas_quad_a','ent_mast_comms_a','ent_generator_portable_a','ent_tank_water_a',
+];
+
+async function waitForTerrain(page,aoi,profile) {
+  await page.waitForFunction(({aoi,profile}) => {
+    const app = window.tilepipe;
+    const state = app?.workbench?.getState();
+    return state?.contextRequest.status === 'ready' && state.renderedContext?.coverage === 'settled' &&
+      state.renderedContext.aoi === aoi && state.renderedContext.contentProfile === profile &&
+      state.renderedContext.activeSurfaceId === app.frameSurface?.id;
+  },{aoi,profile},{timeout:60000});
+}
+
+async function readTransforms(page) {
+  return page.evaluate(() => {
+    const app = window.tilepipe;
+    const {entityGroup} = app.rendererResources();
+    const meshes = entityGroup.children.filter(mesh => mesh.isInstancedMesh && mesh.name.startsWith('ent_') && mesh.visible);
+    const entities = Object.fromEntries(meshes.map(mesh => {
+      const {array,count} = mesh.instanceMatrix;
+      return [mesh.name,Array.from({length:count},(_,index) => {
+        const offset = index * 16;
+        return {
+          scale:[0,4,8].map(column => Math.hypot(...array.slice(offset+column,offset+column+3))),
+          origin:[...array.slice(offset+12,offset+15)],
+        };
+      })];
+    }));
+    return {tableScale:app.tile.table.scale,entities};
+  });
+}
+
+function verifyTransforms(snapshot,multiplier) {
+  assert.equal(snapshot.tableScale,8000);
+  for (const id of minimumSceneAssets) assert.ok(snapshot.entities[id]?.length,`Missing visible instance mesh ${id}`);
+  for (const [id,instances] of Object.entries(snapshot.entities)) {
+    for (const {scale,origin} of instances) {
+      assert.ok(origin.every(Number.isFinite),`${id} instance origin is finite`);
+      for (const axis of scale) {
+        const actual = axis*snapshot.tableScale;
+        assert.ok(Math.abs(actual-multiplier)<1e-4,`${id} axis scale ${actual} should equal ${multiplier}×`);
+      }
+    }
+  }
+}
+
+function verifyUnmoved(before,after) {
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(after.entities).map(([id,rows]) => [id,rows.map(row => row.origin)])),
+    Object.fromEntries(Object.entries(before.entities).map(([id,rows]) => [id,rows.map(row => row.origin)])),
+    'Changing asset display scale must preserve every world placement',
+  );
+}
+
+async function openControls(page) {
+  const scale = page.getByLabel('Asset display scale',{exact:true});
+  if (!await scale.isVisible()) await page.getByRole('button',{name:'Layers',exact:true}).click();
+  await scale.waitFor({state:'visible'});
+  return scale;
+}
+
+async function waitForMultiplier(page,multiplier) {
+  await page.waitForFunction(multiplier => {
+    const app = window.tilepipe;
+    const truck = app?.rendererResources().entityGroup.children.find(mesh => mesh.name === 'ent_vehicle_wheeled_a');
+    return truck?.visible && Math.abs(Math.hypot(...truck.instanceMatrix.array.slice(0,3))*app.tile.table.scale-multiplier)<1e-4;
+  },multiplier);
+}
+
+const browser = await launchStableBrowser('chrome',{software:true,warp:process.platform === 'win32'});
+try {
+  for (const {name,viewport,profile,next,hasTouch} of profiles) {
+    for (const aoi of aois) {
+      const page = await browser.newPage({viewport,hasTouch,deviceScaleFactor:1,reducedMotion:'reduce'});
+      try {
+        const url = new URL(base);
+        url.search = new URLSearchParams({aoi,profile}).toString();
+        assert.ok((await page.goto(url.href)).ok());
+        await waitForTerrain(page,aoi,profile);
+        const scale = await openControls(page);
+        assert.equal(await scale.inputValue(),'40');
+        assert.deepEqual(await scale.locator('option').evaluateAll(options => options.map(option => option.value)),['1','20','40','80']);
+        const baseline = await readTransforms(page);
+        verifyTransforms(baseline,40);
+        for (const multiplier of [80,20,1,40]) {
+          await scale.selectOption(String(multiplier));
+          await waitForMultiplier(page,multiplier);
+          const current = await readTransforms(page);
+          verifyTransforms(current,multiplier);
+          verifyUnmoved(baseline,current);
+        }
+        await scale.selectOption('20');
+        await waitForMultiplier(page,20);
+        await page.getByLabel('Content budget',{exact:true}).selectOption(next);
+        await waitForTerrain(page,aoi,next);
+        await waitForMultiplier(page,20);
+        const switched = await readTransforms(page);
+        verifyTransforms(switched,20);
+        const switchedScale = await openControls(page);
+        assert.equal(await switchedScale.inputValue(),'20');
+        await switchedScale.selectOption('1');
+        await waitForMultiplier(page,1);
+        const physical = await readTransforms(page);
+        verifyTransforms(physical,1);
+        // Terrain heights may differ across mesh LODs. A display-only change in the same profile must preserve them.
+        verifyUnmoved(switched,physical);
+        await switchedScale.selectOption('40');
+        await waitForMultiplier(page,40);
+        verifyTransforms(await readTransforms(page),40);
+        console.log(`PASS ${name} ${aoi}: ${profile}→${next}, ${Object.keys(switched.entities).length} instance groups`);
+      } finally {
+        await page.close();
+      }
+    }
+  }
+} finally {
+  await browser.close();
+}
+

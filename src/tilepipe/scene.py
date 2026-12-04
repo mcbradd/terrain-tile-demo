@@ -9,7 +9,7 @@ from tilepipe.config import GuardError, RuleFailure
 
 PLACEMENT_COUNTS = {
     "ent_vehicle_wheeled_a": 8, "ent_mast_comms_a": 8, "ent_uas_quad_a": 8,
-    "ent_generator_portable_a": 1,
+    "ent_generator_portable_a": 1, "ent_tank_water_a": 1,
 }
 ENTITIES = tuple(PLACEMENT_COUNTS)
 MIN_SPACING_M, MAX_DRAWS, EDGE_CELLS = 400.0, 10_000, 30

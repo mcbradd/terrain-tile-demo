@@ -275,6 +275,17 @@
       "hover_table_m": 0.0,
       "x": 8825.0,
       "z": 7875.0
+    },
+    {
+      "cell": [
+        88,
+        892
+      ],
+      "entity": "ent_tank_water_a",
+      "heading_deg": 234,
+      "hover_table_m": 0.0,
+      "x": 8925.0,
+      "z": 885.0
     }
   ],
   "schema": 1

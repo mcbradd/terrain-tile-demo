@@ -34,7 +34,7 @@ function defaultPage(task, label, body) {
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
   name = 'Terrain workbench', compactName = name, sceneDescription = '', compactSceneDescription = sceneDescription,
   sourceLabel = '', compactSourceLabel = sourceLabel, extraPages = () => ({}),
-  presentation,guideOptions,runBenchmark,loadPreview,displayHint = 'Preview · physical readability unmeasured'} = {}) {
+  presentation,guideOptions,runBenchmark,loadPreview,assetScale,displayHint = 'Preview · physical readability unmeasured'} = {}) {
   const reduce = createUiReducer(routes);
   const names = new Map(places);
   const budgets = new Map(CONTENT_BUDGETS);
@@ -375,12 +375,18 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     bridge.updateReplay?.(frame, rendered);
   });
   const diagnostics = createSceneDiagnostics(id => bridge.retryChunk?.(id,state.renderedContext),{loadAnalysis:bridge.loadAnalysis});
+  const assetScaleControl = assetScale ? selectField('Asset display scale',assetScale.options,assetScale.value,
+    value => assetScale.change(Number(value))) : null;
+  if (assetScaleControl) assetScaleControl.select.setAttribute('aria-describedby','wb-asset-scale-help');
   const panel = element('aside', {id: 'workbench-detail', class: 'wb-detail', 'aria-labelledby': panelTitle.id},
     element('header', {class: 'wb-detail-head'}, panelTitle, back),
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet, baseMap.element,
       element('section', {class: 'wb-layer-list'}, element('h2', {}, 'Layers'),
         ...[...layerRows.values()].flatMap(row => [row.element, row.note])),
-      element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'}, budget.element,comparisons.element,
+      element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'},
+        assetScaleControl ? element('div',{},assetScaleControl.element,
+          element('p',{id:'wb-asset-scale-help',class:'wb-muted'},'At 1×, props use the terrain’s map scale. Higher settings enlarge every prop equally around its placement point.')) : '',
+        budget.element,comparisons.element,
         customPresentation?.element ?? element('div', {class:'wb-views'}, preview.element,
           element('p', {class: 'wb-muted'}, displayHint)), theme.element, density.element), inspector.element,
       replayPanel.element, diagnostics.element));

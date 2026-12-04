@@ -76,12 +76,16 @@ def test_outputs_sha256_ignores_validation_json(tmp_path):
     assert (tmp_path / "outputs.sha256").read_bytes() == first
 
 
-def test_committed_scene_matches_data_when_built():
-    committed = ROOT / "scene" / f"{AOI}_scene.json"
+@pytest.mark.parametrize("aoi", ("anza_borrego_01", "st_helens_01"))
+def test_committed_scene_includes_one_grounded_water_tank(aoi):
+    committed = ROOT / "scene" / f"{aoi}_scene.json"
     assert committed.exists()
     doc = json.loads(committed.read_text(encoding="utf-8"))
-    assert len(doc["instances"]) == 25
-    assert doc["instances"][-1]["entity"] == "ent_generator_portable_a"
+    instances = doc["instances"]
+    assert len(instances) == 26
+    assert [item["entity"] for item in instances[-2:]] == ["ent_generator_portable_a", "ent_tank_water_a"]
+    assert sum(item["entity"] == "ent_tank_water_a" for item in instances) == 1
+    assert instances[-1]["hover_table_m"] == 0.0
 
 
 def test_tile_json_schema_when_built():

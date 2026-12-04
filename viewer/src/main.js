@@ -294,6 +294,7 @@ export const viewer = {
   profile: null,
   look: null,
   exaggeration: 1.5,
+  assetScale: 40,
   toggles: { contours: true, grid: true, entities: true, slope: false, scatter: false, classes: false, layers: false, state:false }, // slope: P1.5; scatter, classes: D-23; layers: D-26
   debug: 'none', // none | wireframe | lod | overdraw (P1.3)
   groundDiscEnabled: true,
@@ -496,7 +497,7 @@ export function setGroundDisc(on) {
   applyUniformsFromLook();
 }
 
-function placeInstances() {
+function placeEntityInstances() {
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
@@ -508,7 +509,8 @@ function placeInstances() {
     // yaw pi - heading points the model's +Z along the heading (13.6)
     q.setFromAxisAngle(up, Math.PI - THREE.MathUtils.degToRad(e.heading_deg));
     const p = new THREE.Vector3((e.x - half) / S, tableY(it.yTL) + e.hover_table_m, (e.z - half) / S);
-    m.compose(p, q, new THREE.Vector3(it.scale, it.scale, it.scale));
+    const scale = legacyMode ? it.tokenScale : viewer.assetScale / S;
+    m.compose(p, q, new THREE.Vector3().setScalar(scale));
     it.mesh.setMatrixAt(it.index, m);
     touched.add(it.mesh);
   }
@@ -519,8 +521,21 @@ function placeInstances() {
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
   }
+  return {S,half};
+}
+
+function placeInstances() {
+  const {S,half} = placeEntityInstances();
   scatter.place(tableY, S, half);
   layers.place(tableY, S, half);
+}
+
+const ASSET_SCALE_OPTIONS = [[1,'1× · True scale'],[20,'20×'],[40,'40× · Overview'],[80,'80×']];
+
+function setAssetScale(multiplier) {
+  if (!ASSET_SCALE_OPTIONS.some(([value]) => value === multiplier)) throw new RangeError('Invalid asset display scale');
+  viewer.assetScale = multiplier;
+  placeEntityInstances();
 }
 
 export function setExaggeration(V) {
@@ -623,8 +638,8 @@ async function loadEntities(prof, tile = viewer.tile, sceneDoc = viewer.scene, o
     };
     const b = item.meta.bbox_m;
     const dim = Math.max(...b.max.map((v, i) => v - b.min[i]));
-    const scale = item.meta.display.table_size_m / dim; // 0.025 / max(bbox dimensions)
-    entries.forEach((entry, index) => out.push({mesh, index, entry, scale, yTL:0, meta:item.meta,lod:n,
+    const tokenScale = item.meta.display.table_size_m / dim;
+    entries.forEach((entry, index) => out.push({mesh, index, entry, tokenScale, yTL:0, meta:item.meta,lod:n,
       selectionId:item.id + '-' + (entry.cell ? entry.cell.join('-') : index)}));
   }
   return out;
@@ -1911,6 +1926,7 @@ async function boot() {
     viewer.workbench = mountProductionWorkbench({
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
       resize, fit:camera.fit, view:camera.view,readScale:camera.readScale,pick:pickSceneItem, updateScene:updateWorkbenchScene,
+      assetScale:{options:ASSET_SCALE_OPTIONS,value:viewer.assetScale,change:setAssetScale},
       cancelFit:camera.cancelFit, dispose:camera.dispose,
       projectSelection:projectWorkbenchSelection,retryChunk:retryWorkbenchChunk,
       setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,attachXr:attachWorkbenchXr,

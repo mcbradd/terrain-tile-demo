@@ -70,7 +70,7 @@ def placement_problems(ctx) -> list[str]:
     bad, xz = [], []
     order = [entity for entity, count in scene.PLACEMENT_COUNTS.items() for _ in range(count)]
     if [i["entity"] for i in doc["instances"]] != order:
-        bad.append("expected eight of each legacy scene entity followed by one generator")
+        bad.append("scene instances differ from the declared entity counts or placement order")
     if tuple(common.tile(ctx)["entities"]) != scene.ENTITIES:
         bad.append("manifest entity list differs from the declared scene asset order")
     max_dim = min(profile["budget"]["max_texture_dim"] for profile in ctx.profiles.values())
