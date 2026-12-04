@@ -34,7 +34,7 @@ export const settled = page => page.waitForFunction(() => {
   const state = renderer?.workbench?.getState();
   return state?.contextRequest.status === 'ready' && state.renderedContext?.coverage === 'settled' &&
     renderer.frameSurface?.id === state.renderedContext.activeSurfaceId;
-},{},{timeout:15000});
+},{},{polling:100,timeout:process.env.TERRAIN_HOSTED_CANDIDATE === '1' ? 40000 : 15000});
 const held = () => {
   let release;
   const promise = new Promise(resolve => {release=resolve;});

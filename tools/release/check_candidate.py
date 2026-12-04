@@ -21,6 +21,7 @@ from tilepipe.release_privacy import scan_candidate
 from tilepipe.release_server import candidate_server
 from tilepipe.release_startup import check_startup
 from tools.release.check_geometry import check_geometry
+from tools.release.check_hosted_experience import check_hosted_experience
 from tools.release.check_measurements import check_measurements
 from tools.release.live_experience import verify_fit_motion, verify_ui_timing
 
@@ -58,7 +59,7 @@ def core_browser(viewer_base, scratch):
 
 
 def check_candidate(candidate, source_inputs, witness, roles, policy, scratch, *, source_commit,
-                    project_base="/terrain-tile-demo/", api=None):
+                    project_base="/terrain-tile-demo/", api=None, experience_shards=None):
     """No mutation of candidate bytes; no missing producer or unavailable gate is a pass."""
     from tools.release.check_unity import check_unity
     from tilepipe.release_experience import check_experience, check_frozen_task_observation
@@ -100,9 +101,14 @@ def check_candidate(candidate, source_inputs, witness, roles, policy, scratch, *
         results["unity"] = passed(check_unity(candidate, witness, paths, roles, unity, viewer_base=viewer_base), "Unity")
         experience = scratch / "experience"
         experience.mkdir()
-        results["experience"] = passed(check_experience(candidate, viewer_base, experience, **identity,
-            content_manifest_sha256=witness["content_manifest_sha256"],
-            browser_versions=policy["experience"]["browser_versions"]), "Candidate experience")
+        experience_identity = {**identity, "content_manifest_sha256": witness["content_manifest_sha256"],
+                               "browser_versions": policy["experience"]["browser_versions"]}
+        if experience_shards is None:
+            observed = check_experience(candidate, viewer_base, experience, **experience_identity)
+        else:
+            observed = check_hosted_experience(candidate, experience_shards, experience, **experience_identity,
+                                               finalization_source_sha=source_commit)
+        results["experience"] = passed(observed, "Candidate experience")
         if results["experience"].get("scopes", {}).get("temporal_streaming") != "pass":
             raise ReleaseError("Temporal failure and bounded streaming checks are incomplete")
         smoke_versions = scratch / "smoke-browser-versions.json"
@@ -165,6 +171,7 @@ def main():
     for name in ("candidate", "source-inputs", "freeze-receipt", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--source-commit", required=True)
+    parser.add_argument("--experience-shards", type=Path)
     parser.add_argument("--project-base", default="/terrain-tile-demo/")
     args = parser.parse_args()
     if args.out.resolve().is_relative_to(args.candidate.resolve()):
@@ -175,7 +182,8 @@ def main():
     diagnostics = args.out.parent / "details"
     diagnostics.mkdir()
     result = check_candidate(args.candidate, args.source_inputs, parse_json(args.freeze_receipt.read_bytes()),
-        roles, policy, diagnostics, source_commit=args.source_commit, project_base=args.project_base)
+        roles, policy, diagnostics, source_commit=args.source_commit, project_base=args.project_base,
+        experience_shards=args.experience_shards)
     with args.out.open("xb") as stream:
         stream.write(canonical_bytes(result))
 

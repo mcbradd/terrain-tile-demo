@@ -18,6 +18,7 @@ const {values} = parseArgs({options:{
   story:{type:'string',default:'W10E.3'},
   sample:{type:'boolean'},list:{type:'boolean'},screenshots:{type:'boolean'},
   candidate:{type:'string'},'content-manifest-sha256':{type:'string'},'source-sha':{type:'string'},'browser-versions':{type:'string'},
+  'browser-shard':{type:'string'},'release-manifest-sha256':{type:'string'},
   'release-id':{type:'string'},generation:{type:'string'},transition:{type:'string'},'case-shard':{type:'string'},fixture:{type:'boolean'},
 }});
 const frozenOnly = values.mode === 'frozen-runtime';
@@ -53,7 +54,10 @@ const expected = matrix(STABLE_BROWSERS,layouts).filter(row => !frozenOnly || CO
     return live && scenario ? {...row,id:row.id+':'+scenario,scenario} : row;
   });
 const shardOf = row => row.variant ? [row.browser,row.variant.id,row.variant.pointer].join(':') : row.id;
-const selected = expected.filter(row => !values['case-shard'] || shardOf(row) === values['case-shard']);
+const browserShard = values['browser-shard'];
+const releaseManifestSha256 = values['release-manifest-sha256'];
+const selected = expected.filter(row => (!values['case-shard'] || shardOf(row) === values['case-shard']) &&
+  (browserShard === undefined || row.browser === browserShard));
 const inventory = {schema:1,phase,story:'W10E.3',cases:expected};
 if (values.list) {
   console.log(JSON.stringify(inventory,null,2));
@@ -62,6 +66,15 @@ if (values.list) {
 
 const artifactDir = resolve(values.out);
 const fullCandidate = values.candidate !== undefined;
+if (browserShard !== undefined) {
+  if (values.mode !== 'candidate' || !fullCandidate || !STABLE_BROWSERS.includes(browserShard) ||
+      !digest(releaseManifestSha256) || !selected.length ||
+      base.protocol !== 'http:' || base.hostname !== '127.0.0.1') {
+    throw new Error('A browser shard requires a stable browser and an exact sealed candidate served on loopback.');
+  }
+} else if (releaseManifestSha256 !== undefined) {
+  throw new Error('The sealed manifest digest belongs to a candidate browser shard.');
+}
 if ((live && (!fullCandidate || !digest(values['release-id']) || !values['case-shard'] || !selected.length)) ||
     (!live && (values['case-shard'] || values.fixture))) {
   throw new Error('Live cases require an exact release, candidate directory and expected shard.');
@@ -78,6 +91,15 @@ if (frozenOnly && (!fullCandidate || !/^[a-f0-9]{40}$/.test(expectedSourceCommit
 let binding;
 let versions;
 let liveIdentity;
+const shardBinding = browserShard === undefined ? {} : {browserShard,releaseManifestSha256};
+async function verifyShardRelease(candidate) {
+  const [manifest,detached] = await Promise.all([
+    candidate.served('release-manifest.json'),
+    candidate.served('release-manifest.sha256'),
+  ]);
+  assert.equal(sha256(manifest),releaseManifestSha256,'Candidate browser shard release manifest differs');
+  assert.equal(detached.toString('ascii').trim(),releaseManifestSha256,'Candidate browser shard detached digest differs');
+}
 const liveScope = {releaseId:values['release-id'],generation:Number(values.generation),transition:values.transition};
 if (fullCandidate) {
   projectBase(base.href);
@@ -92,6 +114,7 @@ if (fullCandidate) {
   }
   binding = await inspectCandidate(values.candidate,base,{expectedManifestSha:values['content-manifest-sha256'],expectedSourceCommit,requiredRuntime:runtime});
   if (live) liveIdentity = await liveSelection(binding,base,liveScope);
+  if (browserShard !== undefined) await verifyShardRelease(binding);
 }
 const outside = path => {
   if (!binding) return;
@@ -117,6 +140,8 @@ const config = binding?.config ?? await fetch(new URL('config.json',base)).then(
 });
 if (fullCandidate) await Promise.all(Object.keys(config.aois).map(aoi => binding.runtime('report/'+aoi+'/index.html')));
 const records = new Map();
+const hostedCandidate = fullCandidate && !live && process.env.GITHUB_ACTIONS === 'true';
+if (hostedCandidate) process.env.TERRAIN_HOSTED_CANDIDATE = '1';
 const requestedLayouts = frozenOnly ? [] : values.sample ? layouts.filter(({id}) => ['1024x768','320x568','844x390'].includes(id)) : layouts;
 const requestedTasks = frozenOnly ? CORE_TASKS : values.sample ? ['T01','T02','T03','T04','T05','T06','T07','T09','T11','P01','P02','P03','P04'] :
   [...TASK_IDS,...TRANSITION_IDS];
@@ -128,7 +153,7 @@ async function reuseCheckedCase(browser,id) {
   const scope = id === 'T10' ? 'browser-functional' : id === 'T14' ? 'visitor-local functional capture' :
     id === 'T13' ? 'isolated deployment pointer transitions exercised through candidate UI' :
       'simulated XR and real software WebGL framebuffer';
-  const deadline = performance.now() + 115000;
+  const deadline = performance.now() + (hostedCandidate && id === 'T10' ? 235000 : 115000);
   const steps = [];
   for (const check of checks) {
     const timeoutMs = Math.ceil(deadline - performance.now());
@@ -174,7 +199,9 @@ async function timed(action,timeout = 25000) {
 
 if (fullCandidate) process.env.EXPERIENCE_STABLE = '1';
 const caseFiles = [];
-for (const browserName of live ? [...new Set(selected.map(row => row.browser))] : browserNames) {
+const executionBrowsers = live ? [...new Set(selected.map(row => row.browser))] :
+  browserShard === undefined ? browserNames : [browserShard];
+for (const browserName of executionBrowsers) {
   const browserCases = selected.filter(row => row.browser === browserName);
   const layoutsForBrowser = live ? requestedLayouts.filter(variant =>
     browserCases.some(row => row.variant?.id === variant.id && row.variant.pointer === variant.pointer)) : requestedLayouts;
@@ -223,8 +250,8 @@ for (const browserName of live ? [...new Set(selected.map(row => row.browser))] 
       try {
         // The hosted software runner can take longer to start an auxiliary
         // browser context. The per-action assertions remain the same.
-        const budget = delegated ? 120000 :
-          process.env.GITHUB_ACTIONS === 'true' && ['T06','T07','T15'].includes(plan.idCode) ? 55000 : 25000;
+        const budget = delegated ? (hostedCandidate && plan.idCode === 'T10' ? 240000 : 120000) :
+          hostedCandidate && !plan.variant ? 55000 : 25000;
         const observed = await timed(action,budget);
         assert.deepEqual(issues,[]);
         result = observed?.unavailable ? {status:'unavailable',steps:observed.steps,reason:observed.unavailable} : {
@@ -236,7 +263,7 @@ for (const browserName of live ? [...new Set(selected.map(row => row.browser))] 
         page.off('pageerror',onError);
         page.off('console',onConsole);
       }
-      const record = {...plan,...result,browserVersion:version,...ids,expectedManifestSha256,
+      const record = {...plan,...result,browserVersion:version,...ids,expectedManifestSha256,...shardBinding,
         ...(live ? {phase,shard:values['case-shard'],attempt:1,fetched} : {}),
         elapsedMs:Math.round(performance.now()-time),issues};
       if (values.screenshots && !page.isClosed()) {
@@ -318,9 +345,10 @@ const accepted = fullCandidate && missing.length === 0 && failures.length === 0 
 if (accepted) {
   const after = await inspectCandidate(values.candidate,base,{expectedManifestSha:binding.manifestSha,expectedSourceCommit,requiredRuntime:runtime});
   if (live) assert.deepEqual(await liveSelection(after,base,liveScope),liveIdentity);
+  if (browserShard !== undefined) await verifyShardRelease(after);
 }
 await put('summary.json',{schema:1,phase,story:'W10E.3',candidateContentId:ids.contentId,
-  contentManifestSha256:ids.contentManifestSha256,sourceCommit:ids.sourceCommit,expectedManifestSha256,
+  contentManifestSha256:ids.contentManifestSha256,sourceCommit:ids.sourceCommit,expectedManifestSha256,...shardBinding,
   ...(live ? {...liveIdentity,shard:values['case-shard']} : {}),
   browserVersions:versions ?? null,expected:selected.length,recorded:records.size,accepted,missing,failures,cases:caseFiles});
 console.log(JSON.stringify({expected:selected.length,recorded:records.size,accepted,missing:missing.length,

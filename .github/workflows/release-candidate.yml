@@ -58,9 +58,61 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
+  experience:
+    name: Verify candidate experience in ${{ matrix.browser }}
+    needs: intake
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, edge, firefox]
+    env:
+      TERRAIN_FIREFOX_WARP: '1'
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          version: "0.11.8"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24.16.0"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: finalize-intake
+          path: build/release/intake
+      - run: uv sync --locked --no-build
+      - run: npm ci
+      - run: npx --no-install playwright install chromium firefox
+      - name: Verify pinned stable browsers and install media decoders
+        run: |
+          & tools/browser/prepare_finalizer_browsers.ps1
+          $firefox = & tools/browser/install_firefox.ps1 -Out (Join-Path $env:RUNNER_TEMP 'terrain-firefox-161.0.1')
+          "TERRAIN_FIREFOX_BINARY=$firefox" >> $env:GITHUB_ENV
+          ./tools/media/install_ffmpeg.ps1 -Out (Join-Path $env:RUNNER_TEMP 'terrain-ffmpeg')
+      - name: Verify Firefox software WebGL2 before the acceptance matrix
+        if: matrix.browser == 'firefox'
+        run: node tools/release/probe_firefox_warp.mjs
+      - name: Run one browser against the verified candidate
+        run: uv run --locked python tools/release/build.py experience-shard --intake build/release/intake --browser ${{ matrix.browser }} --out build/release/experience-shard
+      - name: Retain browser case evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-experience-${{ github.run_attempt }}-${{ matrix.browser }}
+          path: build/release/experience-shard/
+          retention-days: 14
+          if-no-files-found: error
   finalize:
     name: Verify and seal candidate
-    needs: intake
+    needs: [intake, experience]
     runs-on: windows-latest
     timeout-minutes: 45
     env:
@@ -95,8 +147,20 @@ jobs:
           ./tools/media/install_ffmpeg.ps1 -Out (Join-Path $env:RUNNER_TEMP 'terrain-ffmpeg')
       - name: Verify Firefox software WebGL2 before the acceptance matrix
         run: node tools/release/probe_firefox_warp.mjs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate-experience-${{ github.run_attempt }}-chrome
+          path: build/release/experience-shards/chrome
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate-experience-${{ github.run_attempt }}-edge
+          path: build/release/experience-shards/edge
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate-experience-${{ github.run_attempt }}-firefox
+          path: build/release/experience-shards/firefox
       - name: Assemble only outer evidence and check frozen bytes
-        run: uv run --locked python tools/release/build.py finalize --intake build/release/intake --out build/release/candidate
+        run: uv run --locked python tools/release/build.py finalize --intake build/release/intake --out build/release/candidate --experience-shards build/release/experience-shards
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Retain independent gate diagnostics
