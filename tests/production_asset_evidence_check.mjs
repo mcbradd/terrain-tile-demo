@@ -62,17 +62,27 @@ try {
   await page.getByRole('tab',{name:'Evidence',exact:true}).click();
   assert.equal(await validationLink.count(),0,'historical scope remains separate from current native certification');
   await page.getByRole('button',{name:'Scene',exact:true}).click();
-  await page.getByRole('button',{name:'Guide',exact:true}).click();
-  await page.getByRole('button',{name:/^(3-minute workflow|Guided workflow)$/}).click();
   const guide = page.locator('#wb-guide-panel');
-  await guide.getByRole('button',{name:'Pause',exact:true}).click();
-  for(let i=0;i<8 && !await guide.getByRole('button',{name:'Asset revision history',exact:true}).count();i++) {
-    await guide.getByRole('button',{name:'Next',exact:true}).click();
+  if (cfg.portfolio) {
+    await page.getByRole('button',{name:'Evidence',exact:true}).click();
+    await page.locator('#asset-revision-history li').first().waitFor();
+    assert.equal(await page.locator('#asset-revision-history li').count(),workflows.revisionHistory.length);
+    await page.getByRole('button',{name:'Scene',exact:true}).click();
+    await page.getByRole('button',{name:'Quick guide',exact:true}).click();
+    for(let i=0;i<3;i++) await guide.getByRole('button',{name:'Next',exact:true}).click();
+    await guide.getByRole('button',{name:'Inspect the recorded Perforce shelf',exact:true}).click();
+  } else {
+    await page.getByRole('button',{name:'Guide',exact:true}).click();
+    await page.getByRole('button',{name:/^(3-minute workflow|Guided workflow)$/}).click();
+    await guide.getByRole('button',{name:'Pause',exact:true}).click();
+    for(let i=0;i<8 && !await guide.getByRole('button',{name:'Asset revision history',exact:true}).count();i++) {
+      await guide.getByRole('button',{name:'Next',exact:true}).click();
+    }
+    await guide.getByRole('button',{name:'Asset revision history',exact:true}).click();
+    await page.locator('#asset-revision-history li').first().waitFor();
+    assert.equal(await page.locator('#asset-revision-history li').count(),workflows.revisionHistory.length);
+    await guide.getByRole('button',{name:'Perforce workflow',exact:true}).click();
   }
-  await guide.getByRole('button',{name:'Asset revision history',exact:true}).click();
-  await page.locator('#asset-revision-history li').first().waitFor();
-  assert.equal(await page.locator('#asset-revision-history li').count(),workflows.revisionHistory.length);
-  await guide.getByRole('button',{name:'Perforce workflow',exact:true}).click();
   await page.getByText('Perforce workflow diagram',{exact:true}).click();
   assert.equal(await page.locator('#perforce-workflow > ol > li').count(),workflows.perforceWorkflow.length);
   const diagram = page.getByRole('link',{name:'Open record (new tab)',exact:true});
