@@ -47,21 +47,31 @@ export function createXrEntryControls(controller, {fixture = false} = {}) {
   const notice = element('p', {id:'wb-xr-notice', class:'wb-muted'},
     fixture ? 'Simulated WebXR · Physical performance unmeasured.' : 'Experimental WebXR · Physical use unverified.');
   const message = element('p', {id:'wb-xr-status', class:'wb-muted', role:'status'});
+  const support = element('output', {id:'wb-xr-support', role:'status', 'aria-label':'Current VR / AR support',
+    style:'display:block;padding:0.65rem;border:1px solid currentColor;border-radius:0.35rem'});
+  const supportField = element('div', {class:'wb-field'},
+    element('strong', {}, 'Current VR / AR support'), support);
   const modes = XR_MODES.map(mode => ({...mode, control:button(mode.label, () => {
     lastEntry = mode.id;
     void controller.enter(mode.id);
   }, {'aria-describedby':'wb-xr-notice wb-xr-status', 'data-xr-entry':mode.id})}));
   let lastEntry = modes[0].id;
   let ready = true;
-  const check = button('Check support again', () => void controller.probe(), {'aria-describedby':'wb-xr-status'});
+  const check = button('Check support again', () => void controller.probe(), {'aria-describedby':'wb-xr-support wb-xr-status'});
   const exit = button('Exit immersive view', () => void controller.exit(), {variant:'primary'});
   const recenter = button('Recenter', () => controller.recenter());
   const group = element('div', {class:'wb-display-actions'}, ...modes.map(mode => mode.control), check, recenter, exit);
   const controls = element('section', {class:'wb-display-entry', tabindex:'-1', 'aria-label':'Immersive view'},
-    title, notice, message, group);
+    title, notice, message, supportField, group);
   function update(status) {
     const active = status.phase === 'active';
     const transitioning = status.phase === 'requesting' || status.phase === 'ending';
+    support.textContent = ['VR', 'AR'].map((label, index) => {
+      const available = status.available[XR_MODES[index].id];
+      const value = status.phase === 'checking' ? 'Checking…' : available === true ? 'Available' :
+        available === false || status.phase === 'unsupported' ? 'Unavailable' : 'Not confirmed';
+      return label + ': ' + value;
+    }).join(' · ');
     const supported = modes.filter(({id}) => status.available[id] === true);
     for (const {id, control} of modes) {
       control.hidden = active || transitioning || status.available[id] !== true;
