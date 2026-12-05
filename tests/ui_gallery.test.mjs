@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {mkdir, readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {extname, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -167,6 +167,108 @@ test('gallery demonstrates real keyboard controls, independent axes, fixture rec
   await layers.click();
   await page.getByRole('group', {name: 'View', exact: true}).getByRole('radio', {name: 'Top'}).check();
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('map controls retain preferences and report current source, empty classes and fallback accessibly', async t => {
+  const {browser, url} = await browserFixture(t);
+  const page = await browser.newPage({viewport:{width:1440,height:900},hasTouch:true});
+  const attack = '<img src="/bad" onerror="window.sourceInjected=true">';
+  await page.goto(new URL('/workbench-test.html', url).href);
+  const mountMapFixture = async ({attack, legacy}) => {
+    const {createRouteCodec} = await import('/ui/routes.js');
+    const {MAP_PREFERENCES_KEY} = await import('/ui/state.js');
+    const {mountWorkbench} = await import('/ui/workbench.js');
+    if (legacy) localStorage.setItem(MAP_PREFERENCES_KEY, JSON.stringify({baseMap:'slope'}));
+    const profiles = ['integrated_laptop','mobile_ar'];
+    const places = [['area_a','Area A'],['area_b','Area B']];
+    const routes = createRouteCodec({baseUrl:location.origin+'/',defaultAoi:'area_a',
+      places:Object.fromEntries(places.map(([id]) => [id,{profiles,defaultProfile:'integrated_laptop'}]))});
+    let observer;
+    const bridge = {
+      loadContext(request,{publish}) {
+        publish({version:1,coverage:'settled',items:[],activeSurfaceId:`fixture-${request.generation}`});
+      },
+      updateScene({baseMap,overlays,renderedContext}) {
+        if (!renderedContext) return;
+        observer({...renderedContext,imagery:{status:baseMap === 'imagery' ? 'loading' : 'off'},
+          travel:{status:overlays.travel ? 'loading' : 'off'}});
+      },
+      observeMapContext(listener) { observer = listener; },
+    };
+    const workbench = mountWorkbench(document.querySelector('#test-workbench'),
+      {canvas:document.createElement('canvas'),routes,places,bridge});
+    window.mapFixture = {
+      publish(status, {generation,aoi} = workbench.getState().contextRequest) {
+        observer({generation,aoi,imagery:{status,resolution_m:10,source:{attribution:aoi === 'area_a' ? attack : 'Area B source',
+          acquisition_type:'aerial',acquisition_year:aoi === 'area_a' ? 2024 : 2023,native_resolution_m:0.6}},
+        travel:{status,counts:{road:10,rail:0,trail:3},source:{attribution:'USGS fixture travel credit'}}});
+      },
+      workbench,
+    };
+  };
+  await page.evaluate(mountMapFixture,{attack,legacy:true});
+  const base = page.getByRole('group',{name:'Base map'});
+  const terrain = base.getByRole('radio',{name:'Terrain',exact:true});
+  const slope = base.getByRole('radio',{name:'Slope',exact:true});
+  const imagery = base.getByRole('radio',{name:'Satellite / aerial',exact:true});
+  const travel = page.getByRole('checkbox',{name:'Travel routes',exact:true});
+  const imageryStatus = page.locator('#workbench-imagery-status');
+  const travelStatus = page.locator('#workbench-travel-status');
+  assert.equal(await slope.isChecked(),true);
+  assert.equal(await travel.isChecked(),false);
+  await slope.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await imagery.isChecked(),true);
+  await imageryStatus.getByText('Loading imagery.',{exact:false}).waitFor();
+  await travel.press('Space');
+  assert.equal(await travel.isChecked(),true);
+  await travelStatus.getByText('Loading travel routes…',{exact:true}).waitFor();
+  await page.evaluate(() => mapFixture.publish('error'));
+  await imageryStatus.getByText('Showing Terrain.',{exact:false}).waitFor();
+  await travelStatus.getByText('Travel routes could not load.',{exact:false}).waitFor();
+  await imagery.press('ArrowRight');
+  assert.equal(await terrain.isChecked(),true);
+  await terrain.press('ArrowLeft');
+  await travel.press('Space');
+  await travel.press('Space');
+  await page.evaluate(() => mapFixture.publish('ready'));
+  await imageryStatus.getByText('Aerial photography · Acquired 2024',{exact:true}).waitFor();
+  await page.getByText('Native 0.6 m/px · Display texture 10 m/px',{exact:true}).waitFor();
+  await page.getByText(attack,{exact:true}).waitFor();
+  assert.equal(await page.locator('img[src="/bad"]').count(),0);
+  await travelStatus.getByText('No rail features in the source for this area.',{exact:true}).waitFor();
+  await page.getByRole('list',{name:'Travel legend'}).waitFor();
+  await mkdir('build/map-controls-inspection',{recursive:true});
+  await page.screenshot({path:'build/map-controls-inspection/desktop.png'});
+
+  await page.getByLabel('Place').selectOption('area_b');
+  await page.evaluate(() => {
+    mapFixture.publish('ready');
+    mapFixture.publish('error',{generation:1,aoi:'area_a'});
+  });
+  await imageryStatus.getByText('Aerial photography · Acquired 2023',{exact:true}).waitFor();
+  await page.getByText('Area B source',{exact:true}).waitFor();
+  assert.equal(await page.getByText(attack,{exact:true}).count(),0);
+  await page.reload();
+  await page.evaluate(mountMapFixture,{attack,legacy:false});
+  assert.equal(await imagery.isChecked(),true);
+  assert.equal(await travel.isChecked(),true);
+
+  await page.setViewportSize({width:320,height:568});
+  await page.locator('[data-layout="phone"]').waitFor();
+  await page.getByRole('button',{name:'Features',exact:true}).click();
+  await page.evaluate(() => mapFixture.publish('ready'));
+  await travel.scrollIntoViewIfNeeded();
+  const panel = page.getByRole('complementary',{name:'Features'});
+  assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth),true);
+  assert.ok((await travel.locator('..').boundingBox()).height >= 44);
+  assert.equal(await page.evaluate(() => mapFixture.workbench.getMapLabelViewport() !== null),true);
+  await page.screenshot({path:'build/map-controls-inspection/phone.png'});
+  await page.getByRole('button',{name:'Reset map layers',exact:true}).press('Enter');
+  assert.equal(await terrain.isChecked(),true);
+  assert.equal(await travel.isChecked(),false);
+  await page.getByRole('list',{name:'Travel legend'}).waitFor({state:'hidden'});
   await page.close();
 });
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createUiState } from '../viewer/src/ui/state.js';
+import { createUiState, MAP_PREFERENCES_KEY, readMapPreferences, saveMapPreferences } from '../viewer/src/ui/state.js';
 import { ANZA, GENERATOR, HELENS, LAPTOP, MOBILE, PLACE_ONLY, WORKSTATION, commitAction,
   evidenceAction, importedItem, publicItem, stateFixture } from './fixtures/ui_state.mjs';
 
@@ -8,6 +8,41 @@ const select = (reduce, state, id = GENERATOR, origin = 'public') =>
   reduce(state, { type: 'selection/change', item: { id, origin } });
 
 const request = (reduce, state, aoi, contentProfile) => reduce(state, { type: 'content/request', aoi, contentProfile });
+
+test('map preferences validate older and malformed values, persist choices, and reset independently', () => {
+  const {initial, reduce, routes} = stateFixture();
+  const values = new Map();
+  const storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};
+  const restore = value => {
+    storage.setItem(MAP_PREFERENCES_KEY, value);
+    return createUiState(routes, undefined, readMapPreferences(storage));
+  };
+  assert.equal(initial.baseMap, 'terrain');
+  assert.equal(initial.overlays.travel, false);
+  const older = restore('{"baseMap":"surface","overlays":{"contours":false}}');
+  assert.equal(older.baseMap, 'surface');
+  assert.equal(older.overlays.contours, true);
+  assert.equal(older.overlays.travel, false);
+  const invalid = restore('{"baseMap":"unsupported","overlays":{"travel":"true"}}');
+  assert.equal(invalid.baseMap, 'terrain');
+  assert.equal(invalid.overlays.travel, false);
+  assert.equal(restore('corrupt').baseMap, 'terrain');
+  assert.equal(readMapPreferences(undefined), null);
+
+  let state = reduce(initial, {type:'base-map/change', value:'imagery'});
+  state = reduce(state, {type:'overlay/change', overlay:'travel', value:true});
+  state = reduce(state, {type:'overlay/change', overlay:'streams', value:true});
+  state = request(reduce, state, HELENS, LAPTOP);
+  saveMapPreferences(storage, state);
+  assert.deepEqual(readMapPreferences(storage), {baseMap:'imagery', overlays:{travel:true}});
+  const reloaded = createUiState(routes, undefined, readMapPreferences(storage));
+  assert.equal(reloaded.baseMap, 'imagery');
+  assert.equal(reloaded.overlays.travel, true);
+  state = reduce(state, {type:'map/reset'});
+  assert.equal(state.baseMap, 'terrain');
+  assert.deepEqual(state.overlays, {...initial.overlays, streams:true});
+  assert.equal(state.aoi, HELENS);
+});
 
 test('selection keeps its stable identity across destinations, while navigation supplies semantic focus requests', () => {
   const { initial, reduce, routes } = stateFixture();

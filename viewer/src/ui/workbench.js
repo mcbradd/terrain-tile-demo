@@ -1,5 +1,5 @@
 import {button, checkRow, choices, element, selectField} from './components/controls.js';
-import {createUiReducer, createUiState} from './state.js';
+import {createUiReducer, createUiState, readMapPreferences, saveMapPreferences} from './state.js';
 import {createBudgetComparison} from './scene/budget-comparison.js';
 import {createSceneDiagnostics} from './scene/diagnostics.js';
 import {createEvidenceStatus, createSelectionInspector} from './scene/inspector.js';
@@ -15,7 +15,7 @@ export const CONTENT_BUDGETS = [
 ];
 const PREVIEWS = [['flat-opaque', 'Flat opaque'], ['opaque-xr', 'Opaque immersive XR preview'],
   ['video-passthrough', 'Video-passthrough preview'], ['optical-additive', 'Optical additive preview']];
-const LAYERS = [['contours', 'Contours'], ['grid', 'Grid'], ['streams', 'Streams'], ['entities', 'Entities'], ['scatter', 'Scatter'], ['state', 'Replay marker'], ['radar', 'Radar sweep']];
+const LAYERS = [['travel', 'Travel routes'], ['contours', 'Contours'], ['grid', 'Grid'], ['streams', 'Streams'], ['entities', 'Entities'], ['scatter', 'Scatter'], ['state', 'Replay marker'], ['radar', 'Radar sweep']];
 const NAV_LABELS = [['scene', 'Scene'], ['assets', 'Assets'], ['evidence', 'Evidence']];
 const VIEW_KEYS = new Map([['ArrowLeft', 'left'], ['ArrowRight', 'right'], ['ArrowUp', 'up'],
   ['ArrowDown', 'down'], ['+', 'zoom-in'], ['-', 'zoom-out']]);
@@ -25,11 +25,31 @@ function defaultPage(task, label, body) {
     element('header', {}, element('h1', {id: `${task}-heading`, tabindex: -1}, label)), body);
 }
 
+function mapReadout(id) {
+  const notice = element('p', {id, role: 'status'});
+  const resolution = element('p');
+  const credit = element('p');
+  return {notice, resolution, credit, element: element('div', {class: 'wb-map-readout wb-muted'}, notice, resolution, credit)};
+}
+
+function updateText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+function mapCredit(source) {
+  return source?.attribution || [source?.provider, source?.product, source?.license].filter(Boolean).join(' · ');
+}
+
+function groundSampling(metres) {
+  return Number.isFinite(metres) && metres > 0 ? `${metres} m/px` : 'unknown';
+}
+
 /**
  * Mount the DOM adapter. loadContext(request, {signal, publish}) publishes ordered surface snapshots.
  * The renderer owns canvas input and must discard aborted requests before attaching renderer data.
  * resize(rect), fit(rect, {margin, deliberate, reducedMotion}), view(action), updateScene(state) and pick(point)
  * receive CSS-pixel geometry and stable identities. Usable canvas bounds exclude the shell and dock.
+ * observeMapContext(listener) reports map layer status and source details scoped to a request's aoi and generation.
  */
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
   name = 'Terrain workbench', compactName = name, sceneDescription = '', compactSceneDescription = sceneDescription,
@@ -39,7 +59,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const names = new Map(places);
   const budgets = new Map(CONTENT_BUDGETS);
   const events = new AbortController();
-  let state = createUiState(routes, address);
+  let mapStorage;
+  try { mapStorage = window.localStorage; } catch { /* Storage can be blocked by the browser. */ }
+  let state = createUiState(routes, address, readMapPreferences(mapStorage));
   let layout;
   let viewport;
   let compactToolbar = false;
@@ -48,6 +70,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   let layoutPending = false;
   let requestAbort;
   let sceneData = {};
+  let mapContext;
   let initialFitPending = true;
   let tracksOverview = true;
   let rendererEvidence;
@@ -71,11 +94,19 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     return {left, top, width, height, dpr: window.devicePixelRatio || 1};
   };
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function visibleSceneRect(rect) {
+    const sheet = wantsPanel() && layout.detail === 'sheet' ? panel.getBoundingClientRect() : null;
+    return unobscuredSceneRect(rect, sheet);
+  }
+  function getMapLabelViewport() {
+    if (events.signal.aborted || scene.hidden || state.actualSessionBlend) return null;
+    const rect = visibleSceneRect(getRect());
+    return rect.width > 0 && rect.height > 0 ? rect : null;
+  }
   function fit(deliberate = false) {
     tracksOverview = true;
     const canvasRect = getRect();
-    const sheet = wantsPanel() && layout.detail === 'sheet' ? panel.getBoundingClientRect() : null;
-    const rect = unobscuredSceneRect(canvasRect, sheet);
+    const rect = visibleSceneRect(canvasRect);
     if (rect.width > 0 && rect.height > 0) bridge.fit?.(rect, {canvasRect, margin: 24, deliberate, reducedMotion: motion.matches});
   }
   function measure() {
@@ -118,6 +149,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (state === previous) return;
     if (state.taskRoute !== previous.taskRoute || state.sessionId !== previous.sessionId) bridge.cancelFit?.();
     if (state.contextRequest.generation !== previous.contextRequest.generation) startLoad();
+    if (state.baseMap !== previous.baseMap || state.overlays.travel !== previous.overlays.travel) {
+      saveMapPreferences(mapStorage, state);
+    }
     if (state.baseMap !== previous.baseMap || state.overlays !== previous.overlays || state.radarSpeed !== previous.radarSpeed ||
         state.displayPreview !== previous.displayPreview || state.selectedItem !== previous.selectedItem) notifyRenderer();
     if (!action.transient && !state.sessionId &&
@@ -351,14 +385,25 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const panelTitle = element('h2', {id: 'workbench-detail-heading', tabindex: -1}, 'Features');
   const back = button('Close', () => setPanel(false));
   const fitSheet = button('Fit visible area', () => fit(true), {hidden: true});
-  const baseMap = choices('Base map', 'base-map', [['terrain', 'Terrain'], ['slope', 'Slope'], ['surface', 'Surface']],
+  const baseMap = choices('Base map', 'base-map', [['terrain', 'Terrain'], ['slope', 'Slope'], ['surface', 'Surface'],
+    ['imagery', 'Satellite / aerial']],
     state.baseMap, value => dispatch({type: 'base-map/change', value}));
+  const imageryInfo = mapReadout('workbench-imagery-status');
+  baseMap.element.querySelector('[value="imagery"]').setAttribute('aria-describedby', imageryInfo.notice.id);
+  const travelInfo = mapReadout('workbench-travel-status');
+  const travelLegend = element('ul', {class: 'wb-travel-legend', 'aria-label': 'Travel legend', hidden: true},
+    ...[['road', 'Roads'], ['rail', 'Railways'], ['trail', 'Trails']].map(([kind, label]) =>
+      element('li', {}, element('span', {class: `wb-travel-swatch wb-travel-swatch--${kind}`, 'aria-hidden': 'true'}), label)));
+  const resetMap = button('Reset map layers', () => {
+    dispatch({type: 'map/reset'});
+    baseMap.element.querySelector('[value="terrain"]').focus();
+  });
   const layerRows = new Map(LAYERS.map(([id, label]) => {
     const row = checkRow(label, id, (overlay, value) => {
       dispatch({type: 'overlay/change', overlay, value});
     });
     row.note = element('p', {id: `workbench-${id}-reason`, class: 'wb-muted', hidden: true});
-    row.input.setAttribute('aria-describedby', row.note.id);
+    row.input.setAttribute('aria-describedby', id === 'travel' ? travelInfo.notice.id : row.note.id);
     return [id, row];
   }));
   const radarReadout = element('output', {for:'wb-radar-speed', class:'wb-radar-readout'});
@@ -419,6 +464,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const featureGroups = [...layerRows].map(([id, row]) => {
     const controls = featureControls.get(id);
     const group = element('div', {class:'wb-feature', 'data-feature':id}, row.element, row.note);
+    if (id === 'travel') group.append(travelLegend, travelInfo.element);
     if (controls) {
       row.rollout = element('div', {id:`workbench-${id}-controls`, class:'wb-feature-rollout',
         'aria-hidden':'true', inert:true}, element('div', {class:'wb-feature-clip'},
@@ -430,7 +476,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   });
   const panel = element('aside', {id: 'workbench-detail', class: 'wb-detail', 'aria-labelledby': panelTitle.id},
     element('header', {class: 'wb-detail-head'}, panelTitle, back),
-    element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet, baseMap.element,
+    element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet,
+      element('div', {class: 'wb-map-base'}, baseMap.element, imageryInfo.element, resetMap),
       element('section', {class: 'wb-layer-list wb-feature-list', 'aria-label':'Scene features'}, ...featureGroups),
       inspector.element,
       element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'},
@@ -495,9 +542,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     updateAnnotation();
     const rect = getRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const sheet = wantsPanel() && layout.detail === 'sheet' ? panel.getBoundingClientRect() : null;
     annotation.project(bridge.projectSelection(state.selectedItem,state.renderedContext,timestamp),
-      rect,unobscuredSceneRect(rect,sheet));
+      rect,visibleSceneRect(rect));
   }
 
   function updateAnnotation() {
@@ -524,6 +570,47 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     root.style.setProperty('--wb-viewport-height', `${height}px`);
     root.style.setProperty('--wb-phone-sheet-height', `${Math.floor(height * .45)}px`);
     render();
+  }
+
+  function renderMapLayers() {
+    const {status, generation, aoi} = state.contextRequest;
+    const current = mapContext?.generation === generation && mapContext.aoi === aoi ? mapContext : null;
+    const imagery = state.baseMap === 'imagery' ? current?.imagery : null;
+    const travel = state.overlays.travel ? current?.travel : null;
+    const waiting = status === 'loading';
+    const showingPrior = waiting && state.renderedContext !== null;
+    const imageryState = imagery?.status ?? (waiting ? 'loading' : 'unavailable');
+    const travelState = travel?.status ?? (waiting ? 'loading' : 'unavailable');
+    const acquisition = imagery?.source?.acquisition_type;
+    const year = imagery?.source?.acquisition_year;
+    const photography = acquisition === 'aerial' ? 'Aerial photography' : acquisition === 'satellite' ? 'Satellite imagery' : 'Imagery';
+    const capture = Number.isInteger(year) ? `Acquired ${year}` : 'Acquisition year unknown';
+    const counts = travel?.counts;
+    const noRoutes = counts && counts.road === 0 && counts.rail === 0 && counts.trail === 0;
+    const imageryMessages = {
+      off: 'Loading imagery…',
+      loading: showingPrior ? 'Loading imagery for the requested place or budget…' : 'Loading imagery. Terrain is visible while it loads.',
+      unavailable: 'Imagery unavailable for this place.',
+      error: 'Imagery could not load. Showing Terrain. Switch base maps and reselect imagery to retry.',
+      ready: `${photography} · ${capture}`,
+    };
+    const travelMessages = {
+      off: 'Loading travel routes…', loading: 'Loading travel routes…',
+      unavailable: 'Travel routes unavailable for this place.',
+      error: 'Travel routes could not load. Turn them off and back on to retry.',
+      ready: noRoutes ? 'No travel features in the source for this area.' :
+        counts?.rail === 0 ? 'No rail features in the source for this area.' : 'Travel routes shown.',
+    };
+    const wantsImagery = state.baseMap === 'imagery';
+    const wantsTravel = state.overlays.travel;
+    updateText(imageryInfo.notice, wantsImagery ? imageryMessages[imageryState] ?? '' : '');
+    updateText(imageryInfo.resolution, imagery?.source ?
+      `Native ${groundSampling(imagery.source.native_resolution_m)} · Display texture ${groundSampling(imagery.resolution_m)}` : '');
+    updateText(imageryInfo.credit, mapCredit(imagery?.source));
+    updateText(travelInfo.notice, wantsTravel ? travelMessages[travelState] ?? '' : '');
+    updateText(travelInfo.credit, mapCredit(travel?.source));
+    travelLegend.hidden = !wantsTravel || travelState !== 'ready' || !!noRoutes;
+    resetMap.disabled = state.baseMap === 'terrain' && !wantsTravel;
   }
 
   function render() {
@@ -575,6 +662,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     customPresentation?.update?.(state);
     updateAnnotation();
     baseMap.setValue(state.baseMap);
+    renderMapLayers();
     radarSlider.value = state.radarSpeed;
     const radarLabel = state.radarSpeed === 0 ? 'Paused' : `${Math.abs(state.radarSpeed).toFixed(1)}× ${state.radarSpeed < 0 ? 'counterclockwise' : 'clockwise'}`;
     radarReadout.textContent = radarLabel;
@@ -590,7 +678,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
         row.rollout.dataset.expanded = String(expanded);
         row.input.setAttribute('aria-expanded', String(expanded));
       }
-      row.input.disabled = availability?.state === 'unavailable' || availability?.state === 'loading';
+      row.input.disabled = key !== 'travel' && (availability?.state === 'unavailable' || availability?.state === 'loading');
       row.note.hidden = !row.input.disabled;
       row.note.textContent = availability?.reason ?? (availability?.state === 'loading' ? 'Loading layer' : 'Layer unavailable');
     }
@@ -741,9 +829,15 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       activeSurfaceId:rendered.activeSurfaceId,selectionEpoch:state.selectionEpoch,value:evidence});
     render();
   });
+  mapContext = bridge.getMapContext?.();
+  const unsubscribeMapContext = bridge.observeMapContext?.(snapshot => {
+    if (!snapshot || snapshot.generation !== state.contextRequest.generation || snapshot.aoi !== state.aoi) return;
+    mapContext = snapshot;
+    renderMapLayers();
+  });
   readInput();
   startLoad();
-  return Object.freeze({dispatch,positionSelection,getState:() => state,isSceneVisible:() => !scene.hidden,
+  return Object.freeze({dispatch,positionSelection,getMapLabelViewport,getState:() => state,isSceneVisible:() => !scene.hidden,
     pauseExtraGraphics:() => extras.pauseGraphics?.(),destroy() {
     if (events.signal.aborted) return;
     events.abort();
@@ -753,6 +847,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     guide?.dispose();
     benchmark?.dispose();
     unsubscribeEvidence?.();
+    unsubscribeMapContext?.();
     inspector.dispose?.();
     diagnostics.dispose();
     extras.destroy?.();

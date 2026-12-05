@@ -1,7 +1,8 @@
 import { isEvidenceSection, isStableId, TASK_ROUTES } from './routes.js';
 
 export const UI_STATE_CONTRACT_VERSION = 1;
-export const BASE_MAPS = Object.freeze(['terrain', 'slope', 'surface']);
+export const BASE_MAPS = Object.freeze(['terrain', 'slope', 'surface', 'imagery']);
+export const MAP_PREFERENCES_KEY = 'terrain-workbench.map-preferences';
 export const DISPLAY_PREVIEWS = Object.freeze(['flat-opaque', 'opaque-xr', 'video-passthrough', 'optical-additive']);
 const SESSION_BLENDS = ['opaque', 'alpha-blend', 'additive'];
 const LAYOUT_CLASSES = ['wide', 'medium', 'phone', 'spatial'];
@@ -10,7 +11,21 @@ const COVERAGE_STATES = ['refining', 'settled', 'unavailable'];
 const FOCUS_TARGETS = ['route-heading', 'place-picker', 'profile-picker', 'item-list', 'inspector-heading',
   'scene-return', 'guide-entry', 'xr-entry'];
 const INPUTS = ['finePointer', 'coarsePointer', 'keyboard', 'touch', 'ray', 'hand'];
-const DEFAULT_OVERLAYS = Object.freeze({ contours: true, grid: true, entities: true, streams: false, scatter: false, state: false, radar: true });
+const DEFAULT_OVERLAYS = Object.freeze({ contours: true, grid: true, entities: true, streams: false, scatter: false, state: false, radar: true, travel: false });
+
+export function readMapPreferences(storage) {
+  try {
+    return JSON.parse(storage.getItem(MAP_PREFERENCES_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function saveMapPreferences(storage, {baseMap, overlays}) {
+  try {
+    storage.setItem(MAP_PREFERENCES_KEY, JSON.stringify({baseMap, overlays: {travel: overlays.travel}}));
+  } catch { /* The current choices still work if storage is unavailable. */ }
+}
 
 function makeInputs(capabilities) {
   return Object.fromEntries(INPUTS.map((key) => [key, capabilities?.[key] === true]));
@@ -20,7 +35,7 @@ function request(generation, aoi, contentProfile) {
   return { generation, aoi, contentProfile, status: 'loading', reason: null };
 }
 
-export function createUiState(routes, address) {
+export function createUiState(routes, address, preferences) {
   const route = routes.read(address);
   return {
     aoi: route.aoi,
@@ -36,8 +51,8 @@ export function createUiState(routes, address) {
     pendingSelection: route.selectedItem ? { item: route.selectedItem } : null,
     selectionNotice: null,
     routeNotices: route.notices,
-    baseMap: 'terrain',
-    overlays: { ...DEFAULT_OVERLAYS },
+    baseMap: BASE_MAPS.includes(preferences?.baseMap) ? preferences.baseMap : 'terrain',
+    overlays: { ...DEFAULT_OVERLAYS, travel: preferences?.overlays?.travel === true },
     radarSpeed: 1,
     displayPreview: 'flat-opaque',
     actualSessionBlend: null,
@@ -210,6 +225,9 @@ export function createUiReducer(routes) {
         if (!Object.hasOwn(state.overlays, action.overlay) || typeof action.value !== 'boolean' ||
             state.overlays[action.overlay] === action.value) return state;
         return { ...state, overlays: { ...state.overlays, [action.overlay]: action.value } };
+      case 'map/reset':
+        if (state.baseMap === 'terrain' && !state.overlays.travel) return state;
+        return { ...state, baseMap: 'terrain', overlays: { ...state.overlays, travel: false } };
       case 'session/start':
         if (state.sessionId !== null || !isStableId(action.sessionId) || !SESSION_BLENDS.includes(action.blend)) return state;
         return { ...state, sessionId: action.sessionId, actualSessionBlend: action.blend };

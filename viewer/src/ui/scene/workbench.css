@@ -117,6 +117,22 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-feature-controls { padding: 4px 4px 16px 24px; min-inline-size: 0; }
 .wb-feature-controls :is(input, select, button) { max-inline-size: 100%; }
 .wb-feature-controls .wb-radar-speed { padding-block-start: 0; }
+.wb-map-base { min-inline-size: 0; }
+.wb-map-base > .wb-button { margin-block-start: 10px; }
+.wb-map-readout { overflow-wrap: anywhere; line-height: 1.45; }
+.wb-map-readout > p:not(:empty) ~ p:not(:empty) { margin-block-start: 4px; }
+.wb-map-readout > [role='status'] { color: var(--wb-text); }
+.wb-map-readout:has(> p:not(:empty)) { padding-block: 4px; }
+.wb-feature[data-feature='travel'] > .wb-map-readout:has(> p:not(:empty)) { padding-block-end: 12px; }
+.wb-layer-swatch--travel { background: #a6773e; }
+.wb-travel-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0;
+  list-style: none; font-size: var(--wb-meta-size); }
+.wb-travel-legend > li { display: flex; align-items: center; gap: 5px; }
+.wb-travel-swatch { display: grid; align-items: center; inline-size: 24px; block-size: 12px; padding-inline: 3px;
+  background: #263039; border-radius: 2px; }
+.wb-travel-swatch::before { content: ''; border-block-start: 2px solid #f2cf9b; }
+.wb-travel-swatch--rail::before { border-block: 1px dashed #deb8e4; block-size: 4px; }
+.wb-travel-swatch--trail::before { border-block-start: 2px dashed #99cc9b; }
 .wb-replay-controls { min-inline-size: 0; }
 .wb-detail :is(.wb-disclosure, .wb-views) { min-inline-size: 0; }
 .wb-detail { scrollbar-color: var(--wb-control-border) var(--wb-surface); scroll-padding-block: 64px 16px; }
