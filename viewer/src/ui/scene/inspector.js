@@ -4,7 +4,7 @@ export function createSelectionInspector(onSelect,onInspect,{loadPreview}={}) {
   const selection = element('div', {class: 'wb-selection'});
   const announcement = element('div',{class:'wb-visually-hidden',role:'status','aria-atomic':'true'});
   const list = element('ul', {class: 'wb-item-list', 'aria-label': 'Selectable features', tabindex: -1});
-  const section = element('section', {class: 'wb-scene-items'}, element('h2', {}, 'Scene items'), list, selection, announcement);
+  const section = element('details', {class: 'wb-scene-items'}, element('summary', {}, 'Scene items'), list, selection, announcement);
   let currentItems;
   let currentItem;
   let currentNotice;
@@ -96,6 +96,7 @@ export function createSelectionInspector(onSelect,onInspect,{loadPreview}={}) {
     showPreview(preview,selected,visible);
   }
   return {element: section, update, dispose() { disposed = true; cancelPreview(); }, focusSelection() {
+    section.open = true;
     (selection.querySelector('h3') ?? list).focus();
   }};
 }
