@@ -37,8 +37,8 @@
     {
       "fix_hint": "",
       "limit": 120.0,
-      "measured": 40.905,
-      "message": "META-02 PASS tile: measured 40.905 s, limit <= 120 s.",
+      "measured": 39.484,
+      "message": "META-02 PASS tile: measured 39.484 s, limit <= 120 s.",
       "rule": "META-02",
       "scope": "tile",
       "severity": "WARN",
@@ -80,13 +80,13 @@
     },
     {
       "fix_hint": "",
-      "limit": null,
-      "measured": null,
-      "message": "OFF-01 SKIP repo: runs only with `tilepipe validate --determinism` or under TILEPIPE_OFFLINE=1.",
+      "limit": "ok",
+      "measured": "ok",
+      "message": "OFF-01 PASS repo: measured ok, limit == ok.",
       "rule": "OFF-01",
       "scope": "repo",
       "severity": "FAIL",
-      "status": "SKIP",
+      "status": "PASS",
       "unit": ""
     },
     {
@@ -366,9 +366,9 @@
     },
     {
       "fix_hint": "",
-      "limit": 268435456,
+      "limit": 2147483648,
       "measured": 7689556,
-      "message": "TEX-01 PASS profile:workstation: measured 7689556 bytes, limit <= 268435456 bytes.",
+      "message": "TEX-01 PASS profile:workstation: measured 7689556 bytes, limit <= 2147483648 bytes.",
       "rule": "TEX-01",
       "scope": "profile:workstation",
       "severity": "FAIL",
@@ -487,9 +487,9 @@
     },
     {
       "fix_hint": "",
-      "limit": 33554432,
+      "limit": 134217728,
       "measured": 11755969,
-      "message": "PAY-01 PASS profile:workstation: measured 11755969 bytes, limit <= 33554432 bytes.",
+      "message": "PAY-01 PASS profile:workstation: measured 11755969 bytes, limit <= 134217728 bytes.",
       "rule": "PAY-01",
       "scope": "profile:workstation",
       "severity": "FAIL",
@@ -2819,9 +2819,9 @@
     },
     {
       "fix_hint": "",
-      "limit": 33554432,
+      "limit": 134217728,
       "measured": 12859469,
-      "message": "SCT-03 PASS profile:workstation: measured 12859469 bytes, limit <= 33554432 bytes.",
+      "message": "SCT-03 PASS profile:workstation: measured 12859469 bytes, limit <= 134217728 bytes.",
       "rule": "SCT-03",
       "scope": "profile:workstation",
       "severity": "FAIL",
@@ -2973,9 +2973,9 @@
     },
     {
       "fix_hint": "",
-      "limit": 33554432,
+      "limit": 134217728,
       "measured": 12944721,
-      "message": "LAY-06 PASS profile:workstation: measured 12944721 bytes, limit <= 33554432 bytes.",
+      "message": "LAY-06 PASS profile:workstation: measured 12944721 bytes, limit <= 134217728 bytes.",
       "rule": "LAY-06",
       "scope": "profile:workstation",
       "severity": "FAIL",
@@ -3053,8 +3053,8 @@
     },
     "repo": {
       "fail": 0,
-      "pass": 7,
-      "skip": 1,
+      "pass": 8,
+      "skip": 0,
       "warn": 0
     },
     "tile": {

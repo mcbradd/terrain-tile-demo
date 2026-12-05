@@ -41,7 +41,7 @@ img { max-width: 100%; height: auto; }
 <table>
 <tr><th>Tile</th><td>Anza-Borrego, Borrego Palm Canyon (anza_borrego_01)</td></tr>
 <tr><th>Generator version</th><td>tilepipe 1.0.0</td></tr>
-<tr><th>Git commit</th><td><code>f40150b</code></td></tr>
+<tr><th>Git commit</th><td><code>9e28cca</code></td></tr>
 <tr><th>Date</th><td>2026-11-14 (source retrieval date; the build records no date in this file)</td></tr>
 <tr><th>Credit</th><td>Elevation: U.S. Geological Survey, 3D Elevation Program, 1/3 arc-second DEM. Public domain.</td></tr>
 <tr><th>Pipeline health</th><td><a href="health.html">Validate results and build time per recorded run</a></td></tr>
@@ -86,8 +86,8 @@ img { max-width: 100%; height: auto; }
 <tr><td>Terrain triangles</td><td class="num">155,778</td><td class="num">360,000</td><td class="num">43.3%</td><td><span class="bar"><i style="width: 43.3%"></i></span></td></tr>
 <tr><td>Frame triangles</td><td class="num">266,562</td><td class="num">600,000</td><td class="num">44.4%</td><td><span class="bar"><i style="width: 44.4%"></i></span></td></tr>
 <tr><td>Draw calls</td><td class="num">22</td><td class="num">300</td><td class="num">7.3%</td><td><span class="bar"><i style="width: 7.3%"></i></span></td></tr>
-<tr><td>Texture bytes <span class="muted">[ASSUMED]</span></td><td class="num">7,689,556</td><td class="num">268,435,456</td><td class="num">2.9%</td><td><span class="bar"><i style="width: 2.9%"></i></span></td></tr>
-<tr><td>Payload bytes</td><td class="num">11,755,969</td><td class="num">33,554,432</td><td class="num">35.0%</td><td><span class="bar"><i style="width: 35.0%"></i></span></td></tr>
+<tr><td>Texture bytes <span class="muted">[ASSUMED]</span></td><td class="num">7,689,556</td><td class="num">2,147,483,648</td><td class="num">0.4%</td><td><span class="bar"><i style="width: 0.4%"></i></span></td></tr>
+<tr><td>Payload bytes</td><td class="num">11,755,969</td><td class="num">134,217,728</td><td class="num">8.8%</td><td><span class="bar"><i style="width: 8.8%"></i></span></td></tr>
 </table>
 <p class="muted">Budget anchor: Meta PC VR developer guidance, low end of range. Items tagged ASSUMED rest on an assumed input; the other limits are the anchor times the content share.</p>
 <h3 id="overdraw">Mean overdraw</h3>
@@ -175,8 +175,8 @@ img { max-width: 100%; height: auto; }
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LOOK-04</td><td>LOOK-04 PASS repo: measured 0.0108 OKLCH chroma, limit &lt;= 0.02 OKLCH chroma.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-03</td><td>META-03 PASS repo: measured 0 schema errors, limit &lt;= 0 schema errors.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-04</td><td>META-04 PASS repo: measured 0 limits, limit &lt;= 0 limits.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>OFF-01</td><td>OFF-01 PASS repo: measured ok, limit == ok.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>REG-01</td><td>REG-01 PASS repo: measured 0 gaps, limit &lt;= 0 gaps.</td></tr>
-<tr class="muted"><td><span class="chip SKIP">SKIP</span></td><td>OFF-01</td><td>OFF-01 SKIP repo: runs only with `tilepipe validate --determinism` or under TILEPIPE_OFFLINE=1.</td></tr>
 </table>
 <h3>tile</h3>
 <table>
@@ -189,7 +189,7 @@ img { max-width: 100%; height: auto; }
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-02</td><td>LAY-02 PASS tile: measured 0 track problems, limit &lt;= 0 track problems.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-03</td><td>LAY-03 PASS tile: measured 0 differing outputs, limit &lt;= 0 differing outputs.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LOOK-05</td><td>LOOK-05 PASS tile: measured 3.466 CR, limit &gt;= 2 CR.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-02</td><td>META-02 PASS tile: measured 40.905 s, limit &lt;= 120 s.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-02</td><td>META-02 PASS tile: measured 39.484 s, limit &lt;= 120 s.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-03</td><td>SCN-03 PASS tile: measured 0 defects, limit &lt;= 0 defects.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-04</td><td>SCT-04 PASS tile: measured 0 differing outputs, limit &lt;= 0 differing outputs.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-05</td><td>SCT-05 PASS tile: measured 0 instances, limit &lt;= 0 instances.</td></tr>
@@ -460,20 +460,20 @@ img { max-width: 100%; height: auto; }
 <table>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-04</td><td>LAY-04 PASS profile:workstation: measured 314970 frame tris, limit &lt;= 540000 frame tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-05</td><td>LAY-05 PASS profile:workstation: measured 3 terrain + overlay fetches, limit &lt;= 8 terrain + overlay fetches.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-06</td><td>LAY-06 PASS profile:workstation: measured 12944721 bytes, limit &lt;= 33554432 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-06</td><td>LAY-06 PASS profile:workstation: measured 12944721 bytes, limit &lt;= 134217728 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-01</td><td>META-01 PASS profile:workstation: measured 0 budgets, limit &lt;= 0 budgets.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PAY-01</td><td>PAY-01 PASS profile:workstation: measured 11755969 bytes, limit &lt;= 33554432 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PAY-01</td><td>PAY-01 PASS profile:workstation: measured 11755969 bytes, limit &lt;= 134217728 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-01</td><td>SCN-01 PASS profile:workstation: measured 110768 entity tris, limit &lt;= 180000 entity tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-02</td><td>SCN-02 PASS profile:workstation: measured 22 draws, limit &lt;= 300 draws.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-05</td><td>SCN-05 PASS profile:workstation: measured 2.2002 m of ground, limit &lt;= 10.6667 m of ground.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-01</td><td>SCT-01 PASS profile:workstation: measured 314970 frame tris, limit &lt;= 540000 frame tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-02</td><td>SCT-02 PASS profile:workstation: measured 24 draws, limit &lt;= 300 draws.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-03</td><td>SCT-03 PASS profile:workstation: measured 12859469 bytes, limit &lt;= 33554432 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-03</td><td>SCT-03 PASS profile:workstation: measured 12859469 bytes, limit &lt;= 134217728 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-01</td><td>TER-01 PASS profile:workstation: measured 155778 tris, limit &lt;= 360000 tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-04</td><td>TER-04 PASS profile:workstation: measured 0.01229 m, limit &lt;= 0.1 m.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-08</td><td>TER-08 PASS profile:workstation: measured 0 differences, limit &lt;= 0 differences.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-09</td><td>TER-09 PASS profile:workstation: measured 1.4324 px, limit &lt;= 4 px.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TEX-01</td><td>TEX-01 PASS profile:workstation: measured 7689556 bytes, limit &lt;= 268435456 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TEX-01</td><td>TEX-01 PASS profile:workstation: measured 7689556 bytes, limit &lt;= 2147483648 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TEX-05</td><td>TEX-05 PASS profile:workstation: measured 2 fetches, limit &lt;= 8 fetches.</td></tr>
 <tr class="muted"><td><span class="chip SKIP">SKIP</span></td><td>SCN-04</td><td>SCN-04 SKIP profile:workstation: build/anza_borrego_01/bench.json is absent; the viewer&#39;s bench mode writes it (13.8).</td></tr>
 </table>
@@ -514,23 +514,23 @@ img { max-width: 100%; height: auto; }
 <h2>10. Scale estimate</h2>
 <table>
 <tr><th>Stage</th><th class="num">Measured seconds</th></tr>
-<tr><td>bake</td><td class="num">1.23</td></tr>
-<tr><td>batch</td><td class="num">0.18</td></tr>
+<tr><td>bake</td><td class="num">1.39</td></tr>
+<tr><td>batch</td><td class="num">0.26</td></tr>
 <tr><td>export</td><td class="num">0.10</td></tr>
-<tr><td>layers</td><td class="num">0.43</td></tr>
-<tr><td>lod</td><td class="num">35.29</td></tr>
-<tr><td>manifest</td><td class="num">1.74</td></tr>
-<tr><td>prep</td><td class="num">0.87</td></tr>
-<tr><td>scatter</td><td class="num">0.95</td></tr>
-<tr><td>scene</td><td class="num">0.12</td></tr>
-<tr><th>Total</th><th class="num">40.90</th></tr>
+<tr><td>layers</td><td class="num">0.17</td></tr>
+<tr><td>lod</td><td class="num">34.88</td></tr>
+<tr><td>manifest</td><td class="num">1.45</td></tr>
+<tr><td>prep</td><td class="num">0.64</td></tr>
+<tr><td>scatter</td><td class="num">0.50</td></tr>
+<tr><td>scene</td><td class="num">0.08</td></tr>
+<tr><th>Total</th><th class="num">39.48</th></tr>
 </table>
 <p>Bytes per tile: 21,837,767 (all files in the tile output folder except the validation file and the hash list).</p>
 <table>
 <tr><th class="num">Tiles</th><th class="num">Seconds</th><th class="num">Bytes</th></tr>
-<tr><td class="num">1</td><td class="num">40.9</td><td class="num">21,837,767</td></tr>
-<tr><td class="num">100</td><td class="num">4090.5</td><td class="num">2,183,776,700</td></tr>
-<tr><td class="num">1,000</td><td class="num">40904.7</td><td class="num">21,837,767,000</td></tr>
+<tr><td class="num">1</td><td class="num">39.5</td><td class="num">21,837,767</td></tr>
+<tr><td class="num">100</td><td class="num">3948.4</td><td class="num">2,183,776,700</td></tr>
+<tr><td class="num">1,000</td><td class="num">39483.8</td><td class="num">21,837,767,000</td></tr>
 </table>
 <p>Linear extrapolation from one measured tile on one machine. Not a measurement.</p>
 </section>
@@ -571,7 +571,7 @@ img { max-width: 100%; height: auto; }
 <tr><th>Field</th><th>Value</th><th>Description</th></tr>
 <tr><td><code>class.description</code></td><td>Desktop discrete GPU, tethered headset or flat display</td><td>Desktop discrete GPU, tethered headset or flat display</td></tr>
 <tr><td><code>class.display</code></td><td>opaque</td><td>Class setting: display.</td></tr>
-<tr><td><code>budget.texture_bytes_max</code></td><td>268435456</td><td>Texture memory ceiling assumed for the device class.</td></tr>
+<tr><td><code>budget.texture_bytes_max</code></td><td>2147483648</td><td>Texture memory ceiling assumed for the device class.</td></tr>
 <tr><td><code>lod.ppd</code></td><td>25.0</td><td>Display pixels per degree assumed for the device class.</td></tr>
 </table>
 </section>

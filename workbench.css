@@ -429,6 +429,9 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-selection-technical summary:focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 2px; }
 .wb-selection-technical dl { padding-bottom: 12px; }
 
+.wb-scene-items > summary { display: list-item; min-height: 44px; padding: 12px 4px; box-sizing: border-box; cursor: pointer; font-weight: 600; }
+.wb-scene-items > summary:focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 2px; }
+
 .wb-budget-points { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
 .wb-budget-points .wb-budget-point { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:4px; min-inline-size:0; min-block-size:88px; padding:8px 3px; white-space:normal; overflow-wrap:anywhere; text-align:center; }
 .wb-budget-point[aria-pressed='true'] { border-color:var(--wb-accent); background:var(--wb-raised); color:var(--wb-accent); }
@@ -475,7 +478,7 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-studio-controls > .wb-tool-group { grid-column: 1 / -1; }
 .wb-studio-tabs { display: flex; gap: 4px; margin-block-end: 12px; }
 .wb-studio-tabs > [aria-selected='true'] { background: var(--wb-raised); border-color: var(--wb-accent); color: var(--wb-accent); }
-.wb-studio-evidence { display: grid; gap: 12px; }
+.wb-studio-evidence { min-inline-size: 0; display: grid; gap: 12px; overflow-wrap: anywhere; }
 .wb-asset-facts { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 6px 12px; margin: 0; }
 .wb-asset-facts dt { color: var(--wb-muted); }
 .wb-asset-facts dd { margin: 0; overflow-wrap: anywhere; }
@@ -562,6 +565,3 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
   border: 0;
 }
 .wb-xr-mirror[data-blend="additive"] .wb-button { color: var(--wb-text); }
-
-.wb-scene-items > summary { display: list-item; min-height: 44px; padding: 12px 4px; box-sizing: border-box; cursor: pointer; font-weight: 600; }
-.wb-scene-items > summary:focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 2px; }

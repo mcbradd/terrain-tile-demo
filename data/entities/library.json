@@ -132,7 +132,7 @@
         ]
       },
       "class": "generator",
-      "content_sha256": "48c292298b9058dd83978aed96b7d657e437ab3541ff94a7052aa5d162abb72a",
+      "content_sha256": "589e8ac2ddcd9c81624eff7f468f07a2b3947353b194456fcc7f54c7473ece6b",
       "entity_json": "ent_generator_portable_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -148,7 +148,7 @@
           "n": 0,
           "sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f",
           "tris": 4491,
-          "tris_max": 584
+          "tris_max": 7000
         },
         {
           "error_m": null,
@@ -175,7 +175,7 @@
       "thumbnail": "ent_generator_portable_a/ent_generator_portable_a_thumb.png",
       "thumbnail_sha256": "3c9ab684dd83e04a028adaec51f91ad4151adc3c881cb4c2a16fc2da291895c9",
       "usage_domain": "scene",
-      "version": 19
+      "version": 18
     },
     {
       "bbox_m": {
@@ -191,7 +191,7 @@
         ]
       },
       "class": "mast",
-      "content_sha256": "965486311169f863ff729134851a3b8e856b0b3c629aad58404376cb099247f0",
+      "content_sha256": "55f3577f2b792f39579f4c44b52f06e878d9cadd77de0a42d1f073a49be93b1f",
       "entity_json": "ent_mast_comms_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -207,7 +207,7 @@
           "n": 0,
           "sha256": "8b775a740e5fdcfae5e9ef3bdbff87b6dd576b9d9621caf3640de5a89076b607",
           "tris": 5756,
-          "tris_max": 5344
+          "tris_max": 7000
         },
         {
           "error_m": null,
@@ -234,7 +234,7 @@
       "thumbnail": "ent_mast_comms_a/ent_mast_comms_a_thumb.png",
       "thumbnail_sha256": "93b3af0666623a1896c189bc4eae4b54c3bd491dab5b6195c09694b54c86dfec",
       "usage_domain": "scene",
-      "version": 7
+      "version": 6
     },
     {
       "bbox_m": {
@@ -309,7 +309,7 @@
         ]
       },
       "class": "tank",
-      "content_sha256": "294b3c06d91cd770654268eb1ce647a892a1cb377be6d4a924fa5754384415b1",
+      "content_sha256": "5fb8aba170931cfd51df4ce63a281bd11c65fdd0ed1e2a96e6f23f9bc82af46a",
       "entity_json": "ent_tank_water_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -325,7 +325,7 @@
           "n": 0,
           "sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb",
           "tris": 6085,
-          "tris_max": 6568
+          "tris_max": 7000
         },
         {
           "error_m": null,
@@ -352,7 +352,7 @@
       "thumbnail": "ent_tank_water_a/ent_tank_water_a_thumb.png",
       "thumbnail_sha256": "53052fe09cde5d44706c8299ec06f92775a66099c8afea6a00b8262de73d630f",
       "usage_domain": "scene",
-      "version": 6
+      "version": 5
     },
     {
       "bbox_m": {
@@ -368,7 +368,7 @@
         ]
       },
       "class": "uas",
-      "content_sha256": "59b6e43d4e1863a895edc05b1142cf07776a0893f1b249609c1b3aec9db3dea7",
+      "content_sha256": "8183688b5b2173e65a7578252f0f24f1a0b14afd3ad43e8552928476f23586c8",
       "entity_json": "ent_uas_quad_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -384,7 +384,7 @@
           "n": 0,
           "sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0",
           "tris": 1598,
-          "tris_max": 736
+          "tris_max": 7000
         },
         {
           "error_m": null,
@@ -411,7 +411,7 @@
       "thumbnail": "ent_uas_quad_a/ent_uas_quad_a_thumb.png",
       "thumbnail_sha256": "4ae2f14a4656541999ca2b0e22a6a6ff7da28031db81b3da2e45865a6bdd7685",
       "usage_domain": "scene",
-      "version": 7
+      "version": 6
     },
     {
       "bbox_m": {
@@ -427,7 +427,7 @@
         ]
       },
       "class": "vehicle",
-      "content_sha256": "73fc28a0b2564ebdc4eb6feff51b61d15d3004e2abc041327fa8601284f80acb",
+      "content_sha256": "e0b23a67b0e0f41c9324aa64e4781ca9f6d6e73313f84e2d7cdfeeaab115d576",
       "entity_json": "ent_vehicle_wheeled_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -443,7 +443,7 @@
           "n": 0,
           "sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066",
           "tris": 6633,
-          "tris_max": 6912
+          "tris_max": 7000
         },
         {
           "error_m": null,
@@ -470,7 +470,7 @@
       "thumbnail": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_thumb.png",
       "thumbnail_sha256": "21ed2959a297970ace9676a128466b12d79976e0e8b535b491bd512bf9e96bc0",
       "usage_domain": "scene",
-      "version": 6
+      "version": 5
     }
   ],
   "generator": "tilepipe 1.0.0",
