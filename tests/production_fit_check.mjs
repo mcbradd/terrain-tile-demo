@@ -107,7 +107,7 @@ async function projectedBounds(page,withSheet) {
 async function check(browser,build,options,name,withSheet=false) {
   const page = await open(browser,build,options);
   try {
-    if (withSheet) await page.getByRole('button',{name:'Layers',exact:true}).click();
+    if (withSheet) await page.getByRole('button',{name:'Features',exact:true}).click();
     const authoredStart = await page.evaluate(() => window.fitPose());
     await page.waitForTimeout(350);
     assert.ok(near(await page.evaluate(() => window.fitPose()),authoredStart),'settled startup has no fit motion');

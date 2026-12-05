@@ -9,8 +9,8 @@ try {
  page.on('response',response=>{if(response.status()>=400)failed.push(response.url());});
  const response=await page.goto(new URL('gallery/',base).href);
  assert.equal(response.status(),200);await page.locator('.wb-context').waitFor();
- await page.getByRole('button',{name:'Layers',exact:true}).click();
- await page.getByRole('complementary',{name:'Scene controls'}).waitFor();
+ await page.getByRole('button',{name:'Features',exact:true}).click();
+ await page.getByRole('complementary',{name:'Features'}).waitFor();
  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
  console.log('PASS published component gallery: module bundle, same-origin styles, responsive controls');
 } finally {await browser.close();}

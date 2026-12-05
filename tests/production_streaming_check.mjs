@@ -101,8 +101,8 @@ try {
     assert.equal(frame.resources.terrainSamples,2);
   }
 
-  await page.getByText('Replay',{exact:true}).click();
-  await page.getByText('Synthetic replay',{exact:true}).waitFor();
+  await page.getByRole('checkbox',{name:'Replay marker',exact:true}).check();
+  await page.getByText('Synthetic demo: smooth movement between recorded fixes. Choose 60x for a faster tour.',{exact:true}).waitFor();
   await page.getByRole('checkbox',{name:'Replay marker'}).check();
   await page.getByRole('radio',{name:'Surface'}).check();
   await page.getByRole('checkbox',{name:'Streams'}).check();

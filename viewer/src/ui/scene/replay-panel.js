@@ -3,7 +3,7 @@ import {button, element, selectField, status} from '../components/controls.js';
 
 const trackKey = event => JSON.stringify([event.sourceId, event.entityId]);
 
-export function createReplayPanel(onFrame) {
+export function createReplayPanel(onFrame, {embedded = false} = {}) {
   let context;
   let contextKey = null;
   let synthetic;
@@ -36,7 +36,9 @@ export function createReplayPanel(onFrame) {
     element('dt',{},'Event source'),eventSource,element('dt',{},'Last update (UTC)'),element('dd',{},eventTime));
   const threshold = element('p',{class:'wb-muted',hidden:true},'Updates become stale after ' + STALE_AFTER_MS / 1000 + ' simulated seconds.');
   const result = element('div', {role: 'status'});
-  const panel = element('details',{class:'wb-disclosure wb-detail-tool','data-wb-replay':true}, element('summary', {}, 'Replay'),
+  const panel = element(embedded ? 'section' : 'details',
+    {class:embedded ? 'wb-replay-controls' : 'wb-disclosure wb-detail-tool', 'data-wb-replay':true, 'aria-label':'Replay controls'},
+    ...(embedded ? [] : [element('summary', {}, 'Replay')]),
     element('div', {class: 'wb-tool-content'}, description,
       element('label', {class: 'wb-field'}, element('span', {}, 'Import local replay'), file), result,
       element('div', {class: 'wb-tool-group'}, play, speed.element),

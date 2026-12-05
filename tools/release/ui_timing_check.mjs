@@ -62,7 +62,7 @@ export async function observeReplayCadence(page) {
     timestamp:new Date(Date.UTC(2020,0,1)+20*sequence).toISOString(),
     payload:{x:5120,y:snapshot.height,z:5120,label:'Local replay cadence fixture'},
   }));
-  await panel.locator('summary').click();
+  await page.getByRole('checkbox',{name:'Replay marker',exact:true}).check();
   await panel.getByLabel('Import local replay').setInputFiles({name:'local-cadence-fixture.json',mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify({version:1,aoiId:snapshot.aoiId,crs:snapshot.crs,verticalDatum:'NAVD88',units:'m',events}))});
   await panel.getByText('Local replay loaded',{exact:true}).waitFor();
@@ -84,9 +84,9 @@ export async function observeUiTiming(page,base) {
   const address = new URL('?aoi=anza_borrego_01&profile=mobile_ar',base);
   await page.goto(address.href,{waitUntil:'domcontentloaded'});
   const canvas = page.locator('canvas#view');
-  const layers = page.getByRole('button',{name:'Layers',exact:true});
+  const layers = page.getByRole('button',{name:'Features',exact:true});
   const shell = page.locator('#workbench');
-  const details = page.getByRole('complementary',{name:'Scene controls'});
+  const details = page.getByRole('complementary',{name:'Features'});
   await page.waitForFunction(() => {
     const viewer = window.tilepipe;
     const current = viewer?.workbench?.getState();

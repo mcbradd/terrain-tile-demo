@@ -52,8 +52,8 @@ test('gallery applies the responsive workbench rules and keeps detail recovery r
   const {page, errors} = await openGallery(browser, url, {viewport: {width: 1440, height: 900}});
   const shell = page.locator('#component-gallery');
   const canvas = page.locator('canvas');
-  const layers = page.getByRole('button', {name: 'Layers'});
-  const panel = page.getByRole('complementary', {name: 'Scene controls'});
+  const layers = page.getByRole('button', {name: 'Features'});
+  const panel = page.getByRole('complementary', {name: 'Features'});
   await page.getByRole('button',{name:'Quality warning'}).waitFor();
   for (const [width, height, type] of [[1440, 900, 'wide'], [2048, 993, 'wide'], [1280, 720, 'wide'],
     [1024, 768, 'medium'], [768, 1024, 'medium'], [390, 844, 'phone'], [320, 568, 'phone'], [844, 390, 'medium']]) {
@@ -85,7 +85,7 @@ test('gallery applies the responsive workbench rules and keeps detail recovery r
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Back');
   await page.keyboard.press('Escape');
   await canvas.waitFor();
-  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Layers');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Features');
 
   await page.setViewportSize({width: 390, height: 844});
   await page.waitForFunction(() => document.getElementById('component-gallery').dataset.detail === 'sheet');
@@ -93,7 +93,7 @@ test('gallery applies the responsive workbench rules and keeps detail recovery r
   assert.ok((await panel.boundingBox()).height <= Math.floor(844 * .45));
   assert.equal(await layers.isVisible(), false);
   await page.getByRole('button', {name: 'Close', exact: true}).click();
-  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Layers');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Features');
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -162,7 +162,7 @@ test('gallery demonstrates real keyboard controls, independent axes, fixture rec
   await page.waitForFunction(() => document.getElementById('component-gallery').dataset.layout === 'phone');
   const compactBox = await page.locator('canvas').boundingBox();
   assert.ok(compactBox.height >= 568 * .50, JSON.stringify(compactBox));
-  const layers = page.getByRole('button', {name: 'Layers'});
+  const layers = page.getByRole('button', {name: 'Features'});
   assert.ok((await layers.boundingBox()).height >= 44);
   await layers.click();
   await page.getByRole('group', {name: 'View', exact: true}).getByRole('radio', {name: 'Top'}).check();
@@ -228,7 +228,7 @@ test('workbench bridge preserves rendered evidence during supersession and fits 
 
   await page.setViewportSize({width: 1024, height: 768});
   await page.waitForFunction(() => document.getElementById('test-workbench').dataset.detail === 'sheet');
-  await page.getByRole('button', {name: 'Layers'}).click();
+  await page.getByRole('button', {name: 'Features'}).click();
   await page.getByRole('button', {name: 'Fit visible area'}).click();
   assert.equal(await page.evaluate(() => {
     const [, rect, {canvasRect, margin}] = window.fixture.operations.at(-1);
@@ -269,8 +269,8 @@ test('local replay and terrain diagnostics run through C06 without changing the 
     window.workbench = mountWorkbench(document.getElementById('test-workbench'), {canvas: document.createElement('canvas'),
       bridge, routes, places: [[context.aoiId, 'Test place']], history: window.history});
   }, fixture);
-  await page.getByText('Replay', {exact: true}).click();
-  await page.getByText('Synthetic replay', {exact: true}).waitFor();
+  await page.getByRole('checkbox', {name: 'Replay marker', exact: true}).check();
+  await page.getByText('Synthetic demo: smooth movement between recorded fixes. Choose 60x for a faster tour.',{exact:true}).waitFor();
   const file = page.getByLabel('Import local replay');
   const local = structuredClone(fixture.replay);
   for (const event of local.events) {

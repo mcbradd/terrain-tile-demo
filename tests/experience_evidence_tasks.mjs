@@ -65,8 +65,8 @@ async function fields(locator) {
 
 async function disclosure(page,route) {
   if (route === 'scene') {
-    const panel = page.getByRole('complementary',{name:'Scene controls'});
-    if (!await panel.isVisible()) await button(page,'Layers').press('Enter');
+    const panel = page.getByRole('complementary',{name:'Features'});
+    if (!await panel.isVisible()) await button(page,'Features').press('Enter');
     const source = panel.locator('[data-wb-provenance]');
     await show(source);
     if (await source.getAttribute('open') === null) await source.locator('summary').press('Enter');

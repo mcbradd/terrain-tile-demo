@@ -12,7 +12,7 @@ try {
   await streams.check();await page.evaluate(()=>window.tilepipe.layersReady);
   const water=await sample();assert.equal(water.legacy,false);assert.equal(water.streams,1);assert.equal(water.route,0);assert.equal(water.visible,false);
   await streams.uncheck();await marker.check();await page.evaluate(()=>window.tilepipe.layersReady);
-  const panel=page.locator('[data-wb-replay]');assert.equal(await panel.evaluate(el=>el.open),true);
+  const panel=page.locator('[data-wb-replay]');await panel.waitFor({state:'visible'});
   const initial=await sample();assert.equal(initial.playing,false);assert.equal(initial.visible,true);assert.equal(initial.streams,0);assert.equal(initial.route,1);
   const seek=panel.locator('input[type=range]');await seek.fill('5000');await seek.dispatchEvent('input');
   const sought=await sample();assert.notDeepEqual(sought.position,initial.position);

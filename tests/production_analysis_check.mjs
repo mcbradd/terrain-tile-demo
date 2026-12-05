@@ -76,7 +76,7 @@ try {
       touch.on('pageerror',error => errors.push(error.message));
       await touch.goto(new URL('?profile=mobile_ar',base).href,{waitUntil:'domcontentloaded'});
       await settled(touch,hostedFirefox ? 65000 : 30000);
-      await touch.getByRole('button',{name:'Layers',exact:true}).tap();
+      await touch.getByRole('button',{name:'Features',exact:true}).tap();
       await touch.getByRole('list',{name:'Selectable features'}).getByRole('button').first().tap();
       const selected = new URL(touch.url()).searchParams.get('item');
       await touch.getByText('Terrain cross-section',{exact:true}).tap();

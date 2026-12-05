@@ -4,7 +4,7 @@ export function createSelectionInspector(onSelect,onInspect,{loadPreview}={}) {
   const selection = element('div', {class: 'wb-selection'});
   const announcement = element('div',{class:'wb-visually-hidden',role:'status','aria-atomic':'true'});
   const list = element('ul', {class: 'wb-item-list', 'aria-label': 'Selectable features', tabindex: -1});
-  const section = element('section', {class: 'wb-layer-list'}, element('h2', {}, 'Features'), list, selection, announcement);
+  const section = element('section', {class: 'wb-scene-items'}, element('h2', {}, 'Scene items'), list, selection, announcement);
   let currentItems;
   let currentItem;
   let currentNotice;

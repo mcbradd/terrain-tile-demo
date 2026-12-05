@@ -181,14 +181,14 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       extras.setGuideReturn?.(null);
     },
     capture:()=>({aoi:state.aoi,profile:state.contentProfile,taskRoute:state.taskRoute,selectedItem:state.selectedItem,focused:document.activeElement,panelPreference,
-      budgetsOpen:comparisons.element.open,provenanceOpen:panel.querySelector('[data-wb-provenance]').open,replayOpen:panel.querySelector('[data-wb-replay]').open}),
+      budgetsOpen:comparisons.element.open,provenanceOpen:panel.querySelector('[data-wb-provenance]').open,replayEnabled:state.overlays.state}),
     restore(snapshot) {
       guideOriginRoute = null;
       extras.setGuideReturn?.(null);
       panelPreference = snapshot.panelPreference;
       comparisons.element.open = snapshot.budgetsOpen;
       panel.querySelector('[data-wb-provenance]').open = snapshot.provenanceOpen;
-      panel.querySelector('[data-wb-replay]').open = snapshot.replayOpen;
+      dispatch({type:'overlay/change',overlay:'state',value:snapshot.replayEnabled});
       navigate(snapshot.taskRoute,true);
       if (snapshot.focused?.isConnected && !snapshot.focused.closest('[hidden]')) snapshot.focused.focus();
     },
@@ -205,7 +205,12 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
         const moved = state.taskRoute !== 'scene';
         if (moved) navigate('scene',true);
         setPanel(true);
-        const details = panel.querySelector(action === 'provenance' ? '[data-wb-provenance]' : '[data-wb-replay]');
+        if (action === 'replay') {
+          dispatch({type:'overlay/change',overlay:'state',value:true});
+          layerRows.get('state').input.focus();
+          return true;
+        }
+        const details = panel.querySelector('[data-wb-provenance]');
         if (details) {
           details.open = true;
           details.querySelector('summary').focus();
@@ -292,7 +297,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const orientationHome = element('div',{},orientation.element);
   const shortQuality = element('div',{class:'wb-short-quality',hidden:true});
   const orientationInPanel = element('div', {hidden: true});
-  const layers = button('Layers', () => setPanel(!wantsPanel()), {'aria-controls': 'workbench-detail'});
+  const layers = button('Features', () => setPanel(!wantsPanel()), {'aria-controls': 'workbench-detail'});
   const fromIntro = control => {
     if (!help.contains(control)) return control;
     help.open = false;
@@ -345,7 +350,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     sceneFrame,
     element('div', {class: 'wb-scene-controls'},cameraTools,orientationHome,shortQuality));
 
-  const panelTitle = element('h2', {id: 'workbench-detail-heading', tabindex: -1}, 'Scene controls');
+  const panelTitle = element('h2', {id: 'workbench-detail-heading', tabindex: -1}, 'Features');
   const back = button('Close', () => setPanel(false));
   const fitSheet = button('Fit visible area', () => fit(true), {hidden: true});
   const baseMap = choices('Base map', 'base-map', [['terrain', 'Terrain'], ['slope', 'Slope'], ['surface', 'Surface']],
@@ -353,10 +358,6 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const layerRows = new Map(LAYERS.map(([id, label]) => {
     const row = checkRow(label, id, (overlay, value) => {
       dispatch({type: 'overlay/change', overlay, value});
-      if (overlay === 'state' && value) {
-        replayPanel.element.open = true;
-        replayPanel.element.scrollIntoView({block:'nearest'});
-      }
     });
     row.note = element('p', {id: `workbench-${id}-reason`, class: 'wb-muted', hidden: true});
     row.input.setAttribute('aria-describedby', row.note.id);
@@ -366,7 +367,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const radarSlider = element('input', {id:'wb-radar-speed', type:'range', min:-2, max:2, step:0.1,
     'aria-label':'Radar sweep speed', 'aria-describedby':'wb-radar-speed-help'});
   radarSlider.addEventListener('input', () => dispatch({type:'radar/speed', value:Number(radarSlider.value)}));
-  const radarControl = element('div', {class:'wb-radar-speed', hidden:true},
+  const radarControl = element('div', {class:'wb-radar-speed'},
     element('div', {class:'wb-radar-speed-heading'}, element('label', {for:'wb-radar-speed'}, 'Sweep speed'), radarReadout),
     radarSlider, element('div', {class:'wb-radar-stops'},
       button('−2×', () => dispatch({type:'radar/speed', value:-2}), {'aria-label':'Double speed counterclockwise'}),
@@ -405,23 +406,40 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (!rendered) return;
     state = reduce(state, {type: 'replay/update', generation: rendered.generation, value: frame});
     bridge.updateReplay?.(frame, rendered);
-  });
+  }, {embedded:true});
   const diagnostics = createSceneDiagnostics(id => bridge.retryChunk?.(id,state.renderedContext),{loadAnalysis:bridge.loadAnalysis});
   const assetScaleControl = assetScale ? selectField('Asset display scale',assetScale.options,assetScale.value,
     value => assetScale.change(Number(value))) : null;
   if (assetScaleControl) assetScaleControl.select.setAttribute('aria-describedby','wb-asset-scale-help');
+  const featureControls = new Map([
+    ['state', replayPanel.element],
+    ['radar', radarControl],
+  ]);
+  if (assetScaleControl) featureControls.set('entities', element('div', {class:'wb-tool-content'},
+    assetScaleControl.element, element('p', {id:'wb-asset-scale-help', class:'wb-muted'},
+      'At 1×, props use the terrain’s map scale. Higher settings enlarge every prop equally around its placement point.')));
+  const featureGroups = [...layerRows].map(([id, row]) => {
+    const controls = featureControls.get(id);
+    const group = element('div', {class:'wb-feature', 'data-feature':id}, row.element, row.note);
+    if (controls) {
+      row.rollout = element('div', {id:`workbench-${id}-controls`, class:'wb-feature-rollout',
+        'aria-hidden':'true', inert:true}, element('div', {class:'wb-feature-clip'},
+        element('div', {class:'wb-feature-controls'}, controls)));
+      row.input.setAttribute('aria-controls', row.rollout.id);
+      group.append(row.rollout);
+    }
+    return group;
+  });
   const panel = element('aside', {id: 'workbench-detail', class: 'wb-detail', 'aria-labelledby': panelTitle.id},
     element('header', {class: 'wb-detail-head'}, panelTitle, back),
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet, baseMap.element,
-      element('section', {class: 'wb-layer-list'}, element('h2', {}, 'Layers'),
-        ...[...layerRows.values()].flatMap(row => [row.element, row.note]), radarControl),
+      element('section', {class: 'wb-layer-list wb-feature-list', 'aria-label':'Scene features'}, ...featureGroups),
+      inspector.element,
       element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'},
-        assetScaleControl ? element('div',{},assetScaleControl.element,
-          element('p',{id:'wb-asset-scale-help',class:'wb-muted'},'At 1×, props use the terrain’s map scale. Higher settings enlarge every prop equally around its placement point.')) : '',
-        budget.element,comparisons.element,
+        element('h2', {}, 'Presentation'), budget.element,comparisons.element,
         customPresentation?.element ?? element('div', {class:'wb-views'}, preview.element,
-          element('p', {class: 'wb-muted'}, displayHint)), theme.element, density.element), inspector.element,
-      replayPanel.element, diagnostics.element));
+          element('p', {class: 'wb-muted'}, displayHint)), theme.element, density.element),
+      diagnostics.element));
 
   const benchmark = runBenchmark ? createLocalBenchmark({getState:()=>state,run:runBenchmark,
     beginScene:()=>navigate('scene',true),restoreRoute:route=>navigate(route,true)}) : null;
@@ -559,7 +577,6 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     customPresentation?.update?.(state);
     updateAnnotation();
     baseMap.setValue(state.baseMap);
-    radarControl.hidden = !state.overlays.radar;
     radarSlider.value = state.radarSpeed;
     const radarLabel = state.radarSpeed === 0 ? 'Paused' : `${Math.abs(state.radarSpeed).toFixed(1)}× ${state.radarSpeed < 0 ? 'counterclockwise' : 'clockwise'}`;
     radarReadout.textContent = radarLabel;
@@ -567,6 +584,14 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     for (const [key, row] of layerRows) {
       const availability = sceneData.layers?.[key];
       row.input.checked = state.overlays[key];
+      if (row.rollout) {
+        const expanded = Boolean(state.overlays[key]);
+        if (!expanded && row.rollout.contains(document.activeElement)) row.input.focus();
+        row.rollout.inert = !expanded;
+        row.rollout.setAttribute('aria-hidden', String(!expanded));
+        row.rollout.dataset.expanded = String(expanded);
+        row.input.setAttribute('aria-expanded', String(expanded));
+      }
       row.input.disabled = availability?.state === 'unavailable' || availability?.state === 'loading';
       row.note.hidden = !row.input.disabled;
       row.note.textContent = availability?.reason ?? (availability?.state === 'loading' ? 'Loading layer' : 'Layer unavailable');

@@ -47,8 +47,8 @@ async function scene(page,url) {
 }
 
 async function panel(page) {
-  if ((await page.locator('#workbench').getAttribute('data-detail-visible')) !== 'true') await button(page,'Layers').click();
-  await shown(page.getByRole('complementary',{name:'Scene controls'}));
+  if ((await page.locator('#workbench').getAttribute('data-detail-visible')) !== 'true') await button(page,'Features').click();
+  await shown(page.getByRole('complementary',{name:'Features'}));
 }
 
 async function pick(page) {
@@ -105,7 +105,7 @@ async function inspectGenerator(page) {
 async function replayPanel(page) {
   await panel(page);
   const replay = page.locator('[data-wb-replay]');
-  if (await replay.getAttribute('open') === null) await replay.getByText('Replay',{exact:true}).click();
+  await page.getByRole('checkbox',{name:'Replay marker',exact:true}).check();
   return replay;
 }
 
@@ -257,7 +257,7 @@ export async function layoutCases(page,base,config,variant,record) {
       await page.keyboard.press('Space');
     }
     assert.equal((await app(page)).overlays.contours,false);
-    return ['open Layers','focus Contours',variant.pointer === 'touch' ? 'toggle with trusted touch' : 'toggle via Space'];
+    return ['open Features','focus Contours',variant.pointer === 'touch' ? 'toggle with trusted touch' : 'toggle via Space'];
   });
   await record('L03',async () => {
     await pick(page);
@@ -274,7 +274,7 @@ export async function layoutCases(page,base,config,variant,record) {
   });
   await record('L04',async () => {
     if ((await shell.getAttribute('data-detail-visible')) === 'true') {
-      await page.getByRole('complementary',{name:'Scene controls'}).getByRole('button',{name:detail==='focused'?'Back':'Close',exact:true}).click();
+      await page.getByRole('complementary',{name:'Features'}).getByRole('button',{name:detail==='focused'?'Back':'Close',exact:true}).click();
     }
     await makeWarning(page);
     assert.match((await app(page)).evidenceState.quality.detail,/4 px boundary/);
@@ -375,7 +375,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
       }
       await page.goBack();
       const item = await pick(page);
-      await page.getByRole('complementary',{name:'Scene controls'}).getByRole('button',{name:'Close',exact:true}).click();
+      await page.getByRole('complementary',{name:'Features'}).getByRole('button',{name:'Close',exact:true}).click();
       assert.equal(await page.locator('#workbench').getAttribute('data-detail-visible'),'false');
       await makeWarning(page);
       const camera = await pose(page);
@@ -479,7 +479,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
         aoi:window.tilepipe.tile.tile_id,epsg:window.tilepipe.tile.crs.epsg,elevation:window.tilepipe.tile.height.min+5,
       }));
       const replay = await replayPanel(page);
-      await shown(replay.getByText('Synthetic replay',{exact:true}));
+      await shown(replay.getByText('Synthetic demo: smooth movement between recorded fixes. Choose 60x for a faster tour.',{exact:true}));
       const events = [0,1].map(sequence => ({sourceId:'private-fixture-src',sequence,timestamp:'2020-01-01T00:00:00Z',
         entityId:'private-fixture-id-'+sequence,payload:{x:5120+sequence,y:doc.elevation,z:5120,label:'Private fixture label '+sequence}}));
       const body = {version:1,aoiId:doc.aoi,crs:'EPSG:'+doc.epsg,verticalDatum:'NAVD88',units:'m',events};
@@ -604,7 +604,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
         assert.notDeepEqual(await pose(touch),beforeZoom);
         await button(touch,'Close touch tools').tap();
         assert.equal(await isFocused(summary),true);
-        await button(touch,'Layers').tap();
+        await button(touch,'Features').tap();
         await layer(touch,'Grid').tap();
         assert.equal((await app(touch)).overlays.grid,false);
         await touch.getByRole('list',{name:'Selectable features'}).getByRole('button').first().tap();
@@ -713,7 +713,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
     async P01() {
       await ownContext(page,base,'?profile=integrated_laptop');
       const replay = await replayPanel(page);
-      await shown(replay.getByText('Synthetic replay',{exact:true}));
+      await shown(replay.getByText('Synthetic demo: smooth movement between recorded fixes. Choose 60x for a faster tour.',{exact:true}));
       await replay.getByRole('button',{name:'Play',exact:true}).click();
       const original = (await app(page)).replayState;
       let last = original.clock.timeMs;
