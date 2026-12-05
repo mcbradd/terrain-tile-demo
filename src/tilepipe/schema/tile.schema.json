@@ -110,7 +110,8 @@
     "scene": {"const": "scene.json"},
     "looks": {"type": "array", "items": {"enum": ["opaque", "additive"]}, "minItems": 1, "uniqueItems": true},
     "scatter": {"$ref": "#/$defs/scatter"},
-    "layers": {"$ref": "#/$defs/layers"}
+    "layers": {"$ref": "#/$defs/layers"},
+    "map_context": {"$ref": "#/$defs/map_context"}
   },
   "required": ["schema", "tile_id", "name", "generator", "crs", "origin", "extent_m", "cell_m", "cells", "height",
                "frame", "table", "source", "textures", "chunks", "profiles", "entities", "scene", "looks"],
@@ -316,6 +317,87 @@
       },
       "required": ["instances", "tris", "tris_max", "draws", "bytes"],
       "additionalProperties": false
+    },
+    "map_context": {
+      "type": "object",
+      "required": ["schemaVersion", "imagery", "travel"],
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {"const": 1},
+        "imagery": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "bytes", "sha256", "epsg", "bounds", "source", "width", "height", "resolution_m"],
+          "properties": {
+            "url": {"const": "imagery.jpg"},
+            "bytes": {"type": "integer", "minimum": 1},
+            "sha256": {"$ref": "#/$defs/map_sha256"},
+            "epsg": {"$ref": "#/$defs/map_epsg"},
+            "bounds": {"$ref": "#/$defs/map_bounds"},
+            "width": {"type": "integer", "minimum": 1},
+            "height": {"type": "integer", "minimum": 1},
+            "resolution_m": {"type": "number", "exclusiveMinimum": 0},
+            "source": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["provider", "product", "attribution", "license", "license_url", "sha256",
+                           "acquisition_type", "acquisition_year", "acquisition_dates", "native_resolution_m"],
+              "properties": {
+                "provider": {"type": "string", "minLength": 1},
+                "product": {"type": "string", "minLength": 1},
+                "attribution": {"type": "string", "minLength": 1},
+                "license": {"type": "string", "minLength": 1},
+                "license_url": {"type": "string", "pattern": "^https://"},
+                "sha256": {"$ref": "#/$defs/map_sha256"},
+                "acquisition_type": {"enum": ["aerial", "satellite"]},
+                "acquisition_year": {"type": ["integer", "null"], "minimum": 1},
+                "acquisition_dates": {"type": "array", "items": {"type": "string", "minLength": 1}},
+                "native_resolution_m": {"type": "number", "exclusiveMinimum": 0}
+              }
+            }
+          }
+        },
+        "travel": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "bytes", "sha256", "epsg", "bounds", "source", "counts", "simplificationToleranceM"],
+          "properties": {
+            "url": {"const": "travel.json"},
+            "bytes": {"type": "integer", "minimum": 1},
+            "sha256": {"$ref": "#/$defs/map_sha256"},
+            "epsg": {"$ref": "#/$defs/map_epsg"},
+            "bounds": {"$ref": "#/$defs/map_bounds"},
+            "counts": {
+              "type": "object",
+              "required": ["road", "rail", "trail"],
+              "additionalProperties": false,
+              "properties": {
+                "road": {"type": "integer", "minimum": 0},
+                "rail": {"type": "integer", "minimum": 0},
+                "trail": {"type": "integer", "minimum": 0}
+              }
+            },
+            "simplificationToleranceM": {"const": 3},
+            "source": {"$ref": "#/$defs/map_source"}
+          }
+        }
+      }
+    },
+    "map_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "map_epsg": {"type": "integer", "minimum": 32601, "maximum": 32660},
+    "map_bounds": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+    "map_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "product", "attribution", "license", "license_url", "sha256"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1},
+        "product": {"type": "string", "minLength": 1},
+        "attribution": {"type": "string", "minLength": 1},
+        "license": {"type": "string", "minLength": 1},
+        "license_url": {"type": "string", "pattern": "^https://"},
+        "sha256": {"$ref": "#/$defs/map_sha256"}
+      }
     },
     "layers": {
       "description": "Extension stage layers (Deviation D-26): NHD streams and a synthetic replayed track, in TL meters",

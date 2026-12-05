@@ -139,6 +139,9 @@ def _complete(dist: Path) -> list[str] | None:
         files += [sc["mask"]["file"], *(f for m in sc["meshes"] for f in (m["file"], m["instances_file"]))]
     if tile.get("layers"):   # extension stage layers (Deviation D-26)
         files += [tile["layers"]["streams"]["file"], tile["layers"]["track"]["file"]]
+    if "map_context" in tile:
+        from tilepipe import map_context
+        files += map_context.check_outputs(dist, tile["map_context"])
     return files if all((dist / f).exists() for f in files) else None
 
 

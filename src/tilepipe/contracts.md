@@ -393,3 +393,32 @@ three scene entities keep their bytes, and the demo scene, its budgets, and `til
   accuracy, and 0 m is not evidence of better accuracy than one cell.
 - Why: a rule that passes on no data says nothing, and the tolerance has to be read against the accuracy the report
   states.
+
+## 13. Optional imagery and travel
+
+The `map_context` build stage runs after `layers` and before `manifest`.
+`uv run --locked python tools/fetch_map_sources.py` verifies or acquires the
+four pinned crop and provenance files per area in `data/source/`. Ordinary builds
+use only these local files. A source-free area has no map context. A partial
+snapshot or mismatched digest fails. The stage clears optional outputs when a
+previously enabled area no longer has any map sources.
+
+`tile.json` may contain `map_context` with `schemaVersion: 1`, `imagery` and
+`travel`. Each descriptor carries a sibling filename in `url`, byte count,
+SHA-256, EPSG code, outer UTM bounds in west, south, east, north order and
+source attribution. Imagery adds dimensions, rendered resolution in meters,
+and source acquisition and native resolution metadata. `imagery.jpg` is
+north-first sRGB. Raster pixels sample cell centers within the outer bounds.
+Travel adds feature counts by class and its simplification tolerance in meters.
+`travel.json` contains `schemaVersion: 1` and named or unnamed rows with
+`sourceId`, `kind`, `name`, `parts` and `labelAnchor`. Polyline vertices and
+optional label anchors are tile-local `[x, z]` positions in meters, east and
+south from the northwest corner.
+
+The manifest and site build verify the declared assets before listing or
+publishing them. MAP-01 verifies map artifacts against the pinned sources and
+terrain bounds. MAP-02 checks each profile with the combined layer payload,
+texture allocations and terrain shader samples. It includes the existing
+scatter and moving marker draw costs. The photographic base and the surface
+class base each add one sample and are mutually exclusive. The map features
+share one coverage sample by upgrading the mask to RGBA8 while travel is active.

@@ -89,7 +89,7 @@ def _fetch_tile(root: Path, tile: str, bbox):
 
 
 def fetch(root: Path, aoi: str, refresh: bool = False) -> None:
-    """DEM crop (5.4), then the NHD stream layer (Deviation D-26). Each part is a no-op when its files exist."""
+    """Fetch DEM and NHD streams. The optional map snapshots use tools/fetch_map_sources.py."""
     from tilepipe import layers
     _fetch_dem(root, aoi, refresh)
     layers.fetch_streams(root, aoi, refresh)

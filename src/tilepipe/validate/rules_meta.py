@@ -28,7 +28,8 @@ SPEC_RULE_IDS = sorted(
     + [f"ENTD-{i:02d}" for i in range(1, 9)]   # ENTD-07, ENTD-08: D-25
     + [f"SCN-{i:02d}" for i in range(1, 6)] + ["PERF-01"]
     + [f"SCT-{i:02d}" for i in range(1, 6)]   # extension rules of stage scatter (Deviation D-23)
-    + [f"LAY-{i:02d}" for i in range(1, 7)])   # extension rules of stage layers (Deviation D-26)
+    + [f"LAY-{i:02d}" for i in range(1, 7)]    # extension rules of stage layers (Deviation D-26)
+    + ["MAP-01", "MAP-02"])                   # optional imagery and travel
 TEST_NAME = re.compile(r"^def test_rule_([A-Z]+)_(\d{2})_(pass|fail)\b", re.M)
 
 

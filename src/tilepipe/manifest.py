@@ -119,6 +119,9 @@ def run(root: Path, aoi: str) -> None:
                 p["scatter"] = sc["profiles"][name]
     if (b / "layers.json").exists():    # extension stage `layers` (Deviation D-26); optional in tile.json
         doc["layers"] = _load(b / "layers.json")
+    map_file = b / "map_context.json"
+    if map_file.is_file():
+        doc["map_context"] = _load(map_file)
     if geo.get("mgrs_center"):
         m = geo["mgrs_center"]
         doc["mgrs"] = {"center": m, "gzd": m[:3], "square": m[3:5]}
@@ -135,6 +138,10 @@ def run(root: Path, aoi: str) -> None:
     else:
         raise config.RuleFailure("tile.json size did not converge")
     config.check_schema(doc, "tile", "tile.json")
+    from tilepipe import map_context
+    map_context.check_binding(root, aoi, geo, geo["epsg"], doc.get("map_context"))
+    if "map_context" in doc:
+        map_context.check_outputs(d, doc["map_context"])
     config.write_json(d / "tile.json", doc)
     if "geometry" in stats:
         from tilepipe import terrain_startup

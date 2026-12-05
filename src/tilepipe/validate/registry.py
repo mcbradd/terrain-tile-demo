@@ -178,6 +178,8 @@ EXTENSION_CATALOG = [
     ("LAY-04", "FAIL", "profile", "Draws and frame tris with scatter and the track marker within budget less reserve"),
     ("LAY-05", "FAIL", "profile", "Overlay fetches match its comment; fetches and texture bytes within the profile"),
     ("LAY-06", "FAIL", "profile", "web_payload_bytes + scatter bytes + layer bytes <= web_payload_bytes_max"),
+    ("MAP-01", "FAIL", "tile", "Imagery and travel assets match their manifests, pinned sources and terrain frame"),
+    ("MAP-02", "FAIL", "profile", "Combined imagery, travel, scatter and legacy layers fit the existing profile budgets"),
 ]
 
 RULES: dict[str, Rule] = {rid: Rule(rid, sev, kind, doc, _stub(rid)) for rid, sev, kind, doc in CATALOG + EXTENSION_CATALOG}
