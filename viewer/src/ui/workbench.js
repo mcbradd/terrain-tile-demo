@@ -99,8 +99,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     return unobscuredSceneRect(rect, sheet);
   }
   function getMapLabelViewport() {
-    if (events.signal.aborted || scene.hidden || state.actualSessionBlend) return null;
-    const rect = visibleSceneRect(getRect());
+    if (events.signal.aborted || scene.hidden || scene.inert || state.actualSessionBlend) return null;
+    const rect = unobscuredSceneRect(getRect(), panel.getClientRects()[0]);
     return rect.width > 0 && rect.height > 0 ? rect : null;
   }
   function fit(deliberate = false) {

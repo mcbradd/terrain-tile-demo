@@ -331,6 +331,50 @@ test('workbench bridge preserves rendered evidence during supersession and fits 
   assert.deepEqual(await page.evaluate(() => window.fixture.operations.at(-1)), ['view', {type: 'step', action: 'left', pan: false}]);
   assert.equal(await page.evaluate(() => window.fixture.operations.filter(([kind]) => kind === 'fit').length), 1);
 
+  const verifyLabelClip = async () => {
+    const result = await page.evaluate(async () => {
+      const {workbench,operations} = window.fixture;
+      const canvas = document.querySelector('canvas');
+      const panel = document.querySelector('#workbench-detail');
+      const toggle = document.querySelector('.wb-scene-controls [aria-controls="workbench-detail"]');
+      const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+      await frame();
+      await frame();
+      const canvasRect = JSON.stringify(canvas.getBoundingClientRect());
+      const initialCount = operations.length;
+      const samples = [];
+      const sample = () => {
+        const label = workbench.getMapLabelViewport();
+        const cover = panel.getClientRects()[0];
+        const overlap = label && cover && label.left < cover.right - 0.01 && label.top < cover.bottom - 0.01 &&
+          label.left + label.width > cover.left + 0.01 && label.top + label.height > cover.top + 0.01;
+        return {label,overlap:Boolean(overlap),unchanged:JSON.stringify(canvas.getBoundingClientRect()) === canvasRect};
+      };
+      const advance = async () => {
+        toggle.click();
+        await frame();
+        while (panel.getAnimations().some(animation => animation.playState === 'running')) {
+          samples.push(sample());
+          await frame();
+        }
+        samples.push(sample());
+      };
+      if (!panel.hidden) await advance();
+      const closed = sample().label;
+      await advance();
+      const open = sample().label;
+      await advance();
+      const receded = sample().label;
+      return {samples,closed,open,receded,newOperations:operations.slice(initialCount)};
+    });
+    assert.ok(result.samples.length > 3, 'sampled the animated panel');
+    assert.ok(result.samples.every(({label,overlap,unchanged}) => label && !overlap && unchanged));
+    assert.ok(result.open.width * result.open.height < result.closed.width * result.closed.height);
+    assert.deepEqual(result.receded,result.closed);
+    assert.deepEqual(result.newOperations,[]);
+  };
+  await verifyLabelClip();
+
   await page.setViewportSize({width: 1024, height: 768});
   await page.waitForFunction(() => document.getElementById('test-workbench').dataset.detail === 'sheet');
   await page.getByRole('button', {name: 'Features', exact: true}).click();
@@ -339,6 +383,14 @@ test('workbench bridge preserves rendered evidence during supersession and fits 
     const [, rect, {canvasRect, margin}] = window.fixture.operations.at(-1);
     return margin === 24 && rect.width * rect.height < canvasRect.width * canvasRect.height;
   }), true);
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('[data-layout="phone"][data-detail="sheet"]').waitFor();
+  await verifyLabelClip();
+  await page.setViewportSize({width:844,height:390});
+  await page.locator('[data-detail="focused"]').waitFor();
+  await page.getByRole('button', {name:'Features', exact:true}).click();
+  assert.equal(await page.evaluate(() => document.querySelector('.wb-scene').inert &&
+    window.fixture.workbench.getMapLabelViewport() === null),true);
   await page.evaluate(() => window.fixture.workbench.destroy());
   assert.equal(await page.locator('#test-workbench').evaluate(root => root.children.length), 0);
   await page.close();
