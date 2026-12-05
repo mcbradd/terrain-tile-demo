@@ -11,3 +11,8 @@
 
 # The R9 descriptor binds the original line endings.
 data/public_asset_evidence/revisions/ent_generator_portable_a/9/brief.md -text whitespace=cr-at-eol
+
+# The portable descriptors and lifecycle receipts bind these files byte-for-byte.
+assets/entities/ent_generator_portable_a/**/brief.md -text whitespace=cr-at-eol
+assets/entities/ent_tank_water_a/**/brief.md -text whitespace=cr-at-eol
+data/public_asset_evidence/revisions/ent_generator_portable_a/14/brief.md -text whitespace=cr-at-eol
