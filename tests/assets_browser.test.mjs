@@ -31,7 +31,7 @@ async function fixture(t, {studio = false} = {}) {
           row:{title:'Fixture asset',sourceRefs:[{file:'ent_generator_portable_a/ent_generator_portable_a_LOD0.glb',sha256:'a'.repeat(64)}]},inspectRenderer:() => ({spacing:.25,
             async load(bytes,lod) {window.loads.push(lod.n);return true;},
             async setLighting(value) {window.lighting=value;},setChannel(value) {window.channel=value;},setBackground(value) {window.background=value;},
-            orient(value) {window.orbit=value;},setRotating(value) {return value;},reset() {},dispose() {},
+            orient(value) {window.orbit=value;},setRotating(value) {return value;},setLightRotating(value) {return value;},reset() {},dispose() {},
             captureView() {return {camera:[1,2,3]};}})});
         const container=document.createElement('section');container.className='wb-assets-page';
         container.append(app.element);document.body.append(container);app.start();window.app=app;
@@ -144,8 +144,27 @@ test('Asset subpages support keyboard navigation and LOD failure recovery withou
   assert.equal(await page.evaluate(()=>window.channel),'normal');
   await page.getByLabel('Background',{exact:true}).selectOption('tabletop');
   assert.equal(await page.evaluate(()=>window.background),'tabletop');
-  await page.getByRole('button',{name:'Start rotation',exact:true}).click();
-  assert.equal(await page.getByRole('button',{name:'Pause rotation',exact:true}).getAttribute('aria-pressed'),'true');
+  const orbit = page.locator('.wb-studio-rotation').nth(0);
+  const light = page.locator('.wb-studio-rotation').nth(1);
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({width, height: 800});
+    const orbitBounds = await orbit.boundingBox();
+    const lightBounds = await light.boundingBox();
+    assert.equal(orbitBounds.width, lightBounds.width);
+    assert.equal(orbitBounds.height, lightBounds.height);
+    assert.equal(await orbit.textContent(), 'Pause rotation');
+    assert.equal(await light.textContent(), 'Pause Light Rotation');
+    assert.equal(await orbit.getAttribute('aria-pressed'), 'true');
+    assert.equal(await light.getAttribute('aria-pressed'), 'true');
+    await orbit.click();
+    await light.click();
+    assert.equal(await orbit.textContent(), 'Start rotation');
+    assert.equal(await light.textContent(), 'Start Light Rotation');
+    assert.deepEqual(await orbit.boundingBox(), orbitBounds);
+    assert.deepEqual(await light.boundingBox(), lightBounds);
+    await orbit.click();
+    await light.click();
+  }
   await page.getByRole('button',{name:'Reset view',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:'Start rotation',exact:true}).getAttribute('aria-pressed'),'false');
   setLodFailure(true);

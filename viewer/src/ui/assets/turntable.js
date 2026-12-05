@@ -88,12 +88,15 @@ export function createTurntable(canvas, descriptor) {
   let neutral = createNeutralEnvironment();
   const environments = new Map();
   let lightingRequest = 0;
+  let hdriActive = false;
+  let lightAngle = 0;
 
   function applyLighting(name, target) {
     const preset = lightingPresets[name];
     scene.environment = target.texture;
     scene.environmentIntensity = preset.intensity;
-    scene.environmentRotation.y = preset.rotation;
+    hdriActive = Boolean(preset.file);
+    scene.environmentRotation.y = preset.rotation + (hdriActive ? lightAngle : 0);
     renderer.toneMappingExposure = preset.exposure;
     key.intensity = preset.key;
     rim.intensity = preset.rim;
@@ -147,6 +150,7 @@ export function createTurntable(canvas, descriptor) {
   let view = {...orbitStart};
   let channel = 'material';
   let spinning = false;
+  let lightSpinning = false;
   let frameId = 0;
   let lastFrame;
   let drag;
@@ -181,17 +185,38 @@ export function createTurntable(canvas, descriptor) {
     pose();
   }
   function tick(time) {
-    if (!spinning || closed) return;
-    if (lastFrame !== undefined) orient(Math.min(100, time - lastFrame) * .00045);
+    if (lastFrame !== undefined) {
+      const elapsed = time - lastFrame;
+      if (lightSpinning && hdriActive) {
+        const turn = 2 * Math.PI;
+        const step = elapsed * turn / 60000;
+        lightAngle = (lightAngle + step) % turn;
+        scene.environmentRotation.y = (scene.environmentRotation.y + step) % turn;
+      }
+      if (spinning) orient(Math.min(100, elapsed) * .00045);
+      else if (hdriActive) draw();
+    }
     lastFrame = time;
     frameId = requestAnimationFrame(tick);
   }
+  function updateAnimation() {
+    if (!closed && (spinning || lightSpinning)) {
+      if (!frameId) frameId = requestAnimationFrame(tick);
+    } else {
+      cancelAnimationFrame(frameId);
+      frameId = 0;
+      lastFrame = undefined;
+    }
+  }
   function setRotating(value) {
     spinning = value;
-    cancelAnimationFrame(frameId);
-    lastFrame = undefined;
-    if (spinning) frameId = requestAnimationFrame(tick);
+    updateAnimation();
     return spinning;
+  }
+  function setLightRotating(value) {
+    lightSpinning = value;
+    updateAnimation();
+    return lightSpinning;
   }
   function setBackground(value) {
     const tabletop = value === 'tabletop';
@@ -276,10 +301,10 @@ export function createTurntable(canvas, descriptor) {
       setChannel(channel);
       return true;
     },
-    setChannel, setBackground, setLighting, setRotating, orient,
+    setChannel, setBackground, setLighting, setRotating, setLightRotating, orient,
     reset() { setRotating(false); view = {...orbitStart}; pose(); },
     captureView() { return {camera: camera.position.toArray(), target: target.toArray(), projection: camera.projectionMatrix.toArray(),
-      spinning, light: lights.children.map(node => ({intensity: node.intensity, position: node.position.toArray()}))}; },
+      spinning, lightRotation: scene.environmentRotation.y, light: lights.children.map(node => ({intensity: node.intensity, position: node.position.toArray()}))}; },
     get spacing() { return spacing; },
     get reducedMotion() { return motion.matches; },
     dispose() {
