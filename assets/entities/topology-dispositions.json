@@ -37,19 +37,20 @@
     "ent_scan_avocado_a": {
       "boundary_edges_by_lod": [
         113,
-        1676,
+        111,
         106
       ],
       "many_face_edges_by_lod": [
         96,
-        0,
+        96,
         96
       ],
+      "measurement_note": "The midpoint rebuild (1a28b81) changed LOD1 boundary edges from 1676 to 111 and edges shared by more than two faces from 0 to 96. The proportion correction (3f7758c) retained the measured counts for all three LODs.",
       "rule": {
         "reason": "Open display surfaces and atlas seams make the closed-manifold global winding check inapplicable.",
         "status": "SKIP"
       },
-      "source_sha256": "019a793a26e1ebd199fb740ce22e6dc75b4f95260d12be5daf3e5b994fa69796"
+      "source_sha256": "a37378856b9e7ed7f29f9cb15663434fd77690e30a06cd2eef3c0db8e3e281da"
     }
   },
   "schema": 1
