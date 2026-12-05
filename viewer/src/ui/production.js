@@ -18,6 +18,8 @@ async function json(base, path, {signal} = {}) {
 }
 
 function guideActions(action,config,base,state) {
+  if (action === 'budgets') return [{label:'Compare terrain budgets'}];
+  if (action === 'shelf') return [{label:'Inspect the recorded Perforce shelf',value:'perforce-workflow'}];
   if (action === 'provenance') return [{label:'Show source and provenance'}];
   if (action === 'generator') return [{label:'Open portable generator',value:GENERATOR}];
   if (action === 'validation') return [{label:'Open portable validation',value:GENERATOR},

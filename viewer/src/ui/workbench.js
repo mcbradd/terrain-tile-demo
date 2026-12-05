@@ -181,11 +181,12 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       extras.setGuideReturn?.(null);
     },
     capture:()=>({aoi:state.aoi,profile:state.contentProfile,taskRoute:state.taskRoute,selectedItem:state.selectedItem,focused:document.activeElement,panelPreference,
-      provenanceOpen:panel.querySelector('[data-wb-provenance]').open,replayOpen:panel.querySelector('[data-wb-replay]').open}),
+      budgetsOpen:comparisons.element.open,provenanceOpen:panel.querySelector('[data-wb-provenance]').open,replayOpen:panel.querySelector('[data-wb-replay]').open}),
     restore(snapshot) {
       guideOriginRoute = null;
       extras.setGuideReturn?.(null);
       panelPreference = snapshot.panelPreference;
+      comparisons.element.open = snapshot.budgetsOpen;
       panel.querySelector('[data-wb-provenance]').open = snapshot.provenanceOpen;
       panel.querySelector('[data-wb-replay]').open = snapshot.replayOpen;
       navigate(snapshot.taskRoute,true);
@@ -193,6 +194,13 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     },
     actions:guideOptions.actions,includeVideo:guideOptions.includeVideo,includeUnity:guideOptions.includeUnity,manual:guideOptions.manual,
     runChapter(action,value) {
+      if (action === 'budgets') {
+        if (state.taskRoute !== 'scene') navigate('scene',true);
+        setPanel(true);
+        comparisons.element.open = true;
+        comparisons.element.querySelector('summary').focus();
+        return true;
+      }
       if (action === 'provenance' || action === 'replay') {
         const moved = state.taskRoute !== 'scene';
         if (moved) navigate('scene',true);
@@ -212,9 +220,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
         extras.openAsset?.(assetId,action === 'validation' ? 'Evidence' : 'Material',{focusNative});
         return moved;
       }
-      if (action === 'evidence' || action === 'revision') {
+      if (action === 'evidence' || action === 'revision' || action === 'shelf') {
         const moved = state.taskRoute !== 'evidence';
-        if (action === 'revision') guideOriginRoute ??= state.taskRoute;
+        if (action !== 'evidence') guideOriginRoute ??= state.taskRoute;
         if (moved) navigate('evidence',true);
         if (value) {
           extras.setGuideReturn?.(() => {
@@ -291,7 +299,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     return helpSummary;
   };
   const explore = button(guideOptions?.manual ? 'Explore terrain' : 'Explore', () => setPanel(true,fromIntro(explore)));
-  const tour = guide && !guideOptions.manual ? button('Take the 30-second tour',() => guide.startOverview(fromIntro(tour))) : '';
+  const tour = guide ? button('Tour the production decisions',() => guide.startOverview(fromIntro(tour),'carl')) : '';
   const scaleText = element('span',{});
   const scaleRule = element('span',{class:'wb-scale-rule','aria-hidden':'true'});
   const scale = element('div',{class:'wb-scale',hidden:true,'aria-label':'Scene scale at the focal point'},scaleRule,scaleText);

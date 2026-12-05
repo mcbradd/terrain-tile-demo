@@ -28,7 +28,7 @@ function clockFixture() {
 
 test('guide tracks start only with user choice and run for exact durations', () => {
   const totals = Object.values(GUIDE_TRACKS).map(track => track.reduce((sum,chapter) => sum+chapter.durationMs,0));
-  assert.deepEqual(totals,[30000,180000]);
+  assert.deepEqual(totals,[0,30000,180000]);
   const {timeline,advance,changes,finishes} = clockFixture();
   advance(120000);
   assert.equal(timeline.read().chapter,null);

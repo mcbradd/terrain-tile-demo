@@ -276,3 +276,8 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-radar-stops { display:flex; justify-content:space-between; gap:8px; }
 .wb-radar-stops .wb-button { min-height:44px; min-width:48px; padding:4px 10px; }
 .wb-radar-speed .wb-muted { margin-block-start:6px; font-size:12px; }
+
+.wb-guide .wb-guide-continue { display:none; }
+.wb-shell[data-layout='phone'] .wb-guide--compact { inline-size:auto; padding:2px; inset-block-end:calc(56px + env(safe-area-inset-bottom)); }
+.wb-shell[data-layout='phone'] .wb-guide--compact > :not(.wb-guide-continue) { display:none; }
+.wb-shell[data-layout='phone'] .wb-guide--compact .wb-guide-continue { display:block; }
