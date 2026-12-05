@@ -34,6 +34,10 @@ test('Features groups controls, preserves values, and closes accessibly on every
     await page.getByRole('button',{name:'Show features',exact:true}).click();
     assert.equal(await toggle.getAttribute('aria-expanded'),'true');
     assert.deepEqual(await canvas.boundingBox(),canvasBefore);
+    if (width >= 1200) {
+      await page.getByRole('radio',{name:'Top',exact:true}).check({timeout:2000});
+      await page.getByRole('radio',{name:'Perspective',exact:true}).check({timeout:2000});
+    }
     await toggle.click();
     await panel.waitFor({state:'hidden'});
     assert.equal(await panel.isVisible(),false);

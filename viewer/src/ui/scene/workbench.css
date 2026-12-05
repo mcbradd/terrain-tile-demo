@@ -120,7 +120,9 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-detail { min-inline-size: 0; min-block-size: 0; background: var(--wb-surface); border-inline-start: 1px solid var(--wb-separator); overflow: auto;
   --wb-panel-exit: translateX(calc(100% + 16px));
   transform:translate(0); transition:transform 280ms cubic-bezier(.16, 1, .3, 1), display 280ms allow-discrete; }
-.wb-shell[data-detail='dock'] .wb-detail { position:absolute; inset-block:0; inset-inline-end:0; inline-size:320px; z-index:2; }
+.wb-shell[data-detail='dock'] { --wb-dock-width: 320px; }
+.wb-shell[data-detail='dock'] .wb-detail { position:absolute; inset-block:0; inset-inline-end:0; inline-size:var(--wb-dock-width); z-index:2; }
+.wb-shell[data-detail='dock'][data-detail-visible='true'] .wb-scene-controls { padding-inline-end:calc(var(--wb-dock-width) + 16px); }
 .wb-shell[data-detail='focused'] .wb-detail { position:absolute; inset:0; z-index:2; }
 .wb-shell:is([data-detail='sheet'],[data-detail='focused']) .wb-detail { --wb-panel-exit:translateY(calc(100% + 16px)); }
 .wb-detail[hidden] { transform:var(--wb-panel-exit); transition-duration:200ms; }
