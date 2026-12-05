@@ -29,7 +29,13 @@ test('workbench streams and synthetic route have independent visibility and no l
 test('synthetic replay interpolates while paused seek works and imports retain recorded fixes',async t=>{
   const page=await fixture(t);
   const result=await page.evaluate(async()=>{
-    let frame; const panel=Fixture.createReplayPanel(value=>frame=value);document.body.append(panel.element);
+    let frame, reportLocalFrame, timeout;
+    const imported = new Promise(resolve => {reportLocalFrame = resolve;});
+    const panel = Fixture.createReplayPanel(value => {
+      frame = value;
+      if (value.kind === 'local') reportLocalFrame();
+    });
+    document.body.append(panel.element);
     const context={aoiId:'test',crs:'EPSG:32611',verticalDatum:'NAVD88',bounds:{x:[0,100],y:[0,100],z:[0,100]}};
     const events=[0,10].map((x,i)=>({timeMs:x*1000,sequence:i,sourceId:'test',entityId:'track',timestamp:new Date(x*1000).toISOString(),payload:{x,y:0,z:x}}));
     panel.updateContext(context,{...context,events});
@@ -37,9 +43,22 @@ test('synthetic replay interpolates while paused seek works and imports retain r
     const synthetic={playing:frame.clock.playing,x:frame.position?.x,recorded:frame.selected.payload.x};
     const file=panel.element.querySelector('input[type=file]'); const transfer=new DataTransfer();
     transfer.items.add(new File([JSON.stringify({version:1,aoiId:context.aoiId,crs:context.crs,verticalDatum:context.verticalDatum,units:'m',events:events.map(({timeMs,...event})=>event)})],'replay.json',{type:'application/json'}));
-    file.files=transfer.files;file.dispatchEvent(new Event('change'));
-    await new Promise(resolve=>setTimeout(resolve,50));seek.value='5000';seek.dispatchEvent(new Event('input'));
-    const local={kind:frame.kind,x:frame.position?.x};panel.dispose();return {synthetic,local};
+    file.files = transfer.files;
+    try {
+      file.dispatchEvent(new Event('change'));
+      await Promise.race([
+        imported,
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error('Local replay import did not publish a frame')), 5000);
+        }),
+      ]);
+      seek.value = '5000';
+      seek.dispatchEvent(new Event('input'));
+      return {synthetic, local:{kind:frame.kind, x:frame.position?.x}};
+    } finally {
+      clearTimeout(timeout);
+      panel.dispose();
+    }
   });
   assert.deepEqual(result,{synthetic:{playing:false,x:5,recorded:0},local:{kind:'local',x:0}});
 });
