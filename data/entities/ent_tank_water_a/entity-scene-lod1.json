@@ -1,0 +1,211 @@
+{
+  "base_color_srgb": "#DEDED6",
+  "bbox_m": {
+    "max": [
+      1.021471,
+      3.1,
+      1.216829
+    ],
+    "min": [
+      -1.021471,
+      0.0,
+      -1.216829
+    ]
+  },
+  "brief": {
+    "file": "brief.md",
+    "sha256": "d36b40547c17b717fef5f2254ea52a9f065e0754d162b59070dc5a7001f714eb"
+  },
+  "class": "tank",
+  "display": {
+    "mode": "token",
+    "table_size_m": 0.025
+  },
+  "front": "+Z",
+  "id": "ent_tank_water_a",
+  "lod0_source": {
+    "kind": "original_tripo_export",
+    "sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb",
+    "source": "Water_Tank_LOD0.glb"
+  },
+  "lods": [
+    {
+      "bytes": 2418040,
+      "file": "ent_tank_water_a_LOD0.glb",
+      "material": {
+        "atlas": {
+          "height": 2048,
+          "uv_set": 0,
+          "width": 2048
+        },
+        "maps": {
+          "base_color": {
+            "channels": "rgba",
+            "color_space": "srgb",
+            "mime": "image/jpeg",
+            "sha256": "befb8bc5b8e7735879f0a053f6be8af3f3c01940b3da7abc347bc242718ef988"
+          },
+          "metallic_roughness": {
+            "channels": "g_roughness_b_metallic",
+            "color_space": "linear",
+            "mime": "image/png",
+            "sha256": "c57dd9e74cf1854c22de5453cc5390c7d70bea3db141d84eb825f77fabf8aef8"
+          },
+          "normal": {
+            "channels": "rgb_tangent_xyz",
+            "color_space": "linear",
+            "mime": "image/jpeg",
+            "sha256": "19f5c587b0e5ae8cd4a9433ebc8543c64034fccc9e9761c378345ec352f2df6f"
+          }
+        },
+        "model": "gltf_metallic_roughness"
+      },
+      "materials": 1,
+      "n": 0,
+      "original_export": true,
+      "placement": {
+        "uniform_scale_by_height": true,
+        "yaw_degrees": 0
+      },
+      "primitives": 1,
+      "sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb",
+      "texture_bytes": 67108860,
+      "tris": 6085,
+      "vertices": 3864
+    },
+    {
+      "bytes": 1399808,
+      "file": "ent_tank_water_a_LOD1_scene.glb",
+      "fit_to_bounds": true,
+      "material": {
+        "atlas": {
+          "height": 1024,
+          "uv_set": 0,
+          "width": 1024
+        },
+        "maps": {
+          "base_color": {
+            "channels": "rgba",
+            "color_space": "srgb",
+            "mime": "image/png",
+            "sha256": "5021ca4599d1f5a0dbc8a6b99686692fef80a42f8068e5c20bf632accb017f17"
+          },
+          "metallic_roughness": {
+            "channels": "g_roughness_b_metallic",
+            "color_space": "linear",
+            "mime": "image/png",
+            "sha256": "354e014126e8981b4d0341dc202245bc49fe63d827771406e69cafda27a7e6f3"
+          },
+          "normal": {
+            "channels": "rgb_tangent_xyz",
+            "color_space": "linear",
+            "mime": "image/png",
+            "sha256": "8b86a61b373cbf47332c2f7c620a75ecd2920f44d36d85a122fc0bbd0690642c"
+          }
+        },
+        "model": "gltf_metallic_roughness"
+      },
+      "materials": 1,
+      "n": 1,
+      "placement": {
+        "uniform_scale_by_height": true,
+        "yaw_degrees": 0
+      },
+      "primitives": 1,
+      "sha256": "9cb7ec43937989e86a172c769cb73f9a1af65ffbb80a88fc7c9757f3b63eed6b",
+      "source_sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb",
+      "texture_bytes": 16777212,
+      "tris": 3289,
+      "vertices": 2383
+    },
+    {
+      "bytes": 182568,
+      "file": "ent_tank_water_a_LOD2.glb",
+      "material": {
+        "atlas": {
+          "height": 256,
+          "uv_set": 0,
+          "width": 256
+        },
+        "maps": {
+          "base_color": {
+            "channels": "rgba",
+            "color_space": "srgb",
+            "mime": "image/png",
+            "sha256": "0bdb9dd4c2f033233ce183d4e44fcb76472b94f529e35ba58ddb6e136d6930c2"
+          },
+          "metallic_roughness": {
+            "channels": "g_roughness_b_metallic",
+            "color_space": "linear",
+            "mime": "image/png",
+            "sha256": "ab14ce60150f532815e5c528e335711245f6e127357911a9bec2a4648cd70dfe"
+          },
+          "normal": {
+            "channels": "rgb_tangent_xyz",
+            "color_space": "linear",
+            "mime": "image/png",
+            "sha256": "271c89b8903e70930facb85d106b211408bc398410609f24096feb15fd1d647a"
+          }
+        },
+        "model": "gltf_metallic_roughness",
+        "sampler": {
+          "mag": 9729,
+          "min": 9987,
+          "wrap_s": 10497,
+          "wrap_t": 10497
+        }
+      },
+      "materials": 1,
+      "n": 2,
+      "primitives": 1,
+      "sha256": "1317a47191cde041f4002ef67692b3a27901c0faa5441389ca7ef94c8d73c7fd",
+      "texture_bytes": 1048572,
+      "tris": 494,
+      "vertices": 507
+    }
+  ],
+  "material": {
+    "atlas": {
+      "height": 2048,
+      "uv_set": 0,
+      "width": 2048
+    },
+    "maps": {
+      "base_color": {
+        "channels": "rgba",
+        "color_space": "srgb",
+        "mime": "image/jpeg",
+        "sha256": "befb8bc5b8e7735879f0a053f6be8af3f3c01940b3da7abc347bc242718ef988"
+      },
+      "metallic_roughness": {
+        "channels": "g_roughness_b_metallic",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "c57dd9e74cf1854c22de5453cc5390c7d70bea3db141d84eb825f77fabf8aef8"
+      },
+      "normal": {
+        "channels": "rgb_tangent_xyz",
+        "color_space": "linear",
+        "mime": "image/jpeg",
+        "sha256": "19f5c587b0e5ae8cd4a9433ebc8543c64034fccc9e9761c378345ec352f2df6f"
+      }
+    },
+    "model": "gltf_metallic_roughness"
+  },
+  "origin": "ground footprint center",
+  "preview": {
+    "file": "ent_tank_water_a_thumb.png",
+    "sha256": "53052fe09cde5d44706c8299ec06f92775a66099c8afea6a00b8262de73d630f"
+  },
+  "provenance": {
+    "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
+    "kind": "authored",
+    "license": "LicenseRef-Tripo-Studio-Output-Terms"
+  },
+  "revision": 6,
+  "schema": 2,
+  "source_blend_sha256": "e20f956d4bbae26e285d6853e072e82cda92861cc87d80275ed405d4b5ca036b",
+  "units": "m",
+  "up": "+Y",
+  "usage_domain": "scene"
+}

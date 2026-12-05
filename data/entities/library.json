@@ -258,7 +258,7 @@
       "entity_json": "ent_scan_avocado_a/entity.json",
       "gates": {
         "deliverable": "PASS",
-        "source": "SKIP"
+        "source": "PASS"
       },
       "id": "ent_scan_avocado_a",
       "lods": [

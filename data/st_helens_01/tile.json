@@ -2500,8 +2500,8 @@
     "draws": 1,
     "marker_tris": 0,
     "overlay": {
-      "bytes": 4194304,
-      "format": "RGBA8_UNORM",
+      "bytes": 2097152,
+      "format": "RG8_UNORM",
       "height": 1024,
       "tex_samples": 1,
       "width": 1024
@@ -2543,6 +2543,65 @@
     "additive",
     "opaque"
   ],
+  "map_context": {
+    "imagery": {
+      "bounds": [
+        557040,
+        5110480,
+        567280,
+        5120720
+      ],
+      "bytes": 286328,
+      "epsg": 32610,
+      "height": 1024,
+      "resolution_m": 10.0,
+      "sha256": "8ca11dafc0b45099c8ef5f91896b7bf2ee8665426460621b9d2da186e339d72d",
+      "source": {
+        "acquisition_dates": [
+          "2023-07-21",
+          "2023-08-01"
+        ],
+        "acquisition_type": "aerial",
+        "acquisition_year": 2023,
+        "attribution": "Aerial imagery: USDA National Agriculture Imagery Program (NAIP). Public domain.",
+        "license": "Public domain",
+        "license_url": "https://www.usa.gov/publicdomain/label/1.0/",
+        "native_resolution_m": 0.6,
+        "product": "National Agriculture Imagery Program (NAIP)",
+        "provider": "USDA Farm Production and Conservation Business Center",
+        "sha256": "57c70c6f513a984d4169ca5f23eb04d08b0e7edea8d6868d9797a9d758d2ac2a"
+      },
+      "url": "imagery.jpg",
+      "width": 1024
+    },
+    "schemaVersion": 1,
+    "travel": {
+      "bounds": [
+        557040,
+        5110480,
+        567280,
+        5120720
+      ],
+      "bytes": 38809,
+      "counts": {
+        "rail": 0,
+        "road": 20,
+        "trail": 40
+      },
+      "epsg": 32610,
+      "sha256": "d2a78116513683efce860394f7b6a22db9b1dde52f2623005617f1f522df869f",
+      "simplificationToleranceM": 3,
+      "source": {
+        "attribution": "Transportation: U.S. Geological Survey, National Transportation Dataset. Public domain.",
+        "license": "Public domain",
+        "license_url": "https://www.usa.gov/publicdomain/label/1.0/",
+        "product": "The National Map National Transportation Dataset",
+        "provider": "U.S. Geological Survey",
+        "sha256": "4365e0d61dc6374849f739a754fc5428d302b68fa49b38a07797385db5d78b70"
+      },
+      "url": "travel.json"
+    }
+  },
   "mgrs": {
     "center": "10TES6216015600",
     "gzd": "10T",
@@ -2939,7 +2998,39 @@
           "shrub": 830
         },
         "tris": 41060,
-        "tris_max": 178126
+        "tris_max": 153786
+      },
+      "scene_entity_descriptors": {
+        "ent_generator_portable_a": {
+          "bytes": 6266,
+          "file": "entity-scene-lod1.json",
+          "sha256": "b9c437caf59df397218ccf19254b8e77c0f12efa1360a29906002dd8f52d7d23",
+          "source_sha256": "41fc54986baab88628cfcfce1f2bb80c95799f494cec95e099ea199e4fff46b4"
+        },
+        "ent_mast_comms_a": {
+          "bytes": 6133,
+          "file": "entity-scene-lod1.json",
+          "sha256": "74ebe388aa4e9d6de9799386208abeed83b8d72cc4f95f9ce378cb3f49e805cd",
+          "source_sha256": "7796996a1de97db2a315d11e8191773af68df1d8934ccf721e9b18c9870c7634"
+        },
+        "ent_tank_water_a": {
+          "bytes": 6124,
+          "file": "entity-scene-lod1.json",
+          "sha256": "d22469eb3eda23ea7e11ecf7bdb285942c350168b02e03bd2db88c52de0a68b6",
+          "source_sha256": "f495057941123584d8f90d844e584d157115d934460edddcadc6fed5ca13a01a"
+        },
+        "ent_uas_quad_a": {
+          "bytes": 6113,
+          "file": "entity-scene-lod1.json",
+          "sha256": "dd3096f216068c6c98b46902144049389d5c11f7a9e6cbdd289b684760e1d3fc",
+          "source_sha256": "9465d3fdfa367a52d5fd45db2218c9299cea450659d78fac9bd4516059ad35df"
+        },
+        "ent_vehicle_wheeled_a": {
+          "bytes": 6155,
+          "file": "entity-scene-lod1.json",
+          "sha256": "91c3b1f1fb244612135e3d5c20b0095adb690780dd2ce598020ced9d1c8a69cb",
+          "source_sha256": "1a530b49465b7b3089dbf515c22dd55be80dcda2fe7c737b936e75840d063834"
+        }
       },
       "selection": {
         "c0_0": 0,
@@ -2963,8 +3054,8 @@
       "terrain_draws": 16,
       "terrain_tex_samples": 2,
       "terrain_tris": 144358,
-      "texture_bytes": 337990996,
-      "web_payload_bytes": 32154220
+      "texture_bytes": 91575616,
+      "web_payload_bytes": 22003056
     },
     "mobile_ar": {
       "batches": [
@@ -3082,11 +3173,11 @@
         "bytes": 1097960,
         "draws": 2,
         "instances": {
-          "rock": 772,
-          "shrub": 407
+          "rock": 1555,
+          "shrub": 830
         },
-        "tris": 20324,
-        "tris_max": 20328
+        "tris": 41060,
+        "tris_max": 45050
       },
       "selection": {
         "c0_0": 1,
@@ -3110,8 +3201,8 @@
       "terrain_draws": 4,
       "terrain_tex_samples": 2,
       "terrain_tris": 110906,
-      "texture_bytes": 7689556,
-      "web_payload_bytes": 10514420
+      "texture_bytes": 12932416,
+      "web_payload_bytes": 10548604
     },
     "workstation": {
       "batches": [
@@ -3497,7 +3588,7 @@
           "shrub": 830
         },
         "tris": 41060,
-        "tris_max": 220626
+        "tris_max": 284858
       },
       "selection": {
         "c0_0": 0,
@@ -3521,8 +3612,8 @@
       "terrain_draws": 16,
       "terrain_tex_samples": 2,
       "terrain_tris": 144358,
-      "texture_bytes": 337990996,
-      "web_payload_bytes": 32399460
+      "texture_bytes": 343233856,
+      "web_payload_bytes": 32433644
     }
   },
   "scatter": {
