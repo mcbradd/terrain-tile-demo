@@ -155,12 +155,13 @@ td:first-child{text-align:left}code{font-size:11px;word-break:break-all}.muted{c
 def catalog_html(lib: dict) -> str:
     """Static page, one card per entity. Every URL is relative to site/library/; no off-origin request."""
     e = html.escape
+    metric = lambda value, precision: 'Unavailable' if value is None else f'{value:.{precision}f}'
     cards = []
     for ent in lib["entities"]:
         img = (f'<img alt="{e(ent["name"])}, LOD 0" src="../data/entities/{e(ent["thumbnail"])}">'
                if ent["thumbnail"] else '<p class="muted">No thumbnail.</p>')
         rows = "".join(f'<tr><td>LOD {lod["n"]}</td><td>{lod["tris"]:,} / {lod["tris_max"]:,}</td>'
-                       f'<td>{lod["error_m"]:.4f}</td><td>{lod["error_px"]:.2f} / {lod["error_px_max"]:g}</td></tr>' for lod in ent["lods"])
+                       f'<td>{metric(lod["error_m"], 4)}</td><td>{metric(lod["error_px"], 2)} / {lod["error_px_max"]:g}</td></tr>' for lod in ent["lods"])
         g = ent["gates"]
         cards.append(
             f'<section class="card" id="{e(ent["id"])}">{img}<h2>{e(ent["name"])}</h2>'
@@ -174,7 +175,7 @@ def catalog_html(lib: dict) -> str:
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
             f"<title>Entity library</title>\n<link rel=\"icon\" href=\"data:,\">\n<style>{_CSS}</style>\n</head>\n<body>\n<main>\n"
             "<h1>Entity library</h1>\n"
-            f"<p>{len(lib['entities'])} generic, unmarked placeholder entities generated in code. Each LOD shows "
+            f"<p>{len(lib['entities'])} assets. Tripo assets use unchanged Studio exports at LOD0 and authored reduced LODs. Each LOD shows "
             "triangles against its limit and its geometric error against LOD 0, in meters and in pixels at the "
             "LOD's viewing case (8.3, 8.4), checked by rule ENTD-07. Index: "
             "<a href=\"../data/entities/library.json\">library.json</a>. "

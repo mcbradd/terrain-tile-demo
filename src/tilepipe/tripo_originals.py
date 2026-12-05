@@ -139,6 +139,9 @@ def publish(root: Path, site: Path):
             row['source_refs'] = [{'file':f"{export['id']}/{lod['file']}", 'sha256':export['sha256']}]
         changed[export['id']] = (old, lod)
     library_path.write_text(json.dumps(library, indent=2)+'\n', encoding='utf-8')
+    from tilepipe.library import catalog_html
+    (site / 'library').mkdir(exist_ok=True)
+    (site / 'library/catalog.html').write_text(catalog_html(library), encoding='utf-8')
     if revisions:
         revisions_path.write_text(json.dumps(revisions, indent=2)+'\n', encoding='utf-8')
     for path in (site / 'data').glob('*/tile.json'):
