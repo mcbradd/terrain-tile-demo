@@ -72,11 +72,12 @@ async function openControls(page) {
 }
 
 async function waitForMultiplier(page,multiplier) {
-  await page.waitForFunction(multiplier => {
+  await page.waitForFunction(({multiplier, required}) => {
     const app = window.tilepipe;
-    const truck = app?.rendererResources().entityGroup.children.find(mesh => mesh.name === 'ent_vehicle_wheeled_a');
-    return truck?.visible && Math.abs(Math.hypot(...truck.instanceMatrix.array.slice(0,3))*app.tile.table.scale-multiplier)<1e-4;
-  },multiplier);
+    const groups = app?.rendererResources().entityGroup.children ?? [];
+    return required.every(id => groups.some(mesh => mesh.name === id && mesh.visible &&
+      Math.abs(Math.hypot(...mesh.instanceMatrix.array.slice(0,3))*app.tile.table.scale-multiplier)<1e-4));
+  },{multiplier, required:minimumSceneAssets});
 }
 
 const browser = await launchStableBrowser('chrome',{software:true,warp:process.platform === 'win32'});
@@ -92,6 +93,7 @@ try {
         const scale = await openControls(page);
         assert.equal(await scale.inputValue(),'40');
         assert.deepEqual(await scale.locator('option').evaluateAll(options => options.map(option => option.value)),['1','20','40','80']);
+        await waitForMultiplier(page,40);
         const baseline = await readTransforms(page);
         verifyTransforms(baseline,40);
         for (const multiplier of [80,20,1,40]) {

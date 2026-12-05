@@ -115,11 +115,14 @@ def load_profiles(root: Path) -> dict[str, dict]:
 def load_entity_lods(root: Path) -> dict:
     """`entity_lods.toml`. `lods[n]` is the record for LOD n."""
     d = _toml(root / "entity_lods.toml")
+    from tilepipe.entity_budget import validate_overrides
+
     try:
         ok = d["schema"] == 1 and [l["n"] for l in d["lod"]] == list(range(len(d["lod"])))
         for l in d["lod"]:
             float(l["view_distance_m"]), float(l["ppd"]), int(l["tris_max"])
         float(d["token_table_size_m"]), float(d["min_triangle_area_px"])
+        validate_overrides(d)
     except (KeyError, TypeError, ValueError) as e:
         raise UsageError(f"entity_lods.toml: malformed ({e!r})") from None
     if not ok:

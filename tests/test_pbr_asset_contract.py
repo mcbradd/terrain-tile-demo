@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from tilepipe import asset_contract, config
+from tilepipe.entity_budget import triangle_limits, validate_overrides
 
 VECTOR = json.loads((Path(__file__).parent / "fixtures" / "assets" / "v1" / "contract.json").read_bytes())
 
@@ -43,6 +44,29 @@ def test_full_mip_storage_for_shared_packed_occlusion():
     # A 64×64 image plus all mips has 5,461 pixels; three unique RGBA8 images.
     assert asset_contract.atlas_residency(scene) == 5461 * 4 * 3
     assert asset_contract.atlas_residency(scan) == asset_contract.atlas_residency(scene)
+
+
+def test_independent_triangle_caps_apply_only_to_the_named_revision():
+    record = deepcopy(VECTOR["records"]["textured_scene_v2"])
+    limits = deepcopy(VECTOR["entity_lods"])
+    declared = [584, 542, 500]
+    limits["asset_budgets"] = {record["id"]: {str(record["revision"]): declared}}
+    validate_overrides(limits)
+    for lod, count in zip(record["lods"], declared, strict=True):
+        lod["tris"] = count
+    max_dim = VECTOR["max_texture_dim"]
+    assert triangle_limits(limits, record["id"], record["revision"]) == declared
+    asset_contract.validate_descriptor(record, limits, max_texture_dim=max_dim)
+
+    record["lods"][2]["tris"] = 501
+    with pytest.raises(config.UsageError, match="exceeds its triangle limit"):
+        asset_contract.validate_descriptor(record, limits, max_texture_dim=max_dim)
+    record["lods"][2]["tris"] = record["lods"][1]["tris"] = 500
+    with pytest.raises(config.UsageError, match="fewer triangles"):
+        asset_contract.validate_descriptor(record, limits, max_texture_dim=max_dim)
+    record["revision"] += 1
+    with pytest.raises(config.UsageError, match="more than half"):
+        asset_contract.validate_descriptor(record, limits, max_texture_dim=max_dim)
 
 @pytest.mark.parametrize("mutation", [None, "terrain", "scan_license", "publisher_units", "missing_source"])
 def test_scan_reference_preserves_calibration_without_claiming_scan_license(mutation):

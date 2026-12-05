@@ -59,18 +59,23 @@ function triangleData(bytes) {
   return {document, binary, primitive, indices, start: start + offset, size};
 }
 
-export function makeTriangleFailureFixture(correctedBytes) {
+export function makeTriangleFailureFixture(correctedBytes, triangleLimit) {
   const {document, binary, primitive, indices, start, size} = triangleData(correctedBytes);
   const indexBytes = indices.count * size;
-  const added = new Uint8Array(indexBytes + 3 * size);
+  const addedTriangles = triangleLimit === undefined ? 1 : triangleLimit + 1 - indices.count / 3;
+  if (!Number.isSafeInteger(addedTriangles) || addedTriangles < 1 || addedTriangles > 7000) {
+    throw new Error('Over-budget fixture triangle delta is invalid');
+  }
+  const added = new Uint8Array(indexBytes + addedTriangles * 3 * size);
   added.set(binary.subarray(start, start + indexBytes));
-  added.set(binary.subarray(start, start + 3 * size), indexBytes);
+  const triangle = binary.subarray(start, start + 3 * size);
+  for (let offset = indexBytes; offset < added.byteLength; offset += triangle.byteLength) added.set(triangle, offset);
   const byteOffset = binary.byteLength;
   const binLength = Math.ceil((byteOffset + added.byteLength) / 4) * 4;
   document.buffers[0].byteLength = binLength;
   document.bufferViews.push({buffer: 0, byteOffset, byteLength: added.byteLength, target: 34963});
   document.accessors[primitive.indices] = {
-    ...indices, bufferView: document.bufferViews.length - 1, byteOffset: 0, count: indices.count + 3,
+    ...indices, bufferView: document.bufferViews.length - 1, byteOffset: 0, count: indices.count + addedTriangles * 3,
   };
   const jsonBytes = new TextEncoder().encode(JSON.stringify(document));
   const jsonLength = Math.ceil(jsonBytes.byteLength / 4) * 4;

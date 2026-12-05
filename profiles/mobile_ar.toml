@@ -36,7 +36,7 @@ exaggeration = 1.5
 batch = "quadrant"
 
 [entities]
-lod = 1                         # index into entity_lods.toml
+lod = 2                         # keep the five-prop scene within the mobile triangle budget
 
 [look]
 default = "additive"

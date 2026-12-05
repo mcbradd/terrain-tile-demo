@@ -5,6 +5,7 @@ that names the offending object so the panel can select it. `strip()` drops that
 The panel and the headless scripts call the same functions. Imports: standard library, bmesh, numpy (SPEC 3.3).
 """
 import re
+import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -75,11 +76,36 @@ def _first_failing(rule: str, a: "Asset", items: list[tuple], unit: str = "") ->
 # ------------------------------------------------------------------ configuration (tomllib, SPEC 11.4)
 
 def load_entity_lods(repo_root: Path) -> dict:
-    return tomllib.loads((Path(repo_root) / "entity_lods.toml").read_text(encoding="utf-8"))
+    root = Path(repo_root)
+    config = tomllib.loads((root / "entity_lods.toml").read_text(encoding="utf-8"))
+    if "asset_budgets" in config:
+        # Gate settings may live in a separate scratch directory.
+        code = Path(__file__).resolve().parents[2] / "src"
+        source = str(code if (code / "tilepipe/entity_budget.py").is_file() else root / "src")
+        if source not in sys.path:
+            sys.path.insert(0, source)
+        from tilepipe.entity_budget import validate_overrides
+
+        validate_overrides(config)
+    return config
 
 
-def tris_limits(entity_lods: dict) -> list[int]:
+def _override(entity_lods: dict, asset: str | None, revision: int | None) -> list[int] | None:
+    if not entity_lods.get("asset_budgets") or asset is None or revision is None:
+        return None
+    from tilepipe.entity_budget import asset_limits
+
+    return asset_limits(entity_lods, asset, revision)
+
+
+def tris_limits(entity_lods: dict, asset: str | None = None, revision: int | None = None) -> list[int]:
+    if limits := _override(entity_lods, asset, revision):
+        return limits
     return [int(lod["tris_max"]) for lod in sorted(entity_lods["lod"], key=lambda lod: lod["n"])]
+
+
+def independent_lods(entity_lods: dict, asset: str | None, revision: int | None) -> bool:
+    return _override(entity_lods, asset, revision) is not None
 
 
 def load_profiles(repo_root: Path) -> dict[str, dict]:
@@ -104,6 +130,7 @@ class Asset:
     tris_max: list[int]
     scope: str
     settings: dict | None = None
+    independent_lods: bool = False
     _counts: dict = field(default_factory=dict)
 
     @property
@@ -198,8 +225,11 @@ def ent05(a: Asset) -> dict:
     for n, o in lods.items():
         if n - 1 in lods:
             t, up = a.counts(o)[0], a.counts(lods[n - 1])[0]
-            items.append((t <= up / 2, t, up / 2, "<=", o.name,
-                          f"{o.name} needs at most half the triangles of LOD {n - 1}."))
+            if a.independent_lods:
+                items.append((t < up, t, up, "<", o.name, f"{o.name} must have fewer triangles than LOD {n - 1}."))
+            else:
+                items.append((t <= up / 2, t, up / 2, "<=", o.name,
+                              f"{o.name} needs at most half the triangles of LOD {n - 1}."))
     return _first_failing("ENT-05", a, items, "tris")
 
 

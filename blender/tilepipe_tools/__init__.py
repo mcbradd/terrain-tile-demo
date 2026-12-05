@@ -147,7 +147,11 @@ class TILEPIPE_OT_generate_lods(bpy.types.Operator):
         if root is None or coll is None or f"{coll.name}_LOD0" not in bpy.data.objects:
             self.report({"ERROR"}, "Set repo_root and make an entity collection with a LOD0 object active.")
             return {"CANCELLED"}
-        got = lodgen.generate(coll, rules.tris_limits(rules.load_entity_lods(root)))
+        cfg = rules.load_entity_lods(root)
+        settings = pipeline.source_settings(root, coll.name) or {}
+        revision = settings.get("revision")
+        got = lodgen.generate(coll, rules.tris_limits(cfg, coll.name, revision),
+                              independent=rules.independent_lods(cfg, coll.name, revision))
         self.report({"INFO"}, f"{coll.name}: LOD triangles {got}. Run Validate Asset next.")
         return {"FINISHED"}
 
@@ -216,7 +220,9 @@ class TILEPIPE_PT_panel(bpy.types.Panel):
             layout.label(text="Set repo_root in the add-on preferences.", icon="ERROR")
         else:
             try:
-                limits = rules.tris_limits(rules.load_entity_lods(root))
+                cfg = rules.load_entity_lods(root)
+                settings = (pipeline.source_settings(root, coll.name) if coll else None) or {}
+                limits = rules.tris_limits(cfg, coll.name if coll else None, settings.get("revision"))
                 profiles = rules.load_profiles(root)
             except OSError:
                 limits, profiles = [], {}

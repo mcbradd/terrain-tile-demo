@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from tilepipe import config, glb
+from tilepipe.entity_budget import triangle_limits
 from tilepipe.hashing import sha256_file
 
 GENERATOR = "tilepipe 1.0.0"
@@ -106,6 +107,7 @@ def entry(root: Path, ent: str, gates: dict | None = None, profiles: dict | None
     lods_cfg = config.load_entity_lods(root)
     profiles = profiles or config.load_profiles(root)
     meta = lods_cfg.get("library", {}).get(ent, {})
+    limits = triangle_limits(lods_cfg, ent, doc.get("revision"))
     thumb = d / f"{ent}_thumb.png"
     errs = lod_errors([d / lod["file"] for lod in doc["lods"]], largest_m(doc), lods_cfg)
     return {
@@ -116,7 +118,7 @@ def entry(root: Path, ent: str, gates: dict | None = None, profiles: dict | None
         "thumbnail_sha256": sha256_file(thumb) if thumb.exists() else None,
         "bbox_m": doc["bbox_m"],
         "lods": [{"n": lod["n"], "file": f"{ent}/{lod['file']}", "tris": lod["tris"],
-                  "tris_max": lods_cfg["lod"][lod["n"]]["tris_max"], "error_m": round(e, 6), "error_px": round(px, 6),
+                  "tris_max": limits[lod["n"]], "error_m": round(e, 6), "error_px": round(px, 6),
                   "error_px_max": pixel_error_max(profiles, lods_cfg["lod"][lod["n"]]),
                   "sha256": lod["sha256"]} for lod, (e, px) in zip(doc["lods"], errs)],
         "gates": gates or {"source": "SKIP", "deliverable": "SKIP"},
