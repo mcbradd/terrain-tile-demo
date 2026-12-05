@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "77edb76fbf6c7726c2e278187827d3ee3da7177d30a0fcb100929b819cc28729"
+    "sha256": "bbe862ef512b68f3d6a147b2570fe7f678f62b7d899e13e0fb0b0373c4551944"
   },
   "class": "canopy",
   "display": {
@@ -25,15 +25,44 @@
   "id": "ent_canopy_shade_a",
   "lods": [
     {
-      "bytes": 468436,
+      "bytes": 14528924,
       "file": "ent_canopy_shade_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "42171dab2b83a004cddd91b5f3613195d050a98e559dcc99bdafc60d93bb0600",
-      "texture_bytes": 1048572,
-      "tris": 2600,
-      "vertices": 4152
+      "sha256": "24e2c874f69ed8274beed2737a198fa2acf38a53971fe1a6a06e02453fcd63af",
+      "texture_bytes": 268435452,
+      "tris": 2582,
+      "vertices": 2993,
+      "original_export": true,
+      "material": {
+        "model": "gltf_metallic_roughness",
+        "atlas": {
+          "width": 4096,
+          "height": 4096,
+          "uv_set": 0
+        },
+        "maps": {
+          "base_color": {
+            "sha256": "6bbf08f552080ab965abfe2d2b355133c72ff31f22879ceb2bada90d3f4ad5f3",
+            "mime": "image/jpeg",
+            "color_space": "srgb",
+            "channels": "rgba"
+          },
+          "normal": {
+            "sha256": "16071503da4250eaa80afada44672c30d530734fb6e993495c1857cb51f515e3",
+            "mime": "image/jpeg",
+            "color_space": "linear",
+            "channels": "rgb_tangent_xyz"
+          },
+          "metallic_roughness": {
+            "sha256": "0fb77d9d18312ac161c83164fe9620fa91899c995be04f4d73aab4a7729e1941",
+            "mime": "image/png",
+            "color_space": "linear",
+            "channels": "g_roughness_b_metallic"
+          }
+        }
+      }
     },
     {
       "bytes": 369192,
@@ -44,7 +73,41 @@
       "sha256": "02de393d90e887dfc62db3c20b4a66c9fb2d90522fabbf60cb980e94e8b047fd",
       "texture_bytes": 1048572,
       "tris": 1300,
-      "vertices": 2247
+      "vertices": 2247,
+      "material": {
+        "atlas": {
+          "height": 256,
+          "uv_set": 0,
+          "width": 256
+        },
+        "maps": {
+          "base_color": {
+            "channels": "rgba",
+            "color_space": "srgb",
+            "mime": "image/png",
+            "sha256": "d150d3b55d3ff0bd2efc73e8f9913cb3cbaa370ac7ff76d2d9166959ed07dd12"
+          },
+          "metallic_roughness": {
+            "channels": "g_roughness_b_metallic",
+            "color_space": "linear",
+            "mime": "image/png",
+            "sha256": "ede6d2afef6833b9740cc275d71b8f40b4ee88044d868ef6ee37098691a36f5a"
+          },
+          "normal": {
+            "channels": "rgb_tangent_xyz",
+            "color_space": "linear",
+            "mime": "image/png",
+            "sha256": "83f9a314ad42803ca666a698d9011b3675ad3a75fffef180a539c139899db89a"
+          }
+        },
+        "model": "gltf_metallic_roughness",
+        "sampler": {
+          "mag": 9729,
+          "min": 9987,
+          "wrap_s": 10497,
+          "wrap_t": 10497
+        }
+      }
     },
     {
       "bytes": 292068,
@@ -55,57 +118,90 @@
       "sha256": "b13d91660033ddc13b5a5287f1ccfde59c5243853626234bf616c20dad656d39",
       "texture_bytes": 1048572,
       "tris": 399,
-      "vertices": 753
+      "vertices": 753,
+      "material": {
+        "atlas": {
+          "height": 256,
+          "uv_set": 0,
+          "width": 256
+        },
+        "maps": {
+          "base_color": {
+            "channels": "rgba",
+            "color_space": "srgb",
+            "mime": "image/png",
+            "sha256": "d150d3b55d3ff0bd2efc73e8f9913cb3cbaa370ac7ff76d2d9166959ed07dd12"
+          },
+          "metallic_roughness": {
+            "channels": "g_roughness_b_metallic",
+            "color_space": "linear",
+            "mime": "image/png",
+            "sha256": "ede6d2afef6833b9740cc275d71b8f40b4ee88044d868ef6ee37098691a36f5a"
+          },
+          "normal": {
+            "channels": "rgb_tangent_xyz",
+            "color_space": "linear",
+            "mime": "image/png",
+            "sha256": "83f9a314ad42803ca666a698d9011b3675ad3a75fffef180a539c139899db89a"
+          }
+        },
+        "model": "gltf_metallic_roughness",
+        "sampler": {
+          "mag": 9729,
+          "min": 9987,
+          "wrap_s": 10497,
+          "wrap_t": 10497
+        }
+      }
     }
   ],
   "material": {
+    "model": "gltf_metallic_roughness",
     "atlas": {
-      "height": 256,
-      "uv_set": 0,
-      "width": 256
+      "width": 4096,
+      "height": 4096,
+      "uv_set": 0
     },
     "maps": {
       "base_color": {
-        "channels": "rgba",
+        "sha256": "6bbf08f552080ab965abfe2d2b355133c72ff31f22879ceb2bada90d3f4ad5f3",
+        "mime": "image/jpeg",
         "color_space": "srgb",
-        "mime": "image/png",
-        "sha256": "d150d3b55d3ff0bd2efc73e8f9913cb3cbaa370ac7ff76d2d9166959ed07dd12"
-      },
-      "metallic_roughness": {
-        "channels": "g_roughness_b_metallic",
-        "color_space": "linear",
-        "mime": "image/png",
-        "sha256": "ede6d2afef6833b9740cc275d71b8f40b4ee88044d868ef6ee37098691a36f5a"
+        "channels": "rgba"
       },
       "normal": {
-        "channels": "rgb_tangent_xyz",
+        "sha256": "16071503da4250eaa80afada44672c30d530734fb6e993495c1857cb51f515e3",
+        "mime": "image/jpeg",
         "color_space": "linear",
+        "channels": "rgb_tangent_xyz"
+      },
+      "metallic_roughness": {
+        "sha256": "0fb77d9d18312ac161c83164fe9620fa91899c995be04f4d73aab4a7729e1941",
         "mime": "image/png",
-        "sha256": "83f9a314ad42803ca666a698d9011b3675ad3a75fffef180a539c139899db89a"
+        "color_space": "linear",
+        "channels": "g_roughness_b_metallic"
       }
-    },
-    "model": "gltf_metallic_roughness",
-    "sampler": {
-      "mag": 9729,
-      "min": 9987,
-      "wrap_s": 10497,
-      "wrap_t": 10497
     }
   },
   "origin": "ground footprint center",
   "preview": {
     "file": "ent_canopy_shade_a_thumb.png",
-    "sha256": "6e05f9c4520ed70c0dabe89a6263f05d8ba09440d5994e56421aac41d2795dbd"
+    "sha256": "2ee81c29835bf8b052e409f523ff4e9149a4ae4814496eaa2933b20ebbc7660f"
   },
   "provenance": {
     "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 3,
+  "revision": 4,
   "schema": 2,
   "source_blend_sha256": "92d99d02738ceb46d16a73e5abe7a371ed797e6ef4ecf6ce93b6e344658260fe",
   "units": "m",
   "up": "+Y",
-  "usage_domain": "scene"
+  "usage_domain": "scene",
+  "lod0_source": {
+    "kind": "original_tripo_export",
+    "job_id": "3a880db7-0cf8-4990-83b7-b42df8469cd9",
+    "sha256": "24e2c874f69ed8274beed2737a198fa2acf38a53971fe1a6a06e02453fcd63af"
+  }
 }

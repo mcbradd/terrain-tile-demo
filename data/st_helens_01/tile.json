@@ -3521,8 +3521,8 @@
       "terrain_draws": 16,
       "terrain_tex_samples": 2,
       "terrain_tris": 144358,
-      "texture_bytes": 7689556,
-      "web_payload_bytes": 11618555
+      "texture_bytes": 1349866816,
+      "web_payload_bytes": 72033095
     }
   },
   "scatter": {

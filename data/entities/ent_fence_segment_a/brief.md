@@ -1,9 +1,5 @@
-# Fence segment
+# ent_fence_segment_a
 
-I used the project reference image to generate the source with Tripo Studio P2.0 Smart Mesh. I generated a de-lit base color and PBR maps, then used Blender to set the measured meter dimensions, ground the pivot, and create three portable levels of detail.
+LOD0 is the original Tripo Studio PBR GLB, copied byte for byte. Geometry, textures and UVs are unmodified. The viewer fits the object to its scene bounds at load time. LOD1 and LOD2 retain the authored reduced exports.
 
-The thin rail and opaque lower panel use the measured section dimensions. Its overhead silhouette reflects the shallow physical depth.
-
-The Blender exports use 1,599 / 799 / 399 triangles across LOD 0, 1, and 2, with one shared 256 px atlas set containing base color, tangent-space normal, and packed roughness and metallic maps.
-
-[Tripo Studio output terms](https://www.tripo3d.ai/terms)
+Tripo job: acb0818e-a377-4e18-9501-9e64da62411a. Original SHA-256: 25d623b3d7af2aaad8ddd69ab089f10110530b75121484f422b0ec681a967c83.

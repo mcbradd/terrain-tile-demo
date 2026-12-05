@@ -1,9 +1,5 @@
-# Utility truck
+# ent_vehicle_wheeled_a
 
-I used Blender to repair the supplied textured mesh, establish its meter dimensions and grounded pivot, and create three portable levels of detail from the repaired source.
+LOD0 is the original Tripo Studio PBR GLB, copied byte for byte. Geometry, textures and UVs are unmodified. The viewer fits the object to its scene bounds at load time. LOD1 and LOD2 retain the authored reduced exports.
 
-The cab, bed, glass and tires retain distinct material response. The cab faces +Z in the portable coordinate system.
-
-The Blender exports use 6,912 / 3,706 / 488 triangles across LOD 0, 1, and 2, with one shared 256 px atlas set containing base color, tangent-space normal, and packed roughness and metallic maps.
-
-[Tripo Studio output terms](https://www.tripo3d.ai/terms)
+Tripo job: 5919a38a-6419-4dc5-913b-66b5ab9a4f7e. Original SHA-256: e5bb290658f31394a8a582994be56b74d69d840dc8b2eee7ae547ef307a207e9.
