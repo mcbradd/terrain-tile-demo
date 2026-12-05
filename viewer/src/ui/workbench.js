@@ -1,4 +1,3 @@
-import {introSteps} from '../intro_motion.js';
 import {button, checkRow, choices, element, selectField} from './components/controls.js';
 import {createUiReducer, createUiState, readMapPreferences, saveMapPreferences} from './state.js';
 import {createBudgetComparison} from './scene/budget-comparison.js';
@@ -525,7 +524,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   for (const node of introControls.values()) node.classList.add('wb-intro-control');
   let introLocation, lastStep = -1, lastCycle = -1;
   if (terrainScale && state.taskRoute === 'scene' && !motion.matches) root.classList.add('wb-introducing');
-  function presentIntro(frame) {
+  function presentIntro(frame, introSteps) {
     if (frame.location !== introLocation) {
       introLocation = frame.location;
       lastStep = -1;

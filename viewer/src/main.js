@@ -36,7 +36,7 @@ import { parseReplay } from './replay.js';
 import { loadSourceAnalysis } from './ui/scene/source-grid.js';
 import { showWorkbenchRecovery } from './ui/recovery.js';
 import { captureVisitorBenchmark } from './ui/visitor_capture.js';
-import {createIntroMotion, fadeMaterial} from './intro_motion.js';
+import {createIntroMotion, fadeMaterial, introSteps} from './intro_motion.js';
 
 // Route history changes the address, while published assets remain relative to the boot project.
 const projectBase = new URL('.',document.baseURI);
@@ -397,7 +397,7 @@ function updateIntro(timestampMs) {
     (!viewer.workbench || viewer.workbench.isSceneVisible());
   introFrame = introMotion.tick(timestampMs,{visible,reducedMotion:introPreference.matches});
   if (viewer.workbench && visible && introFrame.location) {
-    viewer.workbench.presentIntro(introFrame);
+    viewer.workbench.presentIntro(introFrame, introSteps);
     viewer.renderer.domElement.style.scale = introFrame.footprint === 1 ? '' : String(introFrame.footprint);
   }
   if (viewer.tile && viewer.rise !== introFrame.rise) {
