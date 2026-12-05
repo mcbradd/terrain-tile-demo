@@ -90,10 +90,16 @@ test('gallery applies the responsive workbench rules and keeps detail recovery r
   await canvas.waitFor();
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Help');
 
-  await page.setViewportSize({width: 390, height: 844});
-  await page.waitForFunction(() => document.getElementById('component-gallery').dataset.detail === 'sheet');
+  const phone = {width: 390, height: 844};
+  await page.setViewportSize(phone);
+  await page.waitForFunction(height => {
+    const root = document.getElementById('component-gallery');
+    return root.dataset.layout === 'phone' && root.dataset.detail === 'sheet' &&
+      root.style.getPropertyValue('--wb-viewport-height') === height + 'px';
+  }, phone.height);
   await layers.click();
-  assert.ok((await panel.boundingBox()).height <= Math.floor(844 * .45));
+  const sheet = await panel.boundingBox();
+  assert.ok(sheet.height <= Math.floor(phone.height * .45), 'Phone sheet height ' + sheet.height);
   assert.equal(await layers.isVisible(), true);
   await page.getByRole('button', {name: 'Hide features', exact: true}).click();
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Show features');
