@@ -45,3 +45,15 @@ test('sphere follows instance and parent transforms and encloses large items',()
   f.item.meta.bbox_m={min:[-1,-1,-1],max:[1,1,1]};
   assert.equal(f.pick(480).id,'test-0');
 });
+
+test('small items inherit the transformed generator sphere minimum',()=>{
+  const f=fixture();
+  assert.equal(f.pick(445),null,'outside the ordinary small-item sphere');
+  const generatorMesh=f.item.mesh.clone();
+  generatorMesh.setMatrixAt(0,new THREE.Matrix4().makeScale(2,2,2).setPosition(3,0,0));
+  f.args.instances.push({...f.item,mesh:generatorMesh,selectionId:'generator',
+    entry:{entity:'ent_generator_portable_a'},meta:{bbox_m:{min:[-.3,-.3,-.3],max:[.3,.3,.3]}}});
+  assert.equal(f.pick(445).id,'test-0','generator world scale expands the small item hit area');
+  generatorMesh.setMatrixAt(0,new THREE.Matrix4().makeScale(.1,.1,.1).setPosition(3,0,0));
+  assert.equal(f.pick(445),null,'minimum updates with generator scale');
+});
