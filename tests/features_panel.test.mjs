@@ -45,7 +45,7 @@ test('Features groups controls, preserves values, and closes accessibly on every
     await page.keyboard.press('Escape');
     await panel.waitFor({state:'hidden'});
     assert.equal(await toggle.evaluate(e => e === document.activeElement),true);
-    if (!await panel.isVisible()) await page.getByRole('button',{name:'Features',exact:true}).click();
+    if (!await panel.isVisible()) await page.getByRole('button',{name:'Show features',exact:true}).click();
     const radar = page.getByRole('checkbox',{name:'Radar sweep',exact:true});
     const replay = page.getByRole('checkbox',{name:'Replay marker',exact:true});
     await radar.check();

@@ -84,7 +84,7 @@ export async function observeUiTiming(page,base) {
   const address = new URL('?aoi=anza_borrego_01&profile=mobile_ar',base);
   await page.goto(address.href,{waitUntil:'domcontentloaded'});
   const canvas = page.locator('canvas#view');
-  const layers = page.getByRole('button',{name:'Features',exact:true});
+  const layers = page.getByRole('button',{name:'Show features',exact:true});
   const shell = page.locator('#workbench');
   const details = page.getByRole('complementary',{name:'Features'});
   await page.waitForFunction(() => {

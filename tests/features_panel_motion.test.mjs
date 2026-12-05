@@ -21,6 +21,8 @@ test('Features keeps its toggle size and animates both directions at every break
   await page.goto(process.env.FEATURE_MOTION_URL??`http://127.0.0.1:${server.address().port}/ui/gallery.html`);
   const toggle=page.locator('[data-feature-toggle]'),panel=page.locator('#workbench-detail');
   await toggle.waitFor({state:'attached'});
+  assert.equal(await page.getByRole('button',{name:'Features',exact:true}).count(),0);
+  assert.equal(await page.locator('.wb-scene-controls [data-feature-toggle]').count(),0);
   if(process.env.FEATURE_MOTION_URL) await page.waitForFunction(()=>window.tilepipe?.coverage==='settled',null,{timeout:60000});
   await page.evaluate(async()=>{await Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})));});
   // Invoke the same click handlers without Playwright waiting for moving controls to settle.

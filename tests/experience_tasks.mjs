@@ -47,7 +47,11 @@ async function scene(page,url) {
 }
 
 async function panel(page) {
-  if ((await page.locator('#workbench').getAttribute('data-detail-visible')) !== 'true') await button(page,'Features').click();
+  if ((await page.locator('#workbench').getAttribute('data-detail-visible')) !== 'true') {
+    const toggle=button(page,'Show features');
+    if (!await toggle.isVisible()) await page.locator('.wb-help > summary').click();
+    await toggle.click();
+  }
   await shown(page.getByRole('complementary',{name:'Features'}));
 }
 
@@ -615,7 +619,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
         assert.notDeepEqual(await pose(touch),beforeZoom);
         await button(touch,'Close touch tools').tap();
         assert.equal(await isFocused(summary),true);
-        await button(touch,'Features').tap();
+        await button(touch,'Show features').tap();
         await layer(touch,'Grid').tap();
         assert.equal((await app(touch)).overlays.grid,false);
         await sceneItems(touch, true);
