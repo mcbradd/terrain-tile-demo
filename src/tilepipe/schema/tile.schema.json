@@ -241,7 +241,24 @@
         "terrain_tex_samples": {"type": "integer", "minimum": 1},
         "web_payload_bytes": {"$ref": "#/$defs/count"},
         "entity_lod": {"type": "integer", "minimum": 0, "maximum": 2},
-        "scatter": {"$ref": "#/$defs/profile_scatter"}
+        "scatter": {"$ref": "#/$defs/profile_scatter"},
+        "scene_entity_descriptors": {
+          "description": "Optional same-folder scene-only descriptor overrides for the published profile",
+          "type": "object",
+          "minProperties": 1,
+          "patternProperties": {"^ent_[a-z0-9]+_[a-z0-9_]+_[a-z0-9]+$": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "bytes", "sha256", "source_sha256"],
+            "properties": {
+              "file": {"const": "entity-scene-lod1.json"},
+              "bytes": {"type": "integer", "minimum": 1},
+              "sha256": {"$ref": "#/$defs/sha256"},
+              "source_sha256": {"$ref": "#/$defs/sha256"}
+            }
+          }},
+          "additionalProperties": false
+        }
       },
       "required": ["tau_target_m", "e_star_m", "budget_forced", "error_px_nominal", "error_px_v3", "selection",
                    "terrain_tris", "terrain_draws", "batches", "texture_bytes", "terrain_tex_samples",

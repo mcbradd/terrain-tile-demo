@@ -685,14 +685,18 @@ async function loadEntities(prof, tile = viewer.tile, sceneDoc = viewer.scene, o
   }
   const loaded = await Promise.all(tile.entities.map(async (id) => {
     try {
-      const meta = await fetchJson(`data/entities/${id}/entity.json`, false, options);
+      const root = `data/entities/${id}/`;
+      const alias = prof.scene_entity_descriptors?.[id];
+      const meta = alias
+        ? JSON.parse(new TextDecoder().decode(await matchedBytes(root, alias, {...options, sameOrigin:true})))
+        : await fetchJson(root + 'entity.json', false, options);
       const lod = meta.lods.find((l) => l.n === n);
       if (meta.schema === 2) {
-        const bytes = await fetchBytes(`data/entities/${id}/${lod.file}`, options);
+        const bytes = await fetchBytes(root + lod.file, alias ? {...options, sameOrigin:true} : options);
         const {geometry, material} = await loadPbrEntity(gltf, bytes, meta, lod, {scenePlacement: true});
         return {id, meta, geom: geometry, material};
       }
-      const geom = await loadGeometry(`data/entities/${id}/${lod.file}`, options);
+      const geom = await loadGeometry(root + lod.file, options);
       if (!geom.attributes.normal) geom.computeVertexNormals();
       return { id, meta, geom };
     } catch (e) {

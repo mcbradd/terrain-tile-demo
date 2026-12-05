@@ -1,15 +1,14 @@
-"""Publish byte-identical Studio exports at LOD0; retain authored lower LODs.
-
-The publication adapter measures the original files, without a Blender round trip.
-Placement is a viewer transform; original geometry, UVs and textures stay intact.
-"""
+"""Publish byte-identical Studio downloads and bounded laptop scene aliases."""
 import hashlib
 import json
 import shutil
 import struct
 from pathlib import Path
 
-from tilepipe import config, glb
+from tilepipe import config, glb, scene_texture_alias
+
+LAPTOP = "integrated_laptop"
+ALIAS_DESCRIPTOR = "entity-scene-lod1.json"
 
 
 def digest(data):
@@ -76,6 +75,117 @@ def measure(data):
                          'maps':maps}}
 
 
+def _scene_alias(path: Path, document: dict) -> dict | None:
+    lod = document["lods"][1]
+    atlas = lod["material"]["atlas"]
+    if max(atlas["width"], atlas["height"]) <= scene_texture_alias.MAX_DIMENSION:
+        return None
+    original = path.parent / lod["file"]
+    data = scene_texture_alias.build(original.read_bytes())
+    measured = measure(data)
+    measured.pop("original_export")
+    alias = original.with_name(f"{original.stem}_scene.glb")
+    alias.write_bytes(data)
+    lods = [document["lods"][0], {**lod, **measured, "file": alias.name}, *document["lods"][2:]]
+    descriptor = path.with_name(ALIAS_DESCRIPTOR)
+    config.write_json(descriptor, {**document, "lods": lods})
+    metadata = {"file": descriptor.name, "bytes": descriptor.stat().st_size,
+                "sha256": digest(descriptor.read_bytes()), "source_sha256": lod["sha256"]}
+    return {"descriptor": metadata, "lod": lods[1]}
+
+
+def _layer_totals(tile: dict, folder: Path) -> tuple[int, int, int]:
+    names = []
+    gpu = added_samples = 0
+    if scatter := tile.get("scatter"):
+        names.append(scatter["mask"]["file"])
+        names.extend(name for mesh in scatter["meshes"] for name in (mesh["file"], mesh["instances_file"]))
+        gpu += scatter["mask"]["bytes"]
+    if layers := tile.get("layers"):
+        names.extend(layers[kind]["file"] for kind in ("streams", "track"))
+        gpu += layers["overlay"]["bytes"]
+        added_samples += 1
+    if map_context := tile.get("map_context"):
+        names.extend(map_context[kind]["url"] for kind in ("imagery", "travel"))
+        image = map_context["imagery"]
+        if layers:
+            overlay = layers["overlay"]
+            gpu -= overlay["bytes"]
+            width, height = overlay["width"], overlay["height"]
+        else:
+            width = height = tile["cells"]
+        gpu += 4 * image["width"] * image["height"] + 4 * width * height
+        added_samples = 2  # imagery or class base, plus the shared coverage mask
+    else:
+        added_samples += int(bool(scatter))
+    return sum((folder / name).stat().st_size for name in names), gpu, added_samples
+
+
+def _publish_scene_budgets(root: Path, site: Path, tiles: list[tuple[Path, dict]], aliases: dict) -> None:
+    entities = site / "data" / "entities"
+    profiles = config.load_profiles(root)
+    entity_documents = {}
+    for path, tile in tiles:
+        folder = path.parent
+        terrain_bytes = sum((folder / row["file"]).stat().st_size for row in tile["textures"])
+        scene_bytes = (folder / tile["scene"]).stat().st_size
+        layer_wire_bytes, layer_gpu_bytes, layer_samples = _layer_totals(tile, folder)
+        fixed_bytes = {}
+        for profile_name, profile in tile["profiles"].items():
+            profile.pop("scene_entity_descriptors", None)
+            n = profile["entity_lod"]
+            gpu, wire = terrain_bytes, terrain_bytes + scene_bytes
+            wire += sum((folder / batch["file"]).stat().st_size for batch in profile["batches"])
+            selected = {}
+            for entity in tile["entities"]:
+                path_to_meta = entities / entity / "entity.json"
+                if not path_to_meta.is_file():
+                    continue  # A partial asset library is still a valid terrain site.
+                if entity not in entity_documents:
+                    entity_documents[entity] = json.loads(path_to_meta.read_bytes())
+                if profile_name == LAPTOP and n == 1 and entity in aliases:
+                    alias = aliases[entity]
+                    selected[entity] = alias["descriptor"]
+                    lod = alias["lod"]
+                    wire += alias["descriptor"]["bytes"]
+                else:
+                    lod = entity_documents[entity]["lods"][n]
+                    wire += path_to_meta.stat().st_size
+                model = path_to_meta.parent / lod["file"]
+                if lod["bytes"] != model.stat().st_size:
+                    raise config.RuleFailure(f"Published scene size does not match {model.name}")
+                wire += lod["bytes"]
+                gpu += lod["texture_bytes"]
+            if selected:
+                profile["scene_entity_descriptors"] = selected
+            profile["texture_bytes"] = gpu
+            fixed_bytes[profile_name] = wire
+
+        size = 0
+        for _ in range(8):
+            for profile_name, profile in tile["profiles"].items():
+                profile["web_payload_bytes"] = fixed_bytes[profile_name] + size
+            payload = config.dumps_json(tile).encode("utf-8")
+            if size == len(payload):
+                break
+            size = len(payload)
+        else:
+            raise config.RuleFailure("Published tile.json size did not converge")
+
+        for profile_name, profile in tile["profiles"].items():
+            budget = profiles[profile_name]["budget"]
+            checks = {
+                "web_payload_bytes_max": profile["web_payload_bytes"] + layer_wire_bytes,
+                "texture_bytes_max": profile["texture_bytes"] + layer_gpu_bytes,
+                "terrain_tex_samples_max": profile["terrain_tex_samples"] + layer_samples,
+            }
+            for key, value in checks.items():
+                if value > budget[key]:
+                    raise config.RuleFailure(f"{path.parent.name}/{profile_name} published {key}: {value} > {budget[key]}")
+        config.check_schema(tile, "tile", "published tile.json")
+        path.write_bytes(payload)
+
+
 def publish(root: Path, site: Path):
     source = root / 'assets/tripo'
     receipt = source / 'exports.json'
@@ -85,7 +195,10 @@ def publish(root: Path, site: Path):
     library = json.loads(library_path.read_bytes())
     revisions_path = site / 'data/entities/revisions.json'
     revisions = json.loads(revisions_path.read_bytes()) if revisions_path.exists() else None
-    changed = {}
+    tiles = [(path, json.loads(path.read_bytes())) for path in sorted((site / 'data').glob('*/tile.json'))]
+    laptop_entities = {entity for _, tile in tiles for entity in tile["entities"]
+                       if tile["profiles"].get(LAPTOP, {}).get("entity_lod") == 1}
+    aliases = {}
     original_limit = config.load_entity_lods(root)['lod'][0]['tris_max']
     for export in json.loads(receipt.read_bytes())['exports']:
         data = (source / export['file']).read_bytes()
@@ -94,7 +207,6 @@ def publish(root: Path, site: Path):
         path = folder / 'entity.json'
         doc = json.loads(path.read_bytes())
         old = doc['lods'][0].copy()
-        old_lods = [item.copy() for item in doc['lods']]
         for derived in export.get('derived_lods', []):
             source_file = root / derived['file']
             assert digest(source_file.read_bytes()) == derived['sha256'], 'Recorded Blender LOD changed'
@@ -171,22 +283,18 @@ def publish(root: Path, site: Path):
             row['thumbnail']['sha256'] = entry['thumbnail_sha256']
             row['validation'] = {'status':'unavailable'}
             row['source_refs'] = [{'file':f"{export['id']}/{lod['file']}", 'sha256':export['sha256']}]
-        changed[export['id']] = (old_lods, doc['lods'])
+        if export["id"] in laptop_entities:
+            alias = _scene_alias(path, doc)
+            if alias is not None:
+                aliases[export["id"]] = alias
     library_path.write_text(json.dumps(library, indent=2)+'\n', encoding='utf-8', newline='\n')
     from tilepipe.library import catalog_html
     (site / 'library').mkdir(exist_ok=True)
     (site / 'library/catalog.html').write_text(catalog_html(library), encoding='utf-8', newline='\n')
     if revisions:
         revisions_path.write_text(json.dumps(revisions, indent=2)+'\n', encoding='utf-8', newline='\n')
-    for path in (site / 'data').glob('*/tile.json'):
-        tile = json.loads(path.read_bytes())
-        for profile in tile['profiles'].values():
-            if profile['entity_lod'] in (0, 1, 2):
-                n = profile['entity_lod']
-                active = [(changed[e][0][n], changed[e][1][n]) for e in tile['entities'] if e in changed]
-                profile['texture_bytes'] += sum(new['texture_bytes']-old['texture_bytes'] for old,new in active)
-                profile['web_payload_bytes'] += sum(new['bytes']-old['bytes'] for old,new in active)
-        path.write_text(json.dumps(tile, indent=2)+'\n', encoding='utf-8', newline='\n')
+    if tiles:
+        _publish_scene_budgets(root, site, tiles, aliases)
     (site / 'data/entities/tripo-originals.json').write_text(receipt.read_text(), encoding='utf-8', newline='\n')
 
 

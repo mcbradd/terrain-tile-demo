@@ -5,7 +5,8 @@ import shutil
 
 import pytest
 
-from tilepipe import tripo_originals
+from test_schema import tile_example
+from tilepipe import config, tripo_originals
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET = 'ent_generator_portable_a'
@@ -28,6 +29,7 @@ def publication(tmp_path):
             shutil.copyfile(ROOT / derived['file'], target)
     (source / 'exports.json').write_text(json.dumps({'schema': 1, 'exports': [original]}))
     shutil.copyfile(ROOT / 'entity_lods.toml', root / 'entity_lods.toml')
+    shutil.copytree(ROOT / 'profiles', root / 'profiles')
     target = site / 'data/entities' / ASSET
     shutil.copytree(authored, target)
     descriptor = json.loads((target / 'entity.json').read_bytes())
@@ -79,16 +81,49 @@ def test_original_above_configured_ceiling_is_rejected(publication, monkeypatch)
 def test_midpoint_payload_and_texture_residency_follow_selected_lod(publication):
     root, site, _, _ = publication
     target = site / 'data/entities' / ASSET
-    before = json.loads((target / 'entity.json').read_bytes())['lods']
-    tile_path = site / 'data/example/tile.json'
+    tile = tile_example()
+    template = tile['profiles']['workstation']
+    tile['profiles'] = {
+        'workstation': dict(template, entity_lod=0),
+        'integrated_laptop': dict(template, entity_lod=1),
+        'mobile_ar': dict(template, entity_lod=2),
+    }
+    tile['entities'] = [ASSET]
+    tile_path = site / 'data' / tile['tile_id'] / 'tile.json'
     tile_path.parent.mkdir(parents=True)
-    tile = {'entities': [ASSET], 'profiles': {
-        str(n): {'entity_lod': n, 'texture_bytes': 100 + lod['texture_bytes'],
-                 'web_payload_bytes': 200 + lod['bytes']} for n, lod in enumerate(before)}}
-    tile_path.write_text(json.dumps(tile))
+    for row in tile['textures'] + template['batches']:
+        (tile_path.parent / row['file']).write_bytes(b'\0' * row['bytes'])
+    (tile_path.parent / 'scene.json').write_bytes(b'{}')
+    config.write_json(tile_path, tile)
+
     tripo_originals.publish(root, site)
-    after = json.loads((target / 'entity.json').read_bytes())['lods']
+    original_path = target / 'entity.json'
+    original = json.loads(original_path.read_bytes())
     published = json.loads(tile_path.read_bytes())
-    for n, lod in enumerate(after):
-        assert published['profiles'][str(n)]['texture_bytes'] == 100 + lod['texture_bytes']
-        assert published['profiles'][str(n)]['web_payload_bytes'] == 200 + lod['bytes']
+    terrain = sum(row['bytes'] for row in tile['textures'])
+    nominal_wire = terrain + sum(row['bytes'] for row in template['batches']) + 2 + tile_path.stat().st_size
+    for profile, descriptor in published['profiles'].items():
+        n = descriptor['entity_lod']
+        entity_path = original_path
+        lod = original['lods'][n]
+        if profile == 'integrated_laptop':
+            override = descriptor['scene_entity_descriptors'][ASSET]
+            entity_path = target / override['file']
+            alias = json.loads(entity_path.read_bytes())['lods'][n]
+            assert override['source_sha256'] == lod['sha256']
+            assert override['bytes'] == entity_path.stat().st_size
+            assert override['sha256'] == tripo_originals.digest(entity_path.read_bytes())
+            assert alias['file'] != lod['file'] and alias['sha256'] != lod['sha256']
+            assert alias['tris'] == lod['tris'] and alias['placement'] == lod['placement']
+            assert alias['material']['atlas']['width'] == 1024
+            lod = alias
+        else:
+            assert 'scene_entity_descriptors' not in descriptor
+        assert descriptor['texture_bytes'] == terrain + lod['texture_bytes']
+        assert descriptor['web_payload_bytes'] == nominal_wire + entity_path.stat().st_size + lod['bytes']
+        assert lod['sha256'] == tripo_originals.digest((target / lod['file']).read_bytes())
+
+    catalog = json.loads((target.parent / 'library.json').read_bytes())['entities'][0]
+    assert catalog['lods'][1]['file'] == f"{ASSET}/{original['lods'][1]['file']}"
+    assert catalog['lods'][1]['sha256'] == original['lods'][1]['sha256']
+    assert config.schema_errors(published, "tile") == []

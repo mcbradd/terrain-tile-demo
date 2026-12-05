@@ -46,13 +46,18 @@ def write_glb(path: Path, positions: np.ndarray, indices: np.ndarray) -> int:
         "scene": 0,
         "scenes": [{"nodes": [0]}],
     }
-    j = _pad(json.dumps(doc, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8"), b" ")
-    b = _pad(pos_b + idx_b, b"\0")
-    total = 12 + 8 + len(j) + 8 + len(b)
-    data = (struct.pack("<III", _MAGIC, 2, total) + struct.pack("<II", len(j), _JSON) + j
-            + struct.pack("<II", len(b), _BIN) + b)
+    data = pack_glb(doc, pos_b + idx_b)
     Path(path).write_bytes(data)
-    return total
+    return len(data)
+
+
+def pack_glb(doc: dict, binary: bytes) -> bytes:
+    """Encode a GLB 2.0 document with one embedded BIN chunk."""
+    j = _pad(json.dumps(doc, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8"), b" ")
+    b = _pad(binary, b"\0")
+    total = 12 + 8 + len(j) + 8 + len(b)
+    return (struct.pack("<III", _MAGIC, 2, total) + struct.pack("<II", len(j), _JSON) + j
+            + struct.pack("<II", len(b), _BIN) + b)
 
 
 def parse_glb(data: bytes) -> tuple[dict, bytes]:

@@ -422,3 +422,12 @@ texture allocations and terrain shader samples. It includes the existing
 scatter and moving marker draw costs. The photographic base and the surface
 class base each add one sample and are mutually exclusive. The map features
 share one coverage sample by upgrading the mask to RGBA8 while travel is active.
+
+The published laptop profile can reference a scene-specific entity descriptor
+by bare filename, byte count and SHA-256. These aliases retain the original
+geometry and placement. Scene maps larger than 1024 pixels are reduced at
+publication time. Color is averaged in linear light, normal vectors are
+renormalized, and packed material channels are averaged independently. Studio
+and catalog downloads use the original export descriptors and files. The site
+builder checks each published profile with the selected assets, texture mip
+allocations and the combined map layers.
