@@ -81,12 +81,11 @@ async function renderedFrame(page) {
   }
   return page.evaluate(() => new Promise(resolve => {
     const v = window.tilepipe;
-    const inventory = globalThis.createMapProbeInventory();
+    const inventory = globalThis.mapProbeInventory ??= globalThis.createMapProbeInventory();
     v.resourceCapture = inventory;
     const stop = v.observeFrames(frame => {
       stop();
       v.resourceCapture = null;
-      inventory.dispose();
       const handles = v.rendererResources();
       const u = handles.terrainGroup.children[0].material.uniforms;
       const {passes, textures, terrainSamples, encodedProfileBytes, status, errors} = frame.resources;
@@ -99,7 +98,7 @@ async function renderedFrame(page) {
         return sum;
       }, 0);
       const contentDraws = passes.filter(pass => pass.scope !== 'overhead').reduce((sum, pass) => sum + pass.draws, 0);
-      resolve({effective:frame.effective, scene:frame.scene, whole:frame.whole, resources:{
+      resolve({effective:frame.effective, scene:frame.scene, whole:frame.whole, camera:frame.camera, resources:{
         status, errors, passes, textures, terrainBytes, contentDraws, samples:terrainSamples, encodedBytes:encodedProfileBytes,
         imagery:Boolean(u.u_imagery?.value), imagerySize:u.u_imagery?.value?.image.width,
         samplerSettings:u.u_imagery?.value && [u.u_imagery.value.colorSpace, u.u_imagery.value.flipY, u.u_imagery.value.generateMipmaps],
@@ -305,6 +304,16 @@ async function checkMatrix(aoi, profile, assets) {
       const u = v.rendererResources().terrainGroup.children[0].material.uniforms;
       return u.u_showStreams?.value && u.u_showRoute?.value && u.u_showTravel?.value;
     });
+    const replay = page.locator('[data-wb-replay]');
+    const replayStart = await page.evaluate(() => window.tilepipe.workbench.getState().replayState);
+    assert.equal(replayStart.kind, 'synthetic');
+    await replay.getByRole('button', {name:'Play', exact:true}).click();
+    await page.waitForFunction(start => window.tilepipe.workbench.getState().replayState.clock.timeMs > start,
+      replayStart.clock.timeMs);
+    await replay.getByRole('button', {name:'Pause', exact:true}).click();
+    const replayEnd = await page.evaluate(() => window.tilepipe.workbench.getState().replayState);
+    assert.equal(replayEnd.clock.playing, false);
+    assert.equal(replayEnd.selected.sourceId, replayStart.selected.sourceId);
     const combined = await renderedFrame(page);
     assert.equal(combined.resources.status, 'current', JSON.stringify(combined.resources.errors));
     assert.equal(combined.effective.baseMap, 'imagery');
@@ -319,7 +328,14 @@ async function checkMatrix(aoi, profile, assets) {
     const mapBytes = assets.tile.map_context.imagery.bytes + assets.tile.map_context.travel.bytes;
     const nominal = assets.tile.profiles[profile];
     const streams = assets.tile.layers.streams.bytes + assets.tile.layers.track.bytes;
-    assert.ok(nominal.web_payload_bytes + mapBytes + streams <= budget.web_payload_bytes_max);
+    const declaredWire = nominal.web_payload_bytes + mapBytes + streams;
+    const declaredTex = nominal.texture_bytes + combined.resources.sharedRgba +
+      4 * assets.tile.map_context.imagery.width * assets.tile.map_context.imagery.height +
+      (assets.tile.scatter?.mask.bytes ?? 0);
+    assert.ok(declaredWire <= budget.web_payload_bytes_max,
+      aoi + ' ' + profile + ' declared bytes ' + declaredWire + ' > ' + budget.web_payload_bytes_max);
+    assert.ok(declaredTex <= budget.texture_bytes_max,
+      aoi + ' ' + profile + ' declared texture bytes ' + declaredTex + ' > ' + budget.texture_bytes_max);
     assert.ok(combined.resources.terrainBytes <= budget.texture_bytes_max, JSON.stringify(combined));
     assert.ok(combined.resources.contentDraws <= budget.draw_calls_max, JSON.stringify(combined));
     await page.screenshot({path:resolve(directory, aoi + '-' + profile + '-layers.png')});
@@ -355,6 +371,8 @@ async function checkMatrix(aoi, profile, assets) {
     assert.equal(baseline.resources.textures.filter(classMask).length, 1, 'Fresh inventory counts the cached Surface mask');
     assert.equal(baseline.resources.samples, surface.resources.samples - 1);
     assert.deepEqual(imageryAtPose.whole, baseline.whole);
+    assert.deepEqual(imageryAtPose.camera, baseline.camera);
+    assert.equal(baseline.resources.status, 'current', JSON.stringify(baseline.resources.errors));
     assert.equal(imageryAtPose.resources.encodedBytes - baseline.resources.encodedBytes, mapBytes);
     const warnings = [];
     if (combined.whole.calls > budget.draw_calls_max) {
@@ -368,11 +386,12 @@ async function checkMatrix(aoi, profile, assets) {
     }
     for (const warning of warnings) console.log('  ' + warning);
     const map = network.requests.filter(url => mapPath.test(new URL(url).pathname));
-    assert.deepEqual(map.map(url => new URL(url).origin), [base.origin, base.origin]);
+    assert.deepEqual([...new Set(network.requests.map(url => new URL(url).origin))], [base.origin]);
     assert.deepEqual(map.map(url => new URL(url).pathname.split('/').at(-1)).sort(), ['imagery.jpg', 'travel.json']);
     assert.deepEqual(network.errors, []);
     assert.deepEqual(network.pageErrors, []);
-    return {aoi, profile, overview, refined, combined, imageryAtPose, surface, disabled, baseline, labels, map, warnings};
+    return {aoi, profile, overview, refined, combined, imageryAtPose, surface, disabled, baseline, labels, map, warnings,
+      replay:{source:replayEnd.selected.sourceId, start:replayStart.clock.timeMs, pause:replayEnd.clock.timeMs}};
   } finally {
     release();
     await page.close();
@@ -386,9 +405,12 @@ async function checkFailures() {
   const photoUrl = new URL('data/' + aoi + '/imagery.jpg', base).href;
   const travelUrl = new URL('data/' + aoi + '/travel.json', base).href;
   try {
-    // Preserve length so this fixture exercises the hash check.
-    const wrong = Buffer.from((await packaged(aoi)).photo);
-    wrong[Math.floor(wrong.length / 2)] ^= 1;
+    // Change JFIF pixel density without touching compressed RGB data or size.
+    const good = (await packaged(aoi)).photo;
+    assert.equal(good.subarray(6,11).toString('ascii'), 'JFIF\0');
+    const wrong = Buffer.from(good);
+    wrong[15] ^= 2;
+    assert.notEqual(hash(wrong), hash(good));
     await page.route(photoUrl, route => route.fulfill({status:200, contentType:'image/jpeg', body:wrong}), {times:1});
     await page.route(travelUrl, route => route.fulfill({status:404, body:'Intentional travel outage'}), {times:1});
     await open(page, aoi, 'mobile_ar');
@@ -490,6 +512,9 @@ try {
   evidence.failures = await checkFailures();
   evidence.switching = await checkSwitching();
   console.log('Map context verified for all six AOI/profile pairs, including failed requests and AOI switching.');
+} catch (error) {
+  evidence.error = error.message;
+  throw error;
 } finally {
   await writeFile(resolve(directory, 'map-context-browser.json'), JSON.stringify(evidence, null, 2));
   await browser.close();
