@@ -35,7 +35,7 @@ try {
  const moving=result.samples.filter(s=>distance(s.p,result.from)>total*.01&&distance(s.p,result.to)>total*.01);assert.ok(moving.length>=2,'multiple intermediate animation frames');
  const middle=moving.find(s=>s.time>=180&&s.time<=420);assert.ok(middle,'mid-transition frame');
  assert.ok(moving.some(s=>s.time>300),'transition continues beyond the previous 280 ms duration');
- assert.ok(distance(middle.p,result.from)/total>middle.time/560,'fast start leads a linear curve');
+ assert.ok(distance(middle.p,result.from)/total<middle.time/560,'selection starts slowly and trails a linear curve');
  assert.ok(distance(result.cleared,result.to)<1e-10,'deselection does not jump');
  assert.ok(distance(result.after,result.original)<1e-10,'returns to original map target');
  const returnDistance=distance(result.to,result.original);
@@ -54,5 +54,5 @@ try {
    w.dispatch({type:'selection/change',item:null});
    return v.controls.target.distanceTo(original)<1e-10&&v.controls.enablePan;
  }),'reduced motion returns immediately');
- console.log('PASS selection ease-out, deselection ease-in, original target restoration, rapid reselection, in-flight cancellation, reduced motion');
+ console.log('PASS selection and deselection ease-in, original target restoration, rapid reselection, in-flight cancellation, reduced motion');
 }finally{await browser.close();}
