@@ -82,7 +82,7 @@ function verifyUnmoved(before,after) {
 
 async function openControls(page) {
   const scale = page.getByLabel('Asset display scale',{exact:true});
-  if (!await scale.isVisible()) await page.getByRole('button',{name:'Features',exact:true}).click();
+  if (!await scale.isVisible()) await page.getByRole('button',{name:'Show features',exact:true}).click();
   await scale.waitFor({state:'visible'});
   return scale;
 }

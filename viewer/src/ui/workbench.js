@@ -295,7 +295,6 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const orientationHome = element('div',{},orientation.element);
   const shortQuality = element('div',{class:'wb-short-quality',hidden:true});
   const orientationInPanel = element('div', {hidden: true});
-  const layers = button('Features', () => setPanel(!wantsPanel()), {'aria-controls': 'workbench-detail'});
   const fromIntro = control => {
     if (!help.contains(control)) return control;
     help.open = false;
@@ -345,7 +344,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const compactPurpose = element('p',{class:'wb-compact-purpose wb-muted',hidden:true},compactSceneDescription);
   const sceneCaption = element('div',{class:'wb-scene-caption'},heading,annotation.context);
   const sceneFrame = element('div',{class:'wb-scene-frame'},canvas,annotation.sceneOverlay);
-  const cameraTools = element('div',{class:'wb-tool-group'},layers,fitButton,north,resetButton,touchTools);
+  const cameraTools = element('div',{class:'wb-tool-group'},fitButton,north,resetButton,touchTools);
   const scene = element('section', {class: 'wb-scene', 'aria-labelledby': heading.id},
     element('header', {class: 'wb-scene-title'},sceneCaption,sceneIntro,compactPurpose,loadStatus,retry),
     sceneFrame,
@@ -469,12 +468,12 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   root.classList.add('wb-shell');
   root.replaceChildren(header,workspace,statusBar,guide?.region ?? '',guide?.live ?? '',benchmark?.element ?? '');
 
-  function setPanel(open,returnTo = layers) {
+  function setPanel(open,returnTo = fromIntro(explore)) {
     if (open) panelReturn = returnTo;
     if (open) touchTools.open = false;
     panelPreference = open;
     render();
-    if (!open) (panelReturn?.closest('[hidden]') ? layers : panelReturn ?? layers).focus();
+    if (!open) (panelReturn?.closest('[hidden]') ? fromIntro(explore) : panelReturn ?? fromIntro(explore)).focus();
     else (layout.detail === 'focused' ? back : panelTitle).focus();
   }
 
@@ -619,7 +618,6 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     }
     comparisons.update(sceneData,state);
     north.setAttribute('aria-pressed', String(northUp));
-    layers.setAttribute('aria-expanded', String(visible));
     exploreLabel.textContent = visible ? 'Hide features' : 'Show features';
     explore.setAttribute('aria-expanded', String(visible));
     back.hidden = !focused;
@@ -634,7 +632,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (orientation.element.parentNode !== orientationTarget) {
       orientationTarget.append(orientation.element);
       viewLegend.classList.toggle('wb-visually-hidden', !compactToolbar);
-      if (orientationFocus) (compactToolbar && !visible ? layers : orientationFocus).focus();
+      if (orientationFocus) (compactToolbar && !visible ? fromIntro(explore) : orientationFocus).focus();
     }
     assets.hidden = state.taskRoute !== 'assets';
     evidence.hidden = state.taskRoute !== 'evidence';

@@ -52,7 +52,7 @@ test('gallery applies the responsive workbench rules and keeps detail recovery r
   const {page, errors} = await openGallery(browser, url, {viewport: {width: 1440, height: 900}});
   const shell = page.locator('#component-gallery');
   const canvas = page.locator('canvas');
-  const layers = page.getByRole('button', {name: 'Features', exact: true});
+  const layers = page.locator('[data-feature-toggle]');
   const panel = page.getByRole('complementary', {name: 'Features', exact: true});
   await page.getByRole('button',{name:'Quality warning'}).waitFor();
   for (const [width, height, type] of [[1440, 900, 'wide'], [2048, 993, 'wide'], [1280, 720, 'wide'],
@@ -81,21 +81,22 @@ test('gallery applies the responsive workbench rules and keeps detail recovery r
   assert.equal(await shell.getAttribute('data-detail'), 'focused');
   await panel.waitFor({state:'hidden'});
   assert.equal(await panel.isVisible(), false);
+  await page.locator('.wb-help > summary').click();
   await layers.click();
   assert.equal(await canvas.isVisible(), true);
   assert.equal(await page.locator('.wb-scene').evaluate(e=>e.inert), true);
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Back');
   await page.keyboard.press('Escape');
   await canvas.waitFor();
-  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Features');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Help');
 
   await page.setViewportSize({width: 390, height: 844});
   await page.waitForFunction(() => document.getElementById('component-gallery').dataset.detail === 'sheet');
   await layers.click();
   assert.ok((await panel.boundingBox()).height <= Math.floor(844 * .45));
-  assert.equal(await layers.isVisible(), false);
+  assert.equal(await layers.isVisible(), true);
   await page.getByRole('button', {name: 'Hide features', exact: true}).click();
-  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Features');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Show features');
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -164,7 +165,7 @@ test('gallery demonstrates real keyboard controls, independent axes, fixture rec
   await page.waitForFunction(() => document.getElementById('component-gallery').dataset.layout === 'phone');
   const compactBox = await page.locator('canvas').boundingBox();
   assert.ok(compactBox.height >= 568 * .50, JSON.stringify(compactBox));
-  const layers = page.getByRole('button', {name: 'Features', exact: true});
+  const layers = page.locator('[data-feature-toggle]');
   assert.ok((await layers.boundingBox()).height >= 44);
   await layers.click();
   await page.getByRole('group', {name: 'View', exact: true}).getByRole('radio', {name: 'Top'}).check();
@@ -231,7 +232,7 @@ test('workbench bridge preserves rendered evidence during supersession and fits 
 
   await page.setViewportSize({width: 1024, height: 768});
   await page.waitForFunction(() => document.getElementById('test-workbench').dataset.detail === 'sheet');
-  await page.getByRole('button', {name: 'Features', exact: true}).click();
+  await page.locator('[data-feature-toggle]').click();
   await page.getByRole('button', {name: 'Fit visible area'}).click();
   assert.equal(await page.evaluate(() => {
     const [, rect, {canvasRect, margin}] = window.fixture.operations.at(-1);

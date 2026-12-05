@@ -142,11 +142,11 @@ try {
   assert.equal(await page.locator('#workbench').getAttribute('data-detail'),'sheet');
   await selected.waitFor();
   assert.ok((await page.locator('canvas#view').boundingBox()).height >= 700 * 0.5);
-  await page.getByRole('button',{name:'Features',exact:true}).click();
+  await page.getByRole('button',{name:'Show features',exact:true}).click();
   assert.equal(await page.locator('#workbench').getAttribute('data-detail-visible'),'true');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#workbench').getAttribute('data-detail-visible'),'false');
-  assert.equal(await page.evaluate(() => document.activeElement.textContent),'Features');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent),'Show features');
   assert.deepEqual(errors,[]);
   console.log('PASS production workbench, canonical routes, actual renderer, context switching and mobile detail');
 } finally {
