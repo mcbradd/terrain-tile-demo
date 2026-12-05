@@ -2939,7 +2939,7 @@
           "shrub": 830
         },
         "tris": 41060,
-        "tris_max": 176626
+        "tris_max": 153582
       },
       "selection": {
         "c0_0": 0,
@@ -2964,7 +2964,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 144358,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 11418930
+      "web_payload_bytes": 11285247
     },
     "mobile_ar": {
       "batches": [
@@ -3075,18 +3075,18 @@
       ],
       "budget_forced": true,
       "e_star_m": 5.699512,
-      "entity_lod": 1,
+      "entity_lod": 2,
       "error_px_nominal": 2.449183,
       "error_px_v3": 4.898356,
       "scatter": {
         "bytes": 1097960,
         "draws": 2,
         "instances": {
-          "rock": 716,
-          "shrub": 375
+          "rock": 1555,
+          "shrub": 830
         },
-        "tris": 18820,
-        "tris_max": 18828
+        "tris": 41060,
+        "tris_max": 44828
       },
       "selection": {
         "c0_0": 1,
@@ -3111,7 +3111,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 110906,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 11010018
+      "web_payload_bytes": 10524739
     },
     "workstation": {
       "batches": [
@@ -3497,7 +3497,7 @@
           "shrub": 830
         },
         "tris": 41060,
-        "tris_max": 213626
+        "tris_max": 284538
       },
       "selection": {
         "c0_0": 0,
@@ -3522,7 +3522,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 144358,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 12423774
+      "web_payload_bytes": 11618555
     }
   },
   "scatter": {
