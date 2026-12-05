@@ -13,17 +13,24 @@ function asset(id, n) {
   return {descriptor, lod, bytes};
 }
 
-test('actual authored LOD 2 yields a fresh failure from 401 indices-derived triangles and a correction at 400', () => {
-  const {bytes} = asset('ent_generator_portable_a', 2);
-  const before = evaluatePortableTriangleLimit(bytes, 400);
-  const failure = evaluatePortableTriangleLimit(makeTriangleFailureFixture(bytes), 400);
-  const repaired = evaluatePortableTriangleLimit(bytes, 400);
+test('authored generator LOD 2 respects its revision budget and rejects one triangle over the limit', () => {
+  const {descriptor, lod, bytes} = asset('ent_generator_portable_a', 2);
+  // Revision 16 has an independently approved 500-triangle cap in entity_lods.toml.
+  assert.equal(descriptor.revision, 16);
+  assert.equal(lod.tris, 412);
+  const limit = 500;
+  const before = evaluatePortableTriangleLimit(bytes, limit);
+  const boundary = evaluatePortableTriangleLimit(makeTriangleFailureFixture(bytes, limit - 1), limit);
+  const failure = evaluatePortableTriangleLimit(makeTriangleFailureFixture(bytes, limit), limit);
+  const repaired = evaluatePortableTriangleLimit(bytes, limit);
   assert.equal(before.status, 'pass');
-  assert.equal(before.measured, 400);
+  assert.equal(before.measured, lod.tris);
+  assert.equal(boundary.status, 'pass');
+  assert.equal(boundary.measured, limit);
   assert.equal(failure.status, 'fail');
-  assert.equal(failure.measured, 401);
+  assert.equal(failure.measured, limit + 1);
   assert.deepEqual(repaired, before);
-  assert.equal(evaluatePortableTriangleLimit(bytes.subarray(0, bytes.length - 8), 400).status, 'invalid');
+  assert.equal(evaluatePortableTriangleLimit(bytes.subarray(0, bytes.length - 8), limit).status, 'invalid');
 });
 
 function mockLoader(pbr = true) {
