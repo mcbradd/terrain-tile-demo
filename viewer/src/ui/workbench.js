@@ -102,7 +102,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   }
 
   function notifyRenderer() {
-    bridge.updateScene?.({baseMap: state.baseMap, overlays: state.overlays, displayPreview: state.displayPreview,
+    bridge.updateScene?.({baseMap: state.baseMap, overlays: state.overlays, radarSpeed: state.radarSpeed, displayPreview: state.displayPreview,
       selectedItem: state.selectedItem, renderedContext: state.renderedContext});
   }
 
@@ -118,7 +118,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (state === previous) return;
     if (state.taskRoute !== previous.taskRoute || state.sessionId !== previous.sessionId) bridge.cancelFit?.();
     if (state.contextRequest.generation !== previous.contextRequest.generation) startLoad();
-    if (state.baseMap !== previous.baseMap || state.overlays !== previous.overlays ||
+    if (state.baseMap !== previous.baseMap || state.overlays !== previous.overlays || state.radarSpeed !== previous.radarSpeed ||
         state.displayPreview !== previous.displayPreview || state.selectedItem !== previous.selectedItem) notifyRenderer();
     if (!action.transient && !state.sessionId &&
         ['navigation/route', 'navigation/evidence-section', 'content/request', 'selection/change'].includes(action.type)) {
@@ -348,6 +348,17 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     row.input.setAttribute('aria-describedby', row.note.id);
     return [id, row];
   }));
+  const radarReadout = element('output', {for:'wb-radar-speed', class:'wb-radar-readout'});
+  const radarSlider = element('input', {id:'wb-radar-speed', type:'range', min:-2, max:2, step:0.1,
+    'aria-label':'Radar sweep speed', 'aria-describedby':'wb-radar-speed-help'});
+  radarSlider.addEventListener('input', () => dispatch({type:'radar/speed', value:Number(radarSlider.value)}));
+  const radarControl = element('div', {class:'wb-radar-speed', hidden:true},
+    element('div', {class:'wb-radar-speed-heading'}, element('label', {for:'wb-radar-speed'}, 'Sweep speed'), radarReadout),
+    radarSlider, element('div', {class:'wb-radar-stops'},
+      button('−2×', () => dispatch({type:'radar/speed', value:-2}), {'aria-label':'Double speed counterclockwise'}),
+      button('Pause', () => dispatch({type:'radar/speed', value:0})),
+      button('2×', () => dispatch({type:'radar/speed', value:2}), {'aria-label':'Double speed clockwise'})),
+    element('p', {id:'wb-radar-speed-help', class:'wb-muted'}, 'Negative reverses · zero pauses'));
   const budget = selectField('Content budget', CONTENT_BUDGETS, state.contentProfile, profile => requestContext(state.aoi, profile));
   const customPresentation = presentation?.({dispatch, getState:() => state});
   const preview = selectField('Display preview', PREVIEWS, state.displayPreview, value => dispatch({type: 'display/preview', value}));
@@ -383,7 +394,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     element('header', {class: 'wb-detail-head'}, panelTitle, back),
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet, baseMap.element,
       element('section', {class: 'wb-layer-list'}, element('h2', {}, 'Layers'),
-        ...[...layerRows.values()].flatMap(row => [row.element, row.note])),
+        ...[...layerRows.values()].flatMap(row => [row.element, row.note]), radarControl),
       element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'},
         assetScaleControl ? element('div',{},assetScaleControl.element,
           element('p',{id:'wb-asset-scale-help',class:'wb-muted'},'At 1×, props use the terrain’s map scale. Higher settings enlarge every prop equally around its placement point.')) : '',
@@ -528,6 +539,11 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     customPresentation?.update?.(state);
     updateAnnotation();
     baseMap.setValue(state.baseMap);
+    radarControl.hidden = !state.overlays.radar;
+    radarSlider.value = state.radarSpeed;
+    const radarLabel = state.radarSpeed === 0 ? 'Paused' : `${Math.abs(state.radarSpeed).toFixed(1)}× ${state.radarSpeed < 0 ? 'counterclockwise' : 'clockwise'}`;
+    radarReadout.textContent = radarLabel;
+    radarSlider.setAttribute('aria-valuetext', radarLabel);
     for (const [key, row] of layerRows) {
       const availability = sceneData.layers?.[key];
       row.input.checked = state.overlays[key];

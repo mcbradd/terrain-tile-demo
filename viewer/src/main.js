@@ -327,6 +327,7 @@ const U = {
   u_extent: { value: 10240.0 },
   u_radarAngle: { value: 0 },
   u_radarEnabled: { value: 0 },
+  u_radarDirection: { value: 1 },
   u_gridOffset: { value: new THREE.Vector2() },
   u_ramp: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) },
   u_rampT: { value: [0, 0, 0, 0] },
@@ -910,7 +911,7 @@ function frame(timestampMs,xrFrame) {
   if (!viewer.tile || !viewer.look) return;
   radar.tick(timestampMs, viewer.toggles.radar,
     [...(entityGroup.visible ? entityGroup.children : []), ...(scatter.group.visible ? scatter.group.children : [])],
-    !document.hidden && (legacyMode || !viewer.workbench || viewer.workbench.isSceneVisible()) && viewer.debug !== 'overdraw');
+    !document.hidden && (legacyMode || !viewer.workbench || viewer.workbench.isSceneVisible()) && viewer.debug !== 'overdraw', viewer.radarSpeed ?? 1);
   if (!legacyMode && viewer.workbench && !viewer.workbench.isSceneVisible() &&
       viewer.activeSurfaceId === viewer.frameSurface?.id && !frameObservers.size && !viewer.resourceCapture) {
     reportSceneEvidence();
@@ -1753,7 +1754,8 @@ function projectWorkbenchSelection(item,rendered,timestamp) {
     preferEast:selectionClip.x >= selectionCentre.x,preferBelow:selectionClip.y <= selectionCentre.y};
 }
 
-function updateWorkbenchScene({baseMap,overlays,selectedItem,renderedContext}) {
+function updateWorkbenchScene({baseMap,overlays,radarSpeed = 1,selectedItem,renderedContext}) {
+  viewer.radarSpeed = radarSpeed;
   if (!viewer.tile || viewer.activeSurfaceId !== renderedContext?.activeSurfaceId) return;
   viewer.selectedItem = selectedItem;
   const selected = selectedItem?.origin === 'public' &&

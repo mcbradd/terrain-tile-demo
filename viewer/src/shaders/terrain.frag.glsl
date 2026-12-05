@@ -13,6 +13,7 @@ uniform float u_exag;
 uniform float u_extent;
 uniform float u_radarAngle;
 uniform float u_radarEnabled;
+uniform float u_radarDirection;
 uniform vec2 u_gridOffset;
 uniform vec3 u_ramp[4];
 uniform float u_rampT[4];
@@ -129,7 +130,7 @@ void main() {
   if (u_radarEnabled > 0.5 && abs(ng.y) >= 0.02) {
     vec2 delta = v_tl.xz - vec2(u_extent * 0.5);
     float bearing = atan(delta.x, -delta.y);
-    float age = mod(u_radarAngle - bearing, 6.28318530718);
+    float age = mod((u_radarAngle - bearing) * u_radarDirection, 6.28318530718);
     float edge = 1.0 - smoothstep(0.008, 0.022, age);
     float trail = exp(-age * 18.0) * (1.0 - smoothstep(0.20, 0.35, age));
     col = mix(col, vec3(0.12, 1.0, 0.62), max(edge * 0.88, trail * 0.42));

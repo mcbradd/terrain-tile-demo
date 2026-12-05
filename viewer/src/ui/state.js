@@ -38,6 +38,7 @@ export function createUiState(routes, address) {
     routeNotices: route.notices,
     baseMap: 'terrain',
     overlays: { ...DEFAULT_OVERLAYS },
+    radarSpeed: 1,
     displayPreview: 'flat-opaque',
     actualSessionBlend: null,
     sessionId: null,
@@ -202,6 +203,9 @@ export function createUiReducer(routes) {
         return select({ ...state, pendingSelection: null }, action.item);
       case 'selection/inventory':
         return updateInventory(state, action);
+      case 'radar/speed':
+        return Number.isFinite(action.value) && action.value >= -2 && action.value <= 2
+          ? {...state, radarSpeed: Math.round(action.value * 10) / 10} : state;
       case 'overlay/change':
         if (!Object.hasOwn(state.overlays, action.overlay) || typeof action.value !== 'boolean' ||
             state.overlays[action.overlay] === action.value) return state;

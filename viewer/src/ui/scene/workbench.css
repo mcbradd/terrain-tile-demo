@@ -268,3 +268,11 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
   inset-block-end:calc(98px + env(safe-area-inset-bottom));
   max-block-size:calc(100% - 160px);
 }
+
+.wb-radar-speed { padding-block:8px 0; }
+.wb-radar-speed-heading { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; align-items:baseline; }
+.wb-radar-readout { color:var(--wb-accent); font-size:12px; font-variant-numeric:tabular-nums; }
+.wb-radar-speed input[type='range'] { display:block; width:100%; min-height:44px; margin:0; accent-color:var(--wb-accent); cursor:pointer; }
+.wb-radar-stops { display:flex; justify-content:space-between; gap:8px; }
+.wb-radar-stops .wb-button { min-height:44px; min-width:48px; padding:4px 10px; }
+.wb-radar-speed .wb-muted { margin-block-start:6px; font-size:12px; }
