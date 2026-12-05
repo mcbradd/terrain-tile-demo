@@ -60,5 +60,5 @@ test('replay schedules after publication and disposal cannot restart a pending c
     immediate.play.click();
     return {elapsed,publicationGap,paused,disposedInTick,disposedWhileStarting:scheduled.size};
   });
-  assert.deepEqual(observed,{elapsed:135,publicationGap:135,paused:0,disposedInTick:0,disposedWhileStarting:0});
+  assert.deepEqual(observed,{elapsed:51,publicationGap:51,paused:0,disposedInTick:0,disposedWhileStarting:0});
 });

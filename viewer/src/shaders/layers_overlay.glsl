@@ -8,11 +8,13 @@ precision highp float;
 uniform sampler2D u_layers;
 uniform vec3 u_streamColor;
 uniform vec3 u_routeColor;
+uniform float u_showStreams;
+uniform float u_showRoute;
 
 vec3 layerOverlay(vec3 col, vec3 tl) {
   vec3 ng = normalize(cross(dFdx(tl), dFdy(tl)));
   if (abs(ng.y) < 0.02) return col;   // skirts and plinth stay plain
   vec4 m = texture(u_layers, clamp(tl.xz / u_extent, 0.0, 1.0));
-  col = mix(col, u_routeColor, 0.55 * m.g);
-  return mix(col, u_streamColor, 0.9 * m.r);
+  col = mix(col, u_routeColor, 0.55 * m.g * u_showRoute);
+  return mix(col, u_streamColor, 0.9 * m.r * u_showStreams);
 }
