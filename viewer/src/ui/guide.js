@@ -1,8 +1,8 @@
 import {button, element} from './components/controls.js';
 
 const terrain = ['Terrain and provenance','The table uses public USGS elevation. The source disclosure identifies the grid, datum and units.', 'provenance'];
-const generator = ['Portable generator','Inspect the authored prop, compare its LODs and see the same materials used in the scene.', 'generator'];
-const validation = ['Validation and correction','Run the over-budget fixture, then check the released LOD against its triangle limit.', 'validation'];
+const assets = ['Asset library','Choose an asset to inspect its geometry, materials, levels of detail and source record.', 'assets'];
+const validation = ['Validation and correction','Choose an asset and open its Evidence tab to review available validation results and correction exercises.', 'validation'];
 const evidence = ['Evidence and limits','Read what the current artifact verifies and which device and display properties remain unmeasured.', 'evidence'];
 const unity = ['Unity companion','Open the companion independently to compare the same terrain and portable assets.', 'unity'];
 const revisions = ['Revision and checkout','Follow asset revision history alongside Perforce checkout, validation and merge evidence.', 'revision'];
@@ -15,13 +15,13 @@ export const GUIDE_TRACKS = Object.freeze({
   carl:chapters([
     ['Context · A landscape with a limit','Welcome! I started with real USGS elevation and a question: how much terrain detail could I keep on a smaller device? Open the source record to see where this landscape came from.','provenance'],
     ['Actions · Choose a terrain budget','I compared the same landscape with the camera held still. Open Compare budgets, select Mobile AR, then apply that budget. Look along a ridge as the terrain settles. Which detail would you spend more triangles to keep?','budgets'],
-    ['Actions · Protect the silhouette','I repaired the towable generator in Blender and kept its wheels, enclosure and forward hitch through all three LODs. Switch from LOD 0 to LOD 2 at the same angle. Can you still pick out the hitch as the mesh drops from 480 to 412 triangles?','generator'],
+    ['Actions · Protect the silhouette','Open the asset library and choose a model. Compare its levels of detail at the same angle, then review it at map size. Which details keep its silhouette recognizable as the geometry budget decreases?','assets'],
     ['Actions · Check the submitted file','I wired validation to the Perforce shelf so the artist and engineer could check the same bytes. Find changelist 5 in the recorded workflow. The artist’s working copy already differed from the submitted file.','shelf'],
     ['Result · A pass and a setback','In the Anza-Borrego Mobile AR reference, the terrain used 112,488 of 112,500 triangles. Modeled error reached 2.45 px against a 2 px target. In the recorded Perforce exercise, the bad shelf was blocked and the corrected shelf passed on the same change. Try the separate browser fixture to see a rejection yourself.','validation'],
-    ['Learned · Review it at briefing size','My takeaway: budgets catch expensive geometry. A look at the intended size tells me whether a prop still reads. I would use both checks for art approval and measure the scene on the target device. The mobile figures here are design references.','generator'],
+    ['Learned · Review it at briefing size','My takeaway: budgets catch expensive geometry. A look at the intended size tells me whether a prop still reads. I would use both checks for art approval and measure the scene on the target device. The mobile figures here are design references.','assets'],
   ],[0,0,0,0,0,0]),
-  overview:chapters([terrain,generator,validation,evidence],[8,7,8,7]),
-  workflow:chapters([terrain,generator,validation,unity,revisions,temporal,evidence,walkthrough],[24,22,24,22,25,24,20,19]),
+  overview:chapters([terrain,assets,validation,evidence],[8,7,8,7]),
+  workflow:chapters([terrain,assets,validation,unity,revisions,temporal,evidence,walkthrough],[24,22,24,22,25,24,20,19]),
 });
 
 export function createGuideTimeline({
@@ -135,7 +135,7 @@ export function createGuide({getContext, capture, restore, runChapter, actions,o
     (includeVideo || chapter.action !== 'video') && (includeUnity || chapter.action !== 'unity'))};
   if (manual) tracks.overview = chapters([
     ['Real terrain','See the elevation source and how I turned it into an interactive landscape.','provenance'],
-    ['Real-time assets','Inspect the generator and compare how much geometry each level of detail uses.','generator'],
+    ['Real-time assets','Choose an asset and compare how much geometry each level of detail uses.','assets'],
     ['Catch an export error','Compare a rejected export with the version that passes its triangle budget.','validation'],
     ['Inspect the evidence','See the current geometry and follow an asset correction through review and promotion.','evidence'],
   ],[8,7,8,7]);

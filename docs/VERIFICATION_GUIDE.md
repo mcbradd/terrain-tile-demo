@@ -31,7 +31,7 @@ Check the new profile values, the selected geometry, and the result against the 
 
 ## Reproduce asset checks and revision decisions
 
-In **Assets**, open the portable generator and inspect its base color, normals, roughness, and metalness. Try the portable-rule fixture and read the freshly evaluated rule result. A disposable Blender source copy with a changed object scale exercises ENT-03. Correct the scale in the copy, revalidate, and re-export before comparing the deliverable.
+In **Assets**, choose a model and inspect its geometry and available material channels. Open its Evidence tab to review validation results. Where a portable-rule fixture is available, run it and read the freshly evaluated result. A disposable Blender source copy with a changed object scale exercises ENT-03. Correct the scale in the copy, revalidate, and re-export before comparing the deliverable.
 
 ```powershell
 uv run --locked pytest -q tests/test_offline_asset_export.py tests/test_asset_stage.py tests/test_asset_lifecycle.py

@@ -470,8 +470,8 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
       await button(page,'30-second overview').click();
       await page.locator('#wb-guide-panel').getByRole('button',{name:'Pause',exact:true}).click();
       await button(page,'Next').click();
-      await button(page,'Open portable generator').click();
-      await shown(page.getByRole('tab',{name:'Material'}));
+      await button(page,'Browse assets').click();
+      await shown(page.getByRole('searchbox',{name:'Search assets'}));
       await button(page,'Exit guide').click();
       assert.equal((await app(page)).renderedContext.activeSurfaceId,original.renderedContext.activeSurfaceId);
       assert.deepEqual(await pose(page),camera);
@@ -480,7 +480,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
       await page.getByLabel('Place',{exact:true}).selectOption(Object.keys(config.aois).find(id => id !== original.aoi));
       await page.locator('#wb-guide-panel').waitFor({state:'hidden'});
       await settled(page);
-      return ['start overview','pause','open chapter studio','exit to origin','start workflow','change place and verify no restart'];
+      return ['start overview','pause','browse asset library','exit to origin','start workflow','change place and verify no restart'];
     },
     async T06() {
       await scene(page,base);

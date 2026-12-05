@@ -217,12 +217,10 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
         }
         return true;
       }
-      if (action === 'generator' || action === 'validation') {
+      if (action === 'assets' || action === 'validation') {
         const moved = state.taskRoute !== 'assets';
         if (moved) navigate('assets',true);
-        const focusNative = value === 'native-blender';
-        const assetId = focusNative ? 'ent_generator_portable_a' : value;
-        extras.openAsset?.(assetId,action === 'validation' ? 'Evidence' : 'Material',{focusNative});
+        extras.browseAssets?.();
         return moved;
       }
       if (action === 'evidence' || action === 'revision' || action === 'shelf') {
