@@ -12,6 +12,7 @@ from pathlib import Path
 import jinja2
 
 from tilepipe import config
+from tilepipe.entity_budget import planned_limits, triangle_limits
 from tilepipe.validate.runner import verdict, verdict_text
 from tilepipe.validate.rules_scene import ENTITY_DRAWS, STEM_DRAWS, STEM_TRIS
 
@@ -94,9 +95,9 @@ def _gate(rows: list[dict]) -> str:
 
 
 def _budgets(root: Path, entry: dict, prof: dict, scene: dict, ents: dict) -> list[dict]:
-    b, lods = prof["budget"], config.load_entity_lods(root)["lod"]
+    b, lods = prof["budget"], config.load_entity_lods(root)
     k = entry["entity_lod"]
-    n_tris = sum(ents[i["entity"]]["lods"][k]["tris"] if i["entity"] in ents else lods[k]["tris_max"]
+    n_tris = sum(ents[i["entity"]]["lods"][k]["tris"] if i["entity"] in ents else planned_limits(lods, i["entity"])[k]
                  for i in scene["instances"])
     rows = [("Terrain triangles", entry["terrain_tris"], b["terrain_tris_max"], ""),
             ("Frame triangles", entry["terrain_tris"] + n_tris + STEM_TRIS, b["frame_tris_max"], ""),
@@ -136,11 +137,12 @@ def build_context(root: Path, aoi: str, validation: dict) -> dict:
     scopes = sorted({r["scope"] for r in results}, key=lambda s: (s.split(":")[0] not in ("tile", "repo"), s))
     groups = [{"scope": s, "rows": sorted((r for r in results if r["scope"] == s),
                                           key=lambda r: (ORDER[r["status"]], r["rule"]))} for s in scopes]
-    elods = config.load_entity_lods(root)["lod"]
+    elods = config.load_entity_lods(root)
     ent_ctx = []
     for i, doc in ents.items():
         rows = [r for r in results if r["scope"] == f"entity:{i}"]
-        ent_ctx.append({"id": i, "lods": [{"n": x["n"], "tris": x["tris"], "max": elods[x["n"]]["tris_max"]}
+        limits = triangle_limits(elods, i, doc.get("revision"))
+        ent_ctx.append({"id": i, "lods": [{"n": x["n"], "tris": x["tris"], "max": limits[x["n"]]}
                                           for x in doc["lods"]],
                         "source": _gate([r for r in rows if r["rule"].startswith("ENT-")]),
                         "export": _gate([r for r in rows if not r["rule"].startswith("ENT-")])})

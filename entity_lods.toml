@@ -21,27 +21,45 @@ view_distance_m = 1.50
 ppd = 30.0
 tris_max = 400
 
+# Optional independent triangle caps are pinned to an exact portable revision.
+# Other revisions retain the defaults and half-count rule.
+[asset_budgets.ent_vehicle_wheeled_a]
+"4" = [6912, 3706, 500]
+
+[asset_budgets.ent_mast_comms_a]
+"4" = [5344, 2922, 500]
+
+[asset_budgets.ent_uas_quad_a]
+"4" = [736, 618, 500]
+
+[asset_budgets.ent_tank_water_a]
+"4" = [6568, 3534, 500]
+
+[asset_budgets.ent_generator_portable_a]
+"14" = [584, 542, 500]
+"15" = [584, 542, 500]
+
 # Entity library (DECISIONS D-25): display name and version per entity, read into dist/entities/library.json.
 # Bump an entity's version whenever its content hash changes. Rule ENTD-08 requires version >= 1.
 [library.ent_vehicle_wheeled_a]
 name = "Utility truck"
-version = 3
+version = 4
 
 [library.ent_mast_comms_a]
 name = "Communications mast"
-version = 3
+version = 4
 
 [library.ent_uas_quad_a]
 name = "Quadrotor"
-version = 3
+version = 4
 
 [library.ent_tank_water_a]
 name = "Water tank"
-version = 3
+version = 4
 
 [library.ent_generator_portable_a]
 name = "Portable generator"
-version = 12
+version = 14
 
 [library.ent_scan_avocado_a]
 name = "Avocado scan reference"

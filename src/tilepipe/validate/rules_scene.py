@@ -6,6 +6,7 @@ import numpy as np
 from tilepipe import asset_contract, lod, scene
 from tilepipe.terrain_surface import mesh_height_at
 from tilepipe.config import GuardError, RuleFailure, UsageError
+from tilepipe.entity_budget import planned_limits
 from tilepipe.validate import common
 from tilepipe.validate.common import CHUNK_CELLS, TILE_M, lod_counts
 from tilepipe.validate.registry import check_result, implements, skip
@@ -31,7 +32,7 @@ def instance_tris(ctx, entity: str, lod: int, strict: bool) -> int:
         return int(common.jload(ctx, f)["lods"][lod]["tris"])
     if strict:
         raise FileNotFoundError(common.rel(ctx, f))
-    return int(ctx.entity_lods["lod"][lod]["tris_max"])
+    return planned_limits(ctx.entity_lods, entity)[lod]
 
 
 def static_counts(ctx, name: str, strict: bool = False) -> tuple[int, int, int]:

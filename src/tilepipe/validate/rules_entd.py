@@ -7,6 +7,7 @@ approve, and 12.1 allows SKIP only where the spec says so.
 import numpy as np
 
 from tilepipe import asset_contract, config, portable_pbr
+from tilepipe.entity_budget import triangle_limits
 from tilepipe.hashing import sha256_file
 from tilepipe.validate import common
 from tilepipe.validate.registry import check_result, implements, skip
@@ -66,6 +67,7 @@ def entd01(ctx, scope, ent):
         raise Missing(common.rel(ctx, info_path))
     info = common.jload(ctx, info_path)
     textured = info.get("schema") == 2
+    limits = triangle_limits(ctx.entity_lods, ent, info.get("revision") if textured else None)
     if textured:
         if ctx.options.get("source_export") and isinstance(info.get("blender_version"), str):
             info = {key: value for key, value in info.items() if key != "blender_version"}
@@ -76,7 +78,7 @@ def entd01(ctx, scope, ent):
             return common.violations("ENTD-01", scope, [str(exc)], "defects", "Re-export the textured asset.")
     for n in range(LODS):
         doc, binary, prim, pos, idx = loaded(ctx, ent, n)
-        tris, limit = len(idx) // 3, ctx.entity_lods["lod"][n]["tris_max"]
+        tris, limit = len(idx) // 3, limits[n]
         if tris > limit:
             bad.append(f"LOD {n} has {tris} triangles, limit {limit}")
         if len(doc["meshes"]) != 1 or len(doc["meshes"][0]["primitives"]) != 1:
@@ -88,7 +90,8 @@ def entd01(ctx, scope, ent):
             path = base / lod["file"]
             try:
                 material = portable_pbr.extract_material(doc, binary)
-                if material != info["material"] or path.stat().st_size != lod["bytes"] or sha256_file(path) != lod["sha256"]:
+                if (tris != lod["tris"] or material != info["material"] or path.stat().st_size != lod["bytes"]
+                        or sha256_file(path) != lod["sha256"]):
                     bad.append(f"LOD {n} differs from the portable material or file digest")
                 for key in ("TEXCOORD_0", "TANGENT"):
                     values = common.accessor(doc, binary, prim["attributes"][key])

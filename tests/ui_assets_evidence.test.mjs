@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const generator = 'ent_generator_portable_a';
+const validationLimit = 500;
 const scan = 'ent_scan_avocado_a';
 const prefix = '/terrain-tile-demo/';
 
@@ -33,7 +34,7 @@ async function setup(t) {
     descriptors.set(id, descriptor);
     return {id, name, class: descriptor.class, version: descriptor.revision, entity_json: `${id}/entity.json`,
       content_sha256: sha256(bytes), thumbnail: `${id}/${descriptor.preview.file}`, usage_domain: descriptor.usage_domain,
-      status: 'Published'};
+      status: 'Published', lods: id === generator ? [{n:2,tris_max:validationLimit}] : undefined};
   }));
   const evidenceFixture = JSON.parse(await readFile(resolve(root, 'tests/fixtures/evidence/v1/contract.json')));
   const {record: observed, observation_id: observationId} = evidenceFixture.observations[0];
@@ -74,7 +75,8 @@ async function setup(t) {
           },observeEvidence(listener){report = listener;}},extraPages({selectItem}){
             const a=createAssetsPage({projectBase:base,selectItem,loadRevisions:async()=>[{
               id:'${generator}',title:'Portable generator',class:'generator',revision:rows[0].version,current:true,status:'active',
-              descriptor:{file:'${generator}/entity.json',sha256:rows[0].content_sha256},direct_uses:[{type:'scene',id:'anza_borrego_01'}]}]});
+              descriptor:{file:'${generator}/entity.json',sha256:rows[0].content_sha256},
+              lods:rows[0].lods,direct_uses:[{type:'scene',id:'anza_borrego_01'}]}]});
             const e=createEvidencePage({projectBase:base,loadEvidence:async()=>(${JSON.stringify(evidence)}),reportPath:()=> 'reports/alpha/index.html'});
             return {assets:a.element,evidence:e.element,update:state=>{a.update(state);e.update(state);}};
           }});
@@ -137,7 +139,7 @@ test('own assets browse and actual portable rule exercise immutable fixture byte
   const lod2 = descriptors.get(generator).lods.find(lod => lod.n === 2);
   const outcome = page.getByRole('status', {name: 'Portable validation result'});
   const timing = /Rule evaluation · \d+\.\d{2} ms \(download excluded\)/;
-  await outcome.getByText(/401 \/ 400 triangles/).waitFor();
+  await outcome.getByText(`ENTD-01 · LOD 2 mesh · ${validationLimit + 1} / ${validationLimit} triangles`,{exact:true}).waitFor();
   await outcome.getByText(timing).waitFor();
   const failed = await outcome.locator('[data-fixture-sha256]').getAttribute('data-fixture-sha256');
   assert.match(failed, /^[a-f0-9]{64}$/);
@@ -145,9 +147,9 @@ test('own assets browse and actual portable rule exercise immutable fixture byte
   await capture(page, 'generator-validation.png');
   const transfers = requests.filter(url => url.endsWith(lod2.file)).length;
   await page.getByRole('button', {name: 'Use corrected fixture'}).click();
-  await outcome.getByText(/400 \/ 400 triangles/).waitFor();
+  await outcome.getByText(`ENTD-01 · LOD 2 mesh · ${lod2.tris} / ${validationLimit} triangles`,{exact:true}).waitFor();
   await outcome.getByText(timing).waitFor();
-  await outcome.getByText('Before 401 triangles · After 400 triangles').waitFor();
+  await outcome.getByText(`Before ${validationLimit + 1} triangles · After ${lod2.tris} triangles`,{exact:true}).waitFor();
   assert.equal(await outcome.locator('[data-fixture-sha256]').getAttribute('data-fixture-sha256'), lod2.sha256);
   assert.equal(requests.filter(url => url.endsWith(lod2.file)).length, transfers);
   const download = await page.request.get(`${base}data/entities/${generator}/${lod2.file}`);

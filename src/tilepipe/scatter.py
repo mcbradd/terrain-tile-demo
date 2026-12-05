@@ -217,8 +217,11 @@ def entity_tris_bound(root: Path, aoi: str, profile: dict) -> int:
     """Entity triangles of the scene at the profile's LOD, from the entity_lods.toml limit (an upper bound, 8.4),
     so the stage does not depend on whether `tilepipe entities` has run."""
     scene = json.loads((root / "scene" / f"{aoi}_scene.json").read_text(encoding="utf-8"))
-    lim = config.load_entity_lods(root)["lod"][profile["entities"]["lod"]]["tris_max"]
-    return len(scene["instances"]) * int(lim)
+    from tilepipe.entity_budget import planned_limits
+
+    cfg = config.load_entity_lods(root)
+    lod = profile["entities"]["lod"]
+    return sum(planned_limits(cfg, entry["entity"])[lod] for entry in scene["instances"])
 
 
 # ---------------------------------------------------------------- generation

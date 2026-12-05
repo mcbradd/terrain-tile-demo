@@ -2,11 +2,9 @@ import {evaluatePortableTriangleLimit, makeTriangleFailureFixture} from '../../p
 import {button, element, hashDisclosure, status} from '../components/controls.js';
 
 const GENERATOR = 'ent_generator_portable_a';
-const LOD2_LIMIT = 400;
-
-export function portableCorrection(descriptor, loadBytes) {
+export function portableCorrection(descriptor, loadBytes, limit = 400) {
   const lod = descriptor.schema === 2 && descriptor.id === GENERATOR && descriptor.lods.find(item => item.n === 2);
-  if (!lod || lod.tris !== LOD2_LIMIT) return null;
+  if (!lod || !Number.isSafeInteger(limit) || limit < 1 || limit > 7000 || lod.tris > limit) return null;
   let original;
   let overBudget;
   let before;
@@ -32,14 +30,14 @@ export function portableCorrection(descriptor, loadBytes) {
       if (!original) {
         const source = await loadBytes(lod);
         if (canceled) return;
-        const check = evaluatePortableTriangleLimit(source, LOD2_LIMIT);
-        if (check.status !== 'pass' || check.measured !== LOD2_LIMIT) throw new Error('Expected at-limit authored GLB');
-        overBudget = makeTriangleFailureFixture(source);
+        const check = evaluatePortableTriangleLimit(source, limit);
+        if (check.status !== 'pass' || check.measured !== lod.tris) throw new Error('Expected exact authored GLB');
+        overBudget = makeTriangleFailureFixture(source, limit);
         original = source;
       }
       const bytes = corrected ? original : overBudget;
       const start = performance.now();
-      const result = evaluatePortableTriangleLimit(bytes, LOD2_LIMIT);
+      const result = evaluatePortableTriangleLimit(bytes, limit);
       const elapsed = performance.now() - start;
       const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
         .map(byte => byte.toString(16).padStart(2, '0')).join('');
@@ -68,7 +66,7 @@ export function portableCorrection(descriptor, loadBytes) {
   }
 
   return {element: element('section', {class: 'wb-card'}, element('h2', {}, 'Portable validation fixture'),
-    element('p', {}, 'The failure fixture adds one triangle to a local copy of the authored LOD 2. Use corrected fixture checks the released 400-triangle bytes.'),
+    element('p', {}, `The failure fixture adds geometry to a local copy of the authored LOD 2 until it exceeds the ${limit}-triangle limit. Use corrected fixture checks the released ${lod.tris}-triangle bytes.`),
     element('div', {class: 'wb-card-actions'}, run, useCorrected), report),
   dispose() { canceled = true; }};
 }

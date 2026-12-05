@@ -4,6 +4,7 @@ import math
 import re
 
 from tilepipe import config
+from tilepipe.entity_budget import asset_limits, triangle_limits
 from tilepipe.portable_pbr import atlas_residency
 
 SCENE = "scene"
@@ -55,13 +56,19 @@ def _problems(record: dict, entity_lods: dict, max_texture_dim: int) -> list[str
         expected_residency = atlas_residency(material)
         if any(lod["texture_bytes"] != expected_residency for lod in record["lods"]):
             problems.append("LOD texture estimate must match the shared atlas and mip chain")
+    independent = asset_limits(entity_lods, record["id"], record["revision"]) is not None
+    limits = triangle_limits(entity_lods, record["id"], record["revision"])
     for n, lod in enumerate(record["lods"]):
         if (lod["n"], lod["file"]) != (n, f"{record['id']}_LOD{n}.glb"):
             problems.append(f"expected LOD {n} and its canonical filename")
-        if lod["tris"] > entity_lods["lod"][n]["tris_max"]:
+        if lod["tris"] > limits[n]:
             problems.append(f"LOD {n} exceeds its triangle limit")
-        if n and 2 * lod["tris"] > record["lods"][n - 1]["tris"]:
-            problems.append(f"LOD {n} has more than half the triangles of its predecessor")
+        if n:
+            previous = record["lods"][n - 1]["tris"]
+            if independent and lod["tris"] >= previous:
+                problems.append(f"LOD {n} must have fewer triangles than its predecessor")
+            elif not independent and 2 * lod["tris"] > previous:
+                problems.append(f"LOD {n} has more than half the triangles of its predecessor")
     if record["preview"]["file"] != f"{record['id']}_thumb.png":
         problems.append("expected canonical thumbnail filename")
     return problems

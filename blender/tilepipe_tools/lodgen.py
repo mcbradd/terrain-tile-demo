@@ -50,7 +50,7 @@ def decimate(src, name: str, target: int, coll):
     raise RuntimeError(f"lodgen: {name} did not reach {target} triangles")
 
 
-def generate(coll, tris_max: list[int]) -> list[int]:
+def generate(coll, tris_max: list[int], *, independent: bool = False) -> list[int]:
     """Replace LOD 1 and LOD 2 of `coll` with decimated copies of LOD 0. Returns triangles per LOD."""
     entity = coll.name
     src = bpy.data.objects[f"{entity}_LOD0"]
@@ -62,8 +62,13 @@ def generate(coll, tris_max: list[int]) -> list[int]:
             if me.users == 0:
                 bpy.data.meshes.remove(me)
     want = targets(tris(src.data), tris_max)
+    previous = tris(src.data)
     for n in (1, 2):
-        decimate(src, f"{entity}_LOD{n}", want[n], coll)
+        target = min(tris_max[n], previous - 1) if independent else want[n]
+        if target < 1:
+            raise ValueError(f"{entity} has too few triangles to generate LOD {n}")
+        generated = decimate(src, f"{entity}_LOD{n}", target, coll)
+        previous = tris(generated.data)
     return [tris(bpy.data.objects[f"{entity}_LOD{n}"].data) for n in range(3)]
 
 

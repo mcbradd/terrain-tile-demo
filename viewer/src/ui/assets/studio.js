@@ -185,7 +185,7 @@ export function createAssetStudio({descriptor, descriptorUrl, projectBase, row, 
   const geometry = element('article', {class: 'wb-card'}, element('h2', {}, 'Geometry'), scale.cloneNode(true),
     element('dl', {class: 'wb-asset-facts'}, ...available.flatMap(lod => [element('dt', {}, `LOD ${lod.n}`),
       element('dd', {}, `${lod.tris} triangles · ${lod.bytes.toLocaleString('en-US')} encoded bytes`)])));
-  const correction = portableCorrection(descriptor, loadBytes);
+  const correction = portableCorrection(descriptor, loadBytes, row.lod2Limit);
   const links = element('div', {class: 'wb-tool-group'},
     descriptor.brief?.file ? element('a', {href: assetUrl(dir, descriptor.brief.file), download: 'brief.md'}, 'Download asset brief') : '',
     element('a', {href: descriptorUrl, download: 'entity.json'}, 'Download asset descriptor'),

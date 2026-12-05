@@ -2,7 +2,7 @@ import {button, element} from './components/controls.js';
 
 const terrain = ['Terrain and provenance','The table uses public USGS elevation. The source disclosure identifies the grid, datum and units.', 'provenance'];
 const generator = ['Portable generator','Inspect the authored prop, compare its LODs and see the same materials used in the scene.', 'generator'];
-const validation = ['Validation and correction','Run the 401-triangle fixture, then use the authored 400-triangle LOD to verify the correction.', 'validation'];
+const validation = ['Validation and correction','Run the over-budget fixture, then check the released LOD against its triangle limit.', 'validation'];
 const evidence = ['Evidence and limits','Read what the current artifact verifies and which device and display properties remain unmeasured.', 'evidence'];
 const unity = ['Unity companion','Open the companion independently to compare the same terrain and portable assets.', 'unity'];
 const revisions = ['Revision and checkout','Follow asset revision history alongside Perforce checkout, validation and merge evidence.', 'revision'];
