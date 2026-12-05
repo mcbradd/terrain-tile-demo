@@ -23,9 +23,9 @@
       "descriptor": {
         "file": "ent_canopy_shade_a/entity.json",
         "schema": 2,
-        "sha256": "a64eafb8b2f63197d4144c4a503f620ef9425830cb132a42deebf10861d3f3d3"
+        "sha256": "8d8d0a6fba623e2bb299ea8f70decf4cdc4999b5900c3ea938927063ac391634"
       },
-      "digest": "cab2a654297c2e9ea76d03c2f8f2f5cd900b1fcfe3c619b9f261a6dc85735053",
+      "digest": "4e8d81c3ddebdf718072a0a09c3f041228c53bd943ff2175d2ed7ba4c0ce409b",
       "direct_uses": [],
       "id": "ent_canopy_shade_a",
       "lods": [
@@ -112,9 +112,9 @@
       "descriptor": {
         "file": "ent_fence_segment_a/entity.json",
         "schema": 2,
-        "sha256": "cd14a73345af426db9869b9af02f62478aebd644bdf85268f22194ad43d0772d"
+        "sha256": "474cb8dcda21db891998952bcbce5a029324e56bcaa7434b5a06ab6589b029f2"
       },
-      "digest": "0cd46b355960f5d94e9403686d6ff9c7eeccddcb17c5b6ae405ac8f4b98259c9",
+      "digest": "0cb16847ee81882b98ed02cae409a8142f4495ce5c8bcdb7b551a1a17294bf76",
       "direct_uses": [],
       "id": "ent_fence_segment_a",
       "lods": [
@@ -216,9 +216,9 @@
       "descriptor": {
         "file": "ent_generator_portable_a/entity.json",
         "schema": 2,
-        "sha256": "219e9b3819812307f3eb6baabc962be0289b2325d510674be40b5a9ad7f9072f"
+        "sha256": "4e50969c5bcf3625391dbb28879b162220f11e01bad94a895b8fe6cda7152def"
       },
-      "digest": "e10b4eeff2aabd07b35f4a7b9fb20b23633faef0b3c3635743941f7d3d910c14",
+      "digest": "46d5556a1f2d71a9a0c1e7cf4ffd80221c7ae3e532192f5de65ae420380ff3ca",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -337,9 +337,9 @@
       "descriptor": {
         "file": "ent_mast_comms_a/entity.json",
         "schema": 2,
-        "sha256": "23a9600034876003df1f0dd970e8cb5901a3d711c6038d3a9dc0837c2ef5632c"
+        "sha256": "0544c0870fc5fd014d35e573f334f6ba611bd810fef5345dd3668c261ce081e3"
       },
-      "digest": "37e2bf522ad2d4c7faa91348c5849bd8aa8ba94b751bae93f04b8c1327ecfb3e",
+      "digest": "cdfcab100eae7d917cb970a1e9437000c20448f5cd426e8b9b9dd9ae7e4a0d87",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -554,9 +554,9 @@
       "descriptor": {
         "file": "ent_tank_water_a/entity.json",
         "schema": 2,
-        "sha256": "185902b5025e38be409ded8c56cc1d78256d819359fd5f6497d27e4b11da227f"
+        "sha256": "e69bcf24df4ab5ef6e97711c08bf75cdc8e085e33401f4d1e3c6f0748102799d"
       },
-      "digest": "784a90119b028c240a7997f5a9bccf5e7d4b1d28f95846bbd0b356f9e364b651",
+      "digest": "a577fc4c35b36e56fda7a797d43336d0cd7907bd9f6caff1d93b6728042a775e",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -665,9 +665,9 @@
       "descriptor": {
         "file": "ent_uas_quad_a/entity.json",
         "schema": 2,
-        "sha256": "1b20254c8878edde7f7b694f687a0bfe671d79ee3a2c18c230ac1146cc835dfd"
+        "sha256": "c2bb55616d3ec0f8ae7f9729cb7ba941cb135b5a4e72d0a4226102c73320d210"
       },
-      "digest": "33c28e5c4cd380b9876d3c29b229347a3b595e447095500e2f51b2d5a6207d13",
+      "digest": "1334d2a1052e29d89ca093b646e96ac1af7a7bea8e3ba9d433848cac2bb3edae",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -765,9 +765,9 @@
       "descriptor": {
         "file": "ent_vehicle_wheeled_a/entity.json",
         "schema": 2,
-        "sha256": "d4e30c071d37cc7e2926ecbf760adb012b53f065c41af9efce2ef2bbbdce9c54"
+        "sha256": "aaa03abc6f1465a73652a4fa637545e3da247cbf022865aa19b891442c7c2ddc"
       },
-      "digest": "9f2d62f77d2adf2cf0f7c8db8a088b27931a71a9638a2da2f2b22118a2de02fb",
+      "digest": "e97127c6de85e1f2c477f9aa99508b78d5f3615e25295ac6e8a8a1b9b530e51a",
       "direct_uses": [
         {
           "id": "anza_borrego_01",

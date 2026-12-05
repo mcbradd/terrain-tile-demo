@@ -14,7 +14,7 @@
         ]
       },
       "class": "canopy",
-      "content_sha256": "a64eafb8b2f63197d4144c4a503f620ef9425830cb132a42deebf10861d3f3d3",
+      "content_sha256": "8d8d0a6fba623e2bb299ea8f70decf4cdc4999b5900c3ea938927063ac391634",
       "entity_json": "ent_canopy_shade_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -73,7 +73,7 @@
         ]
       },
       "class": "fence",
-      "content_sha256": "cd14a73345af426db9869b9af02f62478aebd644bdf85268f22194ad43d0772d",
+      "content_sha256": "474cb8dcda21db891998952bcbce5a029324e56bcaa7434b5a06ab6589b029f2",
       "entity_json": "ent_fence_segment_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -132,7 +132,7 @@
         ]
       },
       "class": "generator",
-      "content_sha256": "219e9b3819812307f3eb6baabc962be0289b2325d510674be40b5a9ad7f9072f",
+      "content_sha256": "4e50969c5bcf3625391dbb28879b162220f11e01bad94a895b8fe6cda7152def",
       "entity_json": "ent_generator_portable_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -191,7 +191,7 @@
         ]
       },
       "class": "mast",
-      "content_sha256": "23a9600034876003df1f0dd970e8cb5901a3d711c6038d3a9dc0837c2ef5632c",
+      "content_sha256": "0544c0870fc5fd014d35e573f334f6ba611bd810fef5345dd3668c261ce081e3",
       "entity_json": "ent_mast_comms_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -309,7 +309,7 @@
         ]
       },
       "class": "tank",
-      "content_sha256": "185902b5025e38be409ded8c56cc1d78256d819359fd5f6497d27e4b11da227f",
+      "content_sha256": "e69bcf24df4ab5ef6e97711c08bf75cdc8e085e33401f4d1e3c6f0748102799d",
       "entity_json": "ent_tank_water_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -368,7 +368,7 @@
         ]
       },
       "class": "uas",
-      "content_sha256": "1b20254c8878edde7f7b694f687a0bfe671d79ee3a2c18c230ac1146cc835dfd",
+      "content_sha256": "c2bb55616d3ec0f8ae7f9729cb7ba941cb135b5a4e72d0a4226102c73320d210",
       "entity_json": "ent_uas_quad_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -427,7 +427,7 @@
         ]
       },
       "class": "vehicle",
-      "content_sha256": "d4e30c071d37cc7e2926ecbf760adb012b53f065c41af9efce2ef2bbbdce9c54",
+      "content_sha256": "aaa03abc6f1465a73652a4fa637545e3da247cbf022865aa19b891442c7c2ddc",
       "entity_json": "ent_vehicle_wheeled_a/entity.json",
       "gates": {
         "source": "SKIP",
