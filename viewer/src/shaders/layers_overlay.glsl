@@ -14,6 +14,7 @@ uniform vec3 u_railColor;
 uniform float u_showStreams;
 uniform float u_showRoute;
 uniform float u_showTravel;
+uniform float u_introStreams;
 
 vec3 layerOverlay(vec3 col, vec3 tl) {
   vec3 ng = normalize(cross(dFdx(tl), dFdy(tl)));
@@ -27,6 +28,6 @@ vec3 layerOverlay(vec3 col, vec3 tl) {
     col = mix(col, u_trailColor, 0.95 * trail);
     col = mix(col, u_railColor, 0.95 * rail);
   }
-  col = mix(col, u_routeColor, 0.55 * m.g * u_showRoute);
-  return mix(col, u_streamColor, 0.9 * m.r * u_showStreams);
+  col = mix(col, u_routeColor, 0.55 * m.g * u_showRoute * u_introStreams);
+  return mix(col, u_streamColor, 0.9 * m.r * u_showStreams * u_introStreams);
 }

@@ -38,7 +38,7 @@ export function createRadar({parent, uniforms}) {
     }
     shells.clear();
   }
-  function tick(now, enabled, sources, visible = true, speed = 1) {
+  function tick(now, enabled, sources, visible = true, speed = 1, opacity = 1) {
     if (!enabled) {
       if (active) clear();
       active = false; elapsed = 0; angle = 0; previous = null;
@@ -56,7 +56,7 @@ export function createRadar({parent, uniforms}) {
     angle = (angle + travel + TAU) % TAU;
     if (uniforms.u_radarDirection && multiplier) uniforms.u_radarDirection.value = Math.sign(multiplier);
     uniforms.u_radarAngle.value = angle;
-    uniforms.u_radarEnabled.value = visible ? 1 : 0;
+    uniforms.u_radarEnabled.value = visible ? opacity : 0;
     group.visible = visible;
     if (!visible) return;
     const live = new Set(sources.filter(mesh => mesh.isInstancedMesh && mesh.visible && mesh.name !== 'stems'));
@@ -97,6 +97,8 @@ export function createRadar({parent, uniforms}) {
         }
         hits.needsUpdate = true;
         shell.material.uniforms.elapsed.value = elapsed;
+        shell.material.userData.baseStrength ??= shell.material.uniforms.strength.value;
+        shell.material.uniforms.strength.value = shell.material.userData.baseStrength * opacity;
       }
     }
   }
