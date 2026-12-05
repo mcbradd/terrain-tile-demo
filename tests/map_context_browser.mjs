@@ -66,11 +66,20 @@ async function waitContext(page, aoi, profile, coverage) {
     return v?.tile?.tile_id === aoi && v.profile === profile && v.frameSurface?.coverage === coverage;
   }, {aoi, profile, coverage}, {timeout: 90000});
 }
+async function setFeatures(page, expanded) {
+  const toggle = page.locator('[data-feature-toggle]');
+  const panel = page.getByRole('complementary', {name:'Features', exact:true});
+  await toggle.waitFor();
+  if (await panel.isVisible() !== expanded) await toggle.click();
+  await panel.waitFor({state:expanded ? 'visible' : 'hidden'});
+  assert.equal(await toggle.getAttribute('aria-expanded'), String(expanded));
+  assert.equal(await toggle.textContent(), expanded ? 'Hide features' : 'Show features');
+}
+
 async function open(page, aoi, profile, coverage = 'settled') {
   await page.goto(new URL('?aoi=' + aoi + '&profile=' + profile, base).href);
   await waitContext(page, aoi, profile, coverage);
-  const button = page.getByRole('button', {name:'Features', exact:true});
-  if (!await photo(page).isVisible()) await button.click();
+  await setFeatures(page, true);
 }
 async function ready(page) {
   await imageryStatus(page).filter({hasText: 'Aerial photography'}).waitFor({timeout: 30000});
@@ -347,10 +356,10 @@ async function checkMatrix(aoi, profile, assets) {
     assert.ok(combined.resources.contentDraws <= budget.draw_calls_max, JSON.stringify(combined));
     await page.locator('.wb-detail-content').evaluate(content => {content.scrollTop = 0;});
     await page.screenshot({path:resolve(directory, aoi + '-' + profile + '-layers.png')});
-    if (mobile) await page.getByRole('button', {name:'Close', exact:true}).click();
+    if (mobile) await setFeatures(page, false);
     const labels = await checkLabels(page, assets.features, mobile);
     await page.screenshot({path:resolve(directory, aoi + '-' + profile + '-labels.png')});
-    if (mobile) await page.getByRole('button', {name:'Features', exact:true}).click();
+    if (mobile) await setFeatures(page, true);
     const imageryAtPose = await renderedFrame(page);
     await byRadio(page, 'Surface').check();
     await page.waitForFunction(() => {
