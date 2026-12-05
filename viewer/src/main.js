@@ -1725,6 +1725,8 @@ const selectionRay = new THREE.Raycaster();
 const checkedSelection = {surface:null,item:null,eye:new THREE.Vector3(),point:new THREE.Vector3(),
   time:-Infinity,occluded:false};
 let selectedEntity;
+let mapOrbitTarget;
+let mapOrbitPan;
 
 function projectWorkbenchSelection(item,rendered,timestamp) {
   if (rendered?.activeSurfaceId !== viewer.activeSurfaceId || item !== viewer.selectedItem ||
@@ -1764,6 +1766,26 @@ function updateWorkbenchScene({baseMap,overlays,radarSpeed = 1,selectedItem,rend
   viewer.selectedItem = selectedItem;
   const selected = selectedItem?.origin === 'public' &&
     instances.find(item => item.selectionId === selectedItem.id || item.entry.entity === selectedItem.id);
+  if (selected !== selectedEntity) {
+    const {controls} = viewer;
+    if (selected) {
+      if (!mapOrbitTarget) {
+        mapOrbitTarget = controls.target.clone();
+        mapOrbitPan = controls.enablePan;
+      }
+      const {min,max} = selected.meta.bbox_m;
+      selected.mesh.updateWorldMatrix(true,false);
+      selected.mesh.getMatrixAt(selected.index,selectionInstance);
+      controls.target.set((min[0]+max[0])/2,(min[1]+max[1])/2,(min[2]+max[2])/2)
+        .applyMatrix4(selectionInstance).applyMatrix4(selected.mesh.matrixWorld);
+      controls.enablePan = false;
+    } else if (mapOrbitTarget) {
+      controls.target.copy(mapOrbitTarget);
+      controls.enablePan = mapOrbitPan;
+      mapOrbitTarget = null;
+    }
+    controls.update();
+  }
   selectedEntity = selected;
   featureMarker.visible = !!selected && overlays.entities;
   if (selected) {

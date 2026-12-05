@@ -62,6 +62,7 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
 
   function fit(rect,{canvasRect,margin,deliberate=false,reducedMotion=false}) {
     cancelFit();
+    if (viewer.selectedItem) return;
     if (!viewer.tile || rect.width <= margin*2 || rect.height <= margin*2) return;
     const {tile,exaggeration} = viewer;
     const radius = tile.extent_m / (2 * tile.table.scale);
@@ -151,6 +152,7 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
       camera.position.copy(controls.target).add(offset.setLength(THREE.MathUtils.clamp(offset.length()*scale,
         controls.minDistance,controls.maxDistance)));
     } else if (pan || mode === 'top') {
+      if (viewer.selectedItem) return;
       const stride = 0.055 * offset.length();
       const direction = action === 'left' ? [-1,0] : action === 'right' ? [1,0] : action === 'up' ? [0,1] : [0,-1];
       const right = new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion).setY(0).normalize();
@@ -203,6 +205,7 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
     canvas.removeEventListener('webglcontextlost',cancelFit);
   }, view(action) {
     cancelFit();
+    const selectedTarget = viewer.selectedItem ? controls.target.clone() : null;
     if (action.type === 'orientation' && action.value !== mode) {
       if (action.value === 'top') previousPerspective = {target:controls.target.clone(),position:camera.position.clone()};
       mode = action.value;
@@ -215,5 +218,10 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
     else if (action.type === 'touch-mode' && Object.hasOwn(touchActions,action.value)) {
       controls.touches.ONE = touchActions[action.value];
     } else if (action.type === 'step') step(action);
+    if (selectedTarget) {
+      camera.position.add(selectedTarget.clone().sub(controls.target));
+      controls.target.copy(selectedTarget);
+      controls.update();
+    }
   }};
 }

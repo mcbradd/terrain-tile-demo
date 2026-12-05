@@ -389,7 +389,13 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   });
   const density = selectField('Density', [['auto', 'Automatic'], ['compact', 'Compact'], ['comfortable', 'Comfortable']],
     state.densityPreference, value => { dispatch({type: 'density/change', value}); updateLayout(); });
-  const selectItem = item => dispatch({type: 'selection/change', item});
+  const selectItem = item => {
+    if (item) {
+      tracksOverview = false;
+      bridge.cancelFit?.();
+    }
+    dispatch({type: 'selection/change', item});
+  };
   const inspector = createSelectionInspector(selectItem,item => {
     navigate('assets');
     extras.openAsset?.(item.details.assetId,'Material');
@@ -672,7 +678,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     const rect = getRect();
     try {
       const item = await bridge.pick({x: event.clientX - rect.left, y: event.clientY - rect.top, rect, rendered});
-      if (item && !events.signal.aborted && epoch === pickEpoch && state.renderedContext === rendered &&
+      if (!events.signal.aborted && epoch === pickEpoch && state.renderedContext === rendered &&
           state.selectionEpoch === selectionEpoch && state.taskRoute === 'scene') {
         selectItem(item);
         if (state.selectedItem) setPanel(true);
