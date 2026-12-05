@@ -66,9 +66,9 @@ try {
     await page.getByRole('button',{name:'Analyze terrain',exact:true}).press('Enter');
     await page.getByText('An endpoint is outside source coverage.',{exact:true}).waitFor();
   }
-  // Keep the desktop checks and tampered-grid case on the same page, but
-  // release its software-rendered scene while the separate Gecko touch profile runs.
-  if (hostedFirefox) await page.goto('about:blank');
+  // Keep the desktop page for the tampered-grid case without rendering
+  // two software scenes while the touch profile loads and settles.
+  await page.goto('about:blank');
   const coarse = browserName === 'firefox' && process.env.EXPERIENCE_STABLE === '1'
     ? await launchStableBrowser(browserName,{software:true,coarse:true}) : browser;
   try {

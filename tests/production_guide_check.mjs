@@ -12,7 +12,12 @@ try {
   page.on('request',request => requests.push(request.url()));
   page.on('pageerror',error => errors.push(error.message));
   await page.goto(base.href);
-  await page.waitForFunction(() => window.tilepipe?.frameSurface?.coverage === 'settled');
+  await page.waitForFunction(() => {
+    const context = window.tilepipe?.workbench?.getState().renderedContext;
+    const params = new URLSearchParams(location.search);
+    return context?.coverage === 'settled' && params.get('aoi') === context.aoi
+      && params.get('profile') === context.contentProfile;
+  });
   const snapshot = await page.evaluate(() => ({camera:window.tilepipe.camera.position.toArray(),
     route:location.href,state:window.tilepipe.workbench.getState()}));
   const entry = page.getByRole('button',{name:'Guide',exact:true});
