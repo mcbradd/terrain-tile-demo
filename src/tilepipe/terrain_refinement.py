@@ -13,7 +13,7 @@ EDGE_MIDPOINT_TOLERANCE_M = 1.0
 APRON = 64
 SOURCE_CELL_M = 10.0
 MAX_PASSES = 25
-SEED_INTERVAL = 32  # 160 m on the 5 m insertion lattice.
+SEED_INTERVAL = 32  # 160 m on the 5 m insertion grid.
 
 
 def prepared_surface(h_full):
@@ -79,7 +79,7 @@ class AdaptiveChunk:
         self.side = int((x1 - x0) / self.step)
         if (x1-x0 != z1-z0 or x1-x0 != self.side*self.step or self.side < 2
                 or self.side & (self.side-1)):
-            raise ValueError("Adaptive chunks require a power-of-two square insertion lattice")
+            raise ValueError("Adaptive chunks require a power-of-two square insertion grid")
         a = np.arange(self.side + 1) * self.step
         self.x, self.z = x0 + a, z0 + a
         self.reference = source.sample(self.x[None, :], self.z[:, None])
@@ -109,8 +109,8 @@ class AdaptiveChunk:
         return points, positions, faces
 
     def _new_controls(self, witnesses, selected):
-        lattice = (witnesses - (self.x[0], self.z[0])) / self.step
-        nearest = np.rint(lattice).astype(np.intp).clip(1, self.side-1)
+        grid = (witnesses - (self.x[0], self.z[0])) / self.step
+        nearest = np.rint(grid).astype(np.intp).clip(1, self.side-1)
         new = set(map(tuple, nearest)) - selected
         if new:
             return new
