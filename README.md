@@ -20,9 +20,11 @@ Switch **Place** between Anza-Borrego and Mount St. Helens. Open **Features** to
 
 Open **Compare budgets** under **Presentation**. Select **Mobile AR**, then choose **Use Mobile AR**. Keep the camera still and look along a ridge as the scene settles. In the Anza-Borrego reference, terrain fit the triangle budget but its calculated error exceeded the target. I would review that view before approving a smaller-device release. No headset performance was measured.
 
+I based the three hardware budget profiles on public guidance.
+
 ### 2. Inspect and compare
 
-[Open Assets](https://mcbradd.github.io/terrain-tile-demo/library/) and pick any model. I organized the eight-entry library so you can review geometry, materials, and source records in one place. Compare levels of detail at the same angle, then change the lighting and look at what happens to the silhouette and surface response.
+[Open Assets](https://mcbradd.github.io/terrain-tile-demo/library/) and pick any model. The eight models include seven field props and one inspection-only scan reference. Compare levels of detail at the same angle, then change the lighting and look at what happens to the silhouette and surface response. Open **Evidence** in a model's detail view to inspect its available source records.
 
 In the scene, **Features → Asset display scale** compares real map proportions with a magnified overview. I used a shared multiplier so objects stay in proportion to each other.
 

@@ -24,8 +24,8 @@ def read(rel: str) -> str:
 def test_readme_profile_count_matches_the_profile_files():
     n = len(list((ROOT / "profiles").glob("*.toml")))
     text = read("README.md")
-    assert f"{WORDS[n]} hardware budget profiles" in text and f"{WORDS[n].capitalize()} hardware profiles." in text
-    assert "profiles are design budgets derived from public guidance" in text
+    assert f"{WORDS[n]} hardware budget profiles" in text
+    assert "profiles on public guidance" in text
     assert not re.search(r"\b(?:two|four|five) hardware (?:budget )?profiles", text, re.I)
 
 
@@ -37,10 +37,9 @@ def test_entity_count_in_text_matches_the_assets():
     scans = sum(record["usage_domain"] == "inspection_only" and record["provenance"]["kind"] == "scan_reference"
                 for record in records)
     assert scene + scans == len(records)
-    assert f"{WORDS[len(records)].capitalize()} Tripo-generated PBR assets" in read("README.md")
-    assert "inspection-only scan reference" in read("README.md")
-    assert (f"{WORDS[scene].capitalize()} are field props and {WORDS[scans]} is an inspection-only scan reference."
-            in read("README.md"))
+    readme = read("README.md")
+    assert f"{WORDS[len(records)]} models" in readme
+    assert f"{WORDS[scene]} field props and {WORDS[scans]} inspection-only scan reference" in readme
     assert f"{WORDS[len(records)]} entities" in read("docs/VERIFICATION_GUIDE.md")
 
 

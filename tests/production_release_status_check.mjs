@@ -76,7 +76,8 @@ try {
   page.on('pageerror',error => errors.push(error.message));
   await page.route(url => url.origin === base.origin && url.pathname.startsWith(base.pathname),async route => {
     const path = new URL(route.request().url()).pathname.slice(base.pathname.length);
-    if (path === 'config.json') return route.fulfill({json:{...config,evidence:true,sourceCommit:wrongSource ? b.identity.sourceCommit : served.identity.sourceCommit}});
+    if (path === 'config.json') return route.fulfill({json:{...config,portfolio:false,evidence:true,
+      sourceCommit:wrongSource ? b.identity.sourceCommit : served.identity.sourceCommit}});
     const status = {'status/deployed.json':authority,'status/verified-release.json':lastVerified,'status/attempt.json':latest};
     if (Object.hasOwn(status,path)) return status[path] ? route.fulfill({json:status[path]}) : route.fulfill({status:503});
     if (!Object.hasOwn(served.bytes,path)) return route.continue();

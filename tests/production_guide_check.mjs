@@ -7,6 +7,7 @@ if (!browser) throw new Error('Required Chromium browser unavailable');
 try {
   const config = await fetch(new URL('config.json',base)).then(response => response.json());
   const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+  await page.route(new URL('config.json',base).href,route => route.fulfill({json:{...config,portfolio:false}}));
   const requests = [];
   const errors = [];
   page.on('request',request => requests.push(request.url()));
