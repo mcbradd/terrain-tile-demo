@@ -94,11 +94,11 @@ export async function observeUiTiming(page,base) {
       viewer.frameSurface?.id === current.renderedContext.activeSurfaceId;
   },null,{timeout:30000});
   if (await shell.getAttribute('data-detail-visible') === 'true') {
-    await details.getByRole('button',{name:'Close',exact:true}).click();
+    await page.getByRole('button',{name:'Hide features',exact:true}).click();
   }
   for (let attempt=0;attempt<6;attempt++) {
     const open = attempt%2 === 0;
-    const control = open ? layers : details.getByRole('button',{name:'Close',exact:true});
+    const control = open ? layers : page.getByRole('button',{name:'Hide features',exact:true});
     await control.evaluate((button,wantsOpen) => {
       const workbench = document.querySelector('#workbench');
       window.__layoutTiming = new Promise(resolve => {
@@ -125,7 +125,7 @@ export async function observeUiTiming(page,base) {
 
   await layers.click();
   await page.getByRole('list',{name:'Selectable features'}).getByRole('button').first().click();
-  await details.getByRole('button',{name:'Close',exact:true}).click();
+  await page.getByRole('button',{name:'Hide features',exact:true}).click();
   await page.getByRole('button',{name:/Quality ·/}).waitFor();
   await canvas.focus();
   const startTrace = () => page.evaluate(() => {

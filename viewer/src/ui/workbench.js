@@ -301,7 +301,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     help.open = false;
     return helpSummary;
   };
-  const explore = button(guideOptions?.manual ? 'Explore terrain' : 'Explore', () => setPanel(true,fromIntro(explore)));
+  const explore = button('Show features', () => setPanel(!wantsPanel(),fromIntro(explore)),
+    {'aria-controls': 'workbench-detail', 'data-feature-toggle': ''});
   const tour = guide ? button('Tour the production decisions',() => guide.startOverview(fromIntro(tour),'carl')) : '';
   const scaleText = element('span',{});
   const scaleRule = element('span',{class:'wb-scale-rule','aria-hidden':'true'});
@@ -337,7 +338,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   if (canvas.getAttribute('tabindex') === null) canvas.tabIndex = 0;
   const purpose = element('p',{class:'wb-muted'},sceneDescription);
   const sceneInfo = element('div',{class:'wb-scene-info'},purpose,scale);
-  const introActions = element('div',{class:'wb-tool-group wb-intro-actions'},explore,tour);
+  const introActions = element('div',{class:'wb-tool-group wb-intro-actions'},tour,explore);
   const sceneIntro = element('div',{class:'wb-scene-intro'},sceneInfo,introActions);
   const compactPurpose = element('p',{class:'wb-compact-purpose wb-muted',hidden:true},compactSceneDescription);
   const sceneCaption = element('div',{class:'wb-scene-caption'},heading,annotation.context);
@@ -349,7 +350,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     element('div', {class: 'wb-scene-controls'},cameraTools,orientationHome,shortQuality));
 
   const panelTitle = element('h2', {id: 'workbench-detail-heading', tabindex: -1}, 'Features');
-  const back = button('Close', () => setPanel(false));
+  const back = button('Back', () => setPanel(false), {hidden: true});
   const fitSheet = button('Fit visible area', () => fit(true), {hidden: true});
   const baseMap = choices('Base map', 'base-map', [['terrain', 'Terrain'], ['slope', 'Slope'], ['surface', 'Surface']],
     state.baseMap, value => dispatch({type: 'base-map/change', value}));
@@ -545,7 +546,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (purpose.parentNode !== purposeParent) purposeParent.prepend(purpose);
     if (scale.parentNode !== scaleParent) scaleParent.append(scale);
     const exploreParent = phoneIntro ? statusExplore : introActions;
-    if (explore.parentNode !== exploreParent) exploreParent.prepend(explore);
+    if (explore.parentNode !== exploreParent) exploreParent.append(explore);
     statusExplore.hidden = !phoneIntro;
     const sourceCaption = tinyPhone ? compactSourceLabel : sourceLabel;
     if (statusSource.textContent !== sourceCaption) statusSource.textContent = sourceCaption;
@@ -617,7 +618,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     comparisons.update(sceneData,state);
     north.setAttribute('aria-pressed', String(northUp));
     layers.setAttribute('aria-expanded', String(visible));
-    back.textContent = focused ? 'Back' : 'Close';
+    explore.textContent = visible ? 'Hide features' : 'Show features';
+    explore.setAttribute('aria-expanded', String(visible));
+    back.hidden = !focused;
     scene.hidden = state.taskRoute !== 'scene' || focused;
     panel.hidden = !visible;
     fitSheet.hidden = layout.detail !== 'sheet';

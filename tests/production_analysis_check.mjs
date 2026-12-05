@@ -97,7 +97,7 @@ try {
       await enterCoordinate(touch,'End East X (m)',-15,{touch:true});
       await analysis.tap();
       await touch.getByText('An endpoint is outside source coverage.',{exact:true}).waitFor();
-      await touch.getByRole('button',{name:'Close',exact:true}).tap();
+      await touch.getByRole('button',{name:'Hide features',exact:true}).tap();
       await touch.getByRole('button',{name:/^Inspect selected feature:/}).waitFor();
       assert.equal(new URL(touch.url()).searchParams.get('item'),selected);
     } finally {await touch.close();}
