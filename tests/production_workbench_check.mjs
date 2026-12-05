@@ -80,6 +80,20 @@ try {
   await page.getByLabel('Entities',{exact:true}).check();
   await anchorDot.waitFor();
   await page.getByRole('radio',{name:'Perspective'}).check();
+  // The selected pivot intentionally eases for 560 ms. Observe its settled
+  // target before checking that subsequent orbit/zoom/pan leave it exact.
+  await page.evaluate(() => new Promise(resolve => {
+    const earliest = performance.now() + 560;
+    let previous, stable = 0;
+    function sample(now) {
+      const target = JSON.stringify(window.tilepipe.controls.target.toArray());
+      stable = target === previous ? stable + 1 : 0;
+      previous = target;
+      if (now >= earliest && stable >= 2) resolve();
+      else requestAnimationFrame(sample);
+    }
+    requestAnimationFrame(sample);
+  }));
   const selectedPivot = await page.evaluate(() => window.tilepipe.controls.target.toArray());
   assert.equal(await page.evaluate(() => window.tilepipe.controls.enablePan),false);
   await page.locator('canvas#view').focus();

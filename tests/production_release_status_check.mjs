@@ -41,7 +41,7 @@ function release(label) {
       ...item,label:'Fixture build verification',observationId:sha(label+'build'),
       record:{...record,aoi:'project',profile:'all',content_id:contentId,kind:'deterministic_check'},
     },{
-      ...item,label:'Fixture Blender validation',role:'w05-blender',observationId:sha(label+'blender'),
+      ...item,label:'Fixture Blender validation',path:blenderPath,role:'w05-blender',observationId:sha(label+'blender'),
       record:{...record,aoi:'project',profile:'all',content_id:contentId,kind:'agent_visual_review',
         artifacts:[{path:blenderPath,sha256:sha(blenderReceipt)}]},
     }]};
@@ -174,9 +174,27 @@ try {
   await page.getByRole('button',{name:/Inspect.*generator/i}).click();
   await page.getByRole('tab',{name:'Evidence',exact:true}).click();
   const blender = page.getByRole('link',{name:'Blender validation evidence',exact:true});
-  assert.equal(await blender.getAttribute('href'),new URL('evidence/native/blender.json',base).href);
+  // The current original Studio GLB cannot inherit a native Blender receipt.
+  const revisions = await fetch(new URL('data/entities/revisions.json',base)).then(response => response.json());
+  const current = revisions.assets.find(row => row.id === 'ent_generator_portable_a' && row.current);
+  assert.equal(current.validation.status,'unavailable');
+  assert.equal(await blender.count(),0);
+  const historical = revisions.assets.find(row => row.id === current.id && !row.current);
+  assert.ok(historical,'native UI fixture needs a retained authored revision');
+  const authored = await fetch(new URL('data/entities/'+historical.descriptor.file,base)).then(response => response.json());
+  assert.equal(authored.lod0_source,undefined);
+  await page.getByRole('button',{name:'Show revision history',exact:true}).click();
+  await page.getByRole('button',{name:'Inspect revision '+historical.revision,exact:true}).click();
+  await page.getByRole('tab',{name:'Evidence',exact:true}).click();
+  assert.equal(await blender.count(),0,'candidate receipt does not certify a historical revision');
   assert.equal(await page.getByRole('link',{name:'Recorded Blender validation and export'}).count(),0);
   await page.getByRole('button',{name:'Evidence',exact:true}).click();
+  const nativeCard = page.locator('article').filter({has:page.getByRole('heading',{name:'Fixture Blender validation',exact:true})});
+  const nativeLink = nativeCard.getByRole('link',{name:'Source record',exact:true});
+  assert.equal(await nativeLink.getAttribute('href'),new URL('evidence/native/blender.json',base).href);
+  const receipt = await page.evaluate(async href => (await fetch(href)).json(),await nativeLink.getAttribute('href'));
+  assert.equal(receipt.kind,'candidate-blender-ui');
+  assert.equal(receipt.scope,'Synthetic UI test receipt');
   badIndex = true;
   await page.reload({waitUntil:'domcontentloaded'});
   await page.getByText('Some evidence downloads are unavailable',{exact:true}).waitFor();
