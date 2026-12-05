@@ -8,7 +8,7 @@ async function checkQuickGuide(page, mobile) {
   const entry = page.getByRole('button',{name:'Quick guide',exact:true});
   await guide.waitFor({state:'hidden',timeout:10000});
   await activate(entry);
-  const first = guide.getByText('Step 1 of 4',{exact:true});
+  const first = guide.getByText('Step 1 of 6',{exact:true});
   await first.waitFor({timeout:10000});
   const heading = await guide.getByRole('heading',{level:3}).innerText();
   await page.clock.fastForward(20000);
@@ -17,7 +17,7 @@ async function checkQuickGuide(page, mobile) {
   assert.ok(await guide.getByRole('button',{name:'Back',exact:true}).isDisabled());
 
   await activate(guide.getByRole('button',{name:'Next',exact:true}));
-  await guide.getByText('Step 2 of 4',{exact:true}).waitFor({timeout:10000});
+  await guide.getByText('Step 2 of 6',{exact:true}).waitFor({timeout:10000});
   assert.notEqual(await guide.getByRole('heading',{level:3}).innerText(),heading);
   await activate(guide.getByRole('button',{name:'Back',exact:true}));
   await first.waitFor({timeout:10000});
