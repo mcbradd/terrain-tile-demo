@@ -22,11 +22,14 @@
         },
         {
           "n": 2,
-          "file": "assets/entities/ent_generator_portable_a/export/ent_generator_portable_a_LOD2.glb",
-          "sha256": "b838ef93868fd7aea39e0f1b84af7faa79430029416b7005ec2f8b68ebb710fd"
+          "file": "assets/tripo/lod2/ent_generator_portable_a_LOD2.glb",
+          "sha256": "46c2b450d6696c0689c194a6f34954921185690693f76e0ae6040cd416d83e88",
+          "source_sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f",
+          "tris": 412,
+          "from_original_lod0": true
         }
       ],
-      "publication_revision": 19
+      "publication_revision": 20
     },
     {
       "id": "ent_vehicle_wheeled_a",

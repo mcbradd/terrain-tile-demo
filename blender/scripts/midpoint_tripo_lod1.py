@@ -51,33 +51,50 @@ def main():
     output = ROOT / 'assets/tripo/lod1'
     output.mkdir(exist_ok=True)
     report = []
+    generator_lod2 = '--generator-lod2' in sys.argv
+    level = 2 if generator_lod2 else 1
+    if generator_lod2:
+        output = ROOT / 'assets/tripo/lod2'
+        output.mkdir(exist_ok=True)
     for entry in receipt['exports']:
+        if generator_lod2 and entry['id'] != 'ent_generator_portable_a':
+            continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
         source_path = ROOT / 'assets/tripo' / entry['file']
         assert hashlib.sha256(source_path.read_bytes()).hexdigest() == entry['sha256']
         bpy.ops.import_scene.gltf(filepath=str(source_path))
+        if generator_lod2:
+            # Keep the low-detail atlas at its established 256-pixel budget.
+            for image in bpy.data.images:
+                if image.type == 'IMAGE' and max(image.size) > 256:
+                    image.scale(256, 256)
+                    image.pack()
         source, = [o for o in bpy.context.scene.objects if o.type == 'MESH']
         descriptor = json.loads((ROOT / 'assets/entities' / entry['id'] / 'export/entity.json').read_text())
         count0 = measure(source_path.read_bytes())['tris']
         count2 = descriptor['lods'][2]['tris']
-        target = (count0 + count2) // 2
+        target = count2 if generator_lod2 else (count0 + count2) // 2
         collection = source.users_collection[0]
         mesh = rebuild(source, target, collection)
-        reduced = bpy.data.objects.new(entry['id'] + '_LOD1', mesh)
+        reduced = bpy.data.objects.new(entry['id'] + f'_LOD{level}', mesh)
         collection.objects.link(reduced)
         reduced.matrix_world = source.matrix_world.copy()
         bpy.context.view_layer.update()
-        destination = output / (entry['id'] + '_LOD1.glb')
+        destination = output / (entry['id'] + f'_LOD{level}.glb')
         pipeline._export_glb(reduced, destination, textured=True)
         repair_zero_tangents(destination)
         info = measure(destination.read_bytes())
         assert info['tris'] == tris(mesh)
         assert target - 1 <= info['tris'] <= target
-        derived = {'n': 1, 'file': destination.relative_to(ROOT).as_posix(),
+        derived = {'n': level, 'file': destination.relative_to(ROOT).as_posix(),
                    'sha256': info['sha256'], 'source_sha256': entry['sha256'],
                    'midpoint_target': (count0 + count2) / 2,
                    'tris': info['tris'], 'from_original_lod0': True}
-        entry['derived_lods'] = [derived, *[r for r in entry.get('derived_lods', []) if r['n'] != 1]]
+        if generator_lod2:
+            derived.pop('midpoint_target')
+            assert info['tris'] == count2
+        rows = [r for r in entry.get('derived_lods', []) if r['n'] != level]
+        entry['derived_lods'] = sorted([*rows, derived], key=lambda r: r['n'])
         report.append({'id':entry['id'], 'lod0':count0, 'lod1':info['tris'], 'lod2':count2})
         print('PUBLISHED_MIDPOINT',report[-1],flush=True)
     receipt_path.write_text(json.dumps(receipt,indent=2)+'\n',newline='\n')
