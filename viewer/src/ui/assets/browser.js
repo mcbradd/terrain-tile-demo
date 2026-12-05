@@ -20,7 +20,7 @@ function catalogRows(rows, assetBase, projectBase) {
     descriptorUrl: safeAsset(assetBase, row.descriptor?.file ?? row.entity_json),
     descriptorDigest: row.descriptor?.sha256 ?? row.content_sha256,
     lod2Limit: row.lods?.find(lod => lod.n === 2)?.tris_max,
-    thumbnail: safeAsset(assetBase, row.thumbnail?.file ?? row.thumbnail),
+    thumbnail: safeAsset(assetBase, row.studio_thumbnail ?? row.thumbnail?.file ?? row.thumbnail),
     sourceUrl:safeAsset(projectBase,row.downloads?.source),
     sourceKind:row.downloads?.source_kind,
     sourceDigest:row.downloads?.source_sha256,

@@ -30,7 +30,7 @@ async function fixture(t, {studio = false} = {}) {
         const app = createAssetStudio({descriptor,descriptorUrl:new URL('/data/entities/generator/entity.json',location.href),
           row:{title:'Fixture asset',sourceRefs:[{file:'ent_generator_portable_a/ent_generator_portable_a_LOD0.glb',sha256:'a'.repeat(64)}]},inspectRenderer:() => ({spacing:.25,
             async load(bytes,lod) {window.loads.push(lod.n);return true;},
-            setChannel(value) {window.channel=value;},setBackground(value) {window.background=value;},
+            async setLighting(value) {window.lighting=value;},setChannel(value) {window.channel=value;},setBackground(value) {window.background=value;},
             orient(value) {window.orbit=value;},setRotating(value) {return value;},reset() {},dispose() {},
             captureView() {return {camera:[1,2,3]};}})});
         const container=document.createElement('section');container.className='wb-assets-page';
@@ -129,6 +129,10 @@ test('Assets revision filters recover after a failed request',async t=>{
 test('Asset subpages support keyboard navigation and LOD failure recovery without replacing the mounted mesh',async t=>{
   const {page,errors,setLodFailure}=await fixture(t,{studio:true});
   await page.getByText('Showing LOD 0',{exact:true}).waitFor();
+  assert.equal(await page.getByLabel('Background',{exact:true}).inputValue(),'tabletop');
+  assert.equal(await page.getByLabel('Lighting',{exact:true}).inputValue(),'daylight');
+  assert.equal(await page.evaluate(()=>window.background),'tabletop');
+  assert.equal(await page.evaluate(()=>window.lighting),'daylight');
   await page.getByRole('tab',{name:'Material',exact:true}).focus();
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.getByRole('tab',{name:'Geometry',exact:true}).getAttribute('aria-selected'),'true');

@@ -1,0 +1,66 @@
+{
+  "ent_canopy_shade_a": {
+    "file": "ent_canopy_shade_a.png",
+    "descriptor_sha256": "9d09ec30d5e846e006649947a162da89550d52176b58f8fade682dca6f7d944d",
+    "width": 1280,
+    "height": 962,
+    "background": "tabletop",
+    "lighting": "daylight"
+  },
+  "ent_fence_segment_a": {
+    "file": "ent_fence_segment_a.png",
+    "descriptor_sha256": "c8319fa6e8210d8e3f7711a87376b5db27073506f9442d58606dcc07c1868cc7",
+    "width": 1280,
+    "height": 962,
+    "background": "tabletop",
+    "lighting": "daylight"
+  },
+  "ent_generator_portable_a": {
+    "file": "ent_generator_portable_a.png",
+    "descriptor_sha256": "ccc4e67ce8b7247bf9fffe3e2b0446e88e9d1dabf60648405b8c21edb76efa3f",
+    "width": 1280,
+    "height": 962,
+    "background": "tabletop",
+    "lighting": "daylight"
+  },
+  "ent_mast_comms_a": {
+    "file": "ent_mast_comms_a.png",
+    "descriptor_sha256": "55f3577f2b792f39579f4c44b52f06e878d9cadd77de0a42d1f073a49be93b1f",
+    "width": 1280,
+    "height": 962,
+    "background": "tabletop",
+    "lighting": "daylight"
+  },
+  "ent_scan_avocado_a": {
+    "file": "ent_scan_avocado_a.png",
+    "descriptor_sha256": "3759c1df70059cd0a9b6d4f6e871903280fbe061a074aff0b33274a532e739f8",
+    "width": 1280,
+    "height": 962,
+    "background": "tabletop",
+    "lighting": "daylight"
+  },
+  "ent_tank_water_a": {
+    "file": "ent_tank_water_a.png",
+    "descriptor_sha256": "5fb8aba170931cfd51df4ce63a281bd11c65fdd0ed1e2a96e6f23f9bc82af46a",
+    "width": 1280,
+    "height": 962,
+    "background": "tabletop",
+    "lighting": "daylight"
+  },
+  "ent_uas_quad_a": {
+    "file": "ent_uas_quad_a.png",
+    "descriptor_sha256": "8183688b5b2173e65a7578252f0f24f1a0b14afd3ad43e8552928476f23586c8",
+    "width": 1280,
+    "height": 962,
+    "background": "tabletop",
+    "lighting": "daylight"
+  },
+  "ent_vehicle_wheeled_a": {
+    "file": "ent_vehicle_wheeled_a.png",
+    "descriptor_sha256": "e0b23a67b0e0f41c9324aa64e4781ca9f6d6e73313f84e2d7cdfeeaab115d576",
+    "width": 1280,
+    "height": 962,
+    "background": "tabletop",
+    "lighting": "daylight"
+  }
+}

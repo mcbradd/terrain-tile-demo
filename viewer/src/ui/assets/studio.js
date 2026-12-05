@@ -69,12 +69,12 @@ export function createAssetStudio({descriptor, descriptorUrl, projectBase, row, 
     descriptor.material.maps[key === 'roughness' || key === 'metallic' ? 'metallic_roughness' : key]), 'material', value => {
     frame?.setChannel(value);
   });
-  const background = selectField('Background', [['studio', 'Neutral studio'], ['tabletop', 'Dark tabletop']], 'studio', value => {
+  const background = selectField('Background', [['studio', 'Neutral studio'], ['tabletop', 'Dark tabletop']], 'tabletop', value => {
     frame?.setBackground(value);
   });
   const lightingStatus = element('p', {class: 'wb-muted', role: 'status', hidden: true});
   const lighting = selectField('Lighting', [['rendered', 'PBR rendered'], ['softbox', 'Softbox studio HDRI'],
-    ['daylight', 'Warm daylight HDRI']], 'rendered', value => void changeLighting(value));
+    ['daylight', 'Warm daylight HDRI']], 'daylight', value => void changeLighting(value));
   lighting.element.classList.add('wb-studio-lighting');
   let lightingChange = 0;
   async function changeLighting(value) {
@@ -230,6 +230,8 @@ export function createAssetStudio({descriptor, descriptorUrl, projectBase, row, 
     try {
       frame = inspectRenderer(canvas, descriptor);
       floor.textContent = `Floor grid ${frame.spacing} m spacing · arrow marks front`;
+      frame.setBackground(background.select.value);
+      void changeLighting(lighting.select.value);
       load(range.select.value);
     } catch {
       showStill('Interactive rendering is unavailable on this browser.');

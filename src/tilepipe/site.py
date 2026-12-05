@@ -225,6 +225,23 @@ def build(root: Path, aoi: str) -> None:
     public_config.update(publish_asset_evidence(root, out))
     from tilepipe.tripo_originals import publish as publish_tripo_originals
     publish_tripo_originals(root, out)
+    # Presentation previews are separate from immutable authoring/evidence thumbnails.
+    preview_root = root / "assets" / "studio" / "previews"
+    if (preview_root / "manifest.json").exists():
+        previews = json.loads((preview_root / "manifest.json").read_text(encoding="utf-8"))
+        for filename, key in (("library.json", "entities"), ("revisions.json", "assets")):
+            index_path = out / "data" / "entities" / filename
+            if not index_path.exists():
+                continue
+            index = json.loads(index_path.read_text(encoding="utf-8"))
+            for row in index[key]:
+                preview = previews.get(row["id"])
+                descriptor_digest = row.get("content_sha256") or row.get("descriptor", {}).get("sha256")
+                if preview and preview["descriptor_sha256"] == descriptor_digest:
+                    name = preview["file"]
+                    _copy(preview_root / name, out / "data" / "entities" / "studio-previews" / name)
+                    row["studio_thumbnail"] = f"studio-previews/{name}"
+            index_path.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
     config.write_json(cfg_path, public_config)
     _workbench(root, out, hosted)
     print(f"site: wrote {out.name}/")
