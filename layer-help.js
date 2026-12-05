@@ -33,7 +33,7 @@ function addLayerHelp() {
     detail.className = 'wb-layer-help-copy';
     detail.hidden = true;
     help.setAttribute('aria-controls', detail.id);
-    for (const [title, body] of [['Toggle', copy[0]], ['Job requirement', copy[1]], ['Connection', copy[2]]]) {
+    for (const [title, body] of [['Toggle', copy[0]], ['Relevant Skill', copy[1]], ['Connection', copy[2]]]) {
       const p = document.createElement('p');
       const strong = document.createElement('strong');
       strong.textContent = `${title}: `;
