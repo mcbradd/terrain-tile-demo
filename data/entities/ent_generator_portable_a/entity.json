@@ -62,6 +62,10 @@
             "channels": "g_roughness_b_metallic"
           }
         }
+      },
+      "placement": {
+        "yaw_degrees": 90,
+        "uniform_scale_by_height": true
       }
     },
     {

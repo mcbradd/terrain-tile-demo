@@ -6,6 +6,10 @@
       "file": "Portable_Generator_LOD0.glb",
       "sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f",
       "source_file": "Portable_Generator_LOD0.glb",
+      "placement": {
+        "yaw_degrees": 90,
+        "uniform_scale_by_height": true
+      },
       "derived_lods": [
         {
           "n": 1,

@@ -216,9 +216,9 @@
       "descriptor": {
         "file": "ent_generator_portable_a/entity.json",
         "schema": 2,
-        "sha256": "589e8ac2ddcd9c81624eff7f468f07a2b3947353b194456fcc7f54c7473ece6b"
+        "sha256": "ccc4e67ce8b7247bf9fffe3e2b0446e88e9d1dabf60648405b8c21edb76efa3f"
       },
-      "digest": "5022a2b8ef43ca3780cc5e64d5b96a8d8825b0a7bef954d64f23850114fbd158",
+      "digest": "de3d13ca64c070f8ac2438f6011ffbe5711696dff9f9c25a1b6767c133ba1d62",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
