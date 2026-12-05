@@ -16,6 +16,7 @@ import overdrawCountFrag from './shaders/overdraw_count.frag.glsl';
 import overdrawHeatFrag from './shaders/overdraw_heat.frag.glsl';
 import { createScatter } from './scatter.js';
 import { createLayers } from './layers.js';
+import { createRadar } from './radar.js';
 import { createEntityLighting, disposeEntityMaterial, loadPbrEntity } from './entity_materials.js';
 import { mountProductionWorkbench } from './ui/production.js';
 import { assetDisplayName } from './ui/assets/files.js';
@@ -324,6 +325,8 @@ const U = {
   u_hMax: { value: 1 },
   u_exag: { value: 1.5 },
   u_extent: { value: 10240.0 },
+  u_radarAngle: { value: 0 },
+  u_radarEnabled: { value: 0 },
   u_gridOffset: { value: new THREE.Vector2() },
   u_ramp: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) },
   u_rampT: { value: [0, 0, 0, 0] },
@@ -356,6 +359,7 @@ const terrainGroup = new THREE.Group();
 const wireGroup = new THREE.Group();
 const entityGroup = new THREE.Group();
 tableSpace.add(terrainGroup, wireGroup, entityGroup);
+const radar = createRadar({parent:tableSpace, uniforms:U});
 tableSpace.add(createEntityLighting());
 terrainGroup.matrixAutoUpdate = false;
 wireGroup.matrixAutoUpdate = false;
@@ -904,6 +908,9 @@ function frame(timestampMs,xrFrame) {
   if (viewer.immersive) return;
   viewer.controls.update();
   if (!viewer.tile || !viewer.look) return;
+  radar.tick(timestampMs, viewer.toggles.radar,
+    [...(entityGroup.visible ? entityGroup.children : []), ...(scatter.group.visible ? scatter.group.children : [])],
+    !document.hidden && (legacyMode || !viewer.workbench || viewer.workbench.isSceneVisible()) && viewer.debug !== 'overdraw');
   if (!legacyMode && viewer.workbench && !viewer.workbench.isSceneVisible() &&
       viewer.activeSurfaceId === viewer.frameSurface?.id && !frameObservers.size && !viewer.resourceCapture) {
     reportSceneEvidence();
@@ -1761,7 +1768,7 @@ function updateWorkbenchScene({baseMap,overlays,selectedItem,renderedContext}) {
       (selected.entry.z - half) / scale);
   }
   setToggles({contours:overlays.contours,grid:overlays.grid,entities:overlays.entities,scatter:overlays.scatter,
-    layers:overlays.streams,slope:baseMap === 'slope',classes:baseMap === 'surface',state:overlays.state});
+    layers:overlays.streams,slope:baseMap === 'slope',classes:baseMap === 'surface',state:overlays.state,radar:overlays.radar});
   placeReplayMarker();
 }
 
