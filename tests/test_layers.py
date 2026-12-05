@@ -189,7 +189,7 @@ def test_rule_LAY_05_fail(built, budget):
 
 def test_rule_LAY_05_fail_comment(clone):
     f = clone / "viewer" / "src" / "shaders" / "layers_overlay.glsl"
-    rewrite(f, f.read_bytes().replace(b"// TEXTURE_SAMPLES: 1", b"// TEXTURE_SAMPLES: 2"))
+    rewrite(f, f.read_bytes().replace(b"// TEXTURE_SAMPLES: 2", b"// TEXTURE_SAMPLES: 3"))
     run_rule("LAY-05", ctx_of(clone), PROFILES[0], "FAIL")
 
 

@@ -32,18 +32,38 @@ async function getBuffer(url, signal) {
 }
 
 // Mark every texel a TL polyline passes through, stepping half a texel along each segment.
-function rasterize(px, n, extent, pts, channel, channels) {
+function rasterize(px, n, extent, pts, channel, channels, flow) {
   const k = n / extent;
-  const put = (x, z) => {
-    const c = Math.min(n - 1, Math.max(0, Math.floor(x * k)));
-    const r = Math.min(n - 1, Math.max(0, Math.floor(z * k)));
-    px[(r * n + c) * channels + channel] = 255;
-  };
+  const heights = flow && pts.map(([x, z]) => flow.heightAt(x, z));
+  const direction = heights && heights[0] < heights[heights.length - 1] ? -1 : 1;
+  let phase = flow ? flow.lineIndex * 2.4 : 0;
   for (let i = 0; i + 1 < pts.length; i++) {
     const [x0, z0] = pts[i];
     const [x1, z1] = pts[i + 1];
-    const steps = Math.max(1, Math.ceil(2 * Math.hypot(x1 - x0, z1 - z0) * k));
-    for (let s = 0; s <= steps; s++) put(x0 + ((x1 - x0) * s) / steps, z0 + ((z1 - z0) * s) / steps);
+    const length = Math.hypot(x1 - x0, z1 - z0);
+    if (!length && flow) continue;
+    const steps = Math.max(1, Math.ceil(2 * length * k));
+    let phaseDelta = 0;
+    if (flow) {
+      // Use source elevations and horizontal distance, independent of vertical exaggeration.
+      const grade = Math.max(0, direction * (heights[i] - heights[i + 1]) / length);
+      const speed = 2.5 + 10 * grade / (grade + 0.12); // overlay texels per second
+      phaseDelta = direction * length * k * flow.angularSpeed / speed;
+    }
+    for (let s = 0; s <= steps; s++) {
+      const a = s / steps;
+      const c = Math.min(n - 1, Math.max(0, Math.floor((x0 + (x1 - x0) * a) * k)));
+      const r = Math.min(n - 1, Math.max(0, Math.floor((z0 + (z1 - z0) * a) * k)));
+      const index = r * n + c;
+      px[index * channels + channel] = 255;
+      if (flow) {
+        // Encode the phase on a circle so linear filtering also works across a full turn.
+        const angle = phase + phaseDelta * a;
+        flow.pixels[index * 2] = Math.round(128 + 127 * Math.cos(angle));
+        flow.pixels[index * 2 + 1] = Math.round(128 + 127 * Math.sin(angle));
+      }
+    }
+    phase += phaseDelta;
   }
 }
 
@@ -82,14 +102,17 @@ export function createLayers(deps) {
   const group = new THREE.Group();
   group.name = 'layers';
   group.visible = false;
-  const state = { tile:null, loading:null, pixels:null, marker:null, rows:null, t:0, playing:true,
+  const state = { tile:null, loading:null, pixels:null, flowPixels:null, marker:null, rows:null, t:0, playing:true,
     last:null, place:null, controller:new AbortController() };
   const variants = new Map();
   let residentStreams = null;
   let residentTravel = null;
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  const angularSpeed = 2 * Math.PI / 2.4;
   const lin = hex => new THREE.Vector3(...deps.srgbHexToLinear(hex));
   const uniforms = {
     u_layers:{value:null}, u_streamColor:{value:lin(STREAM_SRGB)}, u_routeColor:{value:lin(ROUTE_SRGB)},
+    u_streamFlow:{value:null}, u_streamClock:{value:new THREE.Vector2()}, u_animateStreams:{value:0},
     u_roadColor:{value:lin(TRAVEL_COLORS.road)}, u_trailColor:{value:lin(TRAVEL_COLORS.trail)},
     u_railColor:{value:lin(TRAVEL_COLORS.rail)}, u_showStreams:{value:0}, u_showRoute:{value:0}, u_showTravel:{value:0},
   };
@@ -126,7 +149,12 @@ export function createLayers(deps) {
     const packed = L.overlay.format === 'RG8_UNORM';
     const channels = packed ? 2 : 4;
     const px = new Uint8Array(n * n * channels);
-    for (const line of decodeStreams(new Uint16Array(sb), extent)) rasterize(px, n, extent, line, 0, channels);
+    const flowPixels = new Uint8Array(n * n * 2).fill(128);
+    const flow = {pixels:flowPixels,heightAt:deps.heightAt,angularSpeed,lineIndex:0};
+    for (const line of decodeStreams(new Uint16Array(sb), extent)) {
+      rasterize(px, n, extent, line, 0, channels, flow);
+      flow.lineIndex++;
+    }
     const rows = new Float32Array(tb);
     if (rows.length !== 3 * L.track.points) throw new Error(`${L.track.file}: ${rows.length} floats`);
     const route = [];
@@ -139,7 +167,7 @@ export function createLayers(deps) {
     state.marker.name = 'track_marker';
     state.marker.frustumCulled = false;
     group.add(state.marker);
-    Object.assign(state,{rows,pixels:px,t:rows[0]});
+    Object.assign(state,{rows,pixels:px,flowPixels,t:rows[0]});
   }
 
   function position() {
@@ -154,7 +182,7 @@ export function createLayers(deps) {
   return {
     group,
     get loaded() { return Boolean(state.marker); },
-    get samples() { return Number(Boolean(uniforms.u_layers.value)); },
+    get samples() { return Number(Boolean(uniforms.u_layers.value)) + uniforms.u_animateStreams.value; },
     get encodedBytes() {
       const L = state.tile?.layers;
       return residentStreams && L ? (L.streams.bytes ?? 0) + (L.track.bytes ?? 0) : 0;
@@ -169,8 +197,12 @@ export function createLayers(deps) {
         state.marker.material.dispose();
       }
       syncTexture(null,null);
+      uniforms.u_streamFlow.value?.dispose();
+      uniforms.u_streamFlow.value = null;
+      uniforms.u_animateStreams.value = 0;
+      uniforms.u_showStreams.value = 0;
       for (const material of variants.keys()) removeVariant(material);
-      Object.assign(state,{tile,loading:null,pixels:null,marker:null,rows:null,t:0,playing:true,last:null,
+      Object.assign(state,{tile,loading:null,pixels:null,flowPixels:null,marker:null,rows:null,t:0,playing:true,last:null,
         place:null,now:null,controller:new AbortController()});
       group.visible = false;
     },
@@ -194,8 +226,8 @@ export function createLayers(deps) {
       group.visible = streams || route;
       if (state.marker) state.marker.visible = !workbench;
       syncTexture(group.visible ? state.pixels : null,travel ?? null);
-      if (!uniforms.u_layers.value) return;
       uniforms.u_showStreams.value = Number(streams);
+      if (!uniforms.u_layers.value) return;
       uniforms.u_showRoute.value = Number(route);
       uniforms.u_showTravel.value = Number(Boolean(travel));
       if (!variants.has(baseMaterial)) {
@@ -209,8 +241,20 @@ export function createLayers(deps) {
       state.place = { tableY, S, half };
       position();
     },
-    // Called once per frame: advance the replay clock while playing.
+    // Update the water highlight clock independently of track playback.
     tick(now) {
+      const animate = uniforms.u_showStreams.value && !motionPreference.matches;
+      uniforms.u_animateStreams.value = Number(Boolean(animate));
+      if (animate) {
+        if (!uniforms.u_streamFlow.value) {
+          const size = coverageSize(state.tile);
+          const texture = new THREE.DataTexture(state.flowPixels,size,size,THREE.RGFormat,THREE.UnsignedByteType);
+          Object.assign(texture,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,needsUpdate:true});
+          uniforms.u_streamFlow.value = texture;
+        }
+        const angle = now / 1000 * angularSpeed;
+        uniforms.u_streamClock.value.set(Math.cos(angle), Math.sin(angle));
+      }
       const dt = state.last == null ? 0 : (now - state.last) / 1000;
       state.last = now;
       if (!group.visible || !state.marker?.visible || !state.playing) return;
@@ -225,7 +269,8 @@ export function createLayers(deps) {
     // What the layers add to a frame, for the HUD budget panel.
     counts() {
       const L = state.tile && state.tile.layers;
-      return L ? { draws: L.draws, tris: 0, texture_bytes: L.overlay.bytes } : null;
+      const flowBytes = uniforms.u_streamFlow.value ? state.flowPixels.byteLength : 0;
+      return L ? { draws: L.draws, tris: 0, texture_bytes: L.overlay.bytes + flowBytes } : null;
     },
   };
 }

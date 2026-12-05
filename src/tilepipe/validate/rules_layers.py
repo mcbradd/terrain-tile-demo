@@ -142,13 +142,17 @@ def lay05(ctx, scope):
     name, tile, b = _name(scope), common.tile(ctx), _block(ctx)
     p, budget = tile["profiles"][name], ctx.profiles[name]["budget"]
     n, declared = overlay_fetches(ctx)
-    tex = p["texture_bytes"] + b["overlay"]["bytes"] + (tile["scatter"]["mask"]["bytes"] if "scatter" in tile else 0)
+    overlay = b["overlay"]
+    # The manifest describes the coverage mask. The viewer generates a second RG8 texture for stream phase.
+    flow_bytes = overlay["width"] * overlay["height"] * 2
+    tex = p["texture_bytes"] + overlay["bytes"] + flow_bytes
+    tex += tile["scatter"]["mask"]["bytes"] if "scatter" in tile else 0
     return common.multi("LAY-05", scope, [
         ("overlay fetches", n, -1 if declared is None else declared, "=="),
-        ("overlay fetches in tile.json", b["overlay"]["tex_samples"], n, "=="),
+        ("coverage and flow fetches", overlay["tex_samples"] + 1, n, "=="),
         ("terrain + overlay fetches", p["terrain_tex_samples"] + n, budget["terrain_tex_samples_max"], "<="),
         ("texture bytes", tex, budget["texture_bytes_max"], "<=")],
-        "Make line 3 of layers_overlay.glsl, its fetches, and tile.json agree, within the profile's texture budget.")
+        "Keep the coverage and flow fetches within the profile's texture budget and declare them in layers_overlay.glsl.")
 
 
 @implements("LAY-06")

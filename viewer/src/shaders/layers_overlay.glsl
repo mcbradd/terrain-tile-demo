@@ -1,11 +1,14 @@
 #version 300 es
 precision highp float;
-// TEXTURE_SAMPLES: 1
+// TEXTURE_SAMPLES: 2
 // Map layer overlay (Deviation D-26). Not a full shader: viewer/src/layer_shader.js splices the lines after the
 // precision line into terrain.frag.glsl, before main(), and calls layerOverlay just before the output write.
 // One texel per tile cell, row 0 north: R streams, G synthetic route, B roads, A signed trail/rail coverage.
 
 uniform sampler2D u_layers;
+uniform sampler2D u_streamFlow;
+uniform vec2 u_streamClock;
+uniform float u_animateStreams;
 uniform vec3 u_streamColor;
 uniform vec3 u_routeColor;
 uniform vec3 u_roadColor;
@@ -20,7 +23,8 @@ uniform float u_introTravel;
 vec3 layerOverlay(vec3 col, vec3 tl) {
   vec3 ng = normalize(cross(dFdx(tl), dFdy(tl)));
   if (abs(ng.y) < 0.02) return col;   // skirts and plinth stay plain
-  vec4 m = texture(u_layers, clamp(tl.xz / u_extent, 0.0, 1.0));
+  vec2 uv = clamp(tl.xz / u_extent, 0.0, 1.0);
+  vec4 m = texture(u_layers, uv);
   if (u_showTravel > 0.5) {
     float trailRail = m.a * 255.0 - 128.0;
     float trail = max(0.0, trailRail / 127.0);
@@ -30,5 +34,11 @@ vec3 layerOverlay(vec3 col, vec3 tl) {
     col = mix(col, u_railColor, u_introTravel * 0.95 * rail);
   }
   col = mix(col, u_routeColor, 0.55 * m.g * u_showRoute * u_introStreams);
-  return mix(col, u_streamColor, 0.9 * m.r * u_showStreams * u_introStreams);
+  vec3 water = u_streamColor;
+  if (u_animateStreams > 0.5 && m.r > 0.0) {
+    vec2 phase = (texture(u_streamFlow, uv).rg * 255.0 - 128.0) / 127.0;
+    float crest = dot(phase, u_streamClock) / max(m.r, 0.001);
+    water = mix(water, vec3(0.56, 0.86, 1.0), 0.72 * smoothstep(0.35, 0.95, crest));
+  }
+  return mix(col, water, 0.9 * m.r * u_showStreams * u_introStreams);
 }
