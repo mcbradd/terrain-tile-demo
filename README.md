@@ -32,7 +32,7 @@ Open **Evidence**, then **Asset revision history** and **Perforce workflow**. Lo
 
 ## What I would bring to an XR content team
 
-On **Tetris Beat**, I brought a distributed technical art team around one stage format and a reusable effects toolkit. The team rebuilt the first three levels in five days and shipped on schedule. I also led creative direction and production on [Go Ape Ship!](https://store.steampowered.com/app/4037180/) from concept through launch.
+On [**Tetris Beat**](https://bradd.artstation.com/resume), I brought a distributed technical art team around one stage format and a reusable effects toolkit. The team rebuilt the first three levels in five days and shipped on schedule. I also led creative direction and production on [Go Ape Ship!](https://store.steampowered.com/app/4037180/) from concept through launch.
 
 I designed the pipeline, art direction, interaction, budgets, and acceptance criteria around a shared build review. I would ask art to judge readability at briefing size, engineering to check the measured cost, and production to make the release call with both results in hand. See how I would [assign ownership at each gate](docs/TEAM_PRACTICE.md).
 
