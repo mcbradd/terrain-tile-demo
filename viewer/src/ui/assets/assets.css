@@ -27,6 +27,7 @@
 .wb-studio-controls > .wb-studio-lighting,
 .wb-studio-controls > [role='status'],
 .wb-studio-controls > .wb-tool-group { grid-column: 1 / -1; }
+.wb-studio-rotation { inline-size: 11rem; max-inline-size: 100%; }
 .wb-studio-tabs { display: flex; gap: 4px; margin-block-end: 12px; }
 .wb-studio-tabs > [aria-selected='true'] { background: var(--wb-raised); border-color: var(--wb-accent); color: var(--wb-accent); }
 .wb-studio-evidence { min-inline-size: 0; display: grid; gap: 12px; overflow-wrap: anywhere; }
