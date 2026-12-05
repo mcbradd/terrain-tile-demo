@@ -40,8 +40,8 @@ try {
   await page.getByRole('button',{name:'Scene',exact:true}).click();
   await page.getByRole('button',{name:'Guide',exact:true}).click();
   await page.getByRole('button',{name:'3-minute workflow'}).click();
-  await page.getByRole('button',{name:'Pause',exact:true}).click();
   const guide = page.locator('#wb-guide-panel');
+  await guide.getByRole('button',{name:'Pause',exact:true}).click();
   for(let i=0;i<4;i++) await guide.getByRole('button',{name:'Next',exact:true}).click();
   await guide.getByRole('button',{name:'Asset revision history',exact:true}).click();
   await page.locator('#asset-revision-history li').first().waitFor();

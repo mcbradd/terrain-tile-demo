@@ -34,40 +34,6 @@
       },
       "source_sha256": "ff9c8c874867837dca7de990f691d3c61b57623b2813a9f9ed6fafc8870e8020"
     },
-    "ent_generator_portable_a": {
-      "boundary_edges_by_lod": [
-        8856,
-        2336,
-        750
-      ],
-      "many_face_edges_by_lod": [
-        0,
-        0,
-        0
-      ],
-      "rule": {
-        "reason": "Open display surfaces and atlas seams make the closed-manifold global winding check inapplicable.",
-        "status": "SKIP"
-      },
-      "source_sha256": "e401f3c82f386e492ab3ad6c2b04ade14170761e91b4f07e8952ccf0a69bf879"
-    },
-    "ent_mast_comms_a": {
-      "boundary_edges_by_lod": [
-        4364,
-        2326,
-        788
-      ],
-      "many_face_edges_by_lod": [
-        0,
-        0,
-        0
-      ],
-      "rule": {
-        "reason": "Open display surfaces and atlas seams make the closed-manifold global winding check inapplicable.",
-        "status": "SKIP"
-      },
-      "source_sha256": "d407f00d787e086beb25728f0e9a7da870c23dbf10f0c66d635a9ed966b6d12c"
-    },
     "ent_scan_avocado_a": {
       "boundary_edges_by_lod": [
         113,
@@ -84,57 +50,6 @@
         "status": "SKIP"
       },
       "source_sha256": "019a793a26e1ebd199fb740ce22e6dc75b4f95260d12be5daf3e5b994fa69796"
-    },
-    "ent_tank_water_a": {
-      "boundary_edges_by_lod": [
-        3144,
-        1616,
-        647
-      ],
-      "many_face_edges_by_lod": [
-        0,
-        0,
-        0
-      ],
-      "rule": {
-        "reason": "Open display surfaces and atlas seams make the closed-manifold global winding check inapplicable.",
-        "status": "SKIP"
-      },
-      "source_sha256": "778e045125c792868edd0b2e7b46be3eb27d69328baa8196515680123250bb74"
-    },
-    "ent_uas_quad_a": {
-      "boundary_edges_by_lod": [
-        5268,
-        2383,
-        740
-      ],
-      "many_face_edges_by_lod": [
-        0,
-        0,
-        0
-      ],
-      "rule": {
-        "reason": "Open display surfaces and atlas seams make the closed-manifold global winding check inapplicable.",
-        "status": "SKIP"
-      },
-      "source_sha256": "3cebfab497e8867ed61442e83092207a1b518155c4da0805f5310eb392f99d5c"
-    },
-    "ent_vehicle_wheeled_a": {
-      "boundary_edges_by_lod": [
-        8612,
-        2626,
-        774
-      ],
-      "many_face_edges_by_lod": [
-        0,
-        0,
-        0
-      ],
-      "rule": {
-        "reason": "Open display surfaces and atlas seams make the closed-manifold global winding check inapplicable.",
-        "status": "SKIP"
-      },
-      "source_sha256": "8b0bf580993a46f54f27c3c1b5a639ff575b80b1adaab635680396047bec7880"
     }
   },
   "schema": 1

@@ -51,8 +51,18 @@ async function panel(page) {
   await shown(page.getByRole('complementary',{name:'Features'}));
 }
 
+async function sceneItems(page, touch = false) {
+  const items = page.locator('.wb-scene-items');
+  if (await items.getAttribute('open') === null) {
+    const summary = items.locator('summary').first();
+    if (touch) await summary.tap();
+    else await summary.press('Enter');
+  }
+}
+
 async function pick(page) {
   await panel(page);
+  await sceneItems(page);
   await page.getByRole('list',{name:'Selectable features'}).getByRole('button').first().click();
   const state = await app(page);
   assert.ok(state.selectedItem);
@@ -69,7 +79,7 @@ async function readRecords(location) {
 async function workflowChapter(page,index,title) {
   await button(page,'Guide').press('Enter');
   await button(page,'3-minute workflow').press('Enter');
-  await button(page,'Pause').press('Enter');
+  await page.locator('#wb-guide-panel').getByRole('button',{name:'Pause',exact:true}).press('Enter');
   for (let i = 0; i < index; i += 1) await button(page,'Next').press('Enter');
   await shown(page.getByRole('heading',{name:title,exact:true}));
 }
@@ -458,7 +468,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
       const camera = await pose(page);
       await button(page,'Guide').click();
       await button(page,'30-second overview').click();
-      await button(page,'Pause').click();
+      await page.locator('#wb-guide-panel').getByRole('button',{name:'Pause',exact:true}).click();
       await button(page,'Next').click();
       await button(page,'Open portable generator').click();
       await shown(page.getByRole('tab',{name:'Material'}));
@@ -564,6 +574,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
       await layer(page,'Grid').focus();
       await page.keyboard.press('Space');
       assert.equal((await app(page)).overlays.grid,false);
+      await sceneItems(page);
       const first = page.getByRole('list',{name:'Selectable features'}).getByRole('button').first();
       await first.focus();
       await page.keyboard.press('Enter');
@@ -607,6 +618,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
         await button(touch,'Features').tap();
         await layer(touch,'Grid').tap();
         assert.equal((await app(touch)).overlays.grid,false);
+        await sceneItems(touch, true);
         await touch.getByRole('list',{name:'Selectable features'}).getByRole('button').first().tap();
         const selected = (await app(touch)).selectedItem;
         assert.ok(selected);
@@ -785,6 +797,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
         assert.notEqual(after.selectedItem.details.coordinates,item.details.coordinates);
       } else {
         await shown(page.getByText('Selection unavailable in this context',{exact:true}));
+        await sceneItems(page);
         await shown(page.getByRole('list',{name:'Selectable features'}));
         assert.equal(await page.locator('.wb-selection img').count(),0);
       }

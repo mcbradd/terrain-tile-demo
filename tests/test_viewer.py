@@ -21,6 +21,7 @@ TERRAIN_UNIFORMS = {
     "u_alphaGrid", "u_interval", "u_indexEvery", "u_wMinor", "u_wIndex", "u_wGrid", "u_chunkLod",
     "u_debugLod",
     "u_slopeClasses",  # P1.5 slope-class overlay toggle (Deviation D-21)
+    "u_radarAngle", "u_radarEnabled", "u_radarDirection",  # Signed radar sweep overlay.
 }
 CAMERA_UNIFORMS = {"projectionMatrix", "modelViewMatrix"}
 

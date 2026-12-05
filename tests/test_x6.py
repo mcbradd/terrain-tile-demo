@@ -39,7 +39,8 @@ def test_entity_count_in_text_matches_the_assets():
     assert scene + scans == len(records)
     assert f"{WORDS[len(records)].capitalize()} Tripo-generated PBR assets" in read("README.md")
     assert "inspection-only scan reference" in read("README.md")
-    assert f"{WORDS[scene]} field equipment meshes" in read("docs/PROVENANCE.md")
+    assert (f"{WORDS[scene].capitalize()} are field props and {WORDS[scans]} is an inspection-only scan reference."
+            in read("README.md"))
     assert f"{WORDS[len(records)]} entities" in read("docs/VERIFICATION_GUIDE.md")
 
 

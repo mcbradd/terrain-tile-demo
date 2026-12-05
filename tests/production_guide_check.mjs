@@ -12,7 +12,13 @@ try {
   page.on('request',request => requests.push(request.url()));
   page.on('pageerror',error => errors.push(error.message));
   await page.goto(base.href);
-  await page.waitForFunction(() => window.tilepipe?.frameSurface?.coverage === 'settled');
+  // Renderer coverage can settle before the workbench accepts its surface and canonicalizes the URL.
+  await page.waitForFunction(() => {
+    const state = window.tilepipe?.workbench?.getState();
+    const params = new URL(location.href).searchParams;
+    return state?.contextRequest.status === 'ready' && state.renderedContext?.coverage === 'settled' &&
+      params.get('aoi') === state.aoi && params.get('profile') === state.contentProfile;
+  });
   const snapshot = await page.evaluate(() => ({camera:window.tilepipe.camera.position.toArray(),
     route:location.href,state:window.tilepipe.workbench.getState()}));
   const entry = page.getByRole('button',{name:'Guide',exact:true});
