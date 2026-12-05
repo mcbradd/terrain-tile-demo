@@ -14,8 +14,12 @@ import compositeFrag from './shaders/composite.frag.glsl';
 import lineFrag from './shaders/line.frag.glsl';
 import overdrawCountFrag from './shaders/overdraw_count.frag.glsl';
 import overdrawHeatFrag from './shaders/overdraw_heat.frag.glsl';
-import { createScatter } from './scatter.js';
-import { createLayers } from './layers.js';
+import { createScatter, surfaceFrag } from './scatter.js';
+import { coverageSize, createLayers } from './layers.js';
+import { createMapContext } from './map_context.js';
+import { composeImageryFrag } from './map_shader.js';
+import { decodeTravel, rasterizeTravel } from './travel_render.js';
+import { createTravelLabels } from './travel_labels.js';
 import { createRadar } from './radar.js';
 import { createEntityLighting, disposeEntityMaterial, loadPbrEntity } from './entity_materials.js';
 import { mountProductionWorkbench } from './ui/production.js';
@@ -113,9 +117,9 @@ function showProgress() {
 }
 
 // Fetch with byte counting for the progress bar (13.2 step 7).
-async function fetchBytes(url, {signal, track = legacyMode} = {}) {
+async function fetchBytes(url, {signal, track = legacyMode, sameOrigin = false} = {}) {
   let res;
-  try { res = await fetch(new URL(url,projectBase),{signal}); }
+  try { res = await fetch(new URL(url,projectBase),sameOrigin ? {signal,mode:'same-origin',redirect:'error'} : {signal}); }
   catch (error) {
     if (!signal?.aborted && error instanceof TypeError) error.retryable = true;
     throw error;
@@ -390,9 +394,23 @@ let overdrawFrames = 0;
 const scatter = createScatter({ U, rawMaterial, entityMaterial, srgbHexToLinear });
 tableSpace.add(scatter.group);
 // D-26: map layers (streams, synthetic track), fetched on first use. The marker height reads the HUD's CPU height copy.
-const layers = createLayers({ U, rawMaterial, srgbHexToLinear, terrainVert, terrainFrag,
+const layers = createLayers({ rawMaterial, srgbHexToLinear, terrainVert,
   heightAt: (x, z) => viewer.hud.heightAt(viewer.cpu.height, viewer.tile, x, z) });
 tableSpace.add(layers.group);
+const imageryFrag = composeImageryFrag(terrainFrag);
+const mapContextObservers = new Set();
+let travelLabels;
+const mapContext = createMapContext(loadMapLayer,snapshot => {
+  if (snapshot.travel.status !== 'ready') travelLabels?.draw({});
+  if (viewer.tile) applyUniformsFromLook();
+  for (const listener of mapContextObservers) listener(snapshot);
+});
+
+function observeMapContext(listener) {
+  mapContextObservers.add(listener);
+  listener(mapContext.snapshot());
+  return () => mapContextObservers.delete(listener);
+}
 
 function entityMaterial(hex, extra = {}) {
   return rawMaterial(entityVert, entityFrag, {
@@ -460,8 +478,12 @@ function applyUniformsFromLook() {
   U.u_debugLod.value = viewer.debug === 'lod' || viewer.debug === 'both' ? 0.5 : 0; // 'both' is for the tour (13.7)
   U.u_slopeClasses.value = viewer.toggles.slope ? 1 : 0;
   wireGroup.visible = viewer.debug === 'wireframe' || viewer.debug === 'both';
-  scatter.apply(viewer.toggles, terrainGroup, terrainMat);
-  layers.apply(viewer.toggles,terrainGroup,scatter.classMaterial);
+  const imagery = mapContext.resource('imagery');
+  const travel = mapContext.resource('travel');
+  const base = imagery?.material ?? terrainMat;
+  const classes = viewer.toggles.classes && scatter.classMaterial;
+  scatter.apply(viewer.toggles,terrainGroup,base);
+  layers.apply(viewer.toggles,terrainGroup,classes || base,classes ? surfaceFrag : imagery ? imageryFrag : terrainFrag,travel?.mask);
 }
 
 export function setLook(name) {
@@ -472,6 +494,7 @@ export function setLook(name) {
 
 export function setToggles(t) {
   Object.assign(viewer.toggles, t);
+  mapContext.update({imagery:viewer.toggles.imagery,travel:viewer.toggles.travel});
   applyUniformsFromLook();
   const tile = viewer.tile;
   if (viewer.toggles.scatter || viewer.toggles.classes) {
@@ -833,10 +856,11 @@ function announceFrame(timestampMs,cpuStart,mode) {
     context:{aoi:tile.tile_id,profile,generation:committedSurface?.generation ?? null,coverage:viewer.coverage ?? null},
     scene:{...viewer.sceneInfo},whole:{triangles:r.info.render.triangles,calls:r.info.render.calls},
     entities:viewer.entitySubmissions.map(record => ({...record})),
-    effective:{debug:viewer.debug,baseMap:toggles.classes && scatter.loaded ? 'surface' : toggles.slope ? 'slope' : 'terrain',
+    effective:{debug:viewer.debug,baseMap:mapContext.resource('imagery') ? 'imagery' :
+      toggles.classes && scatter.loaded ? 'surface' : toggles.slope ? 'slope' : 'terrain',
       overlays:{contours:toggles.contours, grid:toggles.grid, entities:toggles.entities,
         streams:toggles.layers && layers.loaded,scatter:toggles.scatter && scatter.loaded,
-        state:viewer.stateSubmissionFrame === viewer.frameId},
+        state:viewer.stateSubmissionFrame === viewer.frameId,...(mapContext.resource('travel') ? {travel:true} : {})},
       display:display?.recipe?.id ?? viewer.look,
       actualSessionBlend:display?.source === 'runtime' ? display.treatment.blend : null},
     drawingBuffer:{width,height,dpr:r.getPixelRatio()},
@@ -903,6 +927,7 @@ function frame(timestampMs,xrFrame) {
   viewer.entitySubmissions = [];
   const cam = viewer.camera;
   if (r.xr.isPresenting) {
+    travelLabels?.hide();
     if (xrFrame && viewer.immersive) renderImmersive(r,cam,xrFrame,timestampMs,cpuStart);
     return;
   }
@@ -920,6 +945,7 @@ function frame(timestampMs,xrFrame) {
     !document.hidden && (legacyMode || !viewer.workbench || viewer.workbench.isSceneVisible()) && viewer.debug !== 'overdraw', viewer.radarSpeed ?? 1);
   if (!legacyMode && viewer.workbench && !viewer.workbench.isSceneVisible() &&
       viewer.activeSurfaceId === viewer.frameSurface?.id && !frameObservers.size && !viewer.resourceCapture) {
+    travelLabels?.hide();
     reportSceneEvidence();
     return;
   }
@@ -928,6 +954,7 @@ function frame(timestampMs,xrFrame) {
   updateStems();
   layers.tick(performance.now()); // D-26 track replay
   if (viewer.debug === 'overdraw') {
+    travelLabels?.hide();
     overdrawFrame();
     announceFrame(timestampMs,cpuStart,'overdraw');
     if (viewer.onFrame) viewer.onFrame();
@@ -960,6 +987,10 @@ function frame(timestampMs,xrFrame) {
   }
   announceFrame(timestampMs,cpuStart,'scene');
   viewer.workbench?.positionSelection(timestampMs);
+  const routes = mapContext.resource('travel')?.features;
+  if (routes) travelLabels?.draw({routes,camera:cam,terrain:terrainGroup.matrixWorld,heightGrid:viewer.cpu.height,
+    extent:viewer.tile.extent_m,scale:viewer.tile.table.scale,
+    viewport:viewer.debug === 'none' && !document.hidden ? viewer.workbench?.getMapLabelViewport?.() : null});
   if (viewer.onFrame) viewer.onFrame();
   reportSceneEvidence();
 }
@@ -1212,6 +1243,38 @@ async function matchedBytes(root, descriptor, options) {
   return bytes;
 }
 
+async function loadMapLayer(kind,tile,descriptor,signal) {
+  const root = `data/${tile.tile_id}/`;
+  const bytes = await matchedBytes(root,{...descriptor,file:descriptor.url},{signal,track:false,sameOrigin:true});
+  signal.throwIfAborted();
+  if (kind === 'travel') {
+    const features = decodeTravel(bytes,tile.extent_m,descriptor.counts);
+    const mask = features.length ? rasterizeTravel(features,coverageSize(tile),tile.extent_m) : null;
+    return {features,mask};
+  }
+
+  const bitmap = await createImageBitmap(new Blob([bytes],{type:'image/jpeg'}),{
+    imageOrientation:'none',premultiplyAlpha:'none',colorSpaceConversion:'none',
+  });
+  if (signal.aborted || bitmap.width !== descriptor.width || bitmap.height !== descriptor.height ||
+      bitmap.width > viewer.renderer.capabilities.maxTextureSize) {
+    bitmap.close();
+    signal.throwIfAborted();
+    throw new Error('Photograph dimensions do not match this terrain.');
+  }
+  const texture = new THREE.Texture(bitmap);
+  Object.assign(texture,{colorSpace:THREE.SRGBColorSpace,flipY:false,generateMipmaps:false,
+    minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,needsUpdate:true});
+  const material = rawMaterial(terrainVert,imageryFrag,{...U,u_imagery:{value:texture}},
+    {xrOutput:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  return {material,dispose() {
+    layers.removeVariant(material);
+    material.dispose();
+    texture.dispose();
+    bitmap.close();
+  }};
+}
+
 function dissolveInstances(all) {
   for (const mesh of new Set(all.map(item => item.mesh))) {
     mesh.geometry.dispose();
@@ -1257,7 +1320,7 @@ function disposeStagedScene(staged) {
   dissolveInstances(staged.entities);
 }
 
-function attachWorkbenchScene(tile, sceneDoc, name, prof, stage, coverage) {
+function attachWorkbenchScene(tile, sceneDoc, name, prof, stage, coverage, generation, signal) {
   const oldTile = viewer.tile;
   const oldHeight = U.u_height.value;
   const oldNao = U.u_nao.value;
@@ -1276,6 +1339,7 @@ function attachWorkbenchScene(tile, sceneDoc, name, prof, stage, coverage) {
   U.u_gridOffset.value.set(tile.origin.E0 % 1000, tile.origin.N_top % 1000);
   scatter.setTile(tile);
   layers.setTile(tile);
+  mapContext.setContext(tile,generation,signal);
   installProfile(name, prof, stage.geometries, stage.entities);
   oldHeight?.dispose();
   oldNao?.dispose();
@@ -1333,8 +1397,9 @@ function finishResourceFrame(capture) {
   if (!capture) return;
   const {toggles} = viewer;
   viewer.resourceObservation = capture.endFrame(rendererResources(),{
-    encodedProfileBytes:viewer.encodedProfileBytes ?? viewer.tile.profiles[viewer.profile].web_payload_bytes,
-    terrainSamples:2 + Number(toggles.classes && Boolean(scatter.classMaterial)) + Number((toggles.layers || toggles.syntheticRoute) && layers.loaded),
+    encodedProfileBytes:(viewer.encodedProfileBytes ?? viewer.tile.profiles[viewer.profile].web_payload_bytes) +
+      mapContext.encodedBytes + layers.encodedBytes,
+    terrainSamples:2 + Number(Boolean(mapContext.resource('imagery') || toggles.classes && scatter.classMaterial)) + layers.samples,
   });
 }
 
@@ -1378,7 +1443,9 @@ function describeContext(tile,aoi,activeSurfaceId,coverage,{generation,transfers
   const bytes = value => value.toLocaleString('en-US') + ' B';
   return {
     layers:{streams:tile.layers ? {state:'available'} : {state:'unavailable', reason:'Stream data unavailable for this place'},
-      scatter:tile.scatter ? {state:'available'} : {state:'unavailable', reason:'Scatter data unavailable for this place'}},
+      scatter:tile.scatter ? {state:'available'} : {state:'unavailable', reason:'Scatter data unavailable for this place'},
+      imagery:{state:tile.map_context?.imagery ? 'available' : 'unavailable'},
+      travel:{state:tile.map_context?.travel ? 'available' : 'unavailable'}},
     provenance:{sourceDate:tile.source?.acquisition_utc?.slice(0,10),retrieved:tile.source?.retrieved_utc?.slice(0,10),
       product:tile.source?.product,horizontalCrs:tile.crs?.epsg ? 'EPSG:' + tile.crs.epsg : 'UTM',
       horizontalUnits:'Metres',verticalDatum:tile.crs.vertical_datum,verticalUnits:'Metres',cellSpacing:tile.cell_m + ' m',
@@ -1590,6 +1657,7 @@ function setBenchmarkHero(id) {
 
 async function loadWorkbenchContext(request, {signal,publish}) {
   const {aoi,contentProfile} = request;
+  if (viewer.tile?.tile_id !== aoi) mapContext.setContext(null,request.generation,signal);
   const root = `data/${aoi}/`;
   const transfers = observeTerrainTransfers(new URL(root,projectBase),signal);
   const options = {signal,track:false};
@@ -1614,7 +1682,7 @@ async function loadWorkbenchContext(request, {signal,publish}) {
     const overview = {...prof,selection:Object.fromEntries(chunks.map(row => [row.id,row.k]))};
     const stage = await stageScene({tile,sceneDoc,prof:overview,aoi,batches:startup.batches,textures:startup.textures,
       includeEntities:false},signal);
-    attachWorkbenchScene(tile,sceneDoc,contentProfile,overview,stage,'refining');
+    attachWorkbenchScene(tile,sceneDoc,contentProfile,overview,stage,'refining',request.generation,signal);
     viewer.activeSurfaceId = activeSurfaceId;
     viewer.committedSurface = record;
     coarse = {activeSurfaceId,items:[],assetsBytes:startup.assets_bytes,nominalPixels:startup.projected_nominal_px?.[contentProfile]};
@@ -1655,7 +1723,7 @@ async function loadWorkbenchContext(request, {signal,publish}) {
         stage.geometries = chunks.geometries;
         stage.encodedBytes += selected.reduce((size,item) => size + item.bytes,0);
         encoded = selected.reduce((size,item) => size + item.bytes,0) + tile.textures.reduce((size,item) => size+item.bytes,0);
-        attachWorkbenchScene(tile,sceneDoc,contentProfile,prof,stage,'settled');
+        attachWorkbenchScene(tile,sceneDoc,contentProfile,prof,stage,'settled',request.generation,signal);
         viewer.activeSurfaceId = record.active_surface_id;
         viewer.committedSurface = record;
       } else {
@@ -1663,7 +1731,7 @@ async function loadWorkbenchContext(request, {signal,publish}) {
         const activeSurfaceId = await payloadDigest(JSON.stringify([aoi,contentProfile,request.generation,
           batches.map(row => row.sha256),tile.textures.map(row => row.sha256)]));
         stage = await stageScene({tile,sceneDoc,prof,aoi,batches,textures:tile.textures,includeEntities:true},signal);
-        attachWorkbenchScene(tile,sceneDoc,contentProfile,prof,stage,'settled');
+        attachWorkbenchScene(tile,sceneDoc,contentProfile,prof,stage,'settled',request.generation,signal);
         viewer.activeSurfaceId = activeSurfaceId;
         viewer.committedSurface = null;
       }
@@ -1807,7 +1875,8 @@ function updateWorkbenchScene({baseMap,overlays,radarSpeed = 1,selectedItem,rend
       (selected.entry.z - half) / scale);
   }
   setToggles({contours:overlays.contours,grid:overlays.grid,entities:overlays.entities,scatter:overlays.scatter,
-    layers:overlays.streams,syntheticRoute:Boolean(overlays.state && currentReplay?.synthetic),slope:baseMap === 'slope',classes:baseMap === 'surface',state:overlays.state,radar:overlays.radar});
+    layers:overlays.streams,syntheticRoute:Boolean(overlays.state && currentReplay?.synthetic),slope:baseMap === 'slope',
+    classes:baseMap === 'surface',imagery:baseMap === 'imagery',travel:Boolean(overlays.travel),state:overlays.state,radar:overlays.radar});
   placeReplayMarker();
 }
 
@@ -1967,6 +2036,7 @@ async function boot() {
     startupMessage('Loading terrain workbench…');
     const [opaque, additive] = await Promise.all([fetchJson('look/opaque.json'), fetchJson('look/additive.json')]);
     Object.assign(viewer, {looks:{opaque, additive}, look:'opaque'});
+    travelLabels = createTravelLabels(canvas,(x,z) => viewer.hud.heightAt(viewer.cpu.height,viewer.tile,x,z));
     renderer.setAnimationLoop(frame);
     const camera = createTerrainView({viewer, canvas, resetView, defaultView:DEFAULT_VIEW});
     viewer.workbench = mountProductionWorkbench({
@@ -1976,6 +2046,7 @@ async function boot() {
       cancelFit:camera.cancelFit, dispose:camera.dispose,
       projectSelection:projectWorkbenchSelection,retryChunk:retryWorkbenchChunk,
       setDisplay:applyDisplayTreatment,updateReplay:updateWorkbenchReplay,attachXr:attachWorkbenchXr,
+      getMapContext:mapContext.snapshot,observeMapContext,
       loadAnalysis:loadWorkbenchAnalysis,getStation:workbenchStation,observeEvidence:observeSceneEvidence,runBenchmark:options=>captureVisitorBenchmark(viewer,options),
     });
     document.getElementById('startup')?.setAttribute('hidden','');
@@ -1986,6 +2057,8 @@ async function boot() {
       detachRecovery();
       renderer.setAnimationLoop(null);
       viewer.workbench.destroy();
+      mapContext.setContext(null);
+      layers.setTile(null);
       viewer.controls.dispose();
       chunkScheduler.close();
       renderer.dispose();

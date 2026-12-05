@@ -13,13 +13,14 @@ test('workbench streams and synthetic route have independent visibility and no l
   const page=await fixture(t);
   const result=await page.evaluate(async()=>{
     window.fetch=async url=>({ok:true,arrayBuffer:async()=>url.endsWith('track')?new Float32Array([0,2,2,10,8,8]).buffer:new Uint16Array([1,1,10,10,65535,65535]).buffer});
-    const layers=Fixture.createLayers({U:{},rawMaterial:(v,f,uniforms)=>({uniforms,dispose(){}}),srgbHexToLinear:()=>[1,1,1],terrainVert:'',terrainFrag:Fixture.terrainFrag,heightAt:()=>0});
+    const layers=Fixture.createLayers({rawMaterial:(v,f,uniforms)=>({uniforms,dispose(){}}),srgbHexToLinear:()=>[1,1,1],terrainVert:'',heightAt:()=>0});
     layers.setTile({tile_id:'test',extent_m:10,layers:{streams:{file:'streams'},track:{file:'track',points:2},overlay:{width:8,format:'RG8_UNORM'}}});
     await layers.ensure();
     const terrain={children:[{}]};
-    layers.apply({layers:true,syntheticRoute:false},terrain);
+    const base = {uniforms:{}};
+    layers.apply({layers:true,syntheticRoute:false},terrain,base,Fixture.terrainFrag);
     const streams={marker:layers.group.children[0].visible,streams:terrain.children[0].material.uniforms.u_showStreams?.value,route:terrain.children[0].material.uniforms.u_showRoute?.value};
-    layers.apply({layers:false,syntheticRoute:true},terrain);
+    layers.apply({layers:false,syntheticRoute:true},terrain,base,Fixture.terrainFrag);
     const route={streams:terrain.children[0].material.uniforms.u_showStreams?.value,route:terrain.children[0].material.uniforms.u_showRoute?.value};
     return {streams,route};
   });

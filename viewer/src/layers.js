@@ -9,7 +9,7 @@ import overlayGlsl from './shaders/layers_overlay.glsl';
 import markerVert from './shaders/marker.vert.glsl';
 import markerFrag from './shaders/marker.frag.glsl';
 import { composeLayerFrag } from './layer_shader.js';
-import { surfaceFrag } from './scatter.js';
+import { combineCoverage, TRAVEL_COLORS } from './travel_render.js';
 
 const BREAK = 65535; // ends a polyline in layer_streams.u16.bin
 const Q_MAX = 65534; // uint16 quantization of TL meters over the extent
@@ -19,6 +19,11 @@ const MARKER_SRGB = '#FF7A1A';
 const MARKER_PX = 14; // marker diameter in drawing-buffer pixels
 const MARKER_LIFT_M = 0.002; // above the surface, on the table
 const REPLAY_RATE = 60; // track seconds per wall-clock second
+const DEFAULT_COVERAGE_SIZE = 1024;
+
+export function coverageSize(tile) {
+  return tile.layers?.overlay.width ?? DEFAULT_COVERAGE_SIZE;
+}
 
 async function getBuffer(url, signal) {
   const res = await fetch(url, {signal});
@@ -72,38 +77,61 @@ export function trackAt(rows, t) {
     z: rows[3 * lo + 2] + a * (rows[3 * hi + 2] - rows[3 * lo + 2]) };
 }
 
-// deps: { U, rawMaterial, srgbHexToLinear, terrainVert, terrainFrag, heightAt } from main.js
+// deps: { rawMaterial, srgbHexToLinear, terrainVert, heightAt } from main.js
 export function createLayers(deps) {
   const group = new THREE.Group();
   group.name = 'layers';
   group.visible = false;
-  const state = { tile: null, loading: null, mat: null, classOverlay:null, classSource:null, marker: null, rows: null, t: 0, playing: true,
+  const state = { tile:null, loading:null, pixels:null, marker:null, rows:null, t:0, playing:true,
     last:null, place:null, controller:new AbortController() };
+  const variants = new Map();
+  let residentStreams = null;
+  let residentTravel = null;
+  const lin = hex => new THREE.Vector3(...deps.srgbHexToLinear(hex));
+  const uniforms = {
+    u_layers:{value:null}, u_streamColor:{value:lin(STREAM_SRGB)}, u_routeColor:{value:lin(ROUTE_SRGB)},
+    u_roadColor:{value:lin(TRAVEL_COLORS.road)}, u_trailColor:{value:lin(TRAVEL_COLORS.trail)},
+    u_railColor:{value:lin(TRAVEL_COLORS.rail)}, u_showStreams:{value:0}, u_showRoute:{value:0}, u_showTravel:{value:0},
+  };
+
+  function syncTexture(streams,travel) {
+    if (residentStreams === streams && residentTravel === travel) return;
+    uniforms.u_layers.value?.dispose();
+    residentStreams = streams;
+    residentTravel = travel;
+    uniforms.u_layers.value = null;
+    if (!streams && !travel) return;
+    const size = coverageSize(state.tile);
+    const pixels = travel ? combineCoverage(size,streams,travel) : streams;
+    const format = pixels.length === size * size * 2 ? THREE.RGFormat : THREE.RGBAFormat;
+    const texture = new THREE.DataTexture(pixels,size,size,format,THREE.UnsignedByteType);
+    Object.assign(texture,{colorSpace:THREE.NoColorSpace,flipY:false,generateMipmaps:false,
+      minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,needsUpdate:true});
+    uniforms.u_layers.value = texture;
+  }
+
+  function removeVariant(baseMaterial) {
+    variants.get(baseMaterial)?.dispose();
+    variants.delete(baseMaterial);
+  }
 
   async function load(tile, signal) {
     const L = tile.layers;
     const base = `data/${tile.tile_id}/`;
     const [sb, tb] = await Promise.all([getBuffer(base + L.streams.file,signal),getBuffer(base + L.track.file,signal)]);
     signal.throwIfAborted();
-    const n = L.overlay.width;
+    const n = coverageSize(tile);
     const extent = tile.extent_m;
     // The shader only reads the stream and route channels. Keep RGBA for older tile manifests.
     const packed = L.overlay.format === 'RG8_UNORM';
     const channels = packed ? 2 : 4;
     const px = new Uint8Array(n * n * channels);
     for (const line of decodeStreams(new Uint16Array(sb), extent)) rasterize(px, n, extent, line, 0, channels);
-    state.rows = new Float32Array(tb);
-    if (state.rows.length !== 3 * L.track.points) throw new Error(`${L.track.file}: ${state.rows.length} floats`);
+    const rows = new Float32Array(tb);
+    if (rows.length !== 3 * L.track.points) throw new Error(`${L.track.file}: ${rows.length} floats`);
     const route = [];
-    for (let i = 0; i < state.rows.length; i += 3) route.push([state.rows[i + 1], state.rows[i + 2]]);
+    for (let i = 0; i < rows.length; i += 3) route.push([rows[i + 1], rows[i + 2]]);
     rasterize(px, n, extent, route, 1, channels);
-    const tex = new THREE.DataTexture(px, n, n, packed ? THREE.RGFormat : THREE.RGBAFormat, THREE.UnsignedByteType);
-    Object.assign(tex, { colorSpace: THREE.NoColorSpace, flipY: false, generateMipmaps: false,
-      minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true });
-    const lin = (hex) => new THREE.Vector3(...deps.srgbHexToLinear(hex));
-    state.mat = deps.rawMaterial(deps.terrainVert, composeLayerFrag(deps.terrainFrag, overlayGlsl), {
-      ...deps.U, u_layers: { value: tex }, u_streamColor: { value: lin(STREAM_SRGB) },
-      u_routeColor: { value: lin(ROUTE_SRGB) }, u_showStreams:{value:1}, u_showRoute:{value:1} }, {xrOutput:true});
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
     state.marker = new THREE.Points(geom, deps.rawMaterial(markerVert,markerFrag,{
@@ -111,7 +139,7 @@ export function createLayers(deps) {
     state.marker.name = 'track_marker';
     state.marker.frustumCulled = false;
     group.add(state.marker);
-    state.t = state.rows[0];
+    Object.assign(state,{rows,pixels:px,t:rows[0]});
   }
 
   function position() {
@@ -126,6 +154,12 @@ export function createLayers(deps) {
   return {
     group,
     get loaded() { return Boolean(state.marker); },
+    get samples() { return Number(Boolean(uniforms.u_layers.value)); },
+    get encodedBytes() {
+      const L = state.tile?.layers;
+      return residentStreams && L ? (L.streams.bytes ?? 0) + (L.track.bytes ?? 0) : 0;
+    },
+    removeVariant,
     setTile(tile) {
       if (state.tile?.tile_id === tile?.tile_id) { state.tile = tile; return; }
       state.controller.abort();
@@ -134,10 +168,9 @@ export function createLayers(deps) {
         state.marker.geometry.dispose();
         state.marker.material.dispose();
       }
-      state.mat?.uniforms.u_layers.value.dispose();
-      state.mat?.dispose();
-      state.classOverlay?.dispose();
-      Object.assign(state,{tile,loading:null,mat:null,classOverlay:null,classSource:null,marker:null,rows:null,t:0,playing:true,last:null,
+      syncTexture(null,null);
+      for (const material of variants.keys()) removeVariant(material);
+      Object.assign(state,{tile,loading:null,pixels:null,marker:null,rows:null,t:0,playing:true,last:null,
         place:null,now:null,controller:new AbortController()});
       group.visible = false;
     },
@@ -153,29 +186,24 @@ export function createLayers(deps) {
       }
       return state.loading;
     },
-    // Swap the terrain batches to the overlay material while the view is on (after any class view swap).
-    apply(toggles, terrainGroup, classMaterial) {
+    // Composite all enabled coverage in one terrain sample, using the same base material and lighting.
+    apply(toggles,terrainGroup,baseMaterial,baseFragment,travel) {
       const workbench = toggles.syntheticRoute !== undefined;
-      group.visible = Boolean(toggles.layers || toggles.syntheticRoute) && this.loaded;
+      const streams = Boolean(toggles.layers) && this.loaded;
+      const route = (workbench ? Boolean(toggles.syntheticRoute) : streams) && this.loaded;
+      group.visible = streams || route;
       if (state.marker) state.marker.visible = !workbench;
-      if (state.mat) {
-        state.mat.uniforms.u_showStreams.value = Number(Boolean(toggles.layers));
-        state.mat.uniforms.u_showRoute.value = Number(workbench ? Boolean(toggles.syntheticRoute) : Boolean(toggles.layers));
+      syncTexture(group.visible ? state.pixels : null,travel ?? null);
+      if (!uniforms.u_layers.value) return;
+      uniforms.u_showStreams.value = Number(streams);
+      uniforms.u_showRoute.value = Number(route);
+      uniforms.u_showTravel.value = Number(Boolean(travel));
+      if (!variants.has(baseMaterial)) {
+        variants.set(baseMaterial,deps.rawMaterial(deps.terrainVert,composeLayerFrag(baseFragment,overlayGlsl),{
+          ...baseMaterial.uniforms,...uniforms,
+        },{xrOutput:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
       }
-      if (!group.visible) return;
-      let material = state.mat;
-      if (toggles.classes && classMaterial) {
-        if (state.classSource !== classMaterial) {
-          state.classOverlay?.dispose();
-          const {u_layers,u_streamColor,u_routeColor,u_showStreams,u_showRoute} = state.mat.uniforms;
-          state.classOverlay = deps.rawMaterial(deps.terrainVert,composeLayerFrag(surfaceFrag,overlayGlsl),{
-            ...classMaterial.uniforms,u_layers,u_streamColor,u_routeColor,u_showStreams,u_showRoute,
-          },{xrOutput:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
-          state.classSource = classMaterial;
-        }
-        material = state.classOverlay;
-      }
-      for (const object of terrainGroup.children) object.material = material;
+      for (const object of terrainGroup.children) object.material = variants.get(baseMaterial);
     },
     place(tableY, S, half) {
       state.place = { tableY, S, half };
