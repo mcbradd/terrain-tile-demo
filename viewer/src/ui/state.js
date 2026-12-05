@@ -10,7 +10,7 @@ const COVERAGE_STATES = ['refining', 'settled', 'unavailable'];
 const FOCUS_TARGETS = ['route-heading', 'place-picker', 'profile-picker', 'item-list', 'inspector-heading',
   'scene-return', 'guide-entry', 'xr-entry'];
 const INPUTS = ['finePointer', 'coarsePointer', 'keyboard', 'touch', 'ray', 'hand'];
-const DEFAULT_OVERLAYS = Object.freeze({ contours: true, grid: true, entities: true, streams: false, scatter: false, state: false });
+const DEFAULT_OVERLAYS = Object.freeze({ contours: true, grid: true, entities: true, streams: false, scatter: false, state: false, radar: false });
 
 function makeInputs(capabilities) {
   return Object.fromEntries(INPUTS.map((key) => [key, capabilities?.[key] === true]));
