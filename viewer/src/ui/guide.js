@@ -12,6 +12,14 @@ const chapters = (entries, durations) => Object.freeze(entries.map(([name,detail
   Object.freeze({name,detail,action,durationMs:durations[i]*1000})));
 
 export const GUIDE_TRACKS = Object.freeze({
+  carl:chapters([
+    ['Context · A landscape with a limit','Welcome! I started with real USGS elevation and a question: how much terrain detail could I keep on a smaller device? Open the source record to see where this landscape came from.','provenance'],
+    ['Actions · Choose a terrain budget','I compared the same landscape with the camera held still. Open Compare budgets, select Mobile AR, then apply that budget. Look along a ridge as the terrain settles. Which detail would you spend more triangles to keep?','budgets'],
+    ['Actions · Protect the silhouette','I repaired the towable generator in Blender and kept its wheels, enclosure and forward hitch through all three LODs. Switch from LOD 0 to LOD 2 at the same angle. Can you still pick out the hitch as the mesh drops from 480 to 412 triangles?','generator'],
+    ['Actions · Check the submitted file','I wired validation to the Perforce shelf so the artist and engineer could check the same bytes. Find changelist 5 in the recorded workflow. The artist’s working copy already differed from the submitted file.','shelf'],
+    ['Result · A pass and a setback','In the Anza-Borrego Mobile AR reference, the terrain used 112,488 of 112,500 triangles. Modeled error reached 2.45 px against a 2 px target. In the recorded Perforce exercise, the bad shelf was blocked and the corrected shelf passed on the same change. Try the separate browser fixture to see a rejection yourself.','validation'],
+    ['Learned · Review it at briefing size','My takeaway: budgets catch expensive geometry. A look at the intended size tells me whether a prop still reads. I would use both checks for art approval and measure the scene on the target device. The mobile figures here are design references.','generator'],
+  ],[0,0,0,0,0,0]),
   overview:chapters([terrain,generator,validation,evidence],[8,7,8,7]),
   workflow:chapters([terrain,generator,validation,unity,revisions,temporal,evidence,walkthrough],[24,22,24,22,25,24,20,19]),
 });
@@ -62,7 +70,7 @@ export function createGuideTimeline({
     start(value) {
       if (!Object.hasOwn(tracks,value)) return false;
       track = value;
-      playing = autoAdvance;
+      playing = autoAdvance && value !== 'carl';
       index = 0;
       advance(0);
       return true;
@@ -91,7 +99,7 @@ export function createGuide({getContext, capture, restore, runChapter, actions,o
   let lastChapter;
   const entry = button(manual ? 'Quick guide' : 'Guide',() => {
     launch = entry;
-    if (manual && !opened) {opened = true;start('overview');return;}
+    if (manual && !opened) {opened = true;start('carl');return;}
     if (manual) {stop('exit');return;}
     opened = !opened;
     draw(timeline.read());
@@ -113,8 +121,12 @@ export function createGuide({getContext, capture, restore, runChapter, actions,o
   const skip = button('Skip chapter',() => perform(() => timeline.skip()));
   const reset = button('Reset guide',() => perform(() => timeline.reset()));
   const exit = button('Exit guide',() => stop('exit'));
+  const resumeReading = button('Continue tour',() => {
+    region.classList.remove('wb-guide--compact');
+    heading.focus();
+  },{class:'wb-button wb-guide-continue'});
   const region = element('section',{id:'wb-guide-panel','aria-labelledby':heading.id,class:manual ? 'wb-guide wb-guide--manual wb-card' : 'wb-guide wb-card',hidden:true},
-    element('div',{class:'wb-guide-head'},heading,exit),summary,chapterTitle ?? '',detail,menu,chapterActions,transport,announce);
+    element('div',{class:'wb-guide-head'},heading,exit),summary,chapterTitle ?? '',detail,menu,chapterActions,transport,announce,resumeReading);
   menu.append(overview,workflow);
   transport.append(back,next,...(manual ? [] : [pause,skip,reset]));
   const live = element('div',{class:'wb-visually-hidden',role:'status'});
@@ -179,6 +191,7 @@ export function createGuide({getContext, capture, restore, runChapter, actions,o
     next.textContent = index === length - 1 ? 'Finish' : 'Next';
     pause.textContent = playing ? 'Pause' : 'Resume';
     if (chapter === lastChapter) return;
+    region.classList.remove('wb-guide--compact');
     lastChapter = chapter;
     onChapterChange?.();
     chapterActions.replaceChildren(...(chapter ? actions(chapter.action,getContext()).map(action => {
@@ -191,6 +204,11 @@ export function createGuide({getContext, capture, restore, runChapter, actions,o
       return button(action.label,() => {
         if (timeline.read().playing) timeline.toggle();
         changedTask = runChapter(chapter.action,action.value) === true || changedTask;
+        if (track === 'carl' && region.closest('.wb-shell')?.dataset.layout === 'phone') {
+          region.classList.add('wb-guide--compact');
+          resumeReading.focus({preventScroll:true});
+        }
+
       },{'data-chapter-action':action.value});
     }) : []));
   }
@@ -199,13 +217,14 @@ export function createGuide({getContext, capture, restore, runChapter, actions,o
     const current = timeline.read();
     if (!current.track) return;
     opened = true;
+    region.classList.remove('wb-guide--compact');
     draw(current);
     const target = [...chapterActions.querySelectorAll('button')].find(control => control.dataset.chapterAction === value);
     (target ?? heading).focus();
-  },startOverview(trigger) {
+  },startOverview(trigger,track = 'overview') {
     opened = true;
     launch = trigger;
-    if (!timeline.read().track) start('overview');
+    if (!timeline.read().track) start(track);
     else {draw(timeline.read());heading.focus();}
   },close() {if (opened) {stop('exit');return true;} return false;}, update() {
     if (origin && getContext().aoi !== origin.aoi) stop('place-change');
