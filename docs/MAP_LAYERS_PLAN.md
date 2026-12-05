@@ -1,6 +1,6 @@
 # Satellite photography and travel layers
 
-Status: implementation integrated; final combined tests and publication pending. The plan was written before implementation on 2026-12-04. Completion requires deployment and verification of the canonical public workbench.
+Status: completed and verified live on 2026-12-05. The plan was written before implementation on 2026-12-04. Publication and canonical live verification are recorded below.
 
 ## Outcome and scope
 
@@ -95,6 +95,14 @@ S09e / agent 09: wait for the actual phone layout before measuring the Features 
 
 All ten planned agents participated. The overseer independently reran 65 map/schema/registry cases, 16 controls cases, 48 alias/publication cases, the 35 documentation cases, and both native export regressions. The combined JavaScript suite passed 189 tests after merging concurrent asset and camera updates. Native export and all 65 entity deliverable checks passed with source-controlled asset bytes unchanged. Both areas rebuilt offline after the latest asset merge.
 
-Independent browser checks exercised six area/profile pairs, startup and refined photographic pixels, real travel coverage, mobile labels, corrupt imagery, missing travel data, retry and cancellation. Deliberate flipped and offset registration fixtures failed as expected. The maps add zero draws. Existing radar presentation overhead can still produce a whole-frame draw warning; it is counted separately and has not been hidden or relabeled as a pass. Exact final-stage, complete Python, fresh-clone, privacy and live checks remain required.
+Independent browser checks exercised six area/profile pairs, startup and refined photographic pixels, real travel coverage, mobile labels, corrupt imagery, missing travel data, retry and cancellation. Deliberate flipped and offset registration fixtures failed as expected. The maps add zero draws. Existing radar presentation overhead can still produce a whole-frame draw warning; it is counted separately and has not been hidden or relabeled as a pass. Final-stage, complete Python, fresh-clone, privacy and live checks subsequently passed as recorded below.
 
 The laptop scene uses 1024-pixel texture aliases to retain the updated models' exact geometry within its existing budget. The Assets viewer and original downloads retain the full-resolution files. The public photographs remain 1024 pixels across 10.24 km, with 10 m rendered texels from 0.6 m native aerial photography; this is not a claim of 0.6 m display detail.
+
+## Completed release
+
+The [public Terrain Workbench](https://mcbradd.github.io/terrain-tile-demo/) serves application source `b7326c41fab46d80bd38ece93035762ce13eebc2` from Pages commit `5bd5ccd98002e2e3b35b6f44765ebbd7cd24af56`, with exact public tree `2acbdb2ff21612581ed98da4c17fcf2c02bd4b78`. Both branches were pushed without force, preserving the preceding Pages snapshot.
+
+Final local acceptance passed 903 Python tests with two declared GPU-timing opt-outs and all 195 JavaScript tests. The [final hosted run](https://github.com/mcbradd/terrain-tile-demo/actions/runs/47496101821) passed all steps: 892 Python tests, 13 declared environment skips, no failures or errors, and the unmodified skip-policy checker. Native entity acceptance, both offline deterministic builds and fresh-checkout parity also passed.
+
+The 452-file public package passed privacy and immutable-inventory checks. All 15 representative canonical HTTPS resources matched expected bytes and MIME types. The overseer independently passed the complete six-case live map matrix, including registration, budgets, failed requests, recovery and area switching. Canonical workbench, Assets, mobile, Features, selection, layers and device checks also passed. Photography is identified as USDA NAIP aerial imagery; rail support is tested, with zero source rail features in these two areas. All ten planned agents participated, and the overseer accepted the live result.
