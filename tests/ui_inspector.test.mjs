@@ -27,6 +27,8 @@ test('inspector preserves selection identity through lazy previews, failures, hi
   window.inspector=createSelectionInspector(item=>inspector.update(items,item),item=>inspected.push(item.id),{loadPreview:(item,{signal})=>new Promise((resolve,reject)=>pending.push({id:item.id,signal,resolve,reject}))});
   document.querySelector('main').append(inspector.element);inspector.update(items,null);
  });
+ assert.equal(await page.locator('.wb-scene-items').getAttribute('open'),null);
+ await page.locator('.wb-scene-items > summary').click();
  await page.getByRole('button',{name:'Alpha',exact:true}).click();
  await page.waitForFunction(()=>pending.length===1);
  await page.getByRole('button',{name:'Beta',exact:true}).click();
@@ -48,13 +50,13 @@ test('inspector preserves selection identity through lazy previews, failures, hi
  await page.evaluate(()=>pending[2].resolve({url:'/preview.svg',alt:'Actual Beta'}));
  await page.getByRole('img',{name:'Actual Beta'}).waitFor();
  const summary=page.getByText('Technical details',{exact:true}); await summary.focus();await page.keyboard.press('Enter');
- assert.equal(await page.locator('details').getAttribute('open'),'');
+ assert.equal(await page.locator('.wb-selection details').getAttribute('open'),'');
  assert.equal(await page.getByText('42',{exact:true}).isVisible(),true);
  await page.evaluate(()=>pending[0].resolve({url:'/preview.svg',alt:'Old Alpha'}));
  await page.evaluate(()=>new Promise(requestAnimationFrame));
  assert.equal(await page.getByRole('img',{name:'Actual Beta'}).isVisible(),true);
  assert.equal(await page.getByRole('img',{name:'Old Alpha'}).count(),0);
- assert.equal(await page.locator('details').getAttribute('open'),'');
+ assert.equal(await page.locator('.wb-selection details').getAttribute('open'),'');
  assert.equal(await summary.evaluate(node=>node===document.activeElement),true);
  await page.getByRole('button',{name:'Inspect asset',exact:true}).click();
  assert.deepEqual(await page.evaluate(()=>inspected),['Beta-route']);

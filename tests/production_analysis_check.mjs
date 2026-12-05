@@ -39,6 +39,7 @@ try {
     await page.goto(new URL('?aoi=' + aoi,base).href);
     await settled(page);
     assert.ok(!requested.slice(start).some(url => url.includes('source-grid')));
+    await page.locator('.wb-scene-items > summary').click();
     const selected = page.getByRole('list',{name:'Selectable features'}).getByRole('button').first();
     await selected.click();
     const selection = new URL(page.url()).searchParams.get('item');
@@ -77,6 +78,7 @@ try {
       await touch.goto(new URL('?profile=mobile_ar',base).href,{waitUntil:'domcontentloaded'});
       await settled(touch,hostedFirefox ? 65000 : 30000);
       await touch.getByRole('button',{name:'Features',exact:true}).tap();
+      await touch.locator('.wb-scene-items > summary').tap();
       await touch.getByRole('list',{name:'Selectable features'}).getByRole('button').first().tap();
       const selected = new URL(touch.url()).searchParams.get('item');
       await touch.getByText('Terrain cross-section',{exact:true}).tap();

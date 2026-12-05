@@ -49,6 +49,9 @@ try {
   await page.getByLabel('Place',{exact:true}).selectOption(alternate);
   await settled();
   assert.equal((await rendered()).aoi,alternate);
+  const sceneItems = page.locator('.wb-scene-items');
+  assert.equal(await sceneItems.getAttribute('open'),null);
+  await sceneItems.locator('summary').click();
   const feature = page.getByRole('list',{name:'Selectable features'}).getByRole('button').first();
   await feature.click();
   const selection = new URL(page.url()).searchParams.get('item');
@@ -76,13 +79,24 @@ try {
   assert.equal(await selected.isVisible(),true);
   await page.getByLabel('Entities',{exact:true}).check();
   await anchorDot.waitFor();
+  await page.getByRole('radio',{name:'Perspective'}).check();
+  const selectedPivot = await page.evaluate(() => window.tilepipe.controls.target.toArray());
+  assert.equal(await page.evaluate(() => window.tilepipe.controls.enablePan),false);
   await page.locator('canvas#view').focus();
   for (let i=0;i<18;i++) await page.keyboard.press('+');
+  const beforeOrbit = await page.evaluate(() => window.tilepipe.camera.position.toArray());
   for (let i=0;i<24;i++) await page.keyboard.press('ArrowLeft');
-  await page.getByText('Outside the visible scene',{exact:true}).waitFor();
-  assert.equal(await anchorDot.isVisible(),false);
+  assert.notDeepEqual(await page.evaluate(() => window.tilepipe.camera.position.toArray()),beforeOrbit);
+  // Selection deliberately locks orbit and zoom to the selected feature; panning cannot displace it.
+  assert.equal(await annotation.getAttribute('data-position'),'in-view');
+  assert.equal(await anchorDot.isVisible(),true);
+  assert.deepEqual(await page.evaluate(() => window.tilepipe.controls.target.toArray()),selectedPivot);
+  await page.keyboard.press('Shift+ArrowRight');
+  assert.deepEqual(await page.evaluate(() => window.tilepipe.controls.target.toArray()),selectedPivot);
+  assert.equal(await annotation.getAttribute('data-position'),'in-view');
   await page.getByRole('button',{name:'Fit',exact:true}).click();
   await anchorDot.waitFor();
+  assert.deepEqual(await page.evaluate(() => window.tilepipe.controls.target.toArray()),selectedPivot);
   await selected.press('Enter');
   assert.equal(await page.locator('.wb-selection h3').evaluate(node=>node === document.activeElement),true);
   assert.equal(new URL(page.url()).searchParams.get('item'),selection);
