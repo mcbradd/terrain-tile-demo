@@ -21,7 +21,7 @@ for(const [name,width,height] of [['desktop',1440,1000],['phone',390,844]]) {
   assert.equal(await b.getAttribute('aria-expanded'),'true');
   await page.waitForFunction(e=>getComputedStyle(e).backgroundColor===getComputedStyle(e).borderTopColor && getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)',await b.elementHandle());
   assert.equal(await input.isChecked(),checked);
-  assert.match(await row.innerText(),/Job requirement:/);
+  assert.match(await row.innerText(),/Relevant Skill:/);
   const rect=await row.locator('.wb-layer-help-copy').boundingBox();
   assert.ok(rect.x>=0 && rect.x+rect.width<=width);
   await b.press('Escape');
