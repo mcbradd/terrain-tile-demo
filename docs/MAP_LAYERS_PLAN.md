@@ -1,6 +1,6 @@
 # Satellite photography and travel layers
 
-Status: planned before implementation, 2026-12-04. Completion requires deployment and verification of the canonical public workbench.
+Status: implementation integrated; final combined tests and publication pending. The plan was written before implementation on 2026-12-04. Completion requires deployment and verification of the canonical public workbench.
 
 ## Outcome and scope
 
@@ -70,3 +70,11 @@ S09a / agent 09: repair the existing asset-studio browser fixture's missing envi
 S04a / agent 01: make the published laptop scene meet its existing budgets after upstream original-derived model updates. Definition of done: retain the exact updated model geometry, material layout, proportions, original Assets downloads and public source files; create deterministic scene-only aliases with bounded 1024-pixel textures, correctly filtered color maps and renormalized normal maps; point only the laptop scene at aliases; validate the actual published payload and GPU residency without increasing limits. Tests before acceptance: original file hashes unchanged, geometry/accessor/UV byte parity, normal vectors and image sizes, deterministic alias hashes, catalog-original links preserved, both staged areas and all profiles within existing byte/texture limits, existing asset and scene suites, and strict independent browser budget checks. Record the scene texture-resolution tradeoff accurately.
 
 S10a / agent 06: make native export apply the existing degenerate-UV tangent repair consistently. Definition of done: promote the repository's established zero-tangent repair into the shared export path before hashes are computed; retain positions, normals, UVs, indices, images, native sources and already-valid tangents; generate finite unit tangents orthogonal to the normal for the degenerate case. Tests before acceptance: focused zero-tangent and already-valid cases, unchanged geometry/image bytes, native export of the quad matches the corrected committed artifact, Khronos validation with zero errors, and complete native entity gate rerun without changing any thresholds.
+
+## Integration evidence
+
+All ten planned agents participated. The overseer independently reran 65 map/schema/registry cases, 16 controls cases, 48 alias/publication cases, the 35 documentation cases, and both native export regressions. The combined JavaScript suite passed 189 tests after merging concurrent asset and camera updates. Native export and all 65 entity deliverable checks passed with source-controlled asset bytes unchanged. Both areas rebuilt offline after the latest asset merge.
+
+Independent browser checks exercised six area/profile pairs, startup and refined photographic pixels, real travel coverage, mobile labels, corrupt imagery, missing travel data, retry and cancellation. Deliberate flipped and offset registration fixtures failed as expected. The maps add zero draws. Existing radar presentation overhead can still produce a whole-frame draw warning; it is counted separately and has not been hidden or relabeled as a pass. Exact final-stage, complete Python, fresh-clone, privacy and live checks remain required.
+
+The laptop scene uses 1024-pixel texture aliases to retain the updated models' exact geometry within its existing budget. The Assets viewer and original downloads retain the full-resolution files. The public photographs remain 1024 pixels across 10.24 km, with 10 m rendered texels from 0.6 m native aerial photography; this is not a claim of 0.6 m display detail.
