@@ -66,10 +66,13 @@ try {
   const response=await fetch(url);assert.ok(response.ok);
   assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'),original.sha256);
   const result=await page.evaluate(async ({base,id})=>TripoProbe.inspect(base,id),{base,id:original.id});
-  assert.equal(result.sizes[0].textureWidth,4096);
+  assert.equal(result.sizes[0].textureWidth,descriptor.lods[0].material.atlas.width);
+  for(const derived of original.derived_lods ?? []) {
+   assert.equal(descriptor.lods[derived.n].sha256,derived.sha256,'existing Blender LOD identity');
+  }
   result.sizes[0].dimensions.forEach((value,i)=>assert.ok(Math.abs(value-(result.bounds.max[i]-result.bounds.min[i]))<0.001));
   if(capture) writeFileSync(`assets/tripo/${original.id}_thumb.png`,Buffer.from(result.thumbnail.split(',')[1],'base64'));
-  console.log(`PASS ${original.id}: original SHA-256, 4K PBR, scene bounds, all three LODs`);
+  console.log(`PASS ${original.id}: original SHA-256, PBR maps, scene bounds, matching Blender LODs`);
  }
  console.log('PASS deliberate 501 / 500 triangle violation and corrected original LOD2');
 } finally {await browser.close();}

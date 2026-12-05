@@ -93,6 +93,13 @@ def publish(root: Path, site: Path):
         path = folder / 'entity.json'
         doc = json.loads(path.read_bytes())
         old = doc['lods'][0].copy()
+        for derived in export.get('derived_lods', []):
+            source_file = root / derived['file']
+            assert digest(source_file.read_bytes()) == derived['sha256'], 'Recorded Blender LOD changed'
+            source_doc = json.loads((source_file.parent / 'entity.json').read_bytes())
+            n = derived['n']
+            doc['lods'][n] = {**source_doc['lods'][n], 'material':source_doc['material']}
+            shutil.copyfile(source_file, folder / doc['lods'][n]['file'])
         for reduced in doc['lods'][1:]:
             reduced.setdefault('material', doc['material'])
         lod = doc['lods'][0]
@@ -100,9 +107,10 @@ def publish(root: Path, site: Path):
         doc['material'] = lod['material']
         assert lod['tris'] <= 7000
         shutil.copyfile(source / export['file'], folder / lod['file'])
-        doc['lod0_source'] = {'kind':'original_tripo_export', 'job_id':export['job_id'],
+        source_label = export.get('source_file', export.get('job_id'))
+        doc['lod0_source'] = {'kind':'original_tripo_export', 'source':source_label,
                               'sha256':export['sha256']}
-        if not old.get('original_export'):
+        if not old.get('original_export') or old['sha256'] != export['sha256']:
             doc['revision'] += 1
         if revisions:
             historical = [r['revision'] for r in revisions['assets']
@@ -112,7 +120,7 @@ def publish(root: Path, site: Path):
         brief.write_text(f"# {export['id']}\n\nLOD0 is the original Tripo Studio PBR GLB, copied byte for byte. "
                          "Geometry, textures and UVs are unmodified. The viewer fits the object to its scene bounds at load time. "
                          "LOD1 and LOD2 retain the authored reduced exports.\n\n"
-                         f"Tripo job: {export['job_id']}. Original SHA-256: {export['sha256']}.\n", encoding='utf-8', newline='\n')
+                         f"Source: {source_label}. Original SHA-256: {export['sha256']}.\n", encoding='utf-8', newline='\n')
         doc['brief']['sha256'] = digest(brief.read_bytes())
         thumb = source / f"{export['id']}_thumb.png"
         if thumb.exists():
