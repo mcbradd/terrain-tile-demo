@@ -248,7 +248,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const helpCard = element('div',{class:'wb-card wb-help-card'},
     element('p',{},sourceLabel),
     element('p',{},'Drag to orbit. Use arrow keys to orbit, Shift with arrows to pan, and plus or minus to zoom.'),
-    element('p',{},'On touch, tap a feature to select. Use two fingers to pan or pinch, or open Touch tools for Orbit, Pan and zoom.'),
+    element('p',{},'On touch, tap a feature to select and drag with one finger to rotate. Use two fingers to pan or pinch, or open Touch tools for Orbit, Pan and zoom.'),
     presenterEntry);
   const help = element('details',{class:'wb-help'},helpSummary,helpCard);
   function setPresenter(enabled) {
@@ -596,11 +596,11 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       row.note.hidden = !row.input.disabled;
       row.note.textContent = availability?.reason ?? (availability?.state === 'loading' ? 'Loading layer' : 'Layer unavailable');
     }
-    const prior = rendered ? ` Showing ${names.get(rendered.aoi)} · ${budgets.get(rendered.contentProfile)}.` : '';
+    const prior = rendered ? ` Showing ${names.get(rendered.aoi)} Â· ${budgets.get(rendered.contentProfile)}.` : '';
     const loading = state.contextRequest.status === 'loading';
     const failed = state.contextRequest.status === 'failed';
-    const message = loading ? `Loading ${names.get(state.aoi)} · ${budgets.get(state.contentProfile)}.${prior}` :
-      failed ? `Unable to load ${names.get(state.aoi)} · ${budgets.get(state.contentProfile)}.${prior}` : '';
+    const message = loading ? `Loading ${names.get(state.aoi)} Â· ${budgets.get(state.contentProfile)}.${prior}` :
+      failed ? `Unable to load ${names.get(state.aoi)} Â· ${budgets.get(state.contentProfile)}.${prior}` : '';
     if (loadStatus.textContent !== message) loadStatus.textContent = message;
     retry.hidden = !failed;
     inspector.update(state.selectableItems,state.selectedItem,state.selectionNotice,{visible});
@@ -670,7 +670,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   });
   listen(canvas,'pointermove',event => {
     if (pointerStart?.id === event.pointerId && Math.hypot(pointerStart.x-event.clientX,pointerStart.y-event.clientY) > 5) {
-      if (event.pointerType !== 'touch') tracksOverview=false;
+      tracksOverview=false;
       pointerStart = null;
     }
     if (event.pointerType === 'touch' && (touchMode !== 'select' || activePointers.size > 1)) tracksOverview=false;

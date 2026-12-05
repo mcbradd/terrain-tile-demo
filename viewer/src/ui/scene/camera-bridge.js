@@ -10,7 +10,8 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
   let fitFrame;
   let previousMaxDistance;
   const Z = new THREE.Vector3(0,0,-1);
-  const touchActions = {select:null,orbit:THREE.TOUCH.ROTATE,pan:THREE.TOUCH.PAN};
+  // Selection uses taps; the workbench rejects drags before picking.
+  const touchActions = {select:THREE.TOUCH.ROTATE,orbit:THREE.TOUCH.ROTATE,pan:THREE.TOUCH.PAN};
   controls.touches.ONE = touchActions.select;
 
   function cancelFit() {
