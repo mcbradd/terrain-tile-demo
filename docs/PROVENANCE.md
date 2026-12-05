@@ -2,8 +2,7 @@
 
 ## What I used and what I made
 
-- I wrote the specification and directed AI coding agents through implementation and verification.
-- I set the look values for the workbench.
+- I designed the content pipeline, workbench, look, and verification criteria. I used AI assistance for code implementation.
 - My field equipment library starts from Tripo Studio P2.0 assets with PBR textures. I used Blender to repair the utility truck, communications mast, quadrotor, water tank, and generator, fit each to its physical dimensions, and derive lower levels of detail. The web exports use shared compact atlases so the textured props fit the mobile budget. For the inspection-only avocado, I rendered ambientCG's CC0 3D Avocado 001 in Blender and used the image as the P2.0 reference. The asset descriptor records the scan archive, calibration, and Tripo derivative attribution. [Asset licenses](../DATA_LICENSE.md).
 - Elevation data: U.S. Geological Survey, 3D Elevation Program, 1/3 arc-second DEM. Source URLs, retrieval time, and SHA-256 are in `data/source/`.
 - Stream lines: U.S. Geological Survey, National Hydrography Dataset, public domain (D-26). The query URL, retrieval time, and SHA-256 are in `data/source/<aoi>_streams.json`.

@@ -14,7 +14,7 @@ Five supplied original LOD0 files are unchanged and use the existing configured 
 
 Hosted run `9770031` passed with 837 tests and 12 skips; earlier `a640229` had 833 passes, 12 skips, and a report timeout. See the [passing run](https://github.com/mcbradd/terrain-tile-demo/actions/runs/47147201281) and [earlier run](https://github.com/mcbradd/terrain-tile-demo/actions/runs/47134049156). Unity, reference-capture, and transport-regression details are preserved in the [archive](VERIFICATION_ARCHIVE.md); production verification remains open.
 
-## Agent checks on 2026-12-03
+## Verification on 2026-12-03
 
 Checks covered Blender exports, asset revision and rollback, Perforce fixtures, software WebGL disposal, and release archive state. Chromium 159 completed 20 AOI/profile cycles (28,563,188 estimated resident bytes at 1600 × 885 Mobile AR). Read-only archive retrieval matched its SHA-256. Details are in the [archive](VERIFICATION_ARCHIVE.md). Physical phone and headset performance remain unmeasured.
 

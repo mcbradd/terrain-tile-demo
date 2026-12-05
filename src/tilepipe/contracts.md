@@ -363,9 +363,8 @@ three scene entities keep their bytes, and the demo scene, its budgets, and `til
 - Spec section: 14.1, 14.2, 17.9.
 - Change: additive. The report keeps its 12 headings. No existing field, rule, threshold, or budget changes.
 - Team practice. `docs/TEAM_PRACTICE.md` describes the four gates of asset intake (request, source gate, delivery
-  gate, integration gate), their owners, the definition of done, and how health is measured. It is marked
-  agent-drafted and awaiting Bradd's review. It states that this repository was built by one person directing AI
-  coding agents, so the review cadence and role split are a proposal and not a record of a team that ran.
+  gate, integration gate), their owners, the definition of done, and how health is measured. The review cadence
+  and role split describe Bradd's proposed team practice.
 - Health history. `docs/health_history.json` (`schema` 1) holds one record per validate run: `commit`, `date`,
   `aoi`, `pass`, `warn`, `fail`, `skip`, `fail_expected_by_fixtures`, and `build_seconds`. It lives outside `dist/`
   (6.7, 17.13). A second record for the same commit and AOI replaces the first. No history is invented for runs

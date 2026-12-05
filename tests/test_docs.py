@@ -75,7 +75,7 @@ def test_open_questions_rows():
 
 def test_verification_records_dated_checks_and_distinguishes_scope():
     text = read("docs/VERIFICATION.md")
-    assert re.search(r"^## Agent checks on \d{4}-\d{2}-\d{2}$", text, re.M)
+    assert re.search(r"^## Verification on \d{4}-\d{2}-\d{2}$", text, re.M)
     assert "## Historical verification" in text
     assert "software WebGL" in text
     assert "Physical phone and headset performance remain unmeasured." in text

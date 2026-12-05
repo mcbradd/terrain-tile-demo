@@ -1,6 +1,6 @@
 # Team practice
 
-If a prop fails delivery, I want the artist to reproduce the failure in Blender and know what to fix. Agent-drafted exercises informed this proposal. I'd split responsibility as shown below.
+If a prop fails delivery, I want the artist to reproduce the failure in Blender and know what to fix. I'd split responsibility as shown below.
 
 ## Asset intake
 

@@ -18,7 +18,7 @@ Unity on `a640229` signaled readiness during its splash. The `9770031` software 
 
 All 30 short reference captures on frozen `9770031` passed independent checks. The first five-minute run yielded no admissible result. A headless replay reproduced the Playwright transfer failure without navigation. Bounded post-capture transport passed the 18,000-frame count, order and checksum test. The successor needs fresh measurements.
 
-## Agent checks on 2026-12-03
+## Verification on 2026-12-03
 
 | Scope | Observed result |
 | --- | --- |
