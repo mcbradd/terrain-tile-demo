@@ -60,7 +60,7 @@ async function setup(t) {
       if (location.pathname.endsWith('/studio/')) {
         const descriptor = ${JSON.stringify(descriptors.get(generator))};
         const descriptorUrl = new URL('data/entities/${generator}/entity.json', base);
-        const studio = createAssetStudio({descriptor, descriptorUrl, row: rows[0]});
+        const studio = createAssetStudio({descriptor, descriptorUrl, projectBase: base, row: rows[0]});
         root.append(studio.element); studio.start(); window.takeView = studio.captureView;
       } else {
         const routes = createRouteCodec({baseUrl:base,defaultAoi:'alpha',places:{alpha:{profiles:['desktop','mobile'],defaultProfile:'desktop'}}});
@@ -93,6 +93,11 @@ async function setup(t) {
     if (path === `${prefix}fixture.css`) return response.writeHead(200, {'Content-Type': 'text/css'}).end(stylesheet);
     if (path === `${prefix}data/entities/library.json`) {
       return response.writeHead(200, {'Content-Type': 'application/json'}).end(JSON.stringify({entities: rows}));
+    }
+    const studio = /^\/terrain-tile-demo\/assets\/studio\/(daylight|softbox)\.hdr$/.exec(path);
+    if (studio) {
+      const bytes = await readFile(resolve(root, 'assets/studio', studio[1] + '.hdr'));
+      return response.writeHead(200, {'Content-Type': 'application/octet-stream'}).end(bytes);
     }
     const match = /^\/terrain-tile-demo\/data\/entities\/([a-z_]+)\/([A-Za-z0-9_.-]+)$/.exec(path);
     if (match && descriptors.has(match[1])) {
