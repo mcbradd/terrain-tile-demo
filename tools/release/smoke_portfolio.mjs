@@ -73,6 +73,8 @@ try {
     await page.getByRole('combobox',{name:'Place',exact:true}).selectOption('st_helens_01');
     await waitForPlace('st_helens_01');
     await page.getByRole('button',{name:'Assets',exact:true}).click();
+    // The guide test deliberately inspected a model; ordinary Assets navigation retains that choice.
+    await page.getByRole('button',{name:'Back to assets',exact:true}).click();
     await page.getByRole('button',{name:/^Inspect /}).filter({visible:true}).first().waitFor({timeout:10000});
     await page.getByRole('button',{name:'Evidence',exact:true}).click();
     await page.getByRole('heading',{name:'Evidence',exact:true}).waitFor();
