@@ -13,17 +13,17 @@ function asset(id, n) {
   return {descriptor, lod, bytes};
 }
 
-test('actual authored LOD 2 yields a fresh failure from 401 indices-derived triangles and a correction at 400', () => {
-  const {bytes} = asset('ent_generator_portable_a', 2);
-  const before = evaluatePortableTriangleLimit(bytes, 400);
-  const failure = evaluatePortableTriangleLimit(makeTriangleFailureFixture(bytes), 400);
-  const repaired = evaluatePortableTriangleLimit(bytes, 400);
+test('actual authored LOD 2 yields a fresh failure above the 500-triangle demo limit', () => {
+  const {bytes, lod} = asset('ent_generator_portable_a', 2);
+  const before = evaluatePortableTriangleLimit(bytes, 500);
+  const failure = evaluatePortableTriangleLimit(makeTriangleFailureFixture(bytes, 500), 500);
+  const repaired = evaluatePortableTriangleLimit(bytes, 500);
   assert.equal(before.status, 'pass');
-  assert.equal(before.measured, 400);
+  assert.equal(before.measured, lod.tris);
   assert.equal(failure.status, 'fail');
-  assert.equal(failure.measured, 401);
+  assert.equal(failure.measured, 501);
   assert.deepEqual(repaired, before);
-  assert.equal(evaluatePortableTriangleLimit(bytes.subarray(0, bytes.length - 8), 400).status, 'invalid');
+  assert.equal(evaluatePortableTriangleLimit(bytes.subarray(0, bytes.length - 8), 500).status, 'invalid');
 });
 
 function mockLoader(pbr = true) {

@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync, writeFileSync} from 'node:fs';
+import {build} from 'esbuild';
+import {chromium} from 'playwright';
+
+const base = process.argv[2] ?? 'http://127.0.0.1:8876/';
+const capture = process.argv.includes('--capture');
+const exports = JSON.parse(readFileSync('assets/tripo/exports.json')).exports;
+const bundle = await build({stdin:{resolveDir:process.cwd(),contents:`
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadPbrEntity, disposeEntityMaterial, createEntityLighting} from './viewer/src/entity_materials.js';
+import {evaluatePortableTriangleLimit, makeTriangleFailureFixture} from './viewer/src/portable_validation.js';
+export async function inspect(base,id) {
+ const descriptor=await (await fetch(base+'data/entities/'+id+'/entity.json')).json();
+ const sizes=[];
+ let thumbnail;
+ for(const lod of descriptor.lods) {
+  const bytes=new Uint8Array(await (await fetch(base+'data/entities/'+id+'/'+lod.file)).arrayBuffer());
+  const item=await loadPbrEntity(new GLTFLoader(),bytes,descriptor,lod);
+  item.geometry.computeBoundingBox();
+  sizes.push({n:lod.n,triangles:item.geometry.index.count/3,
+   dimensions:item.geometry.boundingBox.getSize(new THREE.Vector3()).toArray(),
+   textureWidth:item.material.map.image.width});
+  if(lod.n===0) {
+   const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+   renderer.setSize(256,256);renderer.setClearColor(0xe4e5e2);
+   const scene=new THREE.Scene();scene.add(createEntityLighting());scene.add(new THREE.Mesh(item.geometry,item.material));
+   const center=item.geometry.boundingBox.getCenter(new THREE.Vector3());
+   const radius=item.geometry.boundingBox.getSize(new THREE.Vector3()).length()/2;
+   const camera=new THREE.PerspectiveCamera(37,1,radius/30,radius*80);
+   camera.position.copy(center).add(new THREE.Vector3(1,.6,1.3).normalize().multiplyScalar(radius*3.7));
+   camera.lookAt(center);renderer.render(scene,camera);thumbnail=renderer.domElement.toDataURL();
+   renderer.dispose();renderer.forceContextLoss();
+  }
+  if(id==='ent_generator_portable_a'&&lod.n===2) {
+   if(evaluatePortableTriangleLimit(bytes,500).status!=='pass' ||
+      evaluatePortableTriangleLimit(makeTriangleFailureFixture(bytes,500),500).status!=='fail') throw Error('Demo fixture changed');
+  }
+  item.geometry.dispose();disposeEntityMaterial(item.material);
+ }
+ return {sizes,thumbnail,bounds:descriptor.bbox_m};
+}`},bundle:true,format:'iife',globalName:'TripoProbe',write:false});
+const browser = await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
+try {
+ const page=await browser.newPage({bypassCSP:true});
+ // Empty same-origin page avoids retaining a terrain scene alongside each 4K asset.
+ await page.route('**/tripo-probe', route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Tripo original export check</title>'}));
+ await page.goto(new URL('tripo-probe',base).href);
+ await page.addScriptTag({content:bundle.outputFiles[0].text});
+ for(const original of exports) {
+  const url=new URL(`data/entities/${original.id}/${original.id}_LOD0.glb`,base);
+  const response=await fetch(url);assert.ok(response.ok);
+  assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'),original.sha256);
+  const result=await page.evaluate(async ({base,id})=>TripoProbe.inspect(base,id),{base,id:original.id});
+  assert.equal(result.sizes[0].textureWidth,4096);
+  result.sizes[0].dimensions.forEach((value,i)=>assert.ok(Math.abs(value-(result.bounds.max[i]-result.bounds.min[i]))<0.001));
+  if(capture) writeFileSync(`assets/tripo/${original.id}_thumb.png`,Buffer.from(result.thumbnail.split(',')[1],'base64'));
+  console.log(`PASS ${original.id}: original SHA-256, 4K PBR, scene bounds, all three LODs`);
+ }
+ console.log('PASS deliberate 501 / 500 triangle violation and corrected original LOD2');
+} finally {await browser.close();}

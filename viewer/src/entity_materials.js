@@ -63,16 +63,18 @@ async function verifyEmbeddedMaps(document, binary, material) {
     const range = document.bufferViews?.[image?.bufferView];
     const start = range?.byteOffset ?? 0;
     const length = range?.byteLength;
-    if (!expected || !binding || (binding.texCoord ?? 0) !== 0 || image?.mimeType !== 'image/png' ||
+    if (!expected || !binding || (binding.texCoord ?? 0) !== 0 || image?.mimeType !== expected.mime ||
+        !['image/png', 'image/jpeg'].includes(image?.mimeType) ||
         range?.buffer !== 0 || !Number.isSafeInteger(start) || start < 0 ||
         !Number.isSafeInteger(length) || length < 33 || start + length > binary.byteLength) {
       throw new Error(`Invalid embedded portable resource: ${role}`);
     }
     const png = binary.subarray(start, start + length);
     const header = new DataView(png.buffer, png.byteOffset, 26);
-    if (header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a ||
+    const invalidPng = image.mimeType === 'image/png' && (header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a ||
         header.getUint32(12) !== 0x49484452 || header.getUint32(16) !== material.atlas.width ||
-        header.getUint32(20) !== material.atlas.height || await sha256(png) !== expected.sha256) {
+        header.getUint32(20) !== material.atlas.height);
+    if (invalidPng || await sha256(png) !== expected.sha256) {
       throw new Error(`Embedded portable image differs from its descriptor: ${role}`);
     }
   }));
@@ -95,7 +97,8 @@ export async function loadPbrEntity(loader, bytes, descriptor, lod, {scenePlacem
       !Array.isArray(document.images) || document.images.some(image => image.uri != null)) {
     throw new Error('Portable asset must use embedded resources');
   }
-  await verifyEmbeddedMaps(document, binary, descriptor.material);
+  const materialDescriptor = lod.material ?? descriptor.material;
+  await verifyEmbeddedMaps(document, binary, materialDescriptor);
   const {scene} = await loader.parseAsync(payload, '');
   scene.updateMatrixWorld(true);
   const meshes = [];
@@ -103,8 +106,22 @@ export async function loadPbrEntity(loader, bytes, descriptor, lod, {scenePlacem
   try {
     if (meshes.length !== 1) throw new Error('Expected exactly one portable asset mesh');
     const mesh = meshes[0];
-    requireMaterial(mesh.material, descriptor.material);
+    requireMaterial(mesh.material, materialDescriptor);
     const geometry = mesh.geometry.applyMatrix4(mesh.matrixWorld);
+    if (lod.original_export) {
+      // Placement only: the downloaded/exported GLB is never rewritten.
+      geometry.computeBoundingBox();
+      const {min, max} = geometry.boundingBox;
+      const axes = ['x', 'y', 'z'];
+      const scale = axes.map((axis, i) =>
+        (descriptor.bbox_m.max[i] - descriptor.bbox_m.min[i]) / (max[axis] - min[axis]));
+      if (scale.some(n => !Number.isFinite(n) || n <= 0)) throw new Error('Invalid original export bounds');
+      const origin = axes.map(axis => min[axis]);
+      geometry.scale(...scale);
+      geometry.translate(...origin.map((value, i) => descriptor.bbox_m.min[i] - value * scale[i]));
+      geometry.computeBoundingBox();
+      geometry.computeBoundingSphere();
+    }
     mesh.material.userData.portableOwned = true;
     return {geometry, material: mesh.material};
   } catch (error) {

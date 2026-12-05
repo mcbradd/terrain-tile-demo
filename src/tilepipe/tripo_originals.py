@@ -1,0 +1,157 @@
+"""Publish byte-identical Studio exports at LOD0; retain authored lower LODs.
+
+The publication adapter measures the original files, without a Blender round trip.
+Placement is a viewer transform; original geometry, UVs and textures stay intact.
+"""
+import hashlib
+import json
+import shutil
+import struct
+from pathlib import Path
+
+from tilepipe import glb
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def image_size(data):
+    if data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return struct.unpack_from('>II', data, 16)
+    if data[:2] != b'\xff\xd8':
+        raise ValueError('Expected embedded PNG or JPEG')
+    offset = 2
+    while offset < len(data):
+        if data[offset] != 255:
+            raise ValueError('Invalid JPEG marker')
+        while data[offset] == 255:
+            offset += 1
+        marker = data[offset]
+        offset += 1
+        length = struct.unpack_from('>H', data, offset)[0]
+        if marker in (0xc0, 0xc1, 0xc2):
+            height, width = struct.unpack_from('>HH', data, offset + 3)
+            return width, height
+        offset += length
+    raise ValueError('Missing JPEG dimensions')
+
+
+def measure(data):
+    doc, binary = glb.parse_glb(data)
+    assert len(doc['meshes']) == len(doc['materials']) == 1
+    assert len(doc['meshes'][0]['primitives']) == 1
+    prim = doc['meshes'][0]['primitives'][0]
+    vertices = doc['accessors'][prim['attributes']['POSITION']]['count']
+    tris = doc['accessors'][prim['indices']]['count'] // 3
+    mat = doc['materials'][0]
+    pbr = mat['pbrMetallicRoughness']
+    maps, sizes, allocations = {}, set(), {}
+    for role, ref in [('base_color', pbr['baseColorTexture']), ('normal', mat['normalTexture']),
+                      ('metallic_roughness', pbr['metallicRoughnessTexture'])]:
+        im = doc['images'][doc['textures'][ref['index']]['source']]
+        assert 'uri' not in im
+        view = doc['bufferViews'][im['bufferView']]
+        start = view.get('byteOffset', 0)
+        payload = binary[start:start + view['byteLength']]
+        w, h = image_size(payload)
+        sizes.add((w, h))
+        pixels, x, y = 0, w, h
+        while True:
+            pixels += x * y
+            if x == y == 1:
+                break
+            x, y = max(1, x // 2), max(1, y // 2)
+        allocations[ref['index']] = pixels * 4
+        maps[role] = {'sha256': digest(payload), 'mime': im['mimeType'],
+                      'color_space': 'srgb' if role == 'base_color' else 'linear',
+                      'channels': {'base_color':'rgba', 'normal':'rgb_tangent_xyz',
+                                   'metallic_roughness':'g_roughness_b_metallic'}[role]}
+    assert len(sizes) == 1
+    w, h = sizes.pop()
+    return {'vertices': vertices, 'tris': tris, 'bytes': len(data), 'sha256': digest(data),
+            'materials': 1, 'primitives': 1, 'texture_bytes': sum(allocations.values()),
+            'original_export': True,
+            'material': {'model':'gltf_metallic_roughness', 'atlas':{'width':w,'height':h,'uv_set':0},
+                         'maps':maps}}
+
+
+def publish(root: Path, site: Path):
+    source = root / 'assets/tripo'
+    receipt = source / 'exports.json'
+    if not receipt.exists() or not (site / 'data/entities/library.json').exists():
+        return
+    library_path = site / 'data/entities/library.json'
+    library = json.loads(library_path.read_bytes())
+    revisions_path = site / 'data/entities/revisions.json'
+    revisions = json.loads(revisions_path.read_bytes()) if revisions_path.exists() else None
+    changed = {}
+    for export in json.loads(receipt.read_bytes())['exports']:
+        data = (source / export['file']).read_bytes()
+        assert digest(data) == export['sha256'], 'Original Tripo export changed'
+        folder = site / 'data/entities' / export['id']
+        path = folder / 'entity.json'
+        doc = json.loads(path.read_bytes())
+        old = doc['lods'][0].copy()
+        for reduced in doc['lods'][1:]:
+            reduced.setdefault('material', doc['material'])
+        lod = doc['lods'][0]
+        lod.update(measure(data))
+        doc['material'] = lod['material']
+        assert lod['tris'] <= 7000
+        shutil.copyfile(source / export['file'], folder / lod['file'])
+        doc['lod0_source'] = {'kind':'original_tripo_export', 'job_id':export['job_id'],
+                              'sha256':export['sha256']}
+        if not old.get('original_export'):
+            doc['revision'] += 1
+        if revisions:
+            historical = [r['revision'] for r in revisions['assets']
+                          if r['id'] == export['id'] and not r.get('current')]
+            doc['revision'] = max(doc['revision'], max(historical, default=0) + 1)
+        brief = folder / doc['brief']['file']
+        brief.write_text(f"# {export['id']}\n\nLOD0 is the original Tripo Studio PBR GLB, copied byte for byte. "
+                         "Geometry, textures and UVs are unmodified. The viewer fits the object to its scene bounds at load time. "
+                         "LOD1 and LOD2 retain the authored reduced exports.\n\n"
+                         f"Tripo job: {export['job_id']}. Original SHA-256: {export['sha256']}.\n", encoding='utf-8')
+        doc['brief']['sha256'] = digest(brief.read_bytes())
+        thumb = source / f"{export['id']}_thumb.png"
+        if thumb.exists():
+            shutil.copyfile(thumb, folder / doc['preview']['file'])
+            doc['preview']['sha256'] = digest(thumb.read_bytes())
+        path.write_text(json.dumps(doc, indent=2)+'\n', encoding='utf-8')
+        entry = next(e for e in library['entities'] if e['id'] == export['id'])
+        entry['version'] = doc['revision']
+        entry['content_sha256'] = digest(path.read_bytes())
+        entry['thumbnail_sha256'] = doc['preview']['sha256']
+        entry['lods'][0].update({k:lod[k] for k in ('sha256','tris')})
+        # Historical Blender gates do not attest to the unchanged Studio export.
+        entry['gates'] = {'source':'SKIP', 'deliverable':'SKIP'}
+        for reduced in entry['lods'][1:]:
+            reduced['error_m'] = reduced['error_px'] = None
+        if revisions:
+            row = next(r for r in revisions['assets'] if r['id'] == export['id'] and r.get('current'))
+            row['revision'] = doc['revision']
+            row['descriptor']['sha256'] = entry['content_sha256']
+            row['digest'] = digest(json.dumps([entry['content_sha256'], *[l['sha256'] for l in doc['lods']]]).encode())
+            row['lods'] = entry['lods']
+            row['thumbnail']['sha256'] = entry['thumbnail_sha256']
+            row['validation'] = {'status':'unavailable'}
+            row['source_refs'] = [{'file':f"{export['id']}/{lod['file']}", 'sha256':export['sha256']}]
+        changed[export['id']] = (old, lod)
+    library_path.write_text(json.dumps(library, indent=2)+'\n', encoding='utf-8')
+    if revisions:
+        revisions_path.write_text(json.dumps(revisions, indent=2)+'\n', encoding='utf-8')
+    for path in (site / 'data').glob('*/tile.json'):
+        tile = json.loads(path.read_bytes())
+        for profile in tile['profiles'].values():
+            if profile['entity_lod'] == 0:
+                active = [changed[e] for e in tile['entities'] if e in changed]
+                profile['texture_bytes'] = sum(t['bytes'] for t in tile['textures']) + sum(new['texture_bytes'] for old,new in active)
+                profile['web_payload_bytes'] += sum(new['bytes']-old['bytes'] for old,new in active)
+        path.write_text(json.dumps(tile, indent=2)+'\n', encoding='utf-8')
+    (site / 'data/entities/tripo-originals.json').write_text(receipt.read_text(), encoding='utf-8')
+
+
+if __name__ == '__main__':
+    import sys
+    publish(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())

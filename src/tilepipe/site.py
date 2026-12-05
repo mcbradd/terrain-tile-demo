@@ -223,6 +223,8 @@ def build(root: Path, aoi: str) -> None:
         print("site: dist/entities is absent; run `uv run tilepipe entities`. The viewer draws no entities.")
     from tilepipe.public_asset_evidence import publish_asset_evidence
     public_config.update(publish_asset_evidence(root, out))
+    from tilepipe.tripo_originals import publish as publish_tripo_originals
+    publish_tripo_originals(root, out)
     config.write_json(cfg_path, public_config)
     _workbench(root, out, hosted)
     print(f"site: wrote {out.name}/")

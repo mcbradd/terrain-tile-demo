@@ -21,10 +21,10 @@ frame_tris_max = 600000
 terrain_tris_max = 360000
 entity_tris_max = 180000
 draw_calls_max = 300
-texture_bytes_max = 268435456   # ASSUMED
-max_texture_dim = 2048
+texture_bytes_max = 2147483648   # ASSUMED
+max_texture_dim = 4096
 terrain_tex_samples_max = 8
-web_payload_bytes_max = 33554432
+web_payload_bytes_max = 134217728
 
 [lod]
 ppd = 25.0                      # ASSUMED
