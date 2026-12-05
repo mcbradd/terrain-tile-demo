@@ -85,7 +85,7 @@ export function createTravelLabels(canvas,heightAt) {
       labels.delete(key);
       departures.delete(key);
       if (!labels.size) { root?.remove(); root = null; }
-    },200));
+    },400));
   }
   function hide() {
     for (const timer of departures.values()) clearTimeout(timer);

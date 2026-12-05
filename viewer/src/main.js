@@ -497,7 +497,7 @@ function updateMapDissolve(now) {
     }
     return;
   }
-  const duration = introPreference.matches ? 120 : 440;
+  const duration = introPreference.matches ? 240 : 880;
   const t = immediate ? 1 : Math.min(1,Math.max(0,(now-fadeStarted)/duration));
   const eased = t*t*(3-2*t);
   mapWeights.copy(mapStart).multiplyScalar(1-eased);
@@ -1062,7 +1062,7 @@ function frame(timestampMs,xrFrame) {
   if (viewer.immersive) return;
   if (selectionOrbitTransition) {
     const {from,to,start,returning} = selectionOrbitTransition;
-    const progress = Math.min(1,Math.max(0,(timestampMs-start)/560));
+    const progress = Math.min(1,Math.max(0,(timestampMs-start)/1120));
     viewer.controls.target.lerpVectors(from,to,progress**3);
     if (progress === 1) {
       selectionOrbitTransition = null;

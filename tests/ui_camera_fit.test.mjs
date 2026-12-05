@@ -47,18 +47,18 @@ function fixture(t) {
   return {bridge,canvas,camera,controls,scheduled,advance,pose,fit};
 }
 
-test('deliberate Fit eases over 300 ms and reaches the direct fit projection', t => {
+test('deliberate Fit eases over 600 ms and reaches the direct fit projection', t => {
   const {advance, camera, fit, pose, scheduled} = fixture(t);
   const start = pose();
   fit({deliberate:true});
   assert.deepEqual(pose(),start,'Fit leaves the current frame in place');
   advance(75);
   const early = pose();
-  advance(150);
-  const middle = pose();
-  advance(299);
-  assert.equal(scheduled.size,1);
   advance(300);
+  const middle = pose();
+  advance(599);
+  assert.equal(scheduled.size,1);
+  advance(600);
   const end = pose();
   assert.equal(scheduled.size,0);
   assert.notDeepEqual(start.eye,end.eye);
@@ -92,7 +92,7 @@ test('orbit input, orientation and graphics loss stop an active fit and dispose 
   advance(90);
   const interrupted = pose();
   controls.dispatchEvent({type:'start'});
-  advance(300);
+  advance(600);
   assert.deepEqual(pose(),interrupted);
   fit({deliberate:true});
   bridge.view({type:'orientation',value:'top'});

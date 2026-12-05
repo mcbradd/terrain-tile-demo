@@ -1,11 +1,14 @@
 import {NormalBlending} from 'three';
 
-export const INTRO_RISE_MS = 700;
-export const INTRO_FADE_MS = 420;
-export const INTRO_STEP_MS = 850;
+export const INTRO_RISE_MS = 1400;
+export const INTRO_FADE_MS = 840;
+const ATTENTION_MS = 1600;
+const EFFECT_SLOT_MS = 1700;
+const STEP_MS = ATTENTION_MS + EFFECT_SLOT_MS;
+const LEAD_IN_MS = 700;
 export const INTRO_RADIANS_PER_MS = Math.PI * 2 / 60000;
 export const introSteps = ['terrain','scale','grid','contours','radar','imagery','travel','entities','scatter','streams'];
-const start = key => 350 + introSteps.indexOf(key) * INTRO_STEP_MS;
+const start = key => LEAD_IN_MS + introSteps.indexOf(key) * STEP_MS + ATTENTION_MS;
 const layerKeys = ['contours','grid','streams','travel','scatter','radar'];
 const ease = value => 1 - (1 - Math.max(0, Math.min(1, value))) ** 3;
 
@@ -25,19 +28,24 @@ export function createIntroMotion() {
       if (reducedMotion) { reduced = true; rotating = false; }
       const delta = visible && previous !== null ? Math.max(0, now - previous) : 0;
       previous = visible ? now : null;
-      if (location) elapsed += delta;
+      // Loading a surface can block a frame for seconds. Give every cue screen
+      // time even then, while the orbit below stays tied to real elapsed time.
+      const presenting = elapsed < LEAD_IN_MS + introSteps.length * STEP_MS;
+      if (location) elapsed += presenting ? Math.min(delta,100) : delta;
       return {
         location, elapsed, rotating,
-        footprint: reduced || !location ? 1 : ease((elapsed-start('terrain')) / 700),
-        step: Math.floor((elapsed-350)/INTRO_STEP_MS),
+        footprint: reduced || !location ? 1 : ease((elapsed-start('terrain')) / INTRO_RISE_MS),
+        step: Math.floor((elapsed-LEAD_IN_MS)/STEP_MS),
+        activatedStep: Math.floor((elapsed-LEAD_IN_MS-ATTENTION_MS)/STEP_MS),
+        cycle: Math.floor((elapsed-LEAD_IN_MS-introSteps.length*STEP_MS)/(4*EFFECT_SLOT_MS)),
         imagery: reduced || !location ? 1 : ease((elapsed-start('imagery')) / INTRO_FADE_MS),
-        complete: reduced || !location || entitiesAt !== null && elapsed >= entitiesAt + 800 + INTRO_FADE_MS &&
+        complete: reduced || !location || entitiesAt !== null && elapsed >= entitiesAt + 1600 + INTRO_FADE_MS &&
           elapsed >= start('streams') + INTRO_FADE_MS,
         rise: reduced || !location ? 1 : ease((elapsed-start('scale')) / INTRO_RISE_MS),
         angle: location && rotating && visible ? delta * INTRO_RADIANS_PER_MS : 0,
         feature: index => reduced || !location ? 1 : ease((elapsed - start(layerKeys[index])) / INTRO_FADE_MS),
         entity: (index, count) => reduced || !location ? 1 : entitiesAt === null ? 0 :
-          ease((elapsed - entitiesAt - index * Math.min(160, 800 / Math.max(1, count - 1))) / INTRO_FADE_MS),
+          ease((elapsed - entitiesAt - index * Math.min(320, 1600 / Math.max(1, count - 1))) / INTRO_FADE_MS),
       };
     },
   };

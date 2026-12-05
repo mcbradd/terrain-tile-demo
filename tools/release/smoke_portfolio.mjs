@@ -59,6 +59,7 @@ try {
     const page = await browser.newPage({viewport,hasTouch:mobile});
     const errors = [];
     page.on('pageerror',error => errors.push(error.message));
+    page.setDefaultTimeout(60000);
     await page.clock.install();
     await page.goto(base.href);
     const waitForPlace = aoi => page.waitForFunction(expected => {
@@ -68,10 +69,12 @@ try {
         state.renderedContext.aoi === expected && state.renderedContext.activeSurfaceId === app.frameSurface?.id;
     },aoi,{timeout:45000});
     await waitForPlace('anza_borrego_01');
+    await page.keyboard.press('Shift');
     await checkQuickGuide(page,mobile);
     assert.equal(await page.getByRole('combobox',{name:'Place',exact:true}).inputValue(),'anza_borrego_01');
     await page.getByRole('combobox',{name:'Place',exact:true}).selectOption('st_helens_01');
     await waitForPlace('st_helens_01');
+    await page.keyboard.press('Shift');
     await page.getByRole('button',{name:'Assets',exact:true}).click();
     // The guide test deliberately inspected a model; ordinary Assets navigation retains that choice.
     await page.getByRole('button',{name:'Back to assets',exact:true}).click();

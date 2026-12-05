@@ -7,13 +7,18 @@ try {
  page.on('pageerror',e=>errors.push(String(e)));
  page.on('console',m=>{if(m.type()==='error' && /shader/i.test(m.text())) errors.push(m.text())});
  await page.addInitScript(()=>{
-   window.arrivals=[];window.maps=[];
+   window.arrivals=[];window.maps=[];window.attention={};
    function observe(){
      const app=window.tilepipe;
      if(app?.workbench){
        for(const node of document.querySelectorAll('.wb-arrived')){
          const key=node.dataset.feature||node.querySelector('input')?.value||'scale';
          if(!window.arrivals.includes(key)) window.arrivals.push(key);
+         const record=window.attention[key]??={};
+         const control=node.querySelector('input[type="checkbox"],input[type="radio"]');
+         const activated=control ? control.checked : app.rise>0;
+         if(!activated && getComputedStyle(node).boxShadow.includes('255, 148, 79')) record.glowed=true;
+         if(activated && record.glowed) record.followed=true;
        }
        const map=app.workbench.getState().baseMap;
        if(window.maps.at(-1)!==map) window.maps.push(map);
@@ -24,9 +29,12 @@ try {
    requestAnimationFrame(observe);
  });
  await page.goto(process.argv[2]);
- await page.waitForFunction(()=>window.maps.join(',').includes('imagery,slope,surface,terrain,imagery'),null,{timeout:60000});
+ await page.waitForFunction(()=>window.maps.join(',').includes('imagery,slope,surface,terrain,imagery'),null,{timeout:180000});
  assert.deepEqual(await page.evaluate(()=>window.arrivals),['terrain','scale','grid','contours','radar','imagery','travel','entities','scatter','streams']);
  assert.equal(await page.evaluate(()=>window.flat),true);
+ const attention=await page.evaluate(()=>window.attention);
+ for(const key of await page.evaluate(()=>window.arrivals))
+   assert.ok(attention[key]?.followed,key+' must glow before activation');
  await page.keyboard.press('Shift');
  await page.waitForFunction(()=>window.tilepipe.intro.rotating===false);
  const scale=page.getByLabel('Terrain vertical scale');

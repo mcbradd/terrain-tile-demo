@@ -23,7 +23,7 @@
   --wb-control-height: 36px;
   --wb-body-size: 14px;
   --wb-meta-size: 12px;
-  --wb-transition: 150ms;
+  --wb-transition: 300ms;
 }
 
 :root[data-theme='light'] {

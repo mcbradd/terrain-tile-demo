@@ -132,8 +132,13 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     }
   }
 
+  // Keep the user's layer choices intact while the intro temporarily holds each effect.
+  const pendingIntro = new Set();
+  const effectiveMap = () => pendingIntro.has('imagery') ? 'terrain' : state.baseMap;
   function notifyRenderer() {
-    bridge.updateScene?.({baseMap: state.baseMap, overlays: state.overlays, radarSpeed: state.radarSpeed, displayPreview: state.displayPreview,
+    const overlays = {...state.overlays};
+    for (const key of pendingIntro) if (key in overlays) overlays[key] = false;
+    bridge.updateScene?.({baseMap: effectiveMap(), overlays, radarSpeed: state.radarSpeed, displayPreview: state.displayPreview,
       selectedItem: state.selectedItem, renderedContext: state.renderedContext});
   }
 
@@ -522,31 +527,48 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   for (const input of baseMap.element.querySelectorAll('input')) introControls.set(input.value,input.closest('label'));
   if (terrainScaleControl) introControls.set('scale',terrainScaleControl.element);
   for (const node of introControls.values()) node.classList.add('wb-intro-control');
-  let introLocation, lastStep = -1, lastCycle = -1;
+  let introLocation, lastStep = -1, lastActivation = -1, lastCycle = -1;
   if (terrainScale && state.taskRoute === 'scene' && !motion.matches) root.classList.add('wb-introducing');
   function presentIntro(frame, introSteps) {
     if (frame.location !== introLocation) {
       introLocation = frame.location;
-      lastStep = -1;
+      lastStep = lastActivation = -1;
+      pendingIntro.clear();
+      if (frame.rotating) for (const key of introSteps) pendingIntro.add(key);
+      notifyRenderer();
+      render();
       lastCycle = -1;
       for (const node of introControls.values()) node.classList.remove('wb-arrived');
     }
     const presenting = frame.rotating && frame.step < introSteps.length;
     root.classList.toggle('wb-introducing',presenting);
-    if (!frame.rotating) return;
+    if (!frame.rotating) {
+      if (pendingIntro.size) {
+        pendingIntro.clear();
+        notifyRenderer();
+        render();
+      }
+      return;
+    }
     while (lastStep < Math.min(frame.step,introSteps.length-1)) {
       const key = introSteps[++lastStep];
       const control = introControls.get(key);
       control?.classList.add('wb-arrived');
       if (control && control.getBoundingClientRect().bottom > panel.getBoundingClientRect().bottom)
         panel.scrollTop += control.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 12;
+    }
+    while (lastActivation < Math.min(frame.activatedStep,introSteps.length-1)) {
+      const key = introSteps[++lastActivation];
+      pendingIntro.delete(key);
       if (key === 'terrain' || key === 'imagery') dispatch({type:'base-map/change',value:key});
       else if (layerRows.has(key)) dispatch({type:'overlay/change',overlay:key,value:true});
+      notifyRenderer();
+      render();
     }
     if (presenting && terrainScaleControl && frame.step >= 1)
       terrainScaleControl.select.value = frame.rise < 1 ? '0' : String(terrainScale.read()?.value);
     if (!presenting) {
-      const cycle = Math.floor((frame.step-introSteps.length)/4);
+      const cycle = frame.cycle;
       if (cycle !== lastCycle) {
         lastCycle = cycle;
         if (cycle === 0) panel.scrollTop = 0;
@@ -713,7 +735,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     preview.select.value = state.displayPreview;
     customPresentation?.update?.(state);
     updateAnnotation();
-    baseMap.setValue(state.baseMap);
+    baseMap.setValue(pendingIntro.has('terrain') ? '' : effectiveMap());
     renderMapLayers();
     radarSlider.value = state.radarSpeed;
     const radarLabel = state.radarSpeed === 0 ? 'Paused' : `${Math.abs(state.radarSpeed).toFixed(1)}× ${state.radarSpeed < 0 ? 'counterclockwise' : 'clockwise'}`;
@@ -721,9 +743,9 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     radarSlider.setAttribute('aria-valuetext', radarLabel);
     for (const [key, row] of layerRows) {
       const availability = sceneData.layers?.[key];
-      row.input.checked = state.overlays[key];
+      row.input.checked = state.overlays[key] && !pendingIntro.has(key);
       if (row.rollout) {
-        const expanded = Boolean(state.overlays[key]);
+        const expanded = row.input.checked;
         if (!expanded && row.rollout.contains(document.activeElement)) row.input.focus();
         row.rollout.inert = !expanded;
         row.rollout.setAttribute('aria-hidden', String(!expanded));

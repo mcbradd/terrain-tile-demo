@@ -5,23 +5,29 @@ import {createIntroMotion, fadeMaterial} from '../viewer/src/intro_motion.js';
 
 test('location intro rises once, staggers features and admits late entities', () => {
   const intro = createIntroMotion();
+  let now = 100;
+  function advance(to) {
+    while (now + 50 < to) { now += 50; intro.tick(now); }
+    now = to;
+    return intro.tick(now);
+  }
   intro.begin('first');
-  assert.equal(intro.tick(100).rise,0);
-  assert.ok(intro.tick(800).footprint > 0);
-  assert.equal(intro.tick(1000).rise,0);
-  const rising = intro.tick(1650);
+  assert.equal(advance(100).rise,0);
+  assert.ok(advance(2700).footprint > 0);
+  assert.equal(advance(3600).rise,0);
+  const rising = advance(6200);
   assert.ok(rising.rise > 0 && rising.rise < 1);
   assert.equal(rising.feature(0),0);
-  const features = intro.tick(2650);
+  const features = advance(9300);
   assert.equal(features.rise,1);
   assert.ok(features.feature(1) > features.feature(0));
   assert.equal(intro.begin('first'),false);
-  intro.tick(7500);
+  advance(26000);
   intro.entitiesReady();
-  assert.equal(intro.tick(7500).entity(0,3),0);
-  const entities = intro.tick(7700);
+  assert.equal(advance(26000).entity(0,3),0);
+  const entities = advance(26300);
   assert.ok(entities.entity(0,3) > entities.entity(1,3));
-  assert.equal(intro.tick(9700).entity(2,3),1);
+  assert.equal(advance(29000).entity(2,3),1);
   intro.begin('second');
   assert.equal(intro.tick(7100).rise,0);
 });

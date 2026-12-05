@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-const FIT_DURATION_MS = 300;
+const FIT_DURATION_MS = 600;
 
 export function createTerrainView({viewer, canvas, resetView, defaultView}) {
   const {camera,controls} = viewer;
