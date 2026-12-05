@@ -562,3 +562,6 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
   border: 0;
 }
 .wb-xr-mirror[data-blend="additive"] .wb-button { color: var(--wb-text); }
+
+.wb-scene-items > summary { display: list-item; min-height: 44px; padding: 12px 4px; box-sizing: border-box; cursor: pointer; font-weight: 600; }
+.wb-scene-items > summary:focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 2px; }
