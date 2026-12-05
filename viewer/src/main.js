@@ -909,7 +909,7 @@ function frame(timestampMs,xrFrame) {
   if (viewer.immersive) return;
   if (selectionOrbitTransition) {
     const {from,to,start} = selectionOrbitTransition;
-    const progress = Math.min(1,Math.max(0,(timestampMs-start)/280));
+    const progress = Math.min(1,Math.max(0,(timestampMs-start)/560));
     viewer.controls.target.lerpVectors(from,to,1-(1-progress)**3);
     if (progress === 1) selectionOrbitTransition = null;
   }
