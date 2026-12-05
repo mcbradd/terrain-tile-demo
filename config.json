@@ -24,5 +24,6 @@
     "st_helens_01": "report/technical-st_helens_01.html"
   },
   "room": false,
-  "portfolio": true
+  "portfolio": true,
+  "field_scenes": true
 }
