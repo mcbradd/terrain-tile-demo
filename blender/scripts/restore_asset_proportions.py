@@ -16,8 +16,6 @@ from mathutils import Matrix, Vector
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT/'blender'), str(ROOT/'src')]
 from tilepipe_tools import pipeline, rules
-sys.path.insert(0,str(Path(__file__).parent))
-from midpoint_tripo_lod1 import repair_zero_tangents
 
 
 def sha(path): return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -94,11 +92,6 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=str(blend),relative_remap=False)
         path=pipeline.export_asset(coll,folder/'export',ROOT,blend)
         updated=json.loads(path.read_text())
-        for lod in updated['lods']:
-            output=folder/'export'/lod['file']
-            repair_zero_tangents(output)
-            lod.update(sha256=sha(output),bytes=output.stat().st_size)
-        path.write_text(json.dumps(updated,indent=2,sort_keys=True)+'\n')
         assert [l['tris'] for l in updated['lods']]==counts
         for derived in entry.get('derived_lods',[]):
             if derived.get('from_original_lod0'): continue

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import shutil
+import struct
 import sys
 from pathlib import Path
 
@@ -57,6 +58,33 @@ def _export_glb(obj, path: Path, *, textured: bool = False) -> None:
             export_use_gltfpack=False, will_save_settings=False)
     finally:
         obj.hide_set(hidden)
+
+
+def repair_zero_tangents(path: Path) -> None:
+    """Degenerate UVs need a valid perpendicular fallback tangent."""
+    from mathutils import Vector
+    from tilepipe.glb import parse_glb
+
+    data = bytearray(path.read_bytes())
+    doc, _ = parse_glb(data)
+    binary_start = 28 + struct.unpack_from('<I', data, 12)[0]
+    for primitive in doc['meshes'][0]['primitives']:
+        attrs = primitive['attributes']
+        if 'TANGENT' not in attrs:
+            continue
+        tangent, normal = (doc['accessors'][attrs[k]] for k in ('TANGENT', 'NORMAL'))
+        tv, nv = (doc['bufferViews'][a['bufferView']] for a in (tangent, normal))
+        for i in range(tangent['count']):
+            offset = binary_start + tv.get('byteOffset', 0) + tangent.get('byteOffset', 0) + i * tv.get('byteStride', 16)
+            values = struct.unpack_from('<4f', data, offset)
+            if sum(v*v for v in values[:3]) > .000001:
+                continue
+            noffset = binary_start + nv.get('byteOffset', 0) + normal.get('byteOffset', 0) + i * nv.get('byteStride', 12)
+            n = Vector(struct.unpack_from('<3f', data, noffset))
+            axis = Vector((1, 0, 0)) if abs(n.x) < .9 else Vector((0, 1, 0))
+            t = n.cross(axis).normalized()
+            struct.pack_into('<4f', data, offset, *t, 1.0)
+    path.write_bytes(data)
 
 
 def _base_color_srgb(mat) -> str:
@@ -143,7 +171,9 @@ def export_asset(coll, out_dir: Path, repo_root: Path, blend_path: Path) -> Path
 
         materials = []
         for lod in lods:
-            data = (out_dir / lod["file"]).read_bytes()
+            path = out_dir / lod["file"]
+            repair_zero_tangents(path)
+            data = path.read_bytes()
             layout, binary = glb.parse_glb(data)
             material = portable_pbr.extract_material(layout, binary)
             materials.append(material)
