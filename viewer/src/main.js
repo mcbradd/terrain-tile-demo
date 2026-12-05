@@ -456,6 +456,67 @@ const layers = createLayers({ rawMaterial, srgbHexToLinear, terrainVert,
   heightAt: (x, z) => viewer.hud.heightAt(viewer.cpu.height, viewer.tile, x, z) });
 tableSpace.add(layers.group);
 const imageryFrag = composeImageryFrag(terrainFrag);
+// Only the short dissolve uses the multi-map shader. Steady views retain their
+// original materials, texture bindings and render cost.
+const dissolveFrag = surfaceFrag.replace('uniform sampler2D u_class;', `
+uniform sampler2D u_class;
+uniform sampler2D u_imagery;
+uniform float u_introImagery;
+uniform vec4 u_mapWeights;`).replace('vec3 base = u_classColor[classIndex];', `
+  vec3 relief = ramp(t);
+  vec3 aerial = mix(relief,texture(u_imagery,v_tl.xz/u_extent).rgb,u_introImagery);
+  float slopeTintWeight = 0.6 * u_mapWeights.y;
+  vec3 base = ((u_mapWeights.x + u_mapWeights.y - slopeTintWeight) * relief
+    + u_mapWeights.z * u_classColor[classIndex] + u_mapWeights.w * aerial) / (1.0 - slopeTintWeight);`)
+  .replace('0.6 * u_slopeClasses','0.6 * u_mapWeights.y');
+const mapColors = Array.from({length:8},() => new THREE.Vector3());
+const mapWeights = new THREE.Vector4(1,0,0,0);
+const dissolveMaterial = rawMaterial(terrainVert,dissolveFrag,{...U,
+  u_mapWeights:{value:mapWeights},u_class:{value:null},u_classColor:{value:mapColors},u_imagery:{value:null},
+},{xrOutput:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+const mapStart = mapWeights.clone();
+let shownMode = 0, fadeStarted = null, shownTile, releasePhoto;
+
+function updateMapDissolve(now) {
+  if (legacyMode || !viewer.tile) return;
+  const photo = mapContext.resource('imagery')?.material.uniforms.u_imagery.value;
+  const surface = scatter.classMaterial?.uniforms;
+  const mode = photo ? 3 : viewer.toggles.classes && surface ? 2 : viewer.toggles.slope ? 1 : 0;
+  const immediate = shownTile !== viewer.tile.tile_id;
+  shownTile = viewer.tile.tile_id;
+  if (mode !== shownMode || immediate) {
+    mapStart.copy(mapWeights);
+    fadeStarted = now;
+    shownMode = mode;
+  }
+  if (fadeStarted === null) {
+    if (releasePhoto && photo) {
+      releasePhoto();
+      releasePhoto = null;
+      dissolveMaterial.uniforms.u_imagery.value = null;
+    }
+    return;
+  }
+  const duration = introPreference.matches ? 120 : 440;
+  const t = immediate ? 1 : Math.min(1,Math.max(0,(now-fadeStarted)/duration));
+  const eased = t*t*(3-2*t);
+  mapWeights.copy(mapStart).multiplyScalar(1-eased);
+  mapWeights.setComponent(mode,mapWeights.getComponent(mode)+eased);
+  if (t === 1) {
+    fadeStarted = null;
+    dissolveMaterial.uniforms.u_imagery.value = null;
+    releasePhoto?.();
+    releasePhoto = null;
+    applyUniformsFromLook();
+    return;
+  }
+  const uniforms = dissolveMaterial.uniforms;
+  if (photo) uniforms.u_imagery.value = photo;
+  uniforms.u_class.value = surface?.u_class.value ?? null;
+  uniforms.u_classColor.value = surface?.u_classColor.value ?? mapColors;
+  for (const mesh of terrainGroup.children) mesh.material = dissolveMaterial;
+  layers.apply(viewer.toggles,terrainGroup,dissolveMaterial,dissolveFrag,mapContext.resource('travel')?.mask);
+}
 const mapContextObservers = new Set();
 let travelLabels;
 const mapContext = createMapContext(loadMapLayer,snapshot => {
@@ -992,6 +1053,7 @@ function frame(timestampMs,xrFrame) {
   viewer.entitySubmissions = [];
   const cam = viewer.camera;
   updateIntro(timestampMs);
+  updateMapDissolve(timestampMs);
   if (r.xr.isPresenting) {
     travelLabels?.hide();
     if (xrFrame && viewer.immersive) renderImmersive(r,cam,xrFrame,timestampMs,cpuStart);
@@ -1343,8 +1405,12 @@ async function loadMapLayer(kind,tile,descriptor,signal) {
   return {material,dispose() {
     layers.removeVariant(material);
     material.dispose();
-    texture.dispose();
-    bitmap.close();
+    const release = () => {texture.dispose(); bitmap.close();};
+    if (shownTile === tile.tile_id && (shownMode === 3 || mapWeights.w > 0)) {
+      releasePhoto?.();
+      dissolveMaterial.uniforms.u_imagery.value = texture;
+      releasePhoto = release;
+    } else release();
   }};
 }
 
@@ -2149,6 +2215,9 @@ async function boot() {
       layers.setTile(null);
       viewer.controls.dispose();
       chunkScheduler.close();
+      travelLabels?.hide();
+      releasePhoto?.();
+      dissolveMaterial.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     }

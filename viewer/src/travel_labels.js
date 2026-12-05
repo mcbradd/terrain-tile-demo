@@ -76,7 +76,20 @@ export function createTravelLabels(canvas,heightAt) {
   const eye = new THREE.Vector3();
   const inverse = new THREE.Matrix4();
 
+  const departures = new Map();
+  function depart(key,label) {
+    if (departures.has(key)) return;
+    label.classList.add('wb-travel-leaving');
+    departures.set(key,setTimeout(() => {
+      label.remove();
+      labels.delete(key);
+      departures.delete(key);
+      if (!labels.size) { root?.remove(); root = null; }
+    },200));
+  }
   function hide() {
+    for (const timer of departures.values()) clearTimeout(timer);
+    departures.clear();
     root?.remove();
     root = null;
     labels.clear();
@@ -84,7 +97,7 @@ export function createTravelLabels(canvas,heightAt) {
 
   function draw({routes,viewport,camera,terrain,heightGrid,extent,scale}) {
     if (!routes?.length || !viewport) {
-      hide();
+      for (const [key,label] of labels) depart(key,label);
       if (!routes) {
         features = heightSource = null;
         candidates = [];
@@ -126,7 +139,7 @@ export function createTravelLabels(canvas,heightAt) {
       visible:({anchor}) => travelAnchorVisible(anchor,eye,extent,heightAt),
       blocked:blocks,
     });
-    if (!placed.length) { hide(); return; }
+    if (!placed.length && !root) return;
     if (!root) {
       root = document.createElement('div');
       root.className = 'wb-travel-labels';
@@ -135,21 +148,26 @@ export function createTravelLabels(canvas,heightAt) {
     }
     const remaining = new Set(labels.keys());
     for (const {candidate,x,y} of placed) {
-      let label = labels.get(candidate);
+      const key = JSON.stringify([candidate.kind,candidate.sourceId]);
+      let label = labels.get(key);
+      if (departures.has(key)) {
+        clearTimeout(departures.get(key));
+        departures.delete(key);
+        label.classList.remove('wb-travel-leaving');
+      }
       if (!label) {
         label = document.createElement('span');
         label.className = 'wb-travel-label';
         label.style.setProperty('--travel-ink',TRAVEL_COLORS[candidate.kind]);
         label.textContent = candidate.name;
         root.append(label);
-        labels.set(candidate,label);
+        labels.set(key,label);
       }
       label.style.translate = `${x - rect.left}px ${y - rect.top}px`;
-      remaining.delete(candidate);
+      remaining.delete(key);
     }
     for (const candidate of remaining) {
-      labels.get(candidate).remove();
-      labels.delete(candidate);
+      depart(candidate,labels.get(candidate));
     }
   }
   return {draw,hide};

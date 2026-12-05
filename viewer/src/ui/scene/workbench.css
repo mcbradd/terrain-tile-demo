@@ -364,3 +364,19 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
   100% {opacity:1}
 }
 .wb-startup:not([hidden]) {position:fixed;inset:0;margin:0;max-width:none;background:#000;padding:0;color:white}.wb-startup h1,.wb-startup aside {padding:16px;background:#19232b;font-size:16px}.wb-startup aside {position:absolute;right:0;top:50px;bottom:0;width:min(320px,32vw)}
+
+.wb-travel-label {
+  transform-origin:50% 100%;
+  transition:opacity 180ms ease, transform 180ms ease;
+}
+.wb-travel-label.wb-travel-leaving {
+  opacity:0;
+  transform:translate(-50%,-100%) translateY(-5px) scale(.92);
+}
+@starting-style {
+  .wb-travel-label {opacity:0; transform:translate(-50%,-100%) translateY(-5px) scale(.92)}
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-travel-label {transition:opacity 100ms}
+  .wb-travel-label.wb-travel-leaving {transform:translate(-50%,-100%) translateY(-5px)}
+}
