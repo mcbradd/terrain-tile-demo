@@ -74,6 +74,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
   const page = element('section', {class: 'wb-route-page wb-assets-page', 'aria-labelledby': name.id},
     element('header', {}, back, name), browse, detail);
   let returnFocus;
+  let returnFocusId;
   search.addEventListener('input', renderList);
 
   function mergedRows() {
@@ -92,8 +93,9 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
       (key === 'tag' ? row.tags.includes(value) : key === 'status' ? row.lifecycle === value : row.compatibility === value)));
     result.replaceChildren(...(!matching.length ? [status('unavailable', visible.length ? 'No matching assets' : 'No assets published')] : []));
     cards.replaceChildren(...matching.map(row => {
-      const open = button('Inspect', () => { returnFocus = open; inspect(row, {focus: true}); },
+      const open = button('Inspect', () => { returnFocus = open; returnFocusId = row.id; inspect(row, {focus: true}); },
         {variant: 'primary', 'aria-label': `Inspect ${row.title}`});
+      if (returnFocusId === row.id) returnFocus = open;
       const image = row.thumbnail ? element('img', {src: row.thumbnail, alt: '', loading: 'lazy', width: 384, height: 220}) : '';
       return element('article', {class: 'wb-card wb-asset-card'}, image, element('h2', {}, row.title),
         element('p', {class: 'wb-muted'}, description(row)),
@@ -212,7 +214,11 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
       const blenderRecordingUrl = blenderEvidenceUrl && loadBlenderRecording
         ? await loadBlenderRecording({signal}).catch(() => null) : null;
       if (signal.aborted) return;
-      if (revisionSource && !revisionRows) revisionRows = revisionSource;
+      if (revisionSource && !revisionRows) {
+        revisionRows = revisionSource;
+        updateFilters();
+        renderList();
+      }
       const enriched = revisionRows?.find(item => item.id === row.id && item.revision === row.revision &&
         item.descriptorDigest === row.descriptorDigest);
       if (enriched) row = enriched;

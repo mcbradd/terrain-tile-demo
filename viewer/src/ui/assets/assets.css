@@ -29,7 +29,7 @@
 .wb-studio-controls > .wb-tool-group { grid-column: 1 / -1; }
 .wb-studio-tabs { display: flex; gap: 4px; margin-block-end: 12px; }
 .wb-studio-tabs > [aria-selected='true'] { background: var(--wb-raised); border-color: var(--wb-accent); color: var(--wb-accent); }
-.wb-studio-evidence { display: grid; gap: 12px; }
+.wb-studio-evidence { min-inline-size: 0; display: grid; gap: 12px; overflow-wrap: anywhere; }
 .wb-asset-facts { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 6px 12px; margin: 0; }
 .wb-asset-facts dt { color: var(--wb-muted); }
 .wb-asset-facts dd { margin: 0; overflow-wrap: anywhere; }
