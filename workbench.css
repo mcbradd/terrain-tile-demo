@@ -543,3 +543,8 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
   border: 0;
 }
 .wb-xr-mirror[data-blend="additive"] .wb-button { color: var(--wb-text); }
+
+.wb-guide .wb-guide-continue { display:none; }
+.wb-shell[data-layout='phone'] .wb-guide--compact { inline-size:auto; padding:2px; inset-block-end:calc(56px + env(safe-area-inset-bottom)); }
+.wb-shell[data-layout='phone'] .wb-guide--compact > :not(.wb-guide-continue) { display:none; }
+.wb-shell[data-layout='phone'] .wb-guide--compact .wb-guide-continue { display:block; }
