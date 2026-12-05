@@ -1,6 +1,8 @@
-.wb-layer-help-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; column-gap: 4px; }
+.wb-layer-help-row { position: relative; }
 .wb-layer-help-row > .wb-check-row { min-inline-size: 0; }
-.wb-layer-help-button { inline-size: 44px; min-block-size: 44px; padding: 0; font-weight: 700; color: var(--wb-text); }
-.wb-layer-help-button[aria-expanded='true'] { background: var(--wb-raised); border-color: var(--wb-accent); }
+.wb-layer-help-row > .wb-check-row > span:not([aria-hidden]) { margin-inline-end: auto; }
+.wb-layer-help-row > .wb-check-row input { margin-inline-start: 32px; }
+.wb-layer-help-row > .wb-layer-help-button { position: absolute; inset-inline-end: 32px; inset-block-start: calc((var(--wb-control-height) - 18px) / 2); inline-size: 18px; block-size: 18px; min-block-size: 18px; min-inline-size: 18px; padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 12px; line-height: 18px; font-weight: 400; color: var(--wb-muted); }
+.wb-layer-help-row > .wb-layer-help-button:is(:hover, :focus-visible, [aria-expanded='true']) { background: var(--wb-raised); color: var(--wb-text); }
 .wb-layer-help-copy { grid-column: 1 / -1; padding: 8px 0 16px; font-size: var(--wb-meta-size); color: var(--wb-text); overflow-wrap: anywhere; }
 .wb-layer-help-copy p + p { margin-block-start: 8px; }
