@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "a7e32fda137ce9db1a7f9f3112c714bdd46ba35ac5b5fad8d10a31f9308779bc"
+    "sha256": "b928d3de728d937e931b9f6f80371ec88e8cacc694b5b603738d0482b153db49"
   },
   "class": "uas",
   "display": {
@@ -25,38 +25,38 @@
   "id": "ent_uas_quad_a",
   "lods": [
     {
-      "bytes": 14866520,
+      "bytes": 5644568,
       "file": "ent_uas_quad_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "2aabe75af04ffffab232898fd4cd9b8f01e89018c514f7ad2ef2cdf938bd4d6e",
-      "texture_bytes": 268435452,
-      "tris": 4036,
-      "vertices": 2988,
+      "sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0",
+      "texture_bytes": 67108860,
+      "tris": 1598,
+      "vertices": 1175,
       "original_export": true,
       "material": {
         "model": "gltf_metallic_roughness",
         "atlas": {
-          "width": 4096,
-          "height": 4096,
+          "width": 2048,
+          "height": 2048,
           "uv_set": 0
         },
         "maps": {
           "base_color": {
-            "sha256": "1a07a4f2e1c40806dfa0206f69608aa1ba221b6a3d448b641afaab8f24776340",
+            "sha256": "460af40ba96500bf42a2e82b154617222f24d889b6b8ed591d548d764cf0646d",
             "mime": "image/jpeg",
             "color_space": "srgb",
             "channels": "rgba"
           },
           "normal": {
-            "sha256": "3d1c1c5ac950d7f04e2cd7227c387882c0bb0e66738d5d5a584ddfb8489de411",
+            "sha256": "4c1ce525401e34317d2ad0c1bfdec6723f24597316dcc07909d43227781b63f6",
             "mime": "image/jpeg",
             "color_space": "linear",
             "channels": "rgb_tangent_xyz"
           },
           "metallic_roughness": {
-            "sha256": "52dcdc4d6739172f283d1f5b06081bec56785ae454c0397b83970df882a729b9",
+            "sha256": "60c7c0209091c3253bcb55b5e7fd0d945e99393c4a03e404af71e03a8750b32d",
             "mime": "image/png",
             "color_space": "linear",
             "channels": "g_roughness_b_metallic"
@@ -158,25 +158,25 @@
   "material": {
     "model": "gltf_metallic_roughness",
     "atlas": {
-      "width": 4096,
-      "height": 4096,
+      "width": 2048,
+      "height": 2048,
       "uv_set": 0
     },
     "maps": {
       "base_color": {
-        "sha256": "1a07a4f2e1c40806dfa0206f69608aa1ba221b6a3d448b641afaab8f24776340",
+        "sha256": "460af40ba96500bf42a2e82b154617222f24d889b6b8ed591d548d764cf0646d",
         "mime": "image/jpeg",
         "color_space": "srgb",
         "channels": "rgba"
       },
       "normal": {
-        "sha256": "3d1c1c5ac950d7f04e2cd7227c387882c0bb0e66738d5d5a584ddfb8489de411",
+        "sha256": "4c1ce525401e34317d2ad0c1bfdec6723f24597316dcc07909d43227781b63f6",
         "mime": "image/jpeg",
         "color_space": "linear",
         "channels": "rgb_tangent_xyz"
       },
       "metallic_roughness": {
-        "sha256": "52dcdc4d6739172f283d1f5b06081bec56785ae454c0397b83970df882a729b9",
+        "sha256": "60c7c0209091c3253bcb55b5e7fd0d945e99393c4a03e404af71e03a8750b32d",
         "mime": "image/png",
         "color_space": "linear",
         "channels": "g_roughness_b_metallic"
@@ -186,14 +186,14 @@
   "origin": "ground footprint center",
   "preview": {
     "file": "ent_uas_quad_a_thumb.png",
-    "sha256": "efdbfe31d6e4fb7cab8cdba8cbfbf6886da795f52cc4a94bc64fb5cf427a231a"
+    "sha256": "4ae2f14a4656541999ca2b0e22a6a6ff7da28031db81b3da2e45865a6bdd7685"
   },
   "provenance": {
     "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 6,
+  "revision": 7,
   "schema": 2,
   "source_blend_sha256": "100ab38e52e30a8100ea80a646a770be1d3a3e7df49af4c22564f59f53049a4a",
   "units": "m",
@@ -201,7 +201,7 @@
   "usage_domain": "scene",
   "lod0_source": {
     "kind": "original_tripo_export",
-    "job_id": "b39aec20-4ffb-4564-baed-ba5feb913093",
-    "sha256": "2aabe75af04ffffab232898fd4cd9b8f01e89018c514f7ad2ef2cdf938bd4d6e"
+    "source": "Quadrotor_LOD0.glb",
+    "sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0"
   }
 }

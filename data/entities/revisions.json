@@ -23,9 +23,9 @@
       "descriptor": {
         "file": "ent_canopy_shade_a/entity.json",
         "schema": 2,
-        "sha256": "8d8d0a6fba623e2bb299ea8f70decf4cdc4999b5900c3ea938927063ac391634"
+        "sha256": "9d09ec30d5e846e006649947a162da89550d52176b58f8fade682dca6f7d944d"
       },
-      "digest": "4e8d81c3ddebdf718072a0a09c3f041228c53bd943ff2175d2ed7ba4c0ce409b",
+      "digest": "fa54e47f2db34faedfa722c578345f25fc6d8ba94423f001bac0f655577067db",
       "direct_uses": [],
       "id": "ent_canopy_shade_a",
       "lods": [
@@ -112,9 +112,9 @@
       "descriptor": {
         "file": "ent_fence_segment_a/entity.json",
         "schema": 2,
-        "sha256": "474cb8dcda21db891998952bcbce5a029324e56bcaa7434b5a06ab6589b029f2"
+        "sha256": "c8319fa6e8210d8e3f7711a87376b5db27073506f9442d58606dcc07c1868cc7"
       },
-      "digest": "0cb16847ee81882b98ed02cae409a8142f4495ce5c8bcdb7b551a1a17294bf76",
+      "digest": "52ae762429820b372449db73770797f5a7506967eb69bee9b91f5366f9ada425",
       "direct_uses": [],
       "id": "ent_fence_segment_a",
       "lods": [
@@ -216,9 +216,9 @@
       "descriptor": {
         "file": "ent_generator_portable_a/entity.json",
         "schema": 2,
-        "sha256": "4e50969c5bcf3625391dbb28879b162220f11e01bad94a895b8fe6cda7152def"
+        "sha256": "48c292298b9058dd83978aed96b7d657e437ab3541ff94a7052aa5d162abb72a"
       },
-      "digest": "46d5556a1f2d71a9a0c1e7cf4ffd80221c7ae3e532192f5de65ae420380ff3ca",
+      "digest": "3800a6b32b24caad1bfff350cb25eea9c47650e01cc4e2f6cf685e1eea93c18e",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -244,8 +244,8 @@
           "error_px_max": 1.0,
           "file": "ent_generator_portable_a/ent_generator_portable_a_LOD0.glb",
           "n": 0,
-          "sha256": "443beb4d5f82283cbdc5df8d86cd9a95170589925235d726507132f45591d301",
-          "tris": 5995,
+          "sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f",
+          "tris": 4491,
           "tris_max": 584
         },
         {
@@ -274,11 +274,11 @@
         "kind": "authored",
         "license": "LicenseRef-Tripo-Studio-Output-Terms"
       },
-      "revision": 18,
+      "revision": 19,
       "source_refs": [
         {
           "file": "ent_generator_portable_a/ent_generator_portable_a_LOD0.glb",
-          "sha256": "443beb4d5f82283cbdc5df8d86cd9a95170589925235d726507132f45591d301"
+          "sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f"
         }
       ],
       "status": "Published",
@@ -288,7 +288,7 @@
       ],
       "thumbnail": {
         "file": "ent_generator_portable_a/ent_generator_portable_a_thumb.png",
-        "sha256": "f1f6671fb0dfa17c35e043474b0649273904905120718e36f8e0a2681b184ec0"
+        "sha256": "3c9ab684dd83e04a028adaec51f91ad4151adc3c881cb4c2a16fc2da291895c9"
       },
       "title": "Portable generator",
       "transitive_uses": [],
@@ -337,9 +337,9 @@
       "descriptor": {
         "file": "ent_mast_comms_a/entity.json",
         "schema": 2,
-        "sha256": "0544c0870fc5fd014d35e573f334f6ba611bd810fef5345dd3668c261ce081e3"
+        "sha256": "965486311169f863ff729134851a3b8e856b0b3c629aad58404376cb099247f0"
       },
-      "digest": "cdfcab100eae7d917cb970a1e9437000c20448f5cd426e8b9b9dd9ae7e4a0d87",
+      "digest": "978661ec3e56526cd9b0dd43c5437dee031b652cd9720c04b763588441d0da08",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -360,8 +360,8 @@
           "error_px_max": 1.0,
           "file": "ent_mast_comms_a/ent_mast_comms_a_LOD0.glb",
           "n": 0,
-          "sha256": "f0d4b03b1e0c89419f5350d527312efcbcf9957841885e3eab086cbea4050aa6",
-          "tris": 2569,
+          "sha256": "8b775a740e5fdcfae5e9ef3bdbff87b6dd576b9d9621caf3640de5a89076b607",
+          "tris": 5756,
           "tris_max": 5344
         },
         {
@@ -390,11 +390,11 @@
         "kind": "authored",
         "license": "LicenseRef-Tripo-Studio-Output-Terms"
       },
-      "revision": 6,
+      "revision": 7,
       "source_refs": [
         {
           "file": "ent_mast_comms_a/ent_mast_comms_a_LOD0.glb",
-          "sha256": "f0d4b03b1e0c89419f5350d527312efcbcf9957841885e3eab086cbea4050aa6"
+          "sha256": "8b775a740e5fdcfae5e9ef3bdbff87b6dd576b9d9621caf3640de5a89076b607"
         }
       ],
       "status": "Published",
@@ -404,7 +404,7 @@
       ],
       "thumbnail": {
         "file": "ent_mast_comms_a/ent_mast_comms_a_thumb.png",
-        "sha256": "d89f6ddeb8aabf0d023a9c50e858f7862c3cd818998d6873dbe89d628bd5a4d0"
+        "sha256": "93b3af0666623a1896c189bc4eae4b54c3bd491dab5b6195c09694b54c86dfec"
       },
       "title": "Communications mast",
       "transitive_uses": [],
@@ -554,9 +554,9 @@
       "descriptor": {
         "file": "ent_tank_water_a/entity.json",
         "schema": 2,
-        "sha256": "e69bcf24df4ab5ef6e97711c08bf75cdc8e085e33401f4d1e3c6f0748102799d"
+        "sha256": "294b3c06d91cd770654268eb1ce647a892a1cb377be6d4a924fa5754384415b1"
       },
-      "digest": "a577fc4c35b36e56fda7a797d43336d0cd7907bd9f6caff1d93b6728042a775e",
+      "digest": "f93cb5c9d6959a65fe00d3bea18229e16f8654fa27969bb3eff391af2fb45a18",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -577,8 +577,8 @@
           "error_px_max": 1.0,
           "file": "ent_tank_water_a/ent_tank_water_a_LOD0.glb",
           "n": 0,
-          "sha256": "5fcfaa2042658e355ee104e5f34501a766f05ad2530d859e9c7aab6f98c35ed9",
-          "tris": 2402,
+          "sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb",
+          "tris": 6085,
           "tris_max": 6568
         },
         {
@@ -607,11 +607,11 @@
         "kind": "authored",
         "license": "LicenseRef-Tripo-Studio-Output-Terms"
       },
-      "revision": 5,
+      "revision": 6,
       "source_refs": [
         {
           "file": "ent_tank_water_a/ent_tank_water_a_LOD0.glb",
-          "sha256": "5fcfaa2042658e355ee104e5f34501a766f05ad2530d859e9c7aab6f98c35ed9"
+          "sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb"
         }
       ],
       "status": "Published",
@@ -621,7 +621,7 @@
       ],
       "thumbnail": {
         "file": "ent_tank_water_a/ent_tank_water_a_thumb.png",
-        "sha256": "0bb788cfc23453f679388529852f3b1fad61c8f06b00911e8cc030ea4dc199a9"
+        "sha256": "53052fe09cde5d44706c8299ec06f92775a66099c8afea6a00b8262de73d630f"
       },
       "title": "Water tank",
       "transitive_uses": [],
@@ -665,9 +665,9 @@
       "descriptor": {
         "file": "ent_uas_quad_a/entity.json",
         "schema": 2,
-        "sha256": "c2bb55616d3ec0f8ae7f9729cb7ba941cb135b5a4e72d0a4226102c73320d210"
+        "sha256": "59b6e43d4e1863a895edc05b1142cf07776a0893f1b249609c1b3aec9db3dea7"
       },
-      "digest": "1334d2a1052e29d89ca093b646e96ac1af7a7bea8e3ba9d433848cac2bb3edae",
+      "digest": "2890cd0a17285d467bb5ee9aa4c49e021d5c900e4a2a89e45f8c1ed18f211537",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -688,8 +688,8 @@
           "error_px_max": 1.0,
           "file": "ent_uas_quad_a/ent_uas_quad_a_LOD0.glb",
           "n": 0,
-          "sha256": "2aabe75af04ffffab232898fd4cd9b8f01e89018c514f7ad2ef2cdf938bd4d6e",
-          "tris": 4036,
+          "sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0",
+          "tris": 1598,
           "tris_max": 736
         },
         {
@@ -718,11 +718,11 @@
         "kind": "authored",
         "license": "LicenseRef-Tripo-Studio-Output-Terms"
       },
-      "revision": 6,
+      "revision": 7,
       "source_refs": [
         {
           "file": "ent_uas_quad_a/ent_uas_quad_a_LOD0.glb",
-          "sha256": "2aabe75af04ffffab232898fd4cd9b8f01e89018c514f7ad2ef2cdf938bd4d6e"
+          "sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0"
         }
       ],
       "status": "Published",
@@ -732,7 +732,7 @@
       ],
       "thumbnail": {
         "file": "ent_uas_quad_a/ent_uas_quad_a_thumb.png",
-        "sha256": "efdbfe31d6e4fb7cab8cdba8cbfbf6886da795f52cc4a94bc64fb5cf427a231a"
+        "sha256": "4ae2f14a4656541999ca2b0e22a6a6ff7da28031db81b3da2e45865a6bdd7685"
       },
       "title": "Quadrotor",
       "transitive_uses": [],
@@ -765,9 +765,9 @@
       "descriptor": {
         "file": "ent_vehicle_wheeled_a/entity.json",
         "schema": 2,
-        "sha256": "aaa03abc6f1465a73652a4fa637545e3da247cbf022865aa19b891442c7c2ddc"
+        "sha256": "73fc28a0b2564ebdc4eb6feff51b61d15d3004e2abc041327fa8601284f80acb"
       },
-      "digest": "e97127c6de85e1f2c477f9aa99508b78d5f3615e25295ac6e8a8a1b9b530e51a",
+      "digest": "a529cb08b6645cc2997c7a7912261f8addb4f19a2ce5c745788c726053659659",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -788,8 +788,8 @@
           "error_px_max": 1.0,
           "file": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_LOD0.glb",
           "n": 0,
-          "sha256": "e5bb290658f31394a8a582994be56b74d69d840dc8b2eee7ae547ef307a207e9",
-          "tris": 5963,
+          "sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066",
+          "tris": 6633,
           "tris_max": 6912
         },
         {
@@ -818,11 +818,11 @@
         "kind": "authored",
         "license": "LicenseRef-Tripo-Studio-Output-Terms"
       },
-      "revision": 5,
+      "revision": 6,
       "source_refs": [
         {
           "file": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_LOD0.glb",
-          "sha256": "e5bb290658f31394a8a582994be56b74d69d840dc8b2eee7ae547ef307a207e9"
+          "sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066"
         }
       ],
       "status": "Published",
@@ -832,7 +832,7 @@
       ],
       "thumbnail": {
         "file": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_thumb.png",
-        "sha256": "d9a73e0e7b0845565d5445a2b23ad8d21df8104481c355dd6e65cab682c9834e"
+        "sha256": "21ed2959a297970ace9676a128466b12d79976e0e8b535b491bd512bf9e96bc0"
       },
       "title": "Utility truck",
       "transitive_uses": [],

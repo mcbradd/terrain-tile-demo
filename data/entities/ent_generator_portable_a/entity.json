@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "a7b53f511fcaf7f173ed480ea4060200a5e34d8065c68579d54bd880e9f8e29a"
+    "sha256": "685e84686269fde22ab806b67337e3d13d72cc34637ef210a0b483c6f3718e5e"
   },
   "class": "generator",
   "display": {
@@ -25,38 +25,38 @@
   "id": "ent_generator_portable_a",
   "lods": [
     {
-      "bytes": 11864940,
+      "bytes": 6780888,
       "file": "ent_generator_portable_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "443beb4d5f82283cbdc5df8d86cd9a95170589925235d726507132f45591d301",
-      "texture_bytes": 268435452,
-      "tris": 5995,
-      "vertices": 7781,
+      "sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f",
+      "texture_bytes": 67108860,
+      "tris": 4491,
+      "vertices": 3918,
       "original_export": true,
       "material": {
         "model": "gltf_metallic_roughness",
         "atlas": {
-          "width": 4096,
-          "height": 4096,
+          "width": 2048,
+          "height": 2048,
           "uv_set": 0
         },
         "maps": {
           "base_color": {
-            "sha256": "2e8d86d64c87848e9ed28f224280760a1a60ce128e5d57be0511dbeb15e148f3",
+            "sha256": "bf48145bb33750d3ddeccf1c7fd7414dfc99e970e517f77fa31106abf018b0e6",
             "mime": "image/jpeg",
             "color_space": "srgb",
             "channels": "rgba"
           },
           "normal": {
-            "sha256": "1b0997bfd42e9f477b25630568ea6f338e55c6a1f8c6153dc20a85069f8d0ed5",
+            "sha256": "59cb56278b4eadea9a5885cdd3c02ca32f8683806d94816060ef787b8abb1f7d",
             "mime": "image/jpeg",
             "color_space": "linear",
             "channels": "rgb_tangent_xyz"
           },
           "metallic_roughness": {
-            "sha256": "dcbd5153ffb8c33e02177392087ddbbd6752d0bee95f33f17f31a2e3522f181d",
+            "sha256": "cd19a38c5fa6cb05227588ea3cf2dd35c048fb8e9dd184e5fdcc8f78273cc676",
             "mime": "image/png",
             "color_space": "linear",
             "channels": "g_roughness_b_metallic"
@@ -158,25 +158,25 @@
   "material": {
     "model": "gltf_metallic_roughness",
     "atlas": {
-      "width": 4096,
-      "height": 4096,
+      "width": 2048,
+      "height": 2048,
       "uv_set": 0
     },
     "maps": {
       "base_color": {
-        "sha256": "2e8d86d64c87848e9ed28f224280760a1a60ce128e5d57be0511dbeb15e148f3",
+        "sha256": "bf48145bb33750d3ddeccf1c7fd7414dfc99e970e517f77fa31106abf018b0e6",
         "mime": "image/jpeg",
         "color_space": "srgb",
         "channels": "rgba"
       },
       "normal": {
-        "sha256": "1b0997bfd42e9f477b25630568ea6f338e55c6a1f8c6153dc20a85069f8d0ed5",
+        "sha256": "59cb56278b4eadea9a5885cdd3c02ca32f8683806d94816060ef787b8abb1f7d",
         "mime": "image/jpeg",
         "color_space": "linear",
         "channels": "rgb_tangent_xyz"
       },
       "metallic_roughness": {
-        "sha256": "dcbd5153ffb8c33e02177392087ddbbd6752d0bee95f33f17f31a2e3522f181d",
+        "sha256": "cd19a38c5fa6cb05227588ea3cf2dd35c048fb8e9dd184e5fdcc8f78273cc676",
         "mime": "image/png",
         "color_space": "linear",
         "channels": "g_roughness_b_metallic"
@@ -186,14 +186,14 @@
   "origin": "ground footprint center",
   "preview": {
     "file": "ent_generator_portable_a_thumb.png",
-    "sha256": "f1f6671fb0dfa17c35e043474b0649273904905120718e36f8e0a2681b184ec0"
+    "sha256": "3c9ab684dd83e04a028adaec51f91ad4151adc3c881cb4c2a16fc2da291895c9"
   },
   "provenance": {
     "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 18,
+  "revision": 19,
   "schema": 2,
   "source_blend_sha256": "9ff920f51b885cc6fd2cafa272b877e8631df16b17767037e2c63835360d4ea2",
   "units": "m",
@@ -201,7 +201,7 @@
   "usage_domain": "scene",
   "lod0_source": {
     "kind": "original_tripo_export",
-    "job_id": "0010adc5-2d94-4980-b247-6d9d5e9e84af",
-    "sha256": "443beb4d5f82283cbdc5df8d86cd9a95170589925235d726507132f45591d301"
+    "source": "Portable_Generator_LOD0.glb",
+    "sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f"
   }
 }

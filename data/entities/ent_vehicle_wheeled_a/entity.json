@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "553be3e7682eae1c2880bd8f8704c3729d0b0769204bb485222b15d744db8439"
+    "sha256": "ebd6e43126346b75d95984cb41e2e6073ae650a0052dd1ea70565c3c15f68a17"
   },
   "class": "vehicle",
   "display": {
@@ -25,38 +25,38 @@
   "id": "ent_vehicle_wheeled_a",
   "lods": [
     {
-      "bytes": 12992140,
+      "bytes": 3966296,
       "file": "ent_vehicle_wheeled_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "e5bb290658f31394a8a582994be56b74d69d840dc8b2eee7ae547ef307a207e9",
-      "texture_bytes": 268435452,
-      "tris": 5963,
-      "vertices": 8075,
+      "sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066",
+      "texture_bytes": 67108860,
+      "tris": 6633,
+      "vertices": 4919,
       "original_export": true,
       "material": {
         "model": "gltf_metallic_roughness",
         "atlas": {
-          "width": 4096,
-          "height": 4096,
+          "width": 2048,
+          "height": 2048,
           "uv_set": 0
         },
         "maps": {
           "base_color": {
-            "sha256": "b91df8e4b275769ecafd2469afc0bf890de51cabcdd5f685b8b8b0151ebdb57b",
+            "sha256": "71817007e447b79e570493857a41c52db5dc53f99549937f98b4cb68d6952d46",
             "mime": "image/jpeg",
             "color_space": "srgb",
             "channels": "rgba"
           },
           "normal": {
-            "sha256": "2abfcad1781db0194b247512c31437565f34af0f3979f0507b95dd547eb4fb01",
+            "sha256": "f44142c5eb5ae498b7ef2cfa0fbe2c11723e9c6beda577e9ee448d6fc62692a9",
             "mime": "image/jpeg",
             "color_space": "linear",
             "channels": "rgb_tangent_xyz"
           },
           "metallic_roughness": {
-            "sha256": "dcea0c243c679b4799e52248f509d8f4f9ef0f85276f554a1a776c40f4e568d8",
+            "sha256": "e7d0996b3cc8a124bb6956bfc1418bc1200011b9597ea0001114dfbcd6166c21",
             "mime": "image/png",
             "color_space": "linear",
             "channels": "g_roughness_b_metallic"
@@ -158,25 +158,25 @@
   "material": {
     "model": "gltf_metallic_roughness",
     "atlas": {
-      "width": 4096,
-      "height": 4096,
+      "width": 2048,
+      "height": 2048,
       "uv_set": 0
     },
     "maps": {
       "base_color": {
-        "sha256": "b91df8e4b275769ecafd2469afc0bf890de51cabcdd5f685b8b8b0151ebdb57b",
+        "sha256": "71817007e447b79e570493857a41c52db5dc53f99549937f98b4cb68d6952d46",
         "mime": "image/jpeg",
         "color_space": "srgb",
         "channels": "rgba"
       },
       "normal": {
-        "sha256": "2abfcad1781db0194b247512c31437565f34af0f3979f0507b95dd547eb4fb01",
+        "sha256": "f44142c5eb5ae498b7ef2cfa0fbe2c11723e9c6beda577e9ee448d6fc62692a9",
         "mime": "image/jpeg",
         "color_space": "linear",
         "channels": "rgb_tangent_xyz"
       },
       "metallic_roughness": {
-        "sha256": "dcea0c243c679b4799e52248f509d8f4f9ef0f85276f554a1a776c40f4e568d8",
+        "sha256": "e7d0996b3cc8a124bb6956bfc1418bc1200011b9597ea0001114dfbcd6166c21",
         "mime": "image/png",
         "color_space": "linear",
         "channels": "g_roughness_b_metallic"
@@ -186,14 +186,14 @@
   "origin": "ground footprint center",
   "preview": {
     "file": "ent_vehicle_wheeled_a_thumb.png",
-    "sha256": "d9a73e0e7b0845565d5445a2b23ad8d21df8104481c355dd6e65cab682c9834e"
+    "sha256": "21ed2959a297970ace9676a128466b12d79976e0e8b535b491bd512bf9e96bc0"
   },
   "provenance": {
     "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 5,
+  "revision": 6,
   "schema": 2,
   "source_blend_sha256": "082e5b8123963d564d384459563d0ec3a73908920b32b1af0a3d134549073fce",
   "units": "m",
@@ -201,7 +201,7 @@
   "usage_domain": "scene",
   "lod0_source": {
     "kind": "original_tripo_export",
-    "job_id": "5919a38a-6419-4dc5-913b-66b5ab9a4f7e",
-    "sha256": "e5bb290658f31394a8a582994be56b74d69d840dc8b2eee7ae547ef307a207e9"
+    "source": "Utility_Truck_LOD0.glb",
+    "sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066"
   }
 }

@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "5356d33b51399b67563b4c6994680ac6f023c3802b3ab94f2a2d5adb1af19f26"
+    "sha256": "991cd498e8d9318b6365a0c0228dc04c4a1aa41db33be64141483852b608bb78"
   },
   "class": "canopy",
   "display": {
@@ -201,7 +201,7 @@
   "usage_domain": "scene",
   "lod0_source": {
     "kind": "original_tripo_export",
-    "job_id": "3a880db7-0cf8-4990-83b7-b42df8469cd9",
+    "source": "3a880db7-0cf8-4990-83b7-b42df8469cd9",
     "sha256": "24e2c874f69ed8274beed2737a198fa2acf38a53971fe1a6a06e02453fcd63af"
   }
 }

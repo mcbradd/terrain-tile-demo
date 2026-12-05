@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "29eb19a7645a4ae891de41ef3fdc2ab838749c0a9f8a669abaaad94ec88d9e63"
+    "sha256": "552b63f5fdaa3c55b1dbb3f5f331bf7d259a743b3c3ddd4285490954f5cb32e4"
   },
   "class": "mast",
   "display": {
@@ -25,38 +25,38 @@
   "id": "ent_mast_comms_a",
   "lods": [
     {
-      "bytes": 14020680,
+      "bytes": 3942272,
       "file": "ent_mast_comms_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "f0d4b03b1e0c89419f5350d527312efcbcf9957841885e3eab086cbea4050aa6",
-      "texture_bytes": 268435452,
-      "tris": 2569,
-      "vertices": 3889,
+      "sha256": "8b775a740e5fdcfae5e9ef3bdbff87b6dd576b9d9621caf3640de5a89076b607",
+      "texture_bytes": 67108860,
+      "tris": 5756,
+      "vertices": 3558,
       "original_export": true,
       "material": {
         "model": "gltf_metallic_roughness",
         "atlas": {
-          "width": 4096,
-          "height": 4096,
+          "width": 2048,
+          "height": 2048,
           "uv_set": 0
         },
         "maps": {
           "base_color": {
-            "sha256": "6e8bc604cd4f2ae86a4f08e5e431fe688ca3d08a68c0dd2365f39db3f820d7d5",
+            "sha256": "a3db92c0e922b58ac9f2716a6df4934da7cc990f35d5c5a0e2d9d81f15d36544",
             "mime": "image/jpeg",
             "color_space": "srgb",
             "channels": "rgba"
           },
           "normal": {
-            "sha256": "f4d90c1a535c00f25bd8912f5cda98c65c884637fae97aabba76c3d50983c5f7",
+            "sha256": "3b2895f649b83747b6b4c151fdd4e818691fe88cc8786a320acbf04890801944",
             "mime": "image/jpeg",
             "color_space": "linear",
             "channels": "rgb_tangent_xyz"
           },
           "metallic_roughness": {
-            "sha256": "c686a804b74b9b3944f35fea2a9928b4a0a3c3dd819a57389abc3aed177c2a14",
+            "sha256": "07e1324a1f1dc8ea2feb18196168803f982ea12fd81aa6a8cebe4fb95028a389",
             "mime": "image/png",
             "color_space": "linear",
             "channels": "g_roughness_b_metallic"
@@ -158,25 +158,25 @@
   "material": {
     "model": "gltf_metallic_roughness",
     "atlas": {
-      "width": 4096,
-      "height": 4096,
+      "width": 2048,
+      "height": 2048,
       "uv_set": 0
     },
     "maps": {
       "base_color": {
-        "sha256": "6e8bc604cd4f2ae86a4f08e5e431fe688ca3d08a68c0dd2365f39db3f820d7d5",
+        "sha256": "a3db92c0e922b58ac9f2716a6df4934da7cc990f35d5c5a0e2d9d81f15d36544",
         "mime": "image/jpeg",
         "color_space": "srgb",
         "channels": "rgba"
       },
       "normal": {
-        "sha256": "f4d90c1a535c00f25bd8912f5cda98c65c884637fae97aabba76c3d50983c5f7",
+        "sha256": "3b2895f649b83747b6b4c151fdd4e818691fe88cc8786a320acbf04890801944",
         "mime": "image/jpeg",
         "color_space": "linear",
         "channels": "rgb_tangent_xyz"
       },
       "metallic_roughness": {
-        "sha256": "c686a804b74b9b3944f35fea2a9928b4a0a3c3dd819a57389abc3aed177c2a14",
+        "sha256": "07e1324a1f1dc8ea2feb18196168803f982ea12fd81aa6a8cebe4fb95028a389",
         "mime": "image/png",
         "color_space": "linear",
         "channels": "g_roughness_b_metallic"
@@ -186,14 +186,14 @@
   "origin": "ground footprint center",
   "preview": {
     "file": "ent_mast_comms_a_thumb.png",
-    "sha256": "d89f6ddeb8aabf0d023a9c50e858f7862c3cd818998d6873dbe89d628bd5a4d0"
+    "sha256": "93b3af0666623a1896c189bc4eae4b54c3bd491dab5b6195c09694b54c86dfec"
   },
   "provenance": {
     "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 6,
+  "revision": 7,
   "schema": 2,
   "source_blend_sha256": "17d6adbcb08c490f7488b65532fb23356df6075c27642c99e40d360001385d12",
   "units": "m",
@@ -201,7 +201,7 @@
   "usage_domain": "scene",
   "lod0_source": {
     "kind": "original_tripo_export",
-    "job_id": "5ccf7114-8544-4f4c-b8ba-314d40ec1e07",
-    "sha256": "f0d4b03b1e0c89419f5350d527312efcbcf9957841885e3eab086cbea4050aa6"
+    "source": "Comminucations_Mast_LOD0.glb",
+    "sha256": "8b775a740e5fdcfae5e9ef3bdbff87b6dd576b9d9621caf3640de5a89076b607"
   }
 }

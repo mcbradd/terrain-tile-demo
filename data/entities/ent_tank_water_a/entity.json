@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "5fdaee09fa382ce59aa75514004a1b6417152b94680b7a85d5d9e7e97f6b32be"
+    "sha256": "c63e673b888616455e42b07849ccf39ce7bacbba2a8532cd7d80d819896346c7"
   },
   "class": "tank",
   "display": {
@@ -25,38 +25,38 @@
   "id": "ent_tank_water_a",
   "lods": [
     {
-      "bytes": 8641420,
+      "bytes": 2418040,
       "file": "ent_tank_water_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "5fcfaa2042658e355ee104e5f34501a766f05ad2530d859e9c7aab6f98c35ed9",
-      "texture_bytes": 268435452,
-      "tris": 2402,
-      "vertices": 1686,
+      "sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb",
+      "texture_bytes": 67108860,
+      "tris": 6085,
+      "vertices": 3864,
       "original_export": true,
       "material": {
         "model": "gltf_metallic_roughness",
         "atlas": {
-          "width": 4096,
-          "height": 4096,
+          "width": 2048,
+          "height": 2048,
           "uv_set": 0
         },
         "maps": {
           "base_color": {
-            "sha256": "1b0bcc8f547235caed109b5696b027b56bfd9f5d831559f030600ff0e4e7f7a1",
+            "sha256": "befb8bc5b8e7735879f0a053f6be8af3f3c01940b3da7abc347bc242718ef988",
             "mime": "image/jpeg",
             "color_space": "srgb",
             "channels": "rgba"
           },
           "normal": {
-            "sha256": "322029961f70857dfff83903e235ca9dd0b6e1599ac2b895a7e56830a7e6e368",
+            "sha256": "19f5c587b0e5ae8cd4a9433ebc8543c64034fccc9e9761c378345ec352f2df6f",
             "mime": "image/jpeg",
             "color_space": "linear",
             "channels": "rgb_tangent_xyz"
           },
           "metallic_roughness": {
-            "sha256": "2a6fd87060cec44b884f071bdd45884053084d950bf8a812d749b57cb7ec078e",
+            "sha256": "c57dd9e74cf1854c22de5453cc5390c7d70bea3db141d84eb825f77fabf8aef8",
             "mime": "image/png",
             "color_space": "linear",
             "channels": "g_roughness_b_metallic"
@@ -158,25 +158,25 @@
   "material": {
     "model": "gltf_metallic_roughness",
     "atlas": {
-      "width": 4096,
-      "height": 4096,
+      "width": 2048,
+      "height": 2048,
       "uv_set": 0
     },
     "maps": {
       "base_color": {
-        "sha256": "1b0bcc8f547235caed109b5696b027b56bfd9f5d831559f030600ff0e4e7f7a1",
+        "sha256": "befb8bc5b8e7735879f0a053f6be8af3f3c01940b3da7abc347bc242718ef988",
         "mime": "image/jpeg",
         "color_space": "srgb",
         "channels": "rgba"
       },
       "normal": {
-        "sha256": "322029961f70857dfff83903e235ca9dd0b6e1599ac2b895a7e56830a7e6e368",
+        "sha256": "19f5c587b0e5ae8cd4a9433ebc8543c64034fccc9e9761c378345ec352f2df6f",
         "mime": "image/jpeg",
         "color_space": "linear",
         "channels": "rgb_tangent_xyz"
       },
       "metallic_roughness": {
-        "sha256": "2a6fd87060cec44b884f071bdd45884053084d950bf8a812d749b57cb7ec078e",
+        "sha256": "c57dd9e74cf1854c22de5453cc5390c7d70bea3db141d84eb825f77fabf8aef8",
         "mime": "image/png",
         "color_space": "linear",
         "channels": "g_roughness_b_metallic"
@@ -186,14 +186,14 @@
   "origin": "ground footprint center",
   "preview": {
     "file": "ent_tank_water_a_thumb.png",
-    "sha256": "0bb788cfc23453f679388529852f3b1fad61c8f06b00911e8cc030ea4dc199a9"
+    "sha256": "53052fe09cde5d44706c8299ec06f92775a66099c8afea6a00b8262de73d630f"
   },
   "provenance": {
     "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 5,
+  "revision": 6,
   "schema": 2,
   "source_blend_sha256": "fc40e356c89bce7529a678387f05fa69b939465f32b076142e9e32abd51dabdb",
   "units": "m",
@@ -201,7 +201,7 @@
   "usage_domain": "scene",
   "lod0_source": {
     "kind": "original_tripo_export",
-    "job_id": "2b4df71b-c73d-43c0-8436-887eea9ae557",
-    "sha256": "5fcfaa2042658e355ee104e5f34501a766f05ad2530d859e9c7aab6f98c35ed9"
+    "source": "Water_Tank_LOD0.glb",
+    "sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb"
   }
 }
