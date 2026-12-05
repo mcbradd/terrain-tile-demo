@@ -284,7 +284,7 @@ export async function layoutCases(page,base,config,variant,record) {
   });
   await record('L04',async () => {
     if ((await shell.getAttribute('data-detail-visible')) === 'true') {
-      await page.getByRole('complementary',{name:'Features'}).getByRole('button',{name:detail==='focused'?'Back':'Close',exact:true}).click();
+      await page.getByRole('button',{name:detail==='focused'?'Back':'Hide features',exact:true}).click();
     }
     await makeWarning(page);
     assert.match((await app(page)).evidenceState.quality.detail,/4 px boundary/);
@@ -385,7 +385,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
       }
       await page.goBack();
       const item = await pick(page);
-      await page.getByRole('complementary',{name:'Features'}).getByRole('button',{name:'Close',exact:true}).click();
+      await page.getByRole('button',{name:'Hide features',exact:true}).click();
       assert.equal(await page.locator('#workbench').getAttribute('data-detail-visible'),'false');
       await makeWarning(page);
       const camera = await pose(page);
@@ -622,7 +622,7 @@ export function taskFunctions(page,base,config,{resize = size => page.setViewpor
         await touch.getByRole('list',{name:'Selectable features'}).getByRole('button').first().tap();
         const selected = (await app(touch)).selectedItem;
         assert.ok(selected);
-        await button(touch,'Close').tap();
+        await button(touch,'Hide features').tap();
         await touch.getByRole('button',{name:/^Quality · /}).tap();
         await shown(touch.getByRole('heading',{name:'Evidence',exact:true}));
         await touch.goBack({waitUntil:'domcontentloaded'});
