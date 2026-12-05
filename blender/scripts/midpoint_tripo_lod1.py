@@ -63,6 +63,12 @@ def main():
         source_path = ROOT / 'assets/tripo' / entry['file']
         assert hashlib.sha256(source_path.read_bytes()).hexdigest() == entry['sha256']
         bpy.ops.import_scene.gltf(filepath=str(source_path))
+        if generator_lod2:
+            # Keep the low-detail atlas at its established 256-pixel budget.
+            for image in bpy.data.images:
+                if image.type == 'IMAGE' and max(image.size) > 256:
+                    image.scale(256, 256)
+                    image.pack()
         source, = [o for o in bpy.context.scene.objects if o.type == 'MESH']
         descriptor = json.loads((ROOT / 'assets/entities' / entry['id'] / 'export/entity.json').read_text())
         count0 = measure(source_path.read_bytes())['tris']
