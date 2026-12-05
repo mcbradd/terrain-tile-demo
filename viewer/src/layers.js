@@ -103,7 +103,7 @@ export function createLayers(deps) {
     const lin = (hex) => new THREE.Vector3(...deps.srgbHexToLinear(hex));
     state.mat = deps.rawMaterial(deps.terrainVert, composeLayerFrag(deps.terrainFrag, overlayGlsl), {
       ...deps.U, u_layers: { value: tex }, u_streamColor: { value: lin(STREAM_SRGB) },
-      u_routeColor: { value: lin(ROUTE_SRGB) } }, {xrOutput:true});
+      u_routeColor: { value: lin(ROUTE_SRGB) }, u_showStreams:{value:1}, u_showRoute:{value:1} }, {xrOutput:true});
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
     state.marker = new THREE.Points(geom, deps.rawMaterial(markerVert,markerFrag,{
@@ -155,15 +155,21 @@ export function createLayers(deps) {
     },
     // Swap the terrain batches to the overlay material while the view is on (after any class view swap).
     apply(toggles, terrainGroup, classMaterial) {
-      group.visible = Boolean(toggles.layers) && this.loaded;
+      const workbench = toggles.syntheticRoute !== undefined;
+      group.visible = Boolean(toggles.layers || toggles.syntheticRoute) && this.loaded;
+      if (state.marker) state.marker.visible = !workbench;
+      if (state.mat) {
+        state.mat.uniforms.u_showStreams.value = Number(Boolean(toggles.layers));
+        state.mat.uniforms.u_showRoute.value = Number(workbench ? Boolean(toggles.syntheticRoute) : Boolean(toggles.layers));
+      }
       if (!group.visible) return;
       let material = state.mat;
       if (toggles.classes && classMaterial) {
         if (state.classSource !== classMaterial) {
           state.classOverlay?.dispose();
-          const {u_layers,u_streamColor,u_routeColor} = state.mat.uniforms;
+          const {u_layers,u_streamColor,u_routeColor,u_showStreams,u_showRoute} = state.mat.uniforms;
           state.classOverlay = deps.rawMaterial(deps.terrainVert,composeLayerFrag(surfaceFrag,overlayGlsl),{
-            ...classMaterial.uniforms,u_layers,u_streamColor,u_routeColor,
+            ...classMaterial.uniforms,u_layers,u_streamColor,u_routeColor,u_showStreams,u_showRoute,
           },{xrOutput:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
           state.classSource = classMaterial;
         }
@@ -179,7 +185,7 @@ export function createLayers(deps) {
     tick(now) {
       const dt = state.last == null ? 0 : (now - state.last) / 1000;
       state.last = now;
-      if (!group.visible || !state.playing) return;
+      if (!group.visible || !state.marker?.visible || !state.playing) return;
       state.t += dt * REPLAY_RATE;
       position();
     },

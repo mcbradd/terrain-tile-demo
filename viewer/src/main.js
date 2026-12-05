@@ -482,7 +482,7 @@ export function setToggles(t) {
       return true;
     }).catch(() => false);
   }
-  if (viewer.toggles.layers) {
+  if (viewer.toggles.layers || viewer.toggles.syntheticRoute) {
     viewer.layersReady = layers.ensure().then(ok => {
       if (!ok || viewer.tile !== tile) return false;
       applyUniformsFromLook();
@@ -1328,7 +1328,7 @@ function finishResourceFrame(capture) {
   const {toggles} = viewer;
   viewer.resourceObservation = capture.endFrame(rendererResources(),{
     encodedProfileBytes:viewer.encodedProfileBytes ?? viewer.tile.profiles[viewer.profile].web_payload_bytes,
-    terrainSamples:2 + Number(toggles.classes && Boolean(scatter.classMaterial)) + Number(toggles.layers && layers.loaded),
+    terrainSamples:2 + Number(toggles.classes && Boolean(scatter.classMaterial)) + Number((toggles.layers || toggles.syntheticRoute) && layers.loaded),
   });
 }
 
@@ -1556,16 +1556,20 @@ async function loadSyntheticReplay(tile,root,cpu,signal) {
 
 function updateWorkbenchReplay(frame,context) {
   if (viewer.activeSurfaceId !== context?.activeSurfaceId) return;
-  currentReplay = context.coverage === 'settled' ? frame?.selected ?? null : null;
+  currentReplay = context.coverage === 'settled' && frame?.selected ?
+    {...frame.selected, displayPosition:frame.position, synthetic:frame.kind === 'synthetic'} : null;
+  const syntheticRoute = Boolean(viewer.toggles.state && currentReplay?.synthetic);
+  if (viewer.toggles.syntheticRoute !== syntheticRoute) setToggles({syntheticRoute});
   placeReplayMarker();
 }
 
 function placeReplayMarker() {
-  const point = currentReplay?.payload;
+  const point = currentReplay?.displayPosition ?? currentReplay?.payload;
   replayMarker.visible = !!point && viewer.toggles.state;
   if (!point) return;
   const {extent_m,table} = viewer.tile;
-  replayMarker.position.set((point.x-extent_m/2)/table.scale,tableY(point.y)+0.012,(point.z-extent_m/2)/table.scale);
+  const elevation = currentReplay.synthetic ? viewer.hud.heightAt(viewer.cpu.height,viewer.tile,point.x,point.z) : point.y;
+  replayMarker.position.set((point.x-extent_m/2)/table.scale,tableY(elevation)+0.012,(point.z-extent_m/2)/table.scale);
   replayMarker.material.color.set(currentReplay.freshness === 'stale' ? '#ffd17a' : '#82aee2');
 }
 
@@ -1770,7 +1774,7 @@ function updateWorkbenchScene({baseMap,overlays,radarSpeed = 1,selectedItem,rend
       (selected.entry.z - half) / scale);
   }
   setToggles({contours:overlays.contours,grid:overlays.grid,entities:overlays.entities,scatter:overlays.scatter,
-    layers:overlays.streams,slope:baseMap === 'slope',classes:baseMap === 'surface',state:overlays.state,radar:overlays.radar});
+    layers:overlays.streams,syntheticRoute:Boolean(overlays.state && currentReplay?.synthetic),slope:baseMap === 'slope',classes:baseMap === 'surface',state:overlays.state,radar:overlays.radar});
   placeReplayMarker();
 }
 

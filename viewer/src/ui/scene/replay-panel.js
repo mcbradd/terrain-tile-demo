@@ -1,4 +1,4 @@
-import {advanceReplayClock, MAX_REPLAY_BYTES, STALE_AFTER_MS, replaceReplay, replayAt} from '../../replay.js';
+import {advanceReplayClock, MAX_REPLAY_BYTES, STALE_AFTER_MS, replaceReplay, replayAt, replayPosition} from '../../replay.js';
 import {button, element, selectField, status} from '../components/controls.js';
 
 const trackKey = event => JSON.stringify([event.sourceId, event.entityId]);
@@ -16,11 +16,14 @@ export function createReplayPanel(onFrame) {
   let trackChoices = '';
   let clock = {timeMs: 0, playing: false, speed: 1};
   let range = {start: 0, end: 0};
-  const play = button('Play', () => setPlaying(!clock.playing));
+  const play = button('Play', () => {
+    if (!clock.playing && clock.timeMs >= range.end) clock.timeMs = range.start;
+    setPlaying(!clock.playing);
+  });
   const seek = element('input', {type: 'range', min: 0, max: 0, step: 1});
   const time = element('output', {class: 'wb-muted'});
   const track = selectField('Replay track', [], '', id => { selected = id; update(); });
-  const speed = selectField('Playback speed', [['0.5', '½×'], ['1', '1×'], ['2', '2×']], '1', value => {
+  const speed = selectField('Playback speed', [['0.5', '0.5x'], ['1', '1x'], ['2', '2x'], ['10', '10x'], ['60', '60x']], '1', value => {
     clock = {...clock, speed: Number(value)};
     update();
   });
@@ -45,7 +48,7 @@ export function createReplayPanel(onFrame) {
     timer = undefined;
     if (playing) lastTick = performance.now();
     update();
-    if (clock.playing && timer === undefined) timer = window.setTimeout(tick,100);
+    if (clock.playing && timer === undefined) timer = window.setTimeout(tick, synthetic && !imported ? 16 : 100);
   }
 
   function tick() {
@@ -59,8 +62,8 @@ export function createReplayPanel(onFrame) {
       return;
     }
     update();
-    // Allow one full readout interval after publishing the previous update.
-    if (timer === activeTimer) timer = window.setTimeout(tick,100);
+    // Smooth the synthetic demo at animation cadence; retain the slower event-log readout.
+    if (timer === activeTimer) timer = window.setTimeout(tick, synthetic && !imported ? 16 : 100);
   }
 
   function replace(next, isImported, preserveClock = false) {
@@ -83,10 +86,11 @@ export function createReplayPanel(onFrame) {
     play.disabled = speed.select.disabled = seek.disabled = !enabled;
     play.textContent = clock.playing ? 'Pause' : 'Play';
     description.textContent = imported ? 'Local replay · available only in this page' :
-      synthetic ? 'Synthetic replay' : context ? 'Choose a local JSON replay for this place.' : 'Replay is unavailable for this place.';
+      synthetic ? 'Synthetic demo: smooth movement between recorded fixes. Choose 60x for a faster tour.' : context ? 'Choose a local JSON replay for this place.' : 'Replay is unavailable for this place.';
     seek.value = String(Math.floor(clock.timeMs - range.start));
     const stamp = enabled ? new Date(Math.floor(clock.timeMs / 1000) * 1000).toISOString() : '';
-    if (time.textContent !== stamp) time.textContent = stamp;
+    const readout = `${clock.playing ? 'Playing' : 'Paused'} - ${stamp}`;
+    if (time.textContent !== readout) time.textContent = readout;
     const tracks = enabled ? replayAt(dataset, clock.timeMs) : [];
     const options = tracks.map(event => [trackKey(event), event.payload.label || event.entityId]);
     const nextChoices = JSON.stringify(options);
@@ -113,7 +117,8 @@ export function createReplayPanel(onFrame) {
       else eventTime.removeAttribute('datetime');
     }
     onFrame({kind: imported ? 'local' : synthetic ? 'synthetic' : 'unavailable',
-      clock: {...clock}, tracks, selected: active ?? null});
+      clock: {...clock}, tracks, selected: active ?? null,
+      position:replayPosition(dataset, active, clock.timeMs, Boolean(synthetic && !imported))});
   }
 
   seek.addEventListener('input', () => { clock.timeMs = range.start + Number(seek.value); update(); });

@@ -343,7 +343,13 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const baseMap = choices('Base map', 'base-map', [['terrain', 'Terrain'], ['slope', 'Slope'], ['surface', 'Surface']],
     state.baseMap, value => dispatch({type: 'base-map/change', value}));
   const layerRows = new Map(LAYERS.map(([id, label]) => {
-    const row = checkRow(label, id, (overlay, value) => dispatch({type: 'overlay/change', overlay, value}));
+    const row = checkRow(label, id, (overlay, value) => {
+      dispatch({type: 'overlay/change', overlay, value});
+      if (overlay === 'state' && value) {
+        replayPanel.element.open = true;
+        replayPanel.element.scrollIntoView({block:'nearest'});
+      }
+    });
     row.note = element('p', {id: `workbench-${id}-reason`, class: 'wb-muted', hidden: true});
     row.input.setAttribute('aria-describedby', row.note.id);
     return [id, row];

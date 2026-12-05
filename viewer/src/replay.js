@@ -100,3 +100,15 @@ export function advanceReplayClock(clock, elapsedMs) {
   requireValue(Number.isFinite(timeMs), 'clock', 'time overflow');
   return {...clock, timeMs};
 }
+
+// Presentation only: retained event identity and freshness always describe the actual fix.
+export function replayPosition(dataset, event, timeMs, interpolate = false) {
+  if (!event) return null;
+  if (!interpolate) return event.payload;
+  const next = dataset.events.filter(row => row.sourceId === event.sourceId && row.entityId === event.entityId &&
+    row.timeMs > timeMs).sort((a,b) => a.timeMs - b.timeMs)[0];
+  if (!next) return event.payload;
+  const fraction = Math.max(0, Math.min(1, (timeMs - event.timeMs) / (next.timeMs - event.timeMs)));
+  return Object.fromEntries(['x','y','z'].map(axis => [axis,
+    event.payload[axis] + (next.payload[axis] - event.payload[axis]) * fraction]));
+}
