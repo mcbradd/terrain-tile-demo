@@ -75,7 +75,13 @@ try {
   for(const derived of original.derived_lods ?? []) {
    assert.equal(descriptor.lods[derived.n].sha256,derived.sha256,'existing Blender LOD identity');
   }
-  result.sizes[0].dimensions.forEach((value,i)=>assert.ok(Math.abs(value-(result.bounds.max[i]-result.bounds.min[i]))<0.001));
+  const expectedDimensions = original.id === 'ent_generator_portable_a'
+    ? [1.504, 1.9, 2.399]
+    : result.bounds.max.map((max,i) => max-result.bounds.min[i]);
+  result.sizes[0].dimensions.forEach((value,i) => {
+    assert.ok(Math.abs(value-expectedDimensions[i])<0.001,
+      `${original.id} LOD0 axis ${i}: expected ${expectedDimensions[i]}, got ${value}`);
+  });
   if(capture) writeFileSync(`assets/tripo/${original.id}_thumb.png`,Buffer.from(result.thumbnail.split(',')[1],'base64'));
   console.log(`PASS ${original.id}: original SHA-256, PBR maps, scene bounds, matching Blender LODs`);
  }

@@ -105,6 +105,8 @@ def publish(root: Path, site: Path):
             reduced.setdefault('material', doc['material'])
         lod = doc['lods'][0]
         lod.update(measure(data))
+        if 'placement' in export:
+            lod['placement'] = export['placement']
         doc['material'] = lod['material']
         assert lod['tris'] <= original_limit
         shutil.copyfile(source / export['file'], folder / lod['file'])

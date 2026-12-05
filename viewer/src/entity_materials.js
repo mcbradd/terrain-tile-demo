@@ -110,15 +110,23 @@ export async function loadPbrEntity(loader, bytes, descriptor, lod, {scenePlacem
     const geometry = mesh.geometry.applyMatrix4(mesh.matrixWorld);
     if (lod.original_export) {
       // Placement only: the downloaded/exported GLB is never rewritten.
+      const placement = lod.placement;
+      if (placement) geometry.rotateY(placement.yaw_degrees * Math.PI / 180);
       geometry.computeBoundingBox();
       const {min, max} = geometry.boundingBox;
       const axes = ['x', 'y', 'z'];
       const scale = axes.map((axis, i) =>
         (descriptor.bbox_m.max[i] - descriptor.bbox_m.min[i]) / (max[axis] - min[axis]));
       if (scale.some(n => !Number.isFinite(n) || n <= 0)) throw new Error('Invalid original export bounds');
-      const origin = axes.map(axis => min[axis]);
+      const uniform = placement?.uniform_scale_by_height;
+      if (uniform) scale.fill(scale[1]);
+      const offset = axes.map((axis, i) => {
+        if (!uniform || axis === 'y') return descriptor.bbox_m.min[i] - min[axis] * scale[i];
+        const targetCenter = (descriptor.bbox_m.min[i] + descriptor.bbox_m.max[i]) / 2;
+        return targetCenter - (min[axis] + max[axis]) / 2 * scale[i];
+      });
       geometry.scale(...scale);
-      geometry.translate(...origin.map((value, i) => descriptor.bbox_m.min[i] - value * scale[i]));
+      geometry.translate(...offset);
       geometry.computeBoundingBox();
       geometry.computeBoundingSphere();
     }
