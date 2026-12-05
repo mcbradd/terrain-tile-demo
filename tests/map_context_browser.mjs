@@ -332,12 +332,16 @@ async function checkMatrix(aoi, profile, assets) {
     const declaredTex = nominal.texture_bytes + combined.resources.sharedRgba +
       4 * assets.tile.map_context.imagery.width * assets.tile.map_context.imagery.height +
       (assets.tile.scatter?.mask.bytes ?? 0);
-    assert.ok(declaredWire <= budget.web_payload_bytes_max,
-      aoi + ' ' + profile + ' declared bytes ' + declaredWire + ' > ' + budget.web_payload_bytes_max);
-    assert.ok(declaredTex <= budget.texture_bytes_max,
-      aoi + ' ' + profile + ' declared texture bytes ' + declaredTex + ' > ' + budget.texture_bytes_max);
+    const budgetFailures = [];
+    if (declaredWire > budget.web_payload_bytes_max) {
+      budgetFailures.push(aoi + ' ' + profile + ' declared wire bytes ' + declaredWire + ' > ' + budget.web_payload_bytes_max);
+    }
+    if (declaredTex > budget.texture_bytes_max) {
+      budgetFailures.push(aoi + ' ' + profile + ' declared texture bytes ' + declaredTex + ' > ' + budget.texture_bytes_max);
+    }
     assert.ok(combined.resources.terrainBytes <= budget.texture_bytes_max, JSON.stringify(combined));
     assert.ok(combined.resources.contentDraws <= budget.draw_calls_max, JSON.stringify(combined));
+    await page.locator('.wb-detail-content').evaluate(content => {content.scrollTop = 0;});
     await page.screenshot({path:resolve(directory, aoi + '-' + profile + '-layers.png')});
     if (mobile) await page.getByRole('button', {name:'Close', exact:true}).click();
     const labels = await checkLabels(page, assets.features, mobile);
@@ -385,12 +389,14 @@ async function checkMatrix(aoi, profile, assets) {
         imageryAtPose.resources.encodedBytes + '/' + baseline.resources.encodedBytes + '.');
     }
     for (const warning of warnings) console.log('  ' + warning);
+    for (const failure of budgetFailures) console.error('  Budget failure: ' + failure);
     const map = network.requests.filter(url => mapPath.test(new URL(url).pathname));
     assert.deepEqual([...new Set(network.requests.map(url => new URL(url).origin))], [base.origin]);
     assert.deepEqual(map.map(url => new URL(url).pathname.split('/').at(-1)).sort(), ['imagery.jpg', 'travel.json']);
     assert.deepEqual(network.errors, []);
     assert.deepEqual(network.pageErrors, []);
     return {aoi, profile, overview, refined, combined, imageryAtPose, surface, disabled, baseline, labels, map, warnings,
+      declaredWire, declaredTex, budget, budgetFailures,
       replay:{source:replayEnd.selected.sourceId, start:replayStart.clock.timeMs, pause:replayEnd.clock.timeMs}};
   } finally {
     release();
@@ -511,6 +517,8 @@ try {
   }
   evidence.failures = await checkFailures();
   evidence.switching = await checkSwitching();
+  const budgetFailures = evidence.matrix.flatMap(row => row.budgetFailures);
+  assert.deepEqual(budgetFailures, [], 'Published profile limits exceeded');
   console.log('Map context verified for all six AOI/profile pairs, including failed requests and AOI switching.');
 } catch (error) {
   evidence.error = error.message;
