@@ -121,7 +121,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       bridge.cancelFit?.();
       bridge.resize?.(rect);
     }
-    const fitLayout = [viewport.width,viewport.height,layout.detail === 'dock' && wantsPanel()].join(':');
+    const fitLayout = [viewport.width,viewport.height].join(':');
     const layoutChanged = fitLayout !== fitLayoutBefore;
     fitLayoutBefore = fitLayout;
     // Loading notices can resize the canvas without asking to reframe the terrain.
@@ -711,7 +711,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     exploreLabel.textContent = visible ? 'Hide features' : 'Show features';
     explore.setAttribute('aria-expanded', String(visible));
     back.hidden = !focused;
-    scene.hidden = state.taskRoute !== 'scene' || focused;
+    scene.hidden = state.taskRoute !== 'scene';
+    scene.inert = focused;
     panel.hidden = !visible;
     panel.inert = !visible;
     fitSheet.hidden = layout.detail !== 'sheet';

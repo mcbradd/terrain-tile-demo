@@ -82,7 +82,8 @@ test('gallery applies the responsive workbench rules and keeps detail recovery r
   await panel.waitFor({state:'hidden'});
   assert.equal(await panel.isVisible(), false);
   await layers.click();
-  assert.equal(await canvas.isVisible(), false);
+  assert.equal(await canvas.isVisible(), true);
+  assert.equal(await page.locator('.wb-scene').evaluate(e=>e.inert), true);
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Back');
   await page.keyboard.press('Escape');
   await canvas.waitFor();
