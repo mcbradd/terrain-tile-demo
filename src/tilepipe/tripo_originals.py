@@ -112,13 +112,13 @@ def publish(root: Path, site: Path):
         brief.write_text(f"# {export['id']}\n\nLOD0 is the original Tripo Studio PBR GLB, copied byte for byte. "
                          "Geometry, textures and UVs are unmodified. The viewer fits the object to its scene bounds at load time. "
                          "LOD1 and LOD2 retain the authored reduced exports.\n\n"
-                         f"Tripo job: {export['job_id']}. Original SHA-256: {export['sha256']}.\n", encoding='utf-8')
+                         f"Tripo job: {export['job_id']}. Original SHA-256: {export['sha256']}.\n", encoding='utf-8', newline='\n')
         doc['brief']['sha256'] = digest(brief.read_bytes())
         thumb = source / f"{export['id']}_thumb.png"
         if thumb.exists():
             shutil.copyfile(thumb, folder / doc['preview']['file'])
             doc['preview']['sha256'] = digest(thumb.read_bytes())
-        path.write_text(json.dumps(doc, indent=2)+'\n', encoding='utf-8')
+        path.write_text(json.dumps(doc, indent=2)+'\n', encoding='utf-8', newline='\n')
         entry = next(e for e in library['entities'] if e['id'] == export['id'])
         entry['version'] = doc['revision']
         entry['content_sha256'] = digest(path.read_bytes())
@@ -138,12 +138,12 @@ def publish(root: Path, site: Path):
             row['validation'] = {'status':'unavailable'}
             row['source_refs'] = [{'file':f"{export['id']}/{lod['file']}", 'sha256':export['sha256']}]
         changed[export['id']] = (old, lod)
-    library_path.write_text(json.dumps(library, indent=2)+'\n', encoding='utf-8')
+    library_path.write_text(json.dumps(library, indent=2)+'\n', encoding='utf-8', newline='\n')
     from tilepipe.library import catalog_html
     (site / 'library').mkdir(exist_ok=True)
-    (site / 'library/catalog.html').write_text(catalog_html(library), encoding='utf-8')
+    (site / 'library/catalog.html').write_text(catalog_html(library), encoding='utf-8', newline='\n')
     if revisions:
-        revisions_path.write_text(json.dumps(revisions, indent=2)+'\n', encoding='utf-8')
+        revisions_path.write_text(json.dumps(revisions, indent=2)+'\n', encoding='utf-8', newline='\n')
     for path in (site / 'data').glob('*/tile.json'):
         tile = json.loads(path.read_bytes())
         for profile in tile['profiles'].values():
@@ -151,8 +151,8 @@ def publish(root: Path, site: Path):
                 active = [changed[e] for e in tile['entities'] if e in changed]
                 profile['texture_bytes'] = sum(t['bytes'] for t in tile['textures']) + sum(new['texture_bytes'] for old,new in active)
                 profile['web_payload_bytes'] += sum(new['bytes']-old['bytes'] for old,new in active)
-        path.write_text(json.dumps(tile, indent=2)+'\n', encoding='utf-8')
-    (site / 'data/entities/tripo-originals.json').write_text(receipt.read_text(), encoding='utf-8')
+        path.write_text(json.dumps(tile, indent=2)+'\n', encoding='utf-8', newline='\n')
+    (site / 'data/entities/tripo-originals.json').write_text(receipt.read_text(), encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':
