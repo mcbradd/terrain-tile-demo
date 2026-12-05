@@ -83,6 +83,8 @@ S07b / agent 07: keep the fixed-overlay Features toggle reachable at common lapt
 
 S09c / agent 09: make the existing local-replay test observe real asynchronous import completion. Definition of done: replace the fixed 50 ms delay with a bounded wait for the actual local-frame callback or import status, retaining exact recorded-fix and seek assertions and leaving production code unchanged. Tests before acceptance: delayed real File.text reproduces the original failure; the same delay passes after the readiness fix; absent completion still times out; the complete Node suite passes before CI is restarted.
 
+S07c / agent 07: integrate the concurrent vertical-scale control without losing either new map layer. Definition of done: preserve the current main-branch slider behavior and the photograph/travel controls, source status and overlay clipping; imagery and travel stay registered and labels follow the displayed terrain height. Tests before acceptance: both layers at supported minimum/default/maximum vertical scale and flat mode, source-compatible area/profile changes, the existing vertical-scale smoke, all map/UI tests, and real pointer operation on desktop and phone. Leave geospatial source coordinates, terrain files and budgets unchanged.
+
 ## Integration evidence
 
 All ten planned agents participated. The overseer independently reran 65 map/schema/registry cases, 16 controls cases, 48 alias/publication cases, the 35 documentation cases, and both native export regressions. The combined JavaScript suite passed 189 tests after merging concurrent asset and camera updates. Native export and all 65 entity deliverable checks passed with source-controlled asset bytes unchanged. Both areas rebuilt offline after the latest asset merge.
