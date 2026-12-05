@@ -34,7 +34,7 @@ function defaultPage(task, label, body) {
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
   name = 'Terrain workbench', compactName = name, sceneDescription = '', compactSceneDescription = sceneDescription,
   sourceLabel = '', compactSourceLabel = sourceLabel, extraPages = () => ({}),
-  presentation,guideOptions,runBenchmark,loadPreview,displayHint = 'Preview Â· physical readability unmeasured'} = {}) {
+  presentation,guideOptions,runBenchmark,loadPreview,displayHint = 'Preview · physical readability unmeasured'} = {}) {
   const reduce = createUiReducer(routes);
   const names = new Map(places);
   const budgets = new Map(CONTENT_BUDGETS);
@@ -527,11 +527,11 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       row.note.hidden = !row.input.disabled;
       row.note.textContent = availability?.reason ?? (availability?.state === 'loading' ? 'Loading layer' : 'Layer unavailable');
     }
-    const prior = rendered ? ` Showing ${names.get(rendered.aoi)} Â· ${budgets.get(rendered.contentProfile)}.` : '';
+    const prior = rendered ? ` Showing ${names.get(rendered.aoi)} · ${budgets.get(rendered.contentProfile)}.` : '';
     const loading = state.contextRequest.status === 'loading';
     const failed = state.contextRequest.status === 'failed';
-    const message = loading ? `Loading ${names.get(state.aoi)} Â· ${budgets.get(state.contentProfile)}.${prior}` :
-      failed ? `Unable to load ${names.get(state.aoi)} Â· ${budgets.get(state.contentProfile)}.${prior}` : '';
+    const message = loading ? `Loading ${names.get(state.aoi)} · ${budgets.get(state.contentProfile)}.${prior}` :
+      failed ? `Unable to load ${names.get(state.aoi)} · ${budgets.get(state.contentProfile)}.${prior}` : '';
     if (loadStatus.textContent !== message) loadStatus.textContent = message;
     retry.hidden = !failed;
     inspector.update(state.selectableItems,state.selectedItem,state.selectionNotice,{visible});
