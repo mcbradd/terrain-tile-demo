@@ -199,6 +199,7 @@ test('workbench bridge preserves rendered evidence during supersession and fits 
   const control = page.getByLabel('Content budget');
   await page.waitForFunction(() => window.fixture.pending.has('integrated_laptop'));
   await page.evaluate(() => window.fixture.publish('integrated_laptop', 'surface-a', 'Active surface warning A'));
+  await page.getByText('Scene items', {exact:true}).click();
   await page.getByRole('button', {name: 'Foundation asset'}).click();
   await page.getByText('−10 m, 4 m').waitFor();
   await control.selectOption('workstation');

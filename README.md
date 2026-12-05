@@ -2,7 +2,7 @@
 
 I built a browser-based terrain workbench to make the decisions behind a real-time scene visible. Explore two real places, change the geometry budget, and inspect what the pipeline built across three hardware budget profiles.
 
-**[Open the live workbench](https://mcbradd.github.io/terrain-tile-demo/)** · [Inspect the generator](https://mcbradd.github.io/terrain-tile-demo/library/?aoi=anza_borrego_01&profile=integrated_laptop&item=ent_generator_portable_a) · [Live evidence](https://mcbradd.github.io/terrain-tile-demo/report/) · [Technical notes](docs/DECISIONS.md) · [Data and asset credits](docs/PROVENANCE.md)
+**[Open the live workbench](https://mcbradd.github.io/terrain-tile-demo/)** · [Browse the asset library](https://mcbradd.github.io/terrain-tile-demo/library/) · [Live evidence](https://mcbradd.github.io/terrain-tile-demo/report/) · [Technical notes](docs/DECISIONS.md) · [Data and asset credits](docs/PROVENANCE.md)
 
 [![Terrain Workbench showing Anza-Borrego in the browser](docs/img/workbench-anza.jpg)](https://mcbradd.github.io/terrain-tile-demo/)
 
@@ -12,7 +12,7 @@ Open **Quick guide** for four steps you can take at your own pace, or explore th
 
 1. **Pick a place.** Start in Anza-Borrego, then switch to Mount St. Helens. Open the source details to see where the elevation came from and how it was prepared.
 2. **Change the budget.** Compare profiles and look at terrain detail and reported geometric error. Each profile defines a target budget. In **Layers → Asset display scale**, choose **1×** for real-world proportions to the terrain or magnify all props together.
-3. **Inspect a prop.** Open the asset library and compare the generator's levels of detail. The same asset family is used in the scene.
+3. **Inspect a prop.** Choose a model from the asset library to compare its levels of detail, materials and source records.
 
 ### Scale on the table
 

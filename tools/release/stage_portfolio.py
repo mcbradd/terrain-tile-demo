@@ -23,7 +23,7 @@ config["portfolio"] = True
 config["repo_url"] = "https://github.com/mcbradd/terrain-tile-demo"
 
 destination.mkdir(parents=True)
-for name in (".nojekyll", "app.js", "index.html", "styles.css", "workbench.css"):
+for name in (".nojekyll", "app.js", "index.html", "styles.css", "workbench.css", "layer-help.js", "layer-help.css"):
     copy2(site / name, destination / name)
 for name in ("assets", "data", "gallery", "library", "look", "report"):
     copytree(site / name, destination / name, ignore=lambda _, names: {

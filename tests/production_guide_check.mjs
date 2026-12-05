@@ -25,12 +25,12 @@ try {
   await guide.getByRole('button',{name:'Pause',exact:true}).click();
   await guide.getByText('Paused',{exact:true}).waitFor();
   await guide.getByRole('button',{name:'Next',exact:true}).click();
-  await guide.getByRole('button',{name:'Open portable generator'}).click();
-  await page.getByRole('tab',{name:'Material',exact:true}).waitFor();
+  await guide.getByRole('button',{name:'Browse assets'}).click();
+  await page.getByRole('searchbox',{name:'Search assets'}).waitFor();
   assert.equal(new URL(page.url()).pathname,base.pathname);
   await guide.getByRole('button',{name:'Next',exact:true}).click();
-  await guide.getByRole('button',{name:'Open portable validation'}).click();
-  await page.getByRole('tab',{name:'Evidence',exact:true,selected:true}).waitFor();
+  await guide.getByRole('button',{name:'Browse asset validation'}).click();
+  await page.getByRole('searchbox',{name:'Search assets'}).waitFor();
   await guide.getByRole('button',{name:'Exit guide'}).click();
   assert.equal(await guide.isVisible(),false);
   assert.equal(await entry.evaluate(el => document.activeElement===el),true);
@@ -65,5 +65,5 @@ try {
   await mediaBack.click();
   await page.getByRole('heading',{name:'Evidence',exact:true}).waitFor();
   assert.deepEqual(errors,[]);
-  console.log('PASS on-demand guide, generator validation and workflow entries, exact Scene return, and unavailable media');
+  console.log('PASS on-demand guide, asset library, validation and workflow entries, exact Scene return, and unavailable media');
 } finally {await browser.close();}

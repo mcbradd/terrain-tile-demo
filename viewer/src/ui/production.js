@@ -8,7 +8,6 @@ import {createReleaseTransport} from './evidence/release-transport.js';
 import {createRouteCodec} from './routes.js';
 import {mountWorkbench} from './workbench.js';
 
-const GENERATOR = 'ent_generator_portable_a';
 const pathname = (path, base) => new URL(path, base);
 
 async function json(base, path, {signal} = {}) {
@@ -21,9 +20,8 @@ function guideActions(action,config,base,state) {
   if (action === 'budgets') return [{label:'Compare terrain budgets'}];
   if (action === 'shelf') return [{label:'Inspect the recorded Perforce shelf',value:'perforce-workflow'}];
   if (action === 'provenance') return [{label:'Show source and provenance'}];
-  if (action === 'generator') return [{label:'Open portable generator',value:GENERATOR}];
-  if (action === 'validation') return [{label:'Open portable validation',value:GENERATOR},
-    ...(config.portfolio ? [] : [{label:'Show Blender validation evidence',value:'native-blender'}])];
+  if (action === 'assets') return [{label:'Browse assets'}];
+  if (action === 'validation') return [{label:'Browse asset validation'}];
   if (action === 'evidence') return [{label:'Open Evidence'}];
   if (action === 'replay') return [{label:'Open replay'}];
   if (action === 'revision') return [{label:'Asset revision history',value:'asset-revision-history'},
@@ -146,7 +144,7 @@ export function mountProductionWorkbench({canvas, config, profileInfo, loadConte
         unityPath:config.unity_path,videoPath:config.walkthrough_path,localBenchmarkAction:openBenchmark,
         loadWorkflow:config.asset_workflows === true ? ({signal}) => json(base,'data/workflows.json',{signal}) : undefined,
         loadEvidence:release?.loadEvidence,loadRelease:release?.loadRelease});
-      return {assets:assets.element,evidence:evidence.element,openAsset:assets.open,revealEvidence:evidence.reveal,
+      return {assets:assets.element,evidence:evidence.element,openAsset:assets.open,browseAssets:assets.browse,revealEvidence:evidence.reveal,
         setGuideReturn:evidence.setGuideReturn,pauseGraphics:assets.pauseGraphics,destroy() {
           assets.destroy();
           evidence.destroy();

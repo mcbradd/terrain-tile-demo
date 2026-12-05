@@ -54,11 +54,11 @@ test('pause preserves remaining time, skip and reset work, and place changes sto
   advance(22799);
   assert.equal(timeline.read().chapter.name,'Terrain and provenance');
   advance(1);
-  assert.equal(timeline.read().chapter.name,'Portable generator');
+  assert.equal(timeline.read().chapter.name,'Asset library');
   timeline.skip();
   assert.equal(timeline.read().chapter.name,'Validation and correction');
   timeline.back();
-  assert.equal(timeline.read().chapter.name,'Portable generator');
+  assert.equal(timeline.read().chapter.name,'Asset library');
   timeline.reset();
   assert.equal(timeline.read().chapter.name,'Terrain and provenance');
   timeline.stop('place-change');

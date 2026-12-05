@@ -77,7 +77,7 @@ function fixtureReplay(context) {
 function fixturePages({selectItem}) {
   const assets = section('assets', 'Assets', 'Component fixture · portable asset selection and record disclosure.',
     element('div', {class: 'wb-cards'}, element('article', {class: 'wb-card'},
-      element('h2', {}, 'Portable generator with an extended service housing and weatherproof connector cover'),
+      element('h2', {}, 'Portable generator'),
       element('p', {class: 'wb-muted'}, 'Asset metadata fixture · revision 1'),
       button('Inspect generator', () => selectItem(SAMPLE), {variant: 'primary'}))));
   const assetDetails = element('section', {class: 'wb-card', hidden: true}, element('h2', {}, 'Selected feature'),

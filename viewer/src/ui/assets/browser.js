@@ -57,6 +57,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
   let lastSelectedId;
   let requestedInspection;
   let active = false;
+  let browsing = false;
   const name = element('h1', {id: 'assets-heading', tabindex: -1}, 'Assets');
   const result = element('div', {role: 'status'});
   const cards = element('div', {class: 'wb-asset-grid'});
@@ -188,6 +189,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
     fetchRevision?.abort();
     studio?.dispose();
     studio = null;
+    browsing = false;
     selected = row;
     lastSelectedId = row.id;
     inspection = new AbortController();
@@ -256,6 +258,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
   function openRequested() {
     if (!active || !rows) return;
     const request = requestedInspection;
+    if (browsing && !request) return;
     if (!request && (selected || !lastSelectedId)) return;
     const row = mergedRows().find(item => item.id === (request?.id ?? lastSelectedId));
     requestedInspection = null;
@@ -272,12 +275,18 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
 
   function closePage() {
     active = false;
+    browsing = false;
     returnToBrowse();
     fetchIndex?.abort();
     fetchIndex = null;
   }
 
-  return {element:page,destroy:closePage,pauseGraphics:() => studio?.pauseGraphics(),open(id,section,{focusNative=false}={}) {
+  return {element:page,browse() {
+    browsing = true;
+    requestedInspection = null;
+    lastSelectedId = null;
+    returnToBrowse(true);
+  },destroy:closePage,pauseGraphics:() => studio?.pauseGraphics(),open(id,section,{focusNative=false}={}) {
     if (!isStableId(id)) return;
     requestedInspection = {id,section,focusNative};
     openRequested();
@@ -291,7 +300,7 @@ export function createAssetsPage({projectBase, assetBase = new URL('data/entitie
     const requestedId = state.selectedItem?.origin === 'public' ? state.selectedItem.details?.assetId ?? state.selectedItem.id : null;
     if (active) {
       studio?.updateRecordingContext(state);
-      if (requestedId && !selected && requestedId !== lastSelectedId) {
+      if (!browsing && requestedId && !selected && requestedId !== lastSelectedId) {
         lastSelectedId = requestedId;
         openRequested();
       }

@@ -19,7 +19,29 @@ async function checkQuickGuide(page, mobile) {
   await activate(guide.getByRole('button',{name:'Next',exact:true}));
   await guide.getByText('Step 2 of 6',{exact:true}).waitFor({timeout:10000});
   assert.notEqual(await guide.getByRole('heading',{level:3}).innerText(),heading);
-  await activate(guide.getByRole('button',{name:'Back',exact:true}));
+  await activate(guide.getByRole('button',{name:'Next',exact:true}));
+  await guide.getByText('Step 3 of 6',{exact:true}).waitFor();
+  assert.doesNotMatch(await guide.innerText(), /generator/i);
+  await activate(guide.getByRole('button',{name:'Browse assets',exact:true}));
+  const search = page.getByRole('searchbox',{name:'Search assets'});
+  await search.waitFor();
+  const catalog = await page.request.get(new URL('data/entities/library.json',base).href).then(r => r.json());
+  const inspect = page.getByRole('button',{name:/^Inspect /});
+  await inspect.first().waitFor();
+  assert.equal(await inspect.count(),catalog.entities.length,'Guide must offer the full asset library');
+  assert.equal(await page.getByRole('tab',{name:'Material',exact:true}).count(),0,'Guide must not choose a model');
+  await activate(inspect.last());
+  await page.getByRole('tab',{name:'Material',exact:true}).waitFor();
+  if (mobile) await activate(guide.getByRole('button',{name:'Continue tour',exact:true}));
+  await activate(guide.getByRole('button',{name:'Next',exact:true}));
+  await activate(guide.getByRole('button',{name:'Next',exact:true}));
+  await activate(guide.getByRole('button',{name:'Browse asset validation',exact:true}));
+  await search.waitFor();
+  await page.clock.fastForward(1000);
+  assert.ok(await search.isVisible(),'Validation must remain in the catalog after a prior selection');
+  assert.equal(await inspect.count(),catalog.entities.length);
+  if (mobile) await activate(guide.getByRole('button',{name:'Continue tour',exact:true}));
+  for (let i=0;i<4;i++) await activate(guide.getByRole('button',{name:'Back',exact:true}));
   await first.waitFor({timeout:10000});
   await activate(guide.getByRole('button',{name:'Exit guide',exact:true}));
   await guide.waitFor({state:'hidden',timeout:10000});
@@ -51,7 +73,7 @@ try {
     await page.getByRole('combobox',{name:'Place',exact:true}).selectOption('st_helens_01');
     await waitForPlace('st_helens_01');
     await page.getByRole('button',{name:'Assets',exact:true}).click();
-    await page.getByRole('button',{name:/generator/i}).filter({visible:true}).first().waitFor({timeout:10000});
+    await page.getByRole('button',{name:/^Inspect /}).filter({visible:true}).first().waitFor({timeout:10000});
     await page.getByRole('button',{name:'Evidence',exact:true}).click();
     await page.getByRole('heading',{name:'Evidence',exact:true}).waitFor();
     assert.equal(await page.getByRole('link',{name:/walkthrough|transcript/i}).count(),0);
@@ -68,7 +90,7 @@ try {
     },null,{timeout:10000});
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log(JSON.stringify({viewport,mobile,checks:['manual guide stayed on step until input','guide advanced, went back, and exited','both places settled','assets opened','evidence opened','Perforce deep link landed at focused workflow','no video link or browser errors']}));
+    console.log(JSON.stringify({viewport,mobile,checks:['manual guide stayed on step until input','guide opened the complete catalog without a preferred asset','validation returned to the catalog after inspection','guide advanced, went back, and exited','both places settled','assets opened','evidence opened','Perforce deep link landed at focused workflow','no video link or browser errors']}));
   }
   for (const path of ['library/catalog.html','report/technical-anza_borrego_01.html','report/technical-st_helens_01.html']) {
     assert.equal((await fetch(new URL(path,base))).status,200,path);
