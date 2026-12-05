@@ -2,6 +2,14 @@
 
 I scope each result to the revision, device or fixture that produced it. Use the [reproduction guide](VERIFICATION_GUIDE.md) to follow a check yourself.
 
+## Portfolio validation on 2026-12-04
+
+The integrated portfolio source at `49b12ca` passed 178 JavaScript tests. The full Python run exercised 866 cases: 861 passed, three failed, and two opt-in GPU timing cases were skipped. The stale topology ledger and two browser observation assumptions were corrected. Formal reruns passed all three affected cases, giving 864 passing cases and two declared skips across the retained reports. Source changes during the run also received focused checks; this is combined coverage, not one immutable full run. The original failure reports, rerun reports, and hash-bound provenance remain in the local release proof directory. The aggregated outcome report passed the required skip checker.
+
+Both areas built and validated with zero failures. A fresh offline Anza-Borrego build passed OFF-01, and both fresh output manifests matched the integrated build byte-for-byte. All 65 entity deliverable checks passed. The public stage passed the portfolio, original GLB, evidence, XR, and eight-asset browser checks at desktop and 390/320-pixel widths. Its privacy scan found zero findings in 430 files, and every staged byte matched the prepared Pages Git tree.
+
+The five supplied original LOD0 files remain unchanged. Their published limits now match the existing configured policy. Native certification for those original exports remains explicitly unavailable; historical native evidence applies only to its recorded source and revision. This portfolio validation does not qualify headset performance or the separate historical sealed-release process.
+
 ## Earlier hosted checks
 
 Hosted core CI on source `9770031` finished with 837 passing tests and 12 declared skips. The earlier run on `a640229` had 833 passing tests, 12 declared skips and a report-reload timeout. The corrected test waits for the requested rendered context before checking the canonical URL. [Passing run](https://github.com/mcbradd/terrain-tile-demo/actions/runs/47147201281) · [Earlier run](https://github.com/mcbradd/terrain-tile-demo/actions/runs/47134049156)
