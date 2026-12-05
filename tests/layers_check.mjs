@@ -135,7 +135,9 @@ async function run() {
     const gl = await page.evaluate(() => window.tilepipe.renderer.getContext().getError());
     check(gl === 0, `${aoi}: no GL error with the overlay on`, `${gl}`);
 
-    const parity = await overlayParity(page);
+    // Hold water still so the two frames compare only the coverage texture format.
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const parity = await overlayParity(page).finally(() => page.emulateMedia({reducedMotion:'no-preference'}));
     check(parity.compact && parity.width === L.overlay.width && parity.height === L.overlay.width &&
       parity.bytes === L.overlay.width ** 2 * 2, `${aoi}: actual layer texture uses two channels at the source resolution`, JSON.stringify(parity));
     check(parity.identical && parity.sampled > 0 && parity.disposed && parity.glError === 0,
