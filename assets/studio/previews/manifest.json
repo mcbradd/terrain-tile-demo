@@ -1,7 +1,7 @@
 {
   "ent_canopy_shade_a": {
     "file": "ent_canopy_shade_a.png",
-    "descriptor_sha256": "89881c0b0a7dea256868aca87c684d8128d95e7f801e51cf0f8ad26d30d22f7d",
+    "descriptor_sha256": "3bd566501badb829dc2f408e3dd13595dbf3e5e8ffa5fa2a596efb54322a011a",
     "width": 1280,
     "height": 962,
     "background": "tabletop",
@@ -9,7 +9,7 @@
   },
   "ent_fence_segment_a": {
     "file": "ent_fence_segment_a.png",
-    "descriptor_sha256": "f459626312bcd69bda64edd8a0a36aac18276817a33a9059f8fdad5ddb1562cc",
+    "descriptor_sha256": "9606dd348c64e6e509ea461d65bb2ff528c230631c8d817831d2c41cea62da51",
     "width": 1280,
     "height": 962,
     "background": "tabletop",
@@ -17,7 +17,7 @@
   },
   "ent_generator_portable_a": {
     "file": "ent_generator_portable_a.png",
-    "descriptor_sha256": "14969e9e83041f6c72e45f6f43c7778455e4ff2692e3387bd9701f0d98610ee8",
+    "descriptor_sha256": "0547d61a2a14c237bd23e048385321fc18ce7387f83c46d1e09b6e5098132212",
     "width": 1280,
     "height": 962,
     "background": "tabletop",
@@ -25,7 +25,7 @@
   },
   "ent_mast_comms_a": {
     "file": "ent_mast_comms_a.png",
-    "descriptor_sha256": "45ca693c5cb1373f317c97d66b00ca9d634a7064a5b9b80c864e673907056f2f",
+    "descriptor_sha256": "1286323b8b380171b103f788d8a34bcc902be4dcf81a19f98eb03d9b33c38d48",
     "width": 1280,
     "height": 962,
     "background": "tabletop",
@@ -33,7 +33,7 @@
   },
   "ent_scan_avocado_a": {
     "file": "ent_scan_avocado_a.png",
-    "descriptor_sha256": "c429434a8600dfa93f431dc5782c464d460e4d04c7471ce18fce5bed3ee3e445",
+    "descriptor_sha256": "eac9c8c9aaab05545256ba9bf55fabe8441c056a11b91915974744aaac915ad4",
     "width": 1280,
     "height": 962,
     "background": "tabletop",
@@ -41,7 +41,7 @@
   },
   "ent_tank_water_a": {
     "file": "ent_tank_water_a.png",
-    "descriptor_sha256": "2f8cb69a833f9ab78a88ff512a51970929e7591fb74d1ab6e122c94d518b03d8",
+    "descriptor_sha256": "bb7d1e9f581a656aac4d9b0c2c081a44e600119fda697be8f74e888c7568b69b",
     "width": 1280,
     "height": 962,
     "background": "tabletop",
@@ -49,7 +49,7 @@
   },
   "ent_uas_quad_a": {
     "file": "ent_uas_quad_a.png",
-    "descriptor_sha256": "40e009c59dbed8e7e819b9807e89e9a5dd84d20edf1437aadcd54f94bb2a73af",
+    "descriptor_sha256": "4c43f9a2f1f56958937f914da6824d8e88b34d0c9caa806aa00373383de6c83f",
     "width": 1280,
     "height": 962,
     "background": "tabletop",
@@ -57,7 +57,7 @@
   },
   "ent_vehicle_wheeled_a": {
     "file": "ent_vehicle_wheeled_a.png",
-    "descriptor_sha256": "e31cad3b7bf884a511b78f19fc73147cc2bf3a809150e1bd8ec32998186dda5c",
+    "descriptor_sha256": "2800b2c5cb6021afb66c514ff257828d5af495665ad3eed0f376f70bc45f5a86",
     "width": 1280,
     "height": 962,
     "background": "tabletop",

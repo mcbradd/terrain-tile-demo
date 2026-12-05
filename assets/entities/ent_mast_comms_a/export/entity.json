@@ -2,14 +2,14 @@
   "base_color_srgb": "#E7E7E7",
   "bbox_m": {
     "max": [
-      0.375,
+      0.667562,
       3.0,
-      0.375
+      0.559111
     ],
     "min": [
-      -0.375,
+      -0.667562,
       0.0,
-      -0.375
+      -0.559111
     ]
   },
   "blender_version": "5.2.0 LTS",
@@ -26,34 +26,34 @@
   "id": "ent_mast_comms_a",
   "lods": [
     {
-      "bytes": 440864,
+      "bytes": 441108,
       "file": "ent_mast_comms_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "a0c201952b7b5963528e4b593b06acd612b1c856c748a0b89e1234db433e025a",
+      "sha256": "14b9d2bf058969efc0cd9363990037a0f6c2f7dce83c415900523c1479fa2600",
       "texture_bytes": 1048572,
       "tris": 5340,
-      "vertices": 3519
+      "vertices": 3523
     },
     {
-      "bytes": 360368,
+      "bytes": 360420,
       "file": "ent_mast_comms_a_LOD1.glb",
       "materials": 1,
       "n": 1,
       "primitives": 1,
-      "sha256": "6512a1880fb02880bf4f19768d839cf467cd1ebe3a3b32418a7cd381e4e87cdd",
+      "sha256": "cad39a8d1275caf7cac7636622fa09c2f1ec51f6103449c368c115a564756873",
       "texture_bytes": 1048572,
       "tris": 2916,
       "vertices": 2145
     },
     {
-      "bytes": 267212,
+      "bytes": 267264,
       "file": "ent_mast_comms_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "49b938789f5592b2f256b9757f51479ae6d96fda7b3cd080b1b54d021ebcb4ab",
+      "sha256": "957e61059cb5e36093af2a1e0866385ddb732e00e6fe5f765e3d57f6316290c3",
       "texture_bytes": 1048572,
       "tris": 496,
       "vertices": 507
@@ -96,16 +96,16 @@
   "origin": "ground footprint center",
   "preview": {
     "file": "ent_mast_comms_a_thumb.png",
-    "sha256": "77953de684bc3116ee34d9aded5cb8af8cd24dd91fc0504482d6a72a72dfa825"
+    "sha256": "60dcedba7303ab4531f6d2017f5324330b9c8fecb320dbeef191daa5375ff795"
   },
   "provenance": {
     "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 5,
+  "revision": 6,
   "schema": 2,
-  "source_blend_sha256": "17d6adbcb08c490f7488b65532fb23356df6075c27642c99e40d360001385d12",
+  "source_blend_sha256": "6a1069135cfeff0cf5bd4cc60e094b616fb375f3752ac1cc8f93f5b350e430ca",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene"

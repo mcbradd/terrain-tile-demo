@@ -53,6 +53,13 @@ try {
  await page.route('**/tripo-probe', route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Tripo original export check</title>'}));
  await page.goto(new URL('tripo-probe',base).href);
  await page.addScriptTag({content:bundle.outputFiles[0].text});
+ for(const asset of library.entities) {
+  const {sizes}=await page.evaluate(async ({base,id})=>TripoProbe.inspect(base,id),{base,id:asset.id});
+  const reference=sizes[0].dimensions;
+  const differences=sizes.slice(1).map(lod=>lod.dimensions.map((size,i)=>Math.abs(size/reference[i]-1)));
+  console.log('SCALE',asset.id,JSON.stringify(sizes.map(l=>l.dimensions)),JSON.stringify(differences));
+  assert.ok(differences.flat().every(delta=>delta<=0.05),asset.id+' LOD dimensions differ by more than 5%');
+ }
  for(const original of exports) {
   const entry=library.entities.find(row=>row.id===original.id);
   assert.equal(entry.lods[0].tris_max,originalLimit,'published original LOD0 ceiling');
@@ -75,9 +82,10 @@ try {
   for(const derived of original.derived_lods ?? []) {
    assert.equal(descriptor.lods[derived.n].sha256,derived.sha256,'existing Blender LOD identity');
   }
-  const expectedDimensions = original.id === 'ent_generator_portable_a'
+  const proportions=JSON.parse(readFileSync('assets/tripo/proportions.json')).assets;
+  const expectedDimensions = proportions.find(row=>row.id===original.id)?.dimensions ?? (original.id === 'ent_generator_portable_a'
     ? [1.504, 1.9, 2.399]
-    : result.bounds.max.map((max,i) => max-result.bounds.min[i]);
+    : result.bounds.max.map((max,i) => max-result.bounds.min[i]));
   result.sizes[0].dimensions.forEach((value,i) => {
     assert.ok(Math.abs(value-expectedDimensions[i])<0.001,
       `${original.id} LOD0 axis ${i}: expected ${expectedDimensions[i]}, got ${value}`);

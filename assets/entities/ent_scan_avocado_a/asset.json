@@ -1,5 +1,5 @@
 {
-  "revision": 5,
+  "revision": 6,
   "usage_domain": "inspection_only",
   "provenance": {
     "kind": "scan_reference",
@@ -16,7 +16,7 @@
       "sha256": "57af725b17346ae501ce4448591b9b553d9fa35f7f1a1c4528da3ea0984b74ea",
       "scale": {
         "basis": "documented_calibration",
-        "audit": "Blender fitted the generated geometry to the measured 0.118123 m length of the source photogrammetry scan.",
+        "audit": "The original generated proportions are preserved with one uniform scale, calibrated to a 0.118124 m largest dimension. Earlier independent-axis fitting has been undone in all three authored LODs.",
         "min_largest_m": 0.117,
         "max_largest_m": 0.119
       }
