@@ -8,6 +8,7 @@ const base = process.argv[2] ?? 'http://127.0.0.1:8876/';
 const capture = process.argv.includes('--capture');
 const exports = JSON.parse(readFileSync('assets/tripo/exports.json')).exports;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const originalLimit = Number(readFileSync('entity_lods.toml','utf8').match(/\[\[lod\]\][\s\S]*?tris_max\s*=\s*(\d+)/)[1]);
 const library = await (await fetch(new URL('data/entities/library.json',base))).json();
 const revisions = await (await fetch(new URL('data/entities/revisions.json',base))).json();
 const bundle = await build({stdin:{resolveDir:process.cwd(),contents:`
@@ -54,10 +55,14 @@ try {
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  for(const original of exports) {
   const entry=library.entities.find(row=>row.id===original.id);
+  assert.equal(entry.lods[0].tris_max,originalLimit,'published original LOD0 ceiling');
+  assert.ok(entry.lods[0].tris<=originalLimit,'original LOD0 fits configured ceiling');
   const descriptorBytes=Buffer.from(await (await fetch(new URL('data/entities/'+entry.entity_json,base))).arrayBuffer());
   assert.equal(sha256(descriptorBytes),entry.content_sha256,'published descriptor hash');
   const descriptor=JSON.parse(descriptorBytes);
   const current=revisions.assets.find(row=>row.id===original.id&&row.current);
+  assert.equal(current.lods[0].tris_max,originalLimit,'revision original LOD0 ceiling');
+  assert.equal(current.validation.status,'unavailable','no inherited Blender proof for original');
   assert.equal(current.descriptor.sha256,entry.content_sha256);
   assert.equal(current.revision,descriptor.revision);
   const brief=await fetch(new URL(`data/entities/${original.id}/${descriptor.brief.file}`,base));

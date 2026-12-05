@@ -9,7 +9,7 @@ import shutil
 import struct
 from pathlib import Path
 
-from tilepipe import glb
+from tilepipe import config, glb
 
 
 def digest(data):
@@ -86,6 +86,7 @@ def publish(root: Path, site: Path):
     revisions_path = site / 'data/entities/revisions.json'
     revisions = json.loads(revisions_path.read_bytes()) if revisions_path.exists() else None
     changed = {}
+    original_limit = config.load_entity_lods(root)['lod'][0]['tris_max']
     for export in json.loads(receipt.read_bytes())['exports']:
         data = (source / export['file']).read_bytes()
         assert digest(data) == export['sha256'], 'Original Tripo export changed'
@@ -105,7 +106,7 @@ def publish(root: Path, site: Path):
         lod = doc['lods'][0]
         lod.update(measure(data))
         doc['material'] = lod['material']
-        assert lod['tris'] <= 7000
+        assert lod['tris'] <= original_limit
         shutil.copyfile(source / export['file'], folder / lod['file'])
         source_label = export.get('source_file', export.get('job_id'))
         doc['lod0_source'] = {'kind':'original_tripo_export', 'source':source_label,
@@ -132,6 +133,7 @@ def publish(root: Path, site: Path):
         entry['content_sha256'] = digest(path.read_bytes())
         entry['thumbnail_sha256'] = doc['preview']['sha256']
         entry['lods'][0].update({k:lod[k] for k in ('sha256','tris')})
+        entry['lods'][0]['tris_max'] = original_limit
         # Historical Blender gates do not attest to the unchanged Studio export.
         entry['gates'] = {'source':'SKIP', 'deliverable':'SKIP'}
         for reduced in entry['lods'][1:]:
