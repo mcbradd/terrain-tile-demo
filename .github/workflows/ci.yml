@@ -19,9 +19,9 @@ concurrency:
 jobs:
   core:
     runs-on: windows-latest
-    # The expanded suite took 44m36s on the hosted Windows runner. This is a
-    # job allowance; each functional browser child retains its 120-second cap.
-    timeout-minutes: 60
+    # Setup and validation can take over 20 minutes, and pytest has taken over
+    # 40 minutes. Each functional browser child retains its 120-second cap.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
