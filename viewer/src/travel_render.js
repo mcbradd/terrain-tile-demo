@@ -16,7 +16,8 @@ export function decodeTravel(bytes,extent,expectedCounts) {
     const {kind,sourceId,name,parts,labelAnchor} = feature ?? {};
     const id = JSON.stringify([kind,sourceId]);
     if (!KINDS.includes(kind) || typeof sourceId !== 'string' || !sourceId || ids.has(id) ||
-        !(name === null ? labelAnchor === null : typeof name === 'string' && name.length && validPoint(labelAnchor,extent)) ||
+        !(name === null ? labelAnchor === null : typeof name === 'string' && name.length &&
+          (labelAnchor === null || validPoint(labelAnchor,extent))) ||
         !Array.isArray(parts) || !parts.length || parts.some(part => !Array.isArray(part) || part.length < 2 ||
           part.some(point => !validPoint(point,extent)))) throw new Error('Travel routes do not match this terrain.');
     ids.add(id);

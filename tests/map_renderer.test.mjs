@@ -91,7 +91,7 @@ test('foreign URLs and misregistered bounds fail before fetch; old tiles remain 
 const feature = (kind,parts,name = null,anchor = null) => ({sourceId:kind,kind,parts,name,labelAnchor:anchor});
 
 test('north-first route fixture produces distinct road, trail, and rail coverage without disturbing replay',() => {
-  const rows = [feature('road',[[[0,34],[1000,34]]]),
+  const rows = [feature('road',[[[0,34],[1000,34]]],'Boundary road'),
     feature('trail',[[[0,467],[1000,467]]]),feature('rail',[[[0,893],[1000,893]]])];
   const payload = new TextEncoder().encode(JSON.stringify({schemaVersion:1,features:rows}));
   assert.deepEqual(decodeTravel(payload,1000,{road:1,trail:1,rail:1}),rows);
