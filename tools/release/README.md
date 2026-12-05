@@ -106,3 +106,11 @@ node tools/release/smoke_portfolio.mjs <http-url-serving-the-staged-directory>
 ```
 
 Use a fresh staging path and scan report per release. Confirm the public tree against the staged inventory, append it to the current `gh-pages` tip, and repeat the smoke check on the canonical Pages URL. Keep the previous Pages commit for a forward revert if the public check fails.
+
+### Portfolio field scenes
+
+Staging generates `field-scene.json` for each public map from the processed USGS transportation and hydrography layers and the build's elevation grid. Run `node tools/release/smoke_field_scene.mjs <site-url>` on the staged and public sites.
+
+Each map has ten instances of each terrain prop. Utility trucks shuttle along mapped roads and quadrotors simulate trail condition surveys along mapped trails. Both follow the route tangent and reverse at the endpoints. Quadrotors fly at 28 m above the sampled ground. The mast rule chooses a high, moderately sloping elevation cell in each of ten map regions to depict temporary field communications.
+
+Each station uses a gently sloping pad near a road with a setback from mapped stream channels. A canopy faces the access road. A generator sits behind the work area, a delivered-water tank sits off to the side, and a fence segment serves as a pedestrian barrier. The station layout uses true-scale dimensions.

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCamera, createControls, DEFAULT_VIEW, resetView } from './camera.js';
+import { fieldRoute, sampleFieldRoute } from './field-routes.js';
 import terrainVert from './shaders/terrain.vert.glsl';
 import terrainFrag from './shaders/terrain.frag.glsl';
 import entityVert from './shaders/entity.vert.glsl';
@@ -437,6 +438,9 @@ let currentReplay = null;
 let benchmarkHero = null;
 let stems = null; // { mesh, items: [{ instance, x, z }] }
 let instances = []; // { mesh, index, entry, yTL, scale }
+let fieldScenes = false;
+let fieldSceneStart = null;
+let movingFieldAssets = [];
 let rt;
 let compositeScene;
 let compositeCam;
@@ -646,21 +650,43 @@ export function setGroundDisc(on) {
   applyUniformsFromLook();
 }
 
+const entityMatrix = new THREE.Matrix4();
+const entityRotation = new THREE.Quaternion();
+const entityUp = new THREE.Vector3(0, 1, 0);
+const entityPosition = new THREE.Vector3();
+const entityScale = new THREE.Vector3();
+
+function writeEntityMatrix(it, S, half) {
+  const e = it.entry;
+  entityRotation.setFromAxisAngle(entityUp, Math.PI - THREE.MathUtils.degToRad(e.heading_deg));
+  entityPosition.set((e.x - half) / S, tableY(it.yTL) + e.hover_table_m + (it.route?.clearance ?? 0) / S,
+    (e.z - half) / S);
+  entityScale.setScalar(legacyMode ? it.tokenScale : viewer.assetScale / S);
+  it.mesh.setMatrixAt(it.index, entityMatrix.compose(entityPosition, entityRotation, entityScale));
+}
+
+function moveFieldAssets(timestampMs) {
+  if (!movingFieldAssets.length || !viewer.cpu.height) return;
+  fieldSceneStart ??= timestampMs;
+  const seconds = reduceFieldMotion.matches ? 0 : (timestampMs - fieldSceneStart) / 1000;
+  const {table, extent_m} = viewer.tile;
+  for (const item of movingFieldAssets) {
+    Object.assign(item.entry, sampleFieldRoute(item.route, seconds));
+    item.yTL = viewer.hud.heightAt(viewer.cpu.height,viewer.tile,item.entry.x,item.entry.z);
+    writeEntityMatrix(item, table.scale, extent_m / 2);
+    item.mesh.instanceMatrix.needsUpdate = true;
+  }
+  if (selectedEntity?.route) positionFeatureMarker(selectedEntity);
+}
+
+const reduceFieldMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 function placeEntityInstances() {
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
   const S = viewer.tile.table.scale;
   const half = viewer.tile.extent_m / 2;
   const touched = new Set();
   for (const it of instances) {
-    const e = it.entry;
-    // yaw pi - heading points the model's +Z along the heading (13.6)
-    q.setFromAxisAngle(up, Math.PI - THREE.MathUtils.degToRad(e.heading_deg));
-    const p = new THREE.Vector3((e.x - half) / S, tableY(it.yTL) + e.hover_table_m, (e.z - half) / S);
-    const scale = legacyMode ? it.tokenScale : viewer.assetScale / S;
-    m.compose(p, q, new THREE.Vector3().setScalar(scale));
-    it.mesh.setMatrixAt(it.index, m);
+    writeEntityMatrix(it, S, half);
     touched.add(it.mesh);
   }
   for (const mesh of touched) {
@@ -740,6 +766,7 @@ function disposeProfile() {
     o.dispose();
   }
   instances = [];
+  movingFieldAssets = [];
   stems = null;
 }
 
@@ -751,7 +778,8 @@ async function loadEntities(prof, tile = viewer.tile, sceneDoc = viewer.scene, o
     if (!byEntity.has(entry.entity)) byEntity.set(entry.entity, []);
     byEntity.get(entry.entity).push(entry);
   }
-  const loaded = await Promise.all(tile.entities.map(async (id) => {
+  const entityIds = sceneDoc.fieldScene ? [...byEntity.keys()] : tile.entities;
+  const loaded = await Promise.all(entityIds.map(async (id) => {
     try {
       const root = `data/entities/${id}/`;
       const alias = prof.scene_entity_descriptors?.[id];
@@ -792,8 +820,12 @@ async function loadEntities(prof, tile = viewer.tile, sceneDoc = viewer.scene, o
     const b = item.meta.bbox_m;
     const dim = Math.max(...b.max.map((v, i) => v - b.min[i]));
     const tokenScale = item.meta.display.table_size_m / dim;
-    entries.forEach((entry, index) => out.push({mesh, index, entry, tokenScale, yTL:0, meta:item.meta,lod:n,
-      selectionId:item.id + '-' + (entry.cell ? entry.cell.join('-') : index)}));
+    entries.forEach((entry, index) => {
+      const route = entry.route ? fieldRoute(entry.route) : null;
+      if (route) mesh.frustumCulled = false;
+      out.push({mesh, index, entry:{...entry}, route, tokenScale, yTL:0, meta:item.meta,lod:n,
+        selectionId:item.id + '-' + (sceneDoc.fieldScene ? index : entry.cell?.join('-') ?? index)});
+    });
   }
   return out;
 }
@@ -886,6 +918,7 @@ function installProfile(name, prof, geoms, ents) {
   disposeProfile();
   const meshes = new Set(ents.map(it => it.mesh));
   instances = ents;
+  movingFieldAssets = ents.filter(item => item.route);
   meshes.forEach((m) => entityGroup.add(m));
 
   for (const geom of geoms) {
@@ -1054,6 +1087,7 @@ function frame(timestampMs,xrFrame) {
   const cam = viewer.camera;
   updateIntro(timestampMs);
   updateMapDissolve(timestampMs);
+  moveFieldAssets(timestampMs);
   if (r.xr.isPresenting) {
     travelLabels?.hide();
     if (xrFrame && viewer.immersive) renderImmersive(r,cam,xrFrame,timestampMs,cpuStart);
@@ -1507,14 +1541,14 @@ function sceneItems(tile, entities = instances) {
     ordinals.set(name,ordinal);
     const variant = meta.lods.find(row => row.n === lod);
     const dimensions = meta.bbox_m.max.map((value,index) => (value-meta.bbox_m.min[index]).toFixed(2)).join(' × ');
-    const technicalFacts = [['Placement','Synthetic scene placement'],['Source dimensions',dimensions+' m']];
+    const technicalFacts = [['Placement',entry.placement_label ?? 'Synthetic scene placement'],['Source dimensions',dimensions+' m']];
     if (meta.revision != null) technicalFacts.push(['Asset revision',String(meta.revision)]);
     if (Number.isInteger(lod)) technicalFacts.push(['Scene mesh','LOD '+lod]);
     if (Number.isInteger(variant?.tris)) technicalFacts.push(['Scene mesh triangles',variant.tris.toLocaleString('en-US')]);
     const source = [meta.provenance?.creator,meta.provenance?.license ?? meta.authoring?.license ?? meta.license].filter(Boolean).join(' · ');
     const listLabel = counts.get(name) > 1 ? `${name} ${ordinal} of ${counts.get(name)}` : name;
     const details = {name:listLabel,assetName:name,assetId:entry.entity,
-      type:meta.class ?? 'Scene entity', coordinates:`E ${(tile.origin.E0 + entry.x).toFixed(1)} m · N ${(tile.origin.N_top - entry.z).toFixed(1)} m · ${yTL.toFixed(1)} m NAVD88`,
+      type:meta.class ?? 'Scene entity', coordinates:`${entry.route ? 'Route start · ' : ''}E ${(tile.origin.E0 + entry.x).toFixed(1)} m · N ${(tile.origin.N_top - entry.z).toFixed(1)} m · ${yTL.toFixed(1)} m NAVD88`,
       source:source || 'Tile-local placement',technicalFacts};
     const placed = {id:selectionId,origin:'public',revision:meta.revision,details,listLabel};
     items.set(selectionId,placed);
@@ -1809,7 +1843,8 @@ async function loadWorkbenchContext(request, {signal,publish}) {
   const transfers = observeTerrainTransfers(new URL(root,projectBase),signal);
   const options = {signal,track:false};
   const [tile,sceneDoc] = await Promise.all([fetchJson(root + 'tile.json',false,options),
-    fetchJson(root + 'scene.json',false,options)]);
+    fetchJson(root + (fieldScenes ? 'field-scene.json' : 'scene.json'),false,options)]);
+  if (fieldScenes) sceneDoc.fieldScene = true;
   const prof = tile.profiles?.[contentProfile];
   if (tile.tile_id !== aoi || sceneDoc.aoi !== aoi || !prof || !tile.textures?.length) {
     throw new Error('The requested place or content budget has no matching scene');
@@ -2013,14 +2048,19 @@ function updateWorkbenchScene({baseMap,overlays,radarSpeed = 1,selectedItem,rend
   if (selected) {
     const {min,max} = selected.meta.bbox_m;
     selectionLocal.set((min[0]+max[0])/2,min[1]+(max[1]-min[1])*0.75,(min[2]+max[2])/2);
-    const half = viewer.tile.extent_m / 2, scale = viewer.tile.table.scale;
-    featureMarker.position.set((selected.entry.x - half) / scale,tableY(selected.yTL) + selected.entry.hover_table_m + 0.002,
-      (selected.entry.z - half) / scale);
+    positionFeatureMarker(selected);
   }
   setToggles({contours:overlays.contours,grid:overlays.grid,entities:overlays.entities,scatter:overlays.scatter,
     layers:overlays.streams,syntheticRoute:Boolean(overlays.state && currentReplay?.synthetic),slope:baseMap === 'slope',
     classes:baseMap === 'surface',imagery:baseMap === 'imagery',travel:Boolean(overlays.travel),state:overlays.state,radar:overlays.radar});
   placeReplayMarker();
+}
+
+function positionFeatureMarker({entry, yTL, route}) {
+  const half = viewer.tile.extent_m / 2, scale = viewer.tile.table.scale;
+  featureMarker.position.set((entry.x - half) / scale,
+    tableY(yTL) + entry.hover_table_m + (route?.clearance ?? 0) / scale + 0.002,
+    (entry.z - half) / scale);
 }
 
 function applyDisplayTreatment(display) {
@@ -2076,8 +2116,9 @@ async function attachWorkbenchXr(args) {
       const half = tile.extent_m / 2;
       const selected = instances.find(item => item.selectionId === selectedId || item.entry.entity === selectedId);
       const marked = instances.map(item => {
-        const {entry,meta,selectionId,yTL} = item;
-        const position = new THREE.Vector3((entry.x-half)/tile.table.scale,tableY(yTL)+entry.hover_table_m,
+        const {entry,meta,selectionId,yTL,route} = item;
+        const position = new THREE.Vector3((entry.x-half)/tile.table.scale,
+          tableY(yTL)+entry.hover_table_m+(route?.clearance ?? 0)/tile.table.scale,
           (entry.z-half)/tile.table.scale);
         return {id:selectionId,label:assetDisplayName(entry.entity,meta.title ?? meta.name),
           selected:item === selected,anchor:tableSpace.localToWorld(position).toArray()};
@@ -2184,6 +2225,7 @@ async function boot() {
   // The AOI comes from data only (17.14): `?aoi=`, else the `aoi` key of the site's config.json.
   const cfg = await fetchJson('config.json', true);
   if (!legacyMode) {
+    fieldScenes = cfg?.field_scenes === true;
     startupMessage('Loading terrain workbench…');
     const [opaque, additive] = await Promise.all([fetchJson('look/opaque.json'), fetchJson('look/additive.json')]);
     Object.assign(viewer, {looks:{opaque, additive}, look:'opaque'});

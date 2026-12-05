@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from shutil import copy2, copytree
+from portfolio_field_scene import stage as stage_field_scenes
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("site", type=Path)
@@ -20,6 +21,7 @@ if not (site / "data/entities/library.json").is_file():
 for key in ("video_url", "walkthrough_path"):
     config.pop(key, None)
 config["portfolio"] = True
+config["field_scenes"] = True
 config["repo_url"] = "https://github.com/mcbradd/terrain-tile-demo"
 
 destination.mkdir(parents=True)
@@ -29,4 +31,5 @@ for name in ("assets", "data", "gallery", "library", "look", "report"):
     copytree(site / name, destination / name, ignore=lambda _, names: {
         entry for entry in names if Path(entry).suffix.lower() in {".mp4", ".webm", ".mov", ".map", ".vtt"}
     })
+stage_field_scenes(Path(__file__).resolve().parents[2], destination / "data", config["aois"])
 (destination / "config.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
