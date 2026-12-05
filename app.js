@@ -4543,26 +4543,26 @@ void main() {`).replace(f0,`
   ivec2 cell = clamp(ivec2(v_tl.xz * vec2(classSize) / u_extent), ivec2(0), classSize - 1);
   int classIndex = clamp(int(texelFetch(u_class, cell, 0).r * 255.0 + 0.5), 0, 7);
   vec3 base = u_classColor[classIndex];
-`)}var wf=p0($a),eT=8,vu=5;async function Sf(n,e){let t=await fetch(n,{signal:e});if(!t.ok)throw new Error(`${n}: HTTP ${t.status}`);return t.arrayBuffer()}function m0(n){let e=new yt;e.name="scatter",e.visible=!1;let t={tile:null,prof:null,loading:null,classMat:null,meshes:[],controller:new AbortController};function i(o,a){o?.uniforms.u_class.value.dispose(),o?.dispose();for(let{mesh:l}of a)l.removeFromParent(),l.geometry.dispose(),l.material.dispose(),l.dispose()}async function r(o,a){let l=o.scatter,c=`data/${o.tile_id}/`,[u,...d]=await Promise.all([Sf(c+l.mask.file,a),...l.meshes.flatMap(g=>[Sf(c+g.file,a),Sf(c+g.instances_file,a)])]);a.throwIfAborted();let h=new wn(new Uint8Array(u),l.mask.width,l.mask.height,Xr,Et);Object.assign(h,{colorSpace:an,generateMipmaps:!1,flipY:!1,unpackAlignment:1,minFilter:vt,magFilter:vt,needsUpdate:!0});let f=Array.from({length:eT},(g,b)=>new B(...n.srgbHexToLinear(l.classes[Math.min(b,l.classes.length-1)].color_srgb))),p=n.rawMaterial(Ms,wf,{...n.U,u_class:{value:h},u_classColor:{value:f}},{polygonOffset:!0,polygonOffsetFactor:1,polygonOffsetUnits:1,xrOutput:!0}),_=[],m=new Yr;try{for(let[g,b]of l.meshes.entries()){let S=new Float32Array(d[2*g+1]);if(S.length!==vu*b.instances)throw new Error(`${b.instances_file}: ${S.length} floats`);let v=await m.parseAsync(d[2*g],""),w=null;if(v.scene.traverse(x=>{if(x.isMesh){w||(w=x.geometry.index?x.geometry.toNonIndexed():x.geometry.clone()),x.geometry.dispose();for(let y of[].concat(x.material))y.dispose()}}),!w)throw new Error("Scatter mesh has no geometry");w.computeVertexNormals();let M=new Nn(w,n.entityMaterial(b.color_srgb),Math.max(1,b.instances));M.name=`scatter_${b.id}`,M.frustumCulled=!1,_.push({mesh:M,rows:S,info:b}),a.throwIfAborted()}t.classMat=p,t.meshes=_;for(let{mesh:g}of _)e.add(g);return s(),!0}catch(g){throw i(p,_),g}}function s(){let o=t.prof&&t.prof.scatter&&t.prof.scatter.instances||{};for(let a of t.meshes)a.mesh.count=Math.min(o[a.info.id]||0,a.info.instances)}return{group:e,get loaded(){return t.meshes.length>0},get classMaterial(){return t.classMat},setTile(o){if(t.tile?.tile_id===o?.tile_id){t.tile=o;return}t.controller.abort(),i(t.classMat,t.meshes),Object.assign(t,{tile:o,prof:null,loading:null,classMat:null,meshes:[],controller:new AbortController}),e.visible=!1},ensure(){if(!t.tile||!t.tile.scatter)return Promise.resolve(!1);if(!t.loading){let{tile:o,controller:a}=t;t.loading=r(o,a.signal).catch(l=>{if(a.signal.aborted)return!1;throw t.loading=null,l})}return t.loading},setProfile(o){t.prof=o,s()},place(o,a,l){let c=new qe,u=new Wt,d=new B(0,1,0),h=new B,f=new B;for(let{mesh:p,rows:_,info:m}of t.meshes){for(let g=0;g<m.instances;g++){let b=_.subarray(vu*g,vu*g+vu);u.setFromAxisAngle(d,Math.PI-Ht.degToRad(b[3])),h.set((b[0]-l)/a,o(b[1]),(b[2]-l)/a);let S=m.table_size_m*b[4];c.compose(h,u,f.set(S,S,S)),p.setMatrixAt(g,c)}p.instanceMatrix.needsUpdate=!0}},apply(o,a,l){e.visible=!!o.scatter&&this.loaded;let c=o.classes&&t.classMat?t.classMat:l;for(let u of a.children)u.material=c},counts(o){let a=o.scatter;return a?{instances:Object.values(a.instances).reduce((c,u)=>c+u,0),tris:a.tris,draws:a.draws}:null}}}var Mf=`#version 300 es\r
-precision highp float;\r
-// TEXTURE_SAMPLES: 1\r
-// Map layer overlay (Deviation D-26). Not a full shader: viewer/src/layer_shader.js splices the lines after the\r
-// precision line into terrain.frag.glsl, before main(), and calls layerOverlay just before the output write.\r
-// The overlay texture has one texel per tile cell, row 0 north: R is the NHD streams, G is the synthetic track route.\r
-\r
-uniform sampler2D u_layers;\r
-uniform vec3 u_streamColor;\r
-uniform vec3 u_routeColor;\r
-uniform float u_showStreams;\r
-uniform float u_showRoute;\r
-\r
-vec3 layerOverlay(vec3 col, vec3 tl) {\r
-  vec3 ng = normalize(cross(dFdx(tl), dFdy(tl)));\r
-  if (abs(ng.y) < 0.02) return col;   // skirts and plinth stay plain\r
-  vec4 m = texture(u_layers, clamp(tl.xz / u_extent, 0.0, 1.0));\r
-  col = mix(col, u_routeColor, 0.55 * m.g * u_showRoute);\r
-  return mix(col, u_streamColor, 0.9 * m.r * u_showStreams);\r
-}\r
+`)}var wf=p0($a),eT=8,vu=5;async function Sf(n,e){let t=await fetch(n,{signal:e});if(!t.ok)throw new Error(`${n}: HTTP ${t.status}`);return t.arrayBuffer()}function m0(n){let e=new yt;e.name="scatter",e.visible=!1;let t={tile:null,prof:null,loading:null,classMat:null,meshes:[],controller:new AbortController};function i(o,a){o?.uniforms.u_class.value.dispose(),o?.dispose();for(let{mesh:l}of a)l.removeFromParent(),l.geometry.dispose(),l.material.dispose(),l.dispose()}async function r(o,a){let l=o.scatter,c=`data/${o.tile_id}/`,[u,...d]=await Promise.all([Sf(c+l.mask.file,a),...l.meshes.flatMap(g=>[Sf(c+g.file,a),Sf(c+g.instances_file,a)])]);a.throwIfAborted();let h=new wn(new Uint8Array(u),l.mask.width,l.mask.height,Xr,Et);Object.assign(h,{colorSpace:an,generateMipmaps:!1,flipY:!1,unpackAlignment:1,minFilter:vt,magFilter:vt,needsUpdate:!0});let f=Array.from({length:eT},(g,b)=>new B(...n.srgbHexToLinear(l.classes[Math.min(b,l.classes.length-1)].color_srgb))),p=n.rawMaterial(Ms,wf,{...n.U,u_class:{value:h},u_classColor:{value:f}},{polygonOffset:!0,polygonOffsetFactor:1,polygonOffsetUnits:1,xrOutput:!0}),_=[],m=new Yr;try{for(let[g,b]of l.meshes.entries()){let S=new Float32Array(d[2*g+1]);if(S.length!==vu*b.instances)throw new Error(`${b.instances_file}: ${S.length} floats`);let v=await m.parseAsync(d[2*g],""),w=null;if(v.scene.traverse(x=>{if(x.isMesh){w||(w=x.geometry.index?x.geometry.toNonIndexed():x.geometry.clone()),x.geometry.dispose();for(let y of[].concat(x.material))y.dispose()}}),!w)throw new Error("Scatter mesh has no geometry");w.computeVertexNormals();let M=new Nn(w,n.entityMaterial(b.color_srgb),Math.max(1,b.instances));M.name=`scatter_${b.id}`,M.frustumCulled=!1,_.push({mesh:M,rows:S,info:b}),a.throwIfAborted()}t.classMat=p,t.meshes=_;for(let{mesh:g}of _)e.add(g);return s(),!0}catch(g){throw i(p,_),g}}function s(){let o=t.prof&&t.prof.scatter&&t.prof.scatter.instances||{};for(let a of t.meshes)a.mesh.count=Math.min(o[a.info.id]||0,a.info.instances)}return{group:e,get loaded(){return t.meshes.length>0},get classMaterial(){return t.classMat},setTile(o){if(t.tile?.tile_id===o?.tile_id){t.tile=o;return}t.controller.abort(),i(t.classMat,t.meshes),Object.assign(t,{tile:o,prof:null,loading:null,classMat:null,meshes:[],controller:new AbortController}),e.visible=!1},ensure(){if(!t.tile||!t.tile.scatter)return Promise.resolve(!1);if(!t.loading){let{tile:o,controller:a}=t;t.loading=r(o,a.signal).catch(l=>{if(a.signal.aborted)return!1;throw t.loading=null,l})}return t.loading},setProfile(o){t.prof=o,s()},place(o,a,l){let c=new qe,u=new Wt,d=new B(0,1,0),h=new B,f=new B;for(let{mesh:p,rows:_,info:m}of t.meshes){for(let g=0;g<m.instances;g++){let b=_.subarray(vu*g,vu*g+vu);u.setFromAxisAngle(d,Math.PI-Ht.degToRad(b[3])),h.set((b[0]-l)/a,o(b[1]),(b[2]-l)/a);let S=m.table_size_m*b[4];c.compose(h,u,f.set(S,S,S)),p.setMatrixAt(g,c)}p.instanceMatrix.needsUpdate=!0}},apply(o,a,l){e.visible=!!o.scatter&&this.loaded;let c=o.classes&&t.classMat?t.classMat:l;for(let u of a.children)u.material=c},counts(o){let a=o.scatter;return a?{instances:Object.values(a.instances).reduce((c,u)=>c+u,0),tris:a.tris,draws:a.draws}:null}}}var Mf=`#version 300 es
+precision highp float;
+// TEXTURE_SAMPLES: 1
+// Map layer overlay (Deviation D-26). Not a full shader: viewer/src/layer_shader.js splices the lines after the
+// precision line into terrain.frag.glsl, before main(), and calls layerOverlay just before the output write.
+// The overlay texture has one texel per tile cell, row 0 north: R is the NHD streams, G is the synthetic track route.
+
+uniform sampler2D u_layers;
+uniform vec3 u_streamColor;
+uniform vec3 u_routeColor;
+uniform float u_showStreams;
+uniform float u_showRoute;
+
+vec3 layerOverlay(vec3 col, vec3 tl) {
+  vec3 ng = normalize(cross(dFdx(tl), dFdy(tl)));
+  if (abs(ng.y) < 0.02) return col;   // skirts and plinth stay plain
+  vec4 m = texture(u_layers, clamp(tl.xz / u_extent, 0.0, 1.0));
+  col = mix(col, u_routeColor, 0.55 * m.g * u_showRoute);
+  return mix(col, u_streamColor, 0.9 * m.r * u_showStreams);
+}
 `;var g0=`#version 300 es
 precision highp float;
 

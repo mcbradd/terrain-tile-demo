@@ -2964,7 +2964,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 155778,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 11422661
+      "web_payload_bytes": 11422665
     },
     "mobile_ar": {
       "batches": [
@@ -3111,7 +3111,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 112488,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 10544109
+      "web_payload_bytes": 10544113
     },
     "workstation": {
       "batches": [

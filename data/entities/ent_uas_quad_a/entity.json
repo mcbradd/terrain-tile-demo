@@ -2,19 +2,19 @@
   "base_color_srgb": "#E7E7E7",
   "bbox_m": {
     "max": [
-      0.68,
-      0.26,
-      0.68
+      0.85,
+      0.325,
+      0.85
     ],
     "min": [
-      -0.68,
+      -0.85,
       0.0,
-      -0.68
+      -0.85
     ]
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "c8ff3c60d379697e8aecb1a62b5bd2ef78022403be687a132a66c7d212602500"
+    "sha256": "42410c477fdd733f8e3e0415563839a55c83e7502841277052cb5d572e0abc7c"
   },
   "class": "uas",
   "display": {
@@ -30,7 +30,7 @@
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "548e8bce6ff80832107eb15b14ea8db3ac575fc23395b021d4401e87e7b6d90d",
+      "sha256": "ecd7ff0033f526933db5d847bf5276eb3e204af62a2ddaf095ba8e5bdaa8131b",
       "texture_bytes": 1048572,
       "tris": 736,
       "vertices": 676
@@ -41,7 +41,7 @@
       "materials": 1,
       "n": 1,
       "primitives": 1,
-      "sha256": "f44431911119fc6508566421aeeaefc1a988c47df138bc4cfef7a225a5c1f9b3",
+      "sha256": "4d30158bbbfdd5446aae443d3ac401bf1d41636a41d2ef51c99abe152db733ec",
       "texture_bytes": 1048572,
       "tris": 618,
       "vertices": 597
@@ -52,7 +52,7 @@
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "4100099e3150130e837243c01e0ddee1a875885f372451707f1e5a1760b35052",
+      "sha256": "a9766eb6aa55215f97205c5bc70810a4526d21e3a61c1cc4b1d516839122348d",
       "texture_bytes": 1048572,
       "tris": 500,
       "vertices": 523
@@ -95,16 +95,16 @@
   "origin": "ground footprint center",
   "preview": {
     "file": "ent_uas_quad_a_thumb.png",
-    "sha256": "3a8c9059cee19c5f90b2a23da73dbd92e1f0196ce1ce01a61b92fac634caeffe"
+    "sha256": "479842b7c5075e2cbf700cfe97b22a653cacc32e51e41c54c5423fcad5caa5b7"
   },
   "provenance": {
     "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 4,
+  "revision": 5,
   "schema": 2,
-  "source_blend_sha256": "d103b444834f5fec1603b09ac19404a64a2a9517d6e6a9ea0d17b127a48af3d5",
+  "source_blend_sha256": "100ab38e52e30a8100ea80a646a770be1d3a3e7df49af4c22564f59f53049a4a",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene"

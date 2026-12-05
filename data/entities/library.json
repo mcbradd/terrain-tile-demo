@@ -121,18 +121,18 @@
     {
       "bbox_m": {
         "max": [
-          0.36,
-          0.86,
-          0.45
+          0.795349,
+          1.9,
+          0.994186
         ],
         "min": [
-          -0.36,
+          -0.795349,
           0.0,
-          -0.45
+          -0.994186
         ]
       },
       "class": "generator",
-      "content_sha256": "ad7b6020dbee34147ac19bde3bf0007864815f17fcc5b9ac2808586f72f60b22",
+      "content_sha256": "cece14491c5969c44bf796f27960803ab9bb6ec70414bc7e021c1a8bd743a538",
       "entity_json": "ent_generator_portable_a/entity.json",
       "gates": {
         "deliverable": "PASS",
@@ -146,52 +146,52 @@
           "error_px_max": 1.0,
           "file": "ent_generator_portable_a/ent_generator_portable_a_LOD0.glb",
           "n": 0,
-          "sha256": "4f0a7e5f479f4b2dbcee76d734e9a5cba6907c8ef8183150c261653fc3600d8d",
+          "sha256": "2ce60f0617f06a95879e6fe18ab3a41b725d8d3e758fd2cbb829edc8c792c3d4",
           "tris": 480,
           "tris_max": 584
         },
         {
-          "error_m": 0.021778,
+          "error_m": 0.048114,
           "error_px": 1.386433,
           "error_px_max": 2.0,
           "file": "ent_generator_portable_a/ent_generator_portable_a_LOD1.glb",
           "n": 1,
-          "sha256": "95460795e4277338d95d5a72b8890fe6e257d84c843fe0ef78b34cbe95ff84e0",
+          "sha256": "58deef22ab1ad14a078469d7f754062cf9988340e44e25ec482a3d5c6c93a241",
           "tris": 446,
           "tris_max": 542
         },
         {
-          "error_m": 0.027677,
-          "error_px": 0.880975,
+          "error_m": 0.061146,
+          "error_px": 0.880974,
           "error_px_max": 2.0,
           "file": "ent_generator_portable_a/ent_generator_portable_a_LOD2.glb",
           "n": 2,
-          "sha256": "1d21664997a69266513ef3075655e116a771e31baad8763e9088274a70245c94",
+          "sha256": "7b4ab482eafa52feb9b65164acf1955886f31451f5a19bbaf0907878bc5aff0b",
           "tris": 412,
           "tris_max": 500
         }
       ],
       "name": "Portable generator",
       "thumbnail": "ent_generator_portable_a/ent_generator_portable_a_thumb.png",
-      "thumbnail_sha256": "0e1873eb161289ec4b7c0db3a9fe9bf424531ed8a24003fc69e696d6c99f5d78",
+      "thumbnail_sha256": "f86f820a52d085d7577b0613f8a11aae6dc29c83e59b79f6446c68cb50a3ba92",
       "usage_domain": "scene",
-      "version": 14
+      "version": 16
     },
     {
       "bbox_m": {
         "max": [
-          1.5,
-          12.0,
-          1.5
+          0.375,
+          3.0,
+          0.375
         ],
         "min": [
-          -1.5,
+          -0.375,
           0.0,
-          -1.5
+          -0.375
         ]
       },
       "class": "mast",
-      "content_sha256": "c496a0b40c2f683a612e8ab42ae0af5c3819ac43384155b92a2f830d9f32f653",
+      "content_sha256": "6d659596b1f2c5fc3f7296cfa890daf19d2ad4cdaf9bffab202d19a3b3f47152",
       "entity_json": "ent_mast_comms_a/entity.json",
       "gates": {
         "deliverable": "PASS",
@@ -205,27 +205,27 @@
           "error_px_max": 1.0,
           "file": "ent_mast_comms_a/ent_mast_comms_a_LOD0.glb",
           "n": 0,
-          "sha256": "0b4309d85db271fcc1c26c86474d87db9558b0a5da35e7e844a7752fe3c5b268",
+          "sha256": "a0c201952b7b5963528e4b593b06acd612b1c856c748a0b89e1234db433e025a",
           "tris": 5340,
           "tris_max": 5344
         },
         {
-          "error_m": 0.026775,
+          "error_m": 0.006694,
           "error_px": 0.12784,
           "error_px_max": 2.0,
           "file": "ent_mast_comms_a/ent_mast_comms_a_LOD1.glb",
           "n": 1,
-          "sha256": "90041ea677a2924d0c6aa8c6939a2313304213bae914ded054bb05431325f0c7",
+          "sha256": "6512a1880fb02880bf4f19768d839cf467cd1ebe3a3b32418a7cd381e4e87cdd",
           "tris": 2916,
           "tris_max": 2922
         },
         {
-          "error_m": 0.067387,
+          "error_m": 0.016847,
           "error_px": 0.160874,
           "error_px_max": 2.0,
           "file": "ent_mast_comms_a/ent_mast_comms_a_LOD2.glb",
           "n": 2,
-          "sha256": "6427c9f155d37caa1d5ef52cd3606515ae2c4de55190647dea20bb2ab8e272d1",
+          "sha256": "49b938789f5592b2f256b9757f51479ae6d96fda7b3cd080b1b54d021ebcb4ab",
           "tris": 496,
           "tris_max": 500
         }
@@ -234,7 +234,7 @@
       "thumbnail": "ent_mast_comms_a/ent_mast_comms_a_thumb.png",
       "thumbnail_sha256": "77953de684bc3116ee34d9aded5cb8af8cd24dd91fc0504482d6a72a72dfa825",
       "usage_domain": "scene",
-      "version": 4
+      "version": 5
     },
     {
       "bbox_m": {
@@ -357,18 +357,18 @@
     {
       "bbox_m": {
         "max": [
-          0.68,
-          0.26,
-          0.68
+          0.85,
+          0.325,
+          0.85
         ],
         "min": [
-          -0.68,
+          -0.85,
           0.0,
-          -0.68
+          -0.85
         ]
       },
       "class": "uas",
-      "content_sha256": "8492f1ed57de3f79a096df22891f60d96b0578ae2288bd453446a515377b6f84",
+      "content_sha256": "16a861b25454d7ebe64e9d80cd96ae24ef4db61bfaf06d80525d614d4ab2366b",
       "entity_json": "ent_uas_quad_a/entity.json",
       "gates": {
         "deliverable": "PASS",
@@ -382,36 +382,36 @@
           "error_px_max": 1.0,
           "file": "ent_uas_quad_a/ent_uas_quad_a_LOD0.glb",
           "n": 0,
-          "sha256": "548e8bce6ff80832107eb15b14ea8db3ac575fc23395b021d4401e87e7b6d90d",
+          "sha256": "ecd7ff0033f526933db5d847bf5276eb3e204af62a2ddaf095ba8e5bdaa8131b",
           "tris": 736,
           "tris_max": 736
         },
         {
-          "error_m": 0.011607,
+          "error_m": 0.014509,
           "error_px": 0.488995,
           "error_px_max": 2.0,
           "file": "ent_uas_quad_a/ent_uas_quad_a_LOD1.glb",
           "n": 1,
-          "sha256": "f44431911119fc6508566421aeeaefc1a988c47df138bc4cfef7a225a5c1f9b3",
+          "sha256": "4d30158bbbfdd5446aae443d3ac401bf1d41636a41d2ef51c99abe152db733ec",
           "tris": 618,
           "tris_max": 618
         },
         {
-          "error_m": 0.018027,
+          "error_m": 0.022534,
           "error_px": 0.37973,
           "error_px_max": 2.0,
           "file": "ent_uas_quad_a/ent_uas_quad_a_LOD2.glb",
           "n": 2,
-          "sha256": "4100099e3150130e837243c01e0ddee1a875885f372451707f1e5a1760b35052",
+          "sha256": "a9766eb6aa55215f97205c5bc70810a4526d21e3a61c1cc4b1d516839122348d",
           "tris": 500,
           "tris_max": 500
         }
       ],
       "name": "Quadrotor",
       "thumbnail": "ent_uas_quad_a/ent_uas_quad_a_thumb.png",
-      "thumbnail_sha256": "3a8c9059cee19c5f90b2a23da73dbd92e1f0196ce1ce01a61b92fac634caeffe",
+      "thumbnail_sha256": "479842b7c5075e2cbf700cfe97b22a653cacc32e51e41c54c5423fcad5caa5b7",
       "usage_domain": "scene",
-      "version": 4
+      "version": 5
     },
     {
       "bbox_m": {

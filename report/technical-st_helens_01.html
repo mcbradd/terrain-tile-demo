@@ -41,7 +41,7 @@ img { max-width: 100%; height: auto; }
 <table>
 <tr><th>Tile</th><td>Mount St. Helens (st_helens_01)</td></tr>
 <tr><th>Generator version</th><td>tilepipe 1.0.0</td></tr>
-<tr><th>Git commit</th><td><code>b29b5d0</code></td></tr>
+<tr><th>Git commit</th><td><code>f40150b</code></td></tr>
 <tr><th>Date</th><td>2026-11-19 (source retrieval date; the build records no date in this file)</td></tr>
 <tr><th>Credit</th><td>Elevation: U.S. Geological Survey, 3D Elevation Program, 1/3 arc-second DEM. Public domain.</td></tr>
 <tr><th>Pipeline health</th><td><a href="health.html">Validate results and build time per recorded run</a></td></tr>
@@ -67,7 +67,7 @@ img { max-width: 100%; height: auto; }
 <tr><td>Frame triangles</td><td class="num">206,214</td><td class="num">400,000</td><td class="num">51.6%</td><td><span class="bar"><i style="width: 51.6%"></i></span></td></tr>
 <tr><td>Draw calls</td><td class="num">22</td><td class="num">80</td><td class="num">27.5%</td><td><span class="bar"><i style="width: 27.5%"></i></span></td></tr>
 <tr><td>Texture bytes <span class="muted">[ASSUMED]</span></td><td class="num">7,689,556</td><td class="num">134,217,728</td><td class="num">5.7%</td><td><span class="bar"><i style="width: 5.7%"></i></span></td></tr>
-<tr><td>Payload bytes</td><td class="num">11,285,247</td><td class="num">25,165,824</td><td class="num">44.8%</td><td><span class="bar"><i style="width: 44.8%"></i></span></td></tr>
+<tr><td>Payload bytes</td><td class="num">11,285,251</td><td class="num">25,165,824</td><td class="num">44.8%</td><td><span class="bar"><i style="width: 44.8%"></i></span></td></tr>
 </table>
 <p class="muted">Budget anchor: Meta Quest Pro developer guidance, high end of range. Items tagged ASSUMED rest on an assumed input; the other limits are the anchor times the content share.</p>
 <h3>mobile_ar</h3>
@@ -77,7 +77,7 @@ img { max-width: 100%; height: auto; }
 <tr><td>Frame triangles</td><td class="num">123,700</td><td class="num">187,500</td><td class="num">66.0%</td><td><span class="bar"><i style="width: 66.0%"></i></span></td></tr>
 <tr><td>Draw calls</td><td class="num">10</td><td class="num">20</td><td class="num">50.0%</td><td><span class="bar"><i style="width: 50.0%"></i></span></td></tr>
 <tr><td>Texture bytes <span class="muted">[ASSUMED]</span></td><td class="num">7,689,556</td><td class="num">33,554,432</td><td class="num">22.9%</td><td><span class="bar"><i style="width: 22.9%"></i></span></td></tr>
-<tr><td>Payload bytes</td><td class="num">10,524,739</td><td class="num">12,582,912</td><td class="num">83.6%</td><td><span class="bar"><i style="width: 83.6%"></i></span></td></tr>
+<tr><td>Payload bytes</td><td class="num">10,524,743</td><td class="num">12,582,912</td><td class="num">83.6%</td><td><span class="bar"><i style="width: 83.6%"></i></span></td></tr>
 </table>
 <p class="muted">Budget anchor: Meta Quest 2 developer guidance, low end of range. Items tagged ASSUMED rest on an assumed input; the other limits are the anchor times the content share.</p>
 <h3>workstation</h3>
@@ -189,7 +189,7 @@ img { max-width: 100%; height: auto; }
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-02</td><td>LAY-02 PASS tile: measured 0 track problems, limit &lt;= 0 track problems.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-03</td><td>LAY-03 PASS tile: measured 0 differing outputs, limit &lt;= 0 differing outputs.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LOOK-05</td><td>LOOK-05 PASS tile: measured 2.1 CR, limit &gt;= 2 CR.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-02</td><td>META-02 PASS tile: measured 37.895 s, limit &lt;= 120 s.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-02</td><td>META-02 PASS tile: measured 40.104 s, limit &lt;= 120 s.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-03</td><td>SCN-03 PASS tile: measured 0 defects, limit &lt;= 0 defects.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-04</td><td>SCT-04 PASS tile: measured 0 differing outputs, limit &lt;= 0 differing outputs.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-05</td><td>SCT-05 PASS tile: measured 0 instances, limit &lt;= 0 instances.</td></tr>
@@ -418,15 +418,15 @@ img { max-width: 100%; height: auto; }
 <table>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-04</td><td>LAY-04 PASS profile:integrated_laptop: measured 247274 frame tris, limit &lt;= 360000 frame tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-05</td><td>LAY-05 PASS profile:integrated_laptop: measured 3 terrain + overlay fetches, limit &lt;= 6 terrain + overlay fetches.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-06</td><td>LAY-06 PASS profile:integrated_laptop: measured 12473395 bytes, limit &lt;= 25165824 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-06</td><td>LAY-06 PASS profile:integrated_laptop: measured 12473399 bytes, limit &lt;= 25165824 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-01</td><td>META-01 PASS profile:integrated_laptop: measured 0 budgets, limit &lt;= 0 budgets.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PAY-01</td><td>PAY-01 PASS profile:integrated_laptop: measured 11285247 bytes, limit &lt;= 25165824 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PAY-01</td><td>PAY-01 PASS profile:integrated_laptop: measured 11285251 bytes, limit &lt;= 25165824 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-01</td><td>SCN-01 PASS profile:integrated_laptop: measured 206214 frame tris, limit &lt;= 400000 frame tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-02</td><td>SCN-02 PASS profile:integrated_laptop: measured 22 draws, limit &lt;= 80 draws.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-05</td><td>SCN-05 PASS profile:integrated_laptop: measured 2.0181 m of ground, limit &lt;= 10.6667 m of ground.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-01</td><td>SCT-01 PASS profile:integrated_laptop: measured 247274 frame tris, limit &lt;= 360000 frame tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-02</td><td>SCT-02 PASS profile:integrated_laptop: measured 24 draws, limit &lt;= 80 draws.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-03</td><td>SCT-03 PASS profile:integrated_laptop: measured 12383207 bytes, limit &lt;= 25165824 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-03</td><td>SCT-03 PASS profile:integrated_laptop: measured 12383211 bytes, limit &lt;= 25165824 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-01</td><td>TER-01 PASS profile:integrated_laptop: measured 144358 tris, limit &lt;= 240000 tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-04</td><td>TER-04 PASS profile:integrated_laptop: measured 0.01358 m, limit &lt;= 0.1 m.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-08</td><td>TER-08 PASS profile:integrated_laptop: measured 0 differences, limit &lt;= 0 differences.</td></tr>
@@ -439,15 +439,15 @@ img { max-width: 100%; height: auto; }
 <table>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-04</td><td>LAY-04 PASS profile:mobile_ar: measured 164760 frame tris, limit &lt;= 168750 frame tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-05</td><td>LAY-05 PASS profile:mobile_ar: measured 3 terrain + overlay fetches, limit &lt;= 4 terrain + overlay fetches.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-06</td><td>LAY-06 PASS profile:mobile_ar: measured 11712887 bytes, limit &lt;= 12582912 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>LAY-06</td><td>LAY-06 PASS profile:mobile_ar: measured 11712891 bytes, limit &lt;= 12582912 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>META-01</td><td>META-01 PASS profile:mobile_ar: measured 0 budgets, limit &lt;= 0 budgets.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PAY-01</td><td>PAY-01 PASS profile:mobile_ar: measured 10524739 bytes, limit &lt;= 12582912 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>PAY-01</td><td>PAY-01 PASS profile:mobile_ar: measured 10524743 bytes, limit &lt;= 12582912 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-01</td><td>SCN-01 PASS profile:mobile_ar: measured 123700 frame tris, limit &lt;= 187500 frame tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-02</td><td>SCN-02 PASS profile:mobile_ar: measured 10 draws, limit &lt;= 20 draws.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCN-05</td><td>SCN-05 PASS profile:mobile_ar: measured 3.6504 m of ground, limit &lt;= 10.6667 m of ground.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-01</td><td>SCT-01 PASS profile:mobile_ar: measured 164760 frame tris, limit &lt;= 168750 frame tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-02</td><td>SCT-02 PASS profile:mobile_ar: measured 12 draws, limit &lt;= 20 draws.</td></tr>
-<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-03</td><td>SCT-03 PASS profile:mobile_ar: measured 11622699 bytes, limit &lt;= 12582912 bytes.</td></tr>
+<tr class="muted"><td><span class="chip PASS">PASS</span></td><td>SCT-03</td><td>SCT-03 PASS profile:mobile_ar: measured 11622703 bytes, limit &lt;= 12582912 bytes.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-01</td><td>TER-01 PASS profile:mobile_ar: measured 110906 tris, limit &lt;= 112500 tris.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-04</td><td>TER-04 PASS profile:mobile_ar: measured 0.01358 m, limit &lt;= 0.1 m.</td></tr>
 <tr class="muted"><td><span class="chip PASS">PASS</span></td><td>TER-08</td><td>TER-08 PASS profile:mobile_ar: measured 0 differences, limit &lt;= 0 differences.</td></tr>
@@ -517,20 +517,20 @@ img { max-width: 100%; height: auto; }
 <tr><td>bake</td><td class="num">1.23</td></tr>
 <tr><td>batch</td><td class="num">0.15</td></tr>
 <tr><td>export</td><td class="num">0.10</td></tr>
-<tr><td>layers</td><td class="num">0.85</td></tr>
+<tr><td>layers</td><td class="num">1.77</td></tr>
 <tr><td>lod</td><td class="num">33.34</td></tr>
-<tr><td>manifest</td><td class="num">0.91</td></tr>
+<tr><td>manifest</td><td class="num">1.90</td></tr>
 <tr><td>prep</td><td class="num">0.51</td></tr>
-<tr><td>scatter</td><td class="num">0.72</td></tr>
-<tr><td>scene</td><td class="num">0.09</td></tr>
-<tr><th>Total</th><th class="num">37.89</th></tr>
+<tr><td>scatter</td><td class="num">1.01</td></tr>
+<tr><td>scene</td><td class="num">0.12</td></tr>
+<tr><th>Total</th><th class="num">40.10</th></tr>
 </table>
 <p>Bytes per tile: 21,008,712 (all files in the tile output folder except the validation file and the hash list).</p>
 <table>
 <tr><th class="num">Tiles</th><th class="num">Seconds</th><th class="num">Bytes</th></tr>
-<tr><td class="num">1</td><td class="num">37.9</td><td class="num">21,008,712</td></tr>
-<tr><td class="num">100</td><td class="num">3789.5</td><td class="num">2,100,871,200</td></tr>
-<tr><td class="num">1,000</td><td class="num">37894.9</td><td class="num">21,008,712,000</td></tr>
+<tr><td class="num">1</td><td class="num">40.1</td><td class="num">21,008,712</td></tr>
+<tr><td class="num">100</td><td class="num">4010.4</td><td class="num">2,100,871,200</td></tr>
+<tr><td class="num">1,000</td><td class="num">40104.1</td><td class="num">21,008,712,000</td></tr>
 </table>
 <p>Linear extrapolation from one measured tile on one machine. Not a measurement.</p>
 </section>

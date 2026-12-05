@@ -2,19 +2,19 @@
   "base_color_srgb": "#E7E7E7",
   "bbox_m": {
     "max": [
-      1.5,
-      12.0,
-      1.5
+      0.375,
+      3.0,
+      0.375
     ],
     "min": [
-      -1.5,
+      -0.375,
       0.0,
-      -1.5
+      -0.375
     ]
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "cb7c793c1ffc723115327c67e2cedc77ecaed21af037b9bde88a57af9fa587e9"
+    "sha256": "0abc5726c38cf86f93aee982b15415befa4c9a592f8974675941514f208c3101"
   },
   "class": "mast",
   "display": {
@@ -25,34 +25,34 @@
   "id": "ent_mast_comms_a",
   "lods": [
     {
-      "bytes": 440860,
+      "bytes": 440864,
       "file": "ent_mast_comms_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "0b4309d85db271fcc1c26c86474d87db9558b0a5da35e7e844a7752fe3c5b268",
+      "sha256": "a0c201952b7b5963528e4b593b06acd612b1c856c748a0b89e1234db433e025a",
       "texture_bytes": 1048572,
       "tris": 5340,
       "vertices": 3519
     },
     {
-      "bytes": 360360,
+      "bytes": 360368,
       "file": "ent_mast_comms_a_LOD1.glb",
       "materials": 1,
       "n": 1,
       "primitives": 1,
-      "sha256": "90041ea677a2924d0c6aa8c6939a2313304213bae914ded054bb05431325f0c7",
+      "sha256": "6512a1880fb02880bf4f19768d839cf467cd1ebe3a3b32418a7cd381e4e87cdd",
       "texture_bytes": 1048572,
       "tris": 2916,
       "vertices": 2145
     },
     {
-      "bytes": 267204,
+      "bytes": 267212,
       "file": "ent_mast_comms_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "6427c9f155d37caa1d5ef52cd3606515ae2c4de55190647dea20bb2ab8e272d1",
+      "sha256": "49b938789f5592b2f256b9757f51479ae6d96fda7b3cd080b1b54d021ebcb4ab",
       "texture_bytes": 1048572,
       "tris": 496,
       "vertices": 507
@@ -102,9 +102,9 @@
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 4,
+  "revision": 5,
   "schema": 2,
-  "source_blend_sha256": "882b3374094eb3f6979bb5eed3af511af8dec35063cd9daafcda2763c64e0aa1",
+  "source_blend_sha256": "17d6adbcb08c490f7488b65532fb23356df6075c27642c99e40d360001385d12",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene"
