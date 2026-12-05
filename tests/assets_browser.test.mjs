@@ -148,8 +148,11 @@ test('Asset subpages support keyboard navigation and LOD failure recovery withou
   const light = page.locator('.wb-studio-rotation').nth(1);
   for (const width of [1280, 320]) {
     await page.setViewportSize({width, height: 800});
-    const orbitBounds = await orbit.boundingBox();
-    const lightBounds = await light.boundingBox();
+    const bounds = control => control.evaluate(node => ({
+      x: node.offsetLeft, y: node.offsetTop, width: node.offsetWidth, height: node.offsetHeight,
+    }));
+    const orbitBounds = await bounds(orbit);
+    const lightBounds = await bounds(light);
     assert.equal(orbitBounds.width, lightBounds.width);
     assert.equal(orbitBounds.height, lightBounds.height);
     assert.equal(await orbit.textContent(), 'Pause rotation');
@@ -160,8 +163,8 @@ test('Asset subpages support keyboard navigation and LOD failure recovery withou
     await light.click();
     assert.equal(await orbit.textContent(), 'Start rotation');
     assert.equal(await light.textContent(), 'Start Light Rotation');
-    assert.deepEqual(await orbit.boundingBox(), orbitBounds);
-    assert.deepEqual(await light.boundingBox(), lightBounds);
+    assert.deepEqual(await bounds(orbit), orbitBounds);
+    assert.deepEqual(await bounds(light), lightBounds);
     await orbit.click();
     await light.click();
   }

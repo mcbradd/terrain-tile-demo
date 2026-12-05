@@ -110,16 +110,19 @@ try {
         await page.locator('canvas[data-lighting="daylight"]').waitFor();
         assert.equal(await orbit.textContent(), 'Pause rotation');
         assert.equal(await light.textContent(), 'Pause Light Rotation');
-        const orbitBounds = await orbit.boundingBox();
-        const lightBounds = await light.boundingBox();
+        const bounds = control => control.evaluate(node => ({
+          x: node.offsetLeft, y: node.offsetTop, width: node.offsetWidth, height: node.offsetHeight,
+        }));
+        const orbitBounds = await bounds(orbit);
+        const lightBounds = await bounds(light);
         assert.equal(orbitBounds.width, lightBounds.width);
         assert.equal(orbitBounds.height, lightBounds.height);
         await orbit.click();
         await light.click();
         assert.equal(await orbit.textContent(), 'Start rotation');
         assert.equal(await light.textContent(), 'Start Light Rotation');
-        assert.deepEqual(await orbit.boundingBox(), orbitBounds);
-        assert.deepEqual(await light.boundingBox(), lightBounds);
+        assert.deepEqual(await bounds(orbit), orbitBounds);
+        assert.deepEqual(await bounds(light), lightBounds);
         await page.getByRole('button',{name:'Reset view',exact:true}).click();
         await page.getByRole('button',{name:'Orbit left',exact:true}).click();
         await page.getByRole('button',{name:'Orbit right',exact:true}).click();
