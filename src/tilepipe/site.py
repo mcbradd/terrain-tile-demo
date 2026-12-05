@@ -155,7 +155,7 @@ def build(root: Path, aoi: str) -> None:
     _bundle(root, out)
     _gallery(root, out)
     _walkthrough(root, out)
-    for name in ("index.html", "styles.css"):
+    for name in ("index.html", "styles.css", "layer-help.js", "layer-help.css"):
         _copy(root / "viewer" / name, out / name)
     (out / ".nojekyll").write_bytes(b"")
     cfg_path = out / "config.json"  # the viewer reads `aoi` from here when the URL has no ?aoi= (17.14, D-16),
