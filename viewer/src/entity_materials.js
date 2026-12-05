@@ -108,7 +108,7 @@ export async function loadPbrEntity(loader, bytes, descriptor, lod, {scenePlacem
     const mesh = meshes[0];
     requireMaterial(mesh.material, materialDescriptor);
     const geometry = mesh.geometry.applyMatrix4(mesh.matrixWorld);
-    if (lod.original_export) {
+    if (lod.original_export || lod.fit_to_bounds) {
       // Placement only: the downloaded/exported GLB is never rewritten.
       const placement = lod.placement;
       if (placement) geometry.rotateY(placement.yaw_degrees * Math.PI / 180);

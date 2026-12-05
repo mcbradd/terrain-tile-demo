@@ -67,7 +67,7 @@ version = 16
 
 [library.ent_scan_avocado_a]
 name = "Avocado scan reference"
-version = 4
+version = 5
 
 [library.ent_fence_segment_a]
 name = "Fence segment"
@@ -76,3 +76,6 @@ version = 3
 [library.ent_canopy_shade_a]
 name = "Shade canopy"
 version = 3
+
+[asset_budgets.ent_scan_avocado_a]
+"5" = [3098, 1748, 399]

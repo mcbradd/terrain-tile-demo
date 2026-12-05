@@ -94,12 +94,23 @@ def publish(root: Path, site: Path):
         path = folder / 'entity.json'
         doc = json.loads(path.read_bytes())
         old = doc['lods'][0].copy()
+        old_lods = [item.copy() for item in doc['lods']]
         for derived in export.get('derived_lods', []):
             source_file = root / derived['file']
             assert digest(source_file.read_bytes()) == derived['sha256'], 'Recorded Blender LOD changed'
-            source_doc = json.loads((source_file.parent / 'entity.json').read_bytes())
             n = derived['n']
-            doc['lods'][n] = {**source_doc['lods'][n], 'material':source_doc['material']}
+            if derived.get('from_original_lod0'):
+                assert derived['source_sha256'] == export['sha256'], 'LOD1 source changed'
+                measured = measure(source_file.read_bytes())
+                measured.pop('original_export')
+                assert measured['tris'] == derived['tris']
+                doc['lods'][n] = {**measured, 'n': n, 'file': source_file.name,
+                                  'fit_to_bounds': True, 'source_sha256': export['sha256']}
+                if 'placement' in export:
+                    doc['lods'][n]['placement'] = export['placement']
+            else:
+                source_doc = json.loads((source_file.parent / 'entity.json').read_bytes())
+                doc['lods'][n] = {**source_doc['lods'][n], 'material':source_doc['material']}
             shutil.copyfile(source_file, folder / doc['lods'][n]['file'])
         for reduced in doc['lods'][1:]:
             reduced.setdefault('material', doc['material'])
@@ -119,10 +130,12 @@ def publish(root: Path, site: Path):
             historical = [r['revision'] for r in revisions['assets']
                           if r['id'] == export['id'] and not r.get('current')]
             doc['revision'] = max(doc['revision'], max(historical, default=0) + 1)
+        doc['revision'] = max(doc['revision'], export.get('publication_revision', 1))
         brief = folder / doc['brief']['file']
         brief.write_text(f"# {export['id']}\n\nLOD0 is the original Tripo Studio PBR GLB, copied byte for byte. "
                          "Geometry, textures and UVs are unmodified. The viewer fits the object to its scene bounds at load time. "
-                         "LOD1 and LOD2 retain the authored reduced exports.\n\n"
+                         "LOD1 is reduced from this original LOD0 toward the midpoint triangle count between LOD0 and LOD2. "
+                         "Half-triangle targets round down. LOD2 retains its authored reduced export.\n\n"
                          f"Source: {source_label}. Original SHA-256: {export['sha256']}.\n", encoding='utf-8', newline='\n')
         doc['brief']['sha256'] = digest(brief.read_bytes())
         thumb = source / f"{export['id']}_thumb.png"
@@ -136,6 +149,11 @@ def publish(root: Path, site: Path):
         entry['thumbnail_sha256'] = doc['preview']['sha256']
         entry['lods'][0].update({k:lod[k] for k in ('sha256','tris')})
         entry['lods'][0]['tris_max'] = original_limit
+        for derived in export.get('derived_lods', []):
+            if derived.get('from_original_lod0'):
+                n = derived['n']
+                entry['lods'][n].update({k: doc['lods'][n][k] for k in ('sha256', 'tris')})
+                entry['lods'][n]['tris_max'] = int(derived['midpoint_target'])
         # Historical Blender gates do not attest to the unchanged Studio export.
         entry['gates'] = {'source':'SKIP', 'deliverable':'SKIP'}
         for reduced in entry['lods'][1:]:
@@ -149,7 +167,7 @@ def publish(root: Path, site: Path):
             row['thumbnail']['sha256'] = entry['thumbnail_sha256']
             row['validation'] = {'status':'unavailable'}
             row['source_refs'] = [{'file':f"{export['id']}/{lod['file']}", 'sha256':export['sha256']}]
-        changed[export['id']] = (old, lod)
+        changed[export['id']] = (old_lods, doc['lods'])
     library_path.write_text(json.dumps(library, indent=2)+'\n', encoding='utf-8', newline='\n')
     from tilepipe.library import catalog_html
     (site / 'library').mkdir(exist_ok=True)
@@ -159,9 +177,10 @@ def publish(root: Path, site: Path):
     for path in (site / 'data').glob('*/tile.json'):
         tile = json.loads(path.read_bytes())
         for profile in tile['profiles'].values():
-            if profile['entity_lod'] == 0:
-                active = [changed[e] for e in tile['entities'] if e in changed]
-                profile['texture_bytes'] = sum(t['bytes'] for t in tile['textures']) + sum(new['texture_bytes'] for old,new in active)
+            if profile['entity_lod'] in (0, 1):
+                n = profile['entity_lod']
+                active = [(changed[e][0][n], changed[e][1][n]) for e in tile['entities'] if e in changed]
+                profile['texture_bytes'] += sum(new['texture_bytes']-old['texture_bytes'] for old,new in active)
                 profile['web_payload_bytes'] += sum(new['bytes']-old['bytes'] for old,new in active)
         path.write_text(json.dumps(tile, indent=2)+'\n', encoding='utf-8', newline='\n')
     (site / 'data/entities/tripo-originals.json').write_text(receipt.read_text(), encoding='utf-8', newline='\n')
