@@ -337,6 +337,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   };
   const explore = button('Show features', () => setPanel(!wantsPanel(),fromIntro(explore)),
     {'aria-controls': 'workbench-detail', 'data-feature-toggle': ''});
+  const exploreLabel = element('span', {}, 'Show features');
+  explore.replaceChildren(exploreLabel);
   const tour = guide ? button('Tour the production decisions',() => guide.startOverview(fromIntro(tour),'carl')) : '';
   const scaleText = element('span',{});
   const scaleRule = element('span',{class:'wb-scale-rule','aria-hidden':'true'});
@@ -475,7 +477,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     }
     return group;
   });
-  const panel = element('aside', {id: 'workbench-detail', class: 'wb-detail', 'aria-labelledby': panelTitle.id},
+  const panel = element('aside', {id: 'workbench-detail', class: 'wb-detail', hidden: true, 'aria-labelledby': panelTitle.id},
     element('header', {class: 'wb-detail-head'}, panelTitle, back),
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet,
       element('div', {class: 'wb-map-base'}, baseMap.element, imageryInfo.element, resetMap),
@@ -706,11 +708,12 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     comparisons.update(sceneData,state);
     north.setAttribute('aria-pressed', String(northUp));
     layers.setAttribute('aria-expanded', String(visible));
-    explore.textContent = visible ? 'Hide features' : 'Show features';
+    exploreLabel.textContent = visible ? 'Hide features' : 'Show features';
     explore.setAttribute('aria-expanded', String(visible));
     back.hidden = !focused;
     scene.hidden = state.taskRoute !== 'scene' || focused;
     panel.hidden = !visible;
+    panel.inert = !visible;
     fitSheet.hidden = layout.detail !== 'sheet';
     orientationHome.hidden = compactToolbar;
     orientationInPanel.hidden = !compactToolbar;

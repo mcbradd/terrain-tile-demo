@@ -79,6 +79,7 @@ test('gallery applies the responsive workbench rules and keeps detail recovery r
     assert.equal(await shell.evaluate(node => node.scrollWidth <= node.clientWidth), true);
   }
   assert.equal(await shell.getAttribute('data-detail'), 'focused');
+  await panel.waitFor({state:'hidden'});
   assert.equal(await panel.isVisible(), false);
   await layers.click();
   assert.equal(await canvas.isVisible(), false);

@@ -30,11 +30,13 @@ test('Features groups controls, preserves values, and closes accessibly on every
     await page.getByRole('button',{name:'Show features',exact:true}).click();
     assert.equal(await toggle.getAttribute('aria-expanded'),'true');
     await toggle.click();
+    await panel.waitFor({state:'hidden'});
     assert.equal(await panel.isVisible(),false);
     assert.equal(await toggle.textContent(),'Show features');
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
     await toggle.press('Enter');
     await page.keyboard.press('Escape');
+    await panel.waitFor({state:'hidden'});
     assert.equal(await toggle.evaluate(e => e === document.activeElement),true);
     if (!await panel.isVisible()) await page.getByRole('button',{name:'Features',exact:true}).click();
     const radar = page.getByRole('checkbox',{name:'Radar sweep',exact:true});

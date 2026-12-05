@@ -19,6 +19,7 @@ try {
   assert.equal(await toggle.getAttribute('aria-expanded'),'true');
   if(height<480) await page.getByRole('button',{name:'Back',exact:true}).click();
   else await toggle.click();
+  await panel.waitFor({state:'hidden'});
   assert.equal(await panel.isVisible(),false);
   assert.equal(await toggle.textContent(),'Show features');
   if(width===1440) await page.screenshot({path:'build/feature-toggle-desktop.png'});
