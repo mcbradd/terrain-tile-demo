@@ -23,6 +23,7 @@ import { assetDisplayName } from './ui/assets/files.js';
 import { createXrPresentation } from './ui/display/xr-presentation.js';
 import { createBackdropTexture } from './ui/display/backdrop-texture.js';
 import { createTerrainView } from './ui/scene/camera-bridge.js';
+import { createSceneItemSpherePicker } from './scene-item-picker.js';
 import { ChunkScheduler } from './streaming.js';
 import { observeTerrainTransfers } from './streaming_telemetry.js';
 import { createResourceInventory } from './resource_inventory.js';
@@ -1715,16 +1716,9 @@ function retryWorkbenchChunk(id,context) {
   return retry.run().finally(() => {retry.busy = false;});
 }
 
-function pickSceneItem({x,y,rect,rendered}) {
-  if (rendered?.activeSurfaceId !== viewer.activeSurfaceId || !viewer.toggles.entities ||
-      rect.width < 1 || rect.height < 1) return null;
-  const ray = new THREE.Raycaster();
-  ray.setFromCamera(new THREE.Vector2(2*x/rect.width-1,1-2*y/rect.height),viewer.camera);
-  const meshes = [...new Set(instances.map(item => item.mesh))];
-  const hit = ray.intersectObjects(meshes,false)[0];
-  if (!hit || (ray.intersectObjects(terrainGroup.children,false)[0]?.distance ?? Infinity) < hit.distance) return null;
-  const item = instances.find(item => item.mesh === hit.object && item.index === hit.instanceId);
-  return item ? {id:item.selectionId,origin:'public'} : null;
+const pickSceneSphere = createSceneItemSpherePicker();
+function pickSceneItem(point) {
+  return pickSceneSphere({...point,viewer,instances,terrainGroup});
 }
 
 const selectionPoint = new THREE.Vector3();
