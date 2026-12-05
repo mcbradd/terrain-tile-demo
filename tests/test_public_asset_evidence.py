@@ -8,7 +8,7 @@ import pytest
 
 from tilepipe import config, entities
 from tilepipe.evidence import parse_json
-from tilepipe.public_asset_evidence import HERO, INPUT_DIRECTORY, SCAN, prepare_public_inputs, publish_asset_evidence
+from tilepipe.public_asset_evidence import HERO, INPUT_DIRECTORY, SCAN, prepare_public_inputs, publish_asset_evidence, _known_record
 from tilepipe.release_archive import ReleaseError, digest_file
 from tilepipe.release_privacy import scan_candidate
 
@@ -54,17 +54,17 @@ def test_current_catalog_and_recorded_history_are_separate_and_links_rehash(cata
     hero = next(row for row in current if row["id"] == HERO)
     authored = _read(ROOT / "assets/entities" / HERO / "asset.json")["revision"]
     assert hero["revision"] == authored
-    assert hero["validation"]["status"] == "recorded"
-    assert hero["validation"]["file"] == f"data/asset-evidence/native-generator-r{authored}.json"
-    native = _read(catalog / hero["validation"]["file"])
-    assert native["source_sha256"] == hero["source_refs"][0]["sha256"]
-    assert native["portable_sha256"] == hero["descriptor"]["sha256"]
+    # A new geometry revision must not inherit the historical native receipt.
+    assert hero["validation"]["status"] == "portable_only"
+    assert "file" not in hero["validation"]
     assert _read(catalog / "data/asset-evidence/native-generator.json")["asset"]["revision"] == 8
     assert not hero["dependencies"]
     scan = next(row for row in current if row["id"] == SCAN)
     assert not scan["compatibility"]["scene"] and not scan["direct_uses"]
     assert scan["revision"] == _read(ROOT / "assets/entities" / SCAN / "asset.json")["revision"]
-    assert scan["validation"]["status"] == "recorded" and scan["provenance"]["kind"] == "scan_reference"
+    # Corrected geometry is a new revision, not the historical lifecycle demonstration.
+    assert scan["validation"]["status"] == "portable_only"
+    assert scan["provenance"]["kind"] == "scan_reference"
     locations = Counter()
     for row in current:
         for use in row["direct_uses"]:
@@ -104,8 +104,10 @@ def test_rehashed_native_record_with_a_different_source_is_rejected(catalog, tmp
     shutil.copytree(ROOT / INPUT_DIRECTORY, root / INPUT_DIRECTORY)
     recorded = root / INPUT_DIRECTORY / "recorded-catalog.json"
     ledger = _read(recorded)
-    revision = _read(ROOT / "assets/entities" / HERO / "asset.json")["revision"]
-    reference = ledger["revisions"][f"{HERO}/{revision}"]["native_record"]
+    revision = max(row["revision"] for row in ledger["revisions"].values()
+                   if row["id"] == HERO and row.get("native_record"))
+    record = ledger["revisions"][f"{HERO}/{revision}"]
+    reference = record["native_record"]
     path = root / INPUT_DIRECTORY / "artifacts" / Path(reference["file"]).name
     proof = _read(path)
     proof["source_sha256"] = ledger["revisions"][f"{HERO}/8"]["source_sha256"]
@@ -113,7 +115,8 @@ def test_rehashed_native_record_with_a_different_source_is_rejected(catalog, tmp
     reference["sha256"] = digest_file(path)
     config.write_json(recorded, ledger)
     with pytest.raises(ReleaseError, match="native record no longer matches"):
-        publish_asset_evidence(root, catalog)
+        _known_record(ledger["revisions"], {"id": HERO, "source_blend_sha256": record["source_sha256"]},
+                      revision, record["descriptor_sha256"], root / INPUT_DIRECTORY)
 
 
 def test_changed_public_proof_archive_is_rejected(catalog, tmp_path):

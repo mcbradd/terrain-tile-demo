@@ -115,15 +115,15 @@ export async function loadPbrEntity(loader, bytes, descriptor, lod, {scenePlacem
       geometry.computeBoundingBox();
       const {min, max} = geometry.boundingBox;
       const axes = ['x', 'y', 'z'];
-      const scale = axes.map((axis, i) =>
-        (descriptor.bbox_m.max[i] - descriptor.bbox_m.min[i]) / (max[axis] - min[axis]));
-      if (scale.some(n => !Number.isFinite(n) || n <= 0)) throw new Error('Invalid original export bounds');
-      const uniform = placement?.uniform_scale_by_height;
-      if (uniform) scale.fill(scale[1]);
+      // Use one physical height calibration for every axis, including reduced
+      // original-coordinate meshes. Fitting each extent independently squashes models.
+      const uniformScale = (descriptor.bbox_m.max[1] - descriptor.bbox_m.min[1]) / (max.y - min.y);
+      if (!Number.isFinite(uniformScale) || uniformScale <= 0) throw new Error('Invalid original export bounds');
+      const scale = axes.map(() => uniformScale);
       const offset = axes.map((axis, i) => {
-        if (!uniform || axis === 'y') return descriptor.bbox_m.min[i] - min[axis] * scale[i];
+        if (axis === 'y') return descriptor.bbox_m.min[i] - min[axis] * uniformScale;
         const targetCenter = (descriptor.bbox_m.min[i] + descriptor.bbox_m.max[i]) / 2;
-        return targetCenter - (min[axis] + max[axis]) / 2 * scale[i];
+        return targetCenter - (min[axis] + max[axis]) / 2 * uniformScale;
       });
       geometry.scale(...scale);
       geometry.translate(...offset);

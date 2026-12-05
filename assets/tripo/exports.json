@@ -23,7 +23,7 @@
         {
           "n": 2,
           "file": "assets/entities/ent_generator_portable_a/export/ent_generator_portable_a_LOD2.glb",
-          "sha256": "7b4ab482eafa52feb9b65164acf1955886f31451f5a19bbaf0907878bc5aff0b"
+          "sha256": "b838ef93868fd7aea39e0f1b84af7faa79430029416b7005ec2f8b68ebb710fd"
         }
       ],
       "publication_revision": 19
@@ -46,10 +46,14 @@
         {
           "n": 2,
           "file": "assets/entities/ent_vehicle_wheeled_a/export/ent_vehicle_wheeled_a_LOD2.glb",
-          "sha256": "8c4117db5ce05f3ef625c53c6eb0ef82dba37ffb97ee7448890f79b2bdc182cb"
+          "sha256": "dc6fafa6fc7c394822d1685b8fedfbb50a0c2528b79290d2794be35caa7ab2d7"
         }
       ],
-      "publication_revision": 6
+      "publication_revision": 6,
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
     },
     {
       "id": "ent_mast_comms_a",
@@ -69,10 +73,14 @@
         {
           "n": 2,
           "file": "assets/entities/ent_mast_comms_a/export/ent_mast_comms_a_LOD2.glb",
-          "sha256": "49b938789f5592b2f256b9757f51479ae6d96fda7b3cd080b1b54d021ebcb4ab"
+          "sha256": "957e61059cb5e36093af2a1e0866385ddb732e00e6fe5f765e3d57f6316290c3"
         }
       ],
-      "publication_revision": 7
+      "publication_revision": 7,
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
     },
     {
       "id": "ent_uas_quad_a",
@@ -92,10 +100,14 @@
         {
           "n": 2,
           "file": "assets/entities/ent_uas_quad_a/export/ent_uas_quad_a_LOD2.glb",
-          "sha256": "a9766eb6aa55215f97205c5bc70810a4526d21e3a61c1cc4b1d516839122348d"
+          "sha256": "785c0483305cdf2f37dabe3eca354db3c0d14b69cb8defbc5f471f5af65dd105"
         }
       ],
-      "publication_revision": 7
+      "publication_revision": 7,
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
     },
     {
       "id": "ent_tank_water_a",
@@ -115,10 +127,14 @@
         {
           "n": 2,
           "file": "assets/entities/ent_tank_water_a/export/ent_tank_water_a_LOD2.glb",
-          "sha256": "90d2ed2911a66a70e20fb7cd1f5fc0853adcaf04349a7210e0ecdb068ae9b967"
+          "sha256": "1317a47191cde041f4002ef67692b3a27901c0faa5441389ca7ef94c8d73c7fd"
         }
       ],
-      "publication_revision": 6
+      "publication_revision": 6,
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
     },
     {
       "id": "ent_fence_segment_a",
@@ -134,9 +150,18 @@
           "midpoint_target": 951.5,
           "tris": 951,
           "from_original_lod0": true
+        },
+        {
+          "n": 2,
+          "file": "assets/entities/ent_fence_segment_a/export/ent_fence_segment_a_LOD2.glb",
+          "sha256": "f0f0f615228ea3165ee249e81659d96d9be3b37d6b9f7905eff5758b931e6ed8"
         }
       ],
-      "publication_revision": 5
+      "publication_revision": 5,
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
     },
     {
       "id": "ent_canopy_shade_a",
@@ -152,9 +177,18 @@
           "midpoint_target": 1490.5,
           "tris": 1490,
           "from_original_lod0": true
+        },
+        {
+          "n": 2,
+          "file": "assets/entities/ent_canopy_shade_a/export/ent_canopy_shade_a_LOD2.glb",
+          "sha256": "26eca113b3626db97610dbbd83af085a3374245202fb068b0d7fff52559e5a5c"
         }
       ],
-      "publication_revision": 5
+      "publication_revision": 5,
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
     }
   ]
 }

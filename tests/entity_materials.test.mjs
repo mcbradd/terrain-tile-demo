@@ -65,3 +65,21 @@ test('adapter rejects hash and missing channel mismatches and scan placement', a
   await assert.rejects(loadPbrEntity(mockLoader(), scan.bytes, scan.descriptor, scan.lod, {scenePlacement: true}),
                        /unsupported portable asset/i);
 });
+
+
+test('original-coordinate LODs preserve proportions even without placement flags', async () => {
+  for (const flag of ['original_export', 'fit_to_bounds']) {
+    const {descriptor, lod, bytes} = asset('ent_generator_portable_a', 1);
+    lod[flag] = true;
+    descriptor.bbox_m = {min:[-4,0,-1],max:[4,3,1]};
+    const loader = mockLoader();
+    const result = await loadPbrEntity(loader, bytes, descriptor, lod);
+    result.geometry.computeBoundingBox();
+    const {min,max} = result.geometry.boundingBox;
+    assert.deepEqual([max.x-min.x,max.y-min.y,max.z-min.z],[3,3,3]);
+    assert.equal(min.y,0);
+    assert.equal(min.x+max.x,0);
+    assert.equal(min.z+max.z,0);
+    result.geometry.dispose();disposeEntityMaterial(result.material);
+  }
+});

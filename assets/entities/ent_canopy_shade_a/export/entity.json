@@ -2,14 +2,14 @@
   "base_color_srgb": "#DEDED6",
   "bbox_m": {
     "max": [
-      1.5,
+      0.988202,
       2.3,
-      1.5
+      1.000562
     ],
     "min": [
-      -1.5,
+      -0.988202,
       0.0,
-      -1.5
+      -1.000562
     ]
   },
   "blender_version": "5.2.0 LTS",
@@ -26,34 +26,34 @@
   "id": "ent_canopy_shade_a",
   "lods": [
     {
-      "bytes": 468436,
+      "bytes": 468496,
       "file": "ent_canopy_shade_a_LOD0.glb",
       "materials": 1,
       "n": 0,
       "primitives": 1,
-      "sha256": "42171dab2b83a004cddd91b5f3613195d050a98e559dcc99bdafc60d93bb0600",
+      "sha256": "28eedc4efe49dea3ac2a2052f5153dfdc15fd5aabf2ff8b2edaf799631242071",
       "texture_bytes": 1048572,
       "tris": 2600,
       "vertices": 4152
     },
     {
-      "bytes": 369192,
+      "bytes": 369252,
       "file": "ent_canopy_shade_a_LOD1.glb",
       "materials": 1,
       "n": 1,
       "primitives": 1,
-      "sha256": "02de393d90e887dfc62db3c20b4a66c9fb2d90522fabbf60cb980e94e8b047fd",
+      "sha256": "db9a4619002d577ae7a2d5967b484ebbb9e840b55018889537b27a068bfd51e5",
       "texture_bytes": 1048572,
       "tris": 1300,
       "vertices": 2247
     },
     {
-      "bytes": 292068,
+      "bytes": 292128,
       "file": "ent_canopy_shade_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "b13d91660033ddc13b5a5287f1ccfde59c5243853626234bf616c20dad656d39",
+      "sha256": "26eca113b3626db97610dbbd83af085a3374245202fb068b0d7fff52559e5a5c",
       "texture_bytes": 1048572,
       "tris": 399,
       "vertices": 753
@@ -96,16 +96,16 @@
   "origin": "ground footprint center",
   "preview": {
     "file": "ent_canopy_shade_a_thumb.png",
-    "sha256": "6e05f9c4520ed70c0dabe89a6263f05d8ba09440d5994e56421aac41d2795dbd"
+    "sha256": "29b2de754098f9387f59f413e4322ab97402cf4a0a5fc7c96cdc0d70a6ef0819"
   },
   "provenance": {
     "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 3,
+  "revision": 4,
   "schema": 2,
-  "source_blend_sha256": "92d99d02738ceb46d16a73e5abe7a371ed797e6ef4ecf6ce93b6e344658260fe",
+  "source_blend_sha256": "0a0d08a8ff6af3d17a23e1a783f4686ebcc8494759caaa8a74d2f56f450462c1",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene"

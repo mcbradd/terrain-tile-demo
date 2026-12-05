@@ -75,9 +75,10 @@ try {
   for(const derived of original.derived_lods ?? []) {
    assert.equal(descriptor.lods[derived.n].sha256,derived.sha256,'existing Blender LOD identity');
   }
-  const expectedDimensions = original.id === 'ent_generator_portable_a'
+  const proportions=JSON.parse(readFileSync('assets/tripo/proportions.json')).assets;
+  const expectedDimensions = proportions.find(row=>row.id===original.id)?.dimensions ?? (original.id === 'ent_generator_portable_a'
     ? [1.504, 1.9, 2.399]
-    : result.bounds.max.map((max,i) => max-result.bounds.min[i]);
+    : result.bounds.max.map((max,i) => max-result.bounds.min[i]));
   result.sizes[0].dimensions.forEach((value,i) => {
     assert.ok(Math.abs(value-expectedDimensions[i])<0.001,
       `${original.id} LOD0 axis ${i}: expected ${expectedDimensions[i]}, got ${value}`);

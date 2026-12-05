@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "assets": [
+    {
+      "id": "ent_vehicle_wheeled_a",
+      "original_file": "Utility_Truck_LOD0.glb",
+      "original_sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066",
+      "source_blend_before_sha256": "082e5b8123963d564d384459563d0ec3a73908920b32b1af0a3d134549073fce",
+      "source_blend_sha256": "859194d1a9310a0244439c1bcf246c4893f2c677fa57ed89f9bb0d7282eee6d5",
+      "original_dimensions": [
+        0.5007327795028687,
+        0.6160234212875366,
+        1.0
+      ],
+      "uniform_scale": 3.246629804788664,
+      "dimensions": [
+        1.625693917274475,
+        2.0,
+        3.2466297149658203
+      ],
+      "authored_correction": [
+        0.8128469586372375,
+        1.0,
+        0.649325942993164
+      ],
+      "native_gate": "pass"
+    },
+    {
+      "id": "ent_mast_comms_a",
+      "original_file": "Comminucations_Mast_LOD0.glb",
+      "original_sha256": "8b775a740e5fdcfae5e9ef3bdbff87b6dd576b9d9621caf3640de5a89076b607",
+      "source_blend_before_sha256": "17d6adbcb08c490f7488b65532fb23356df6075c27642c99e40d360001385d12",
+      "source_blend_sha256": "6a1069135cfeff0cf5bd4cc60e094b616fb375f3752ac1cc8f93f5b350e430ca",
+      "original_dimensions": [
+        0.4450415372848511,
+        1.0,
+        0.37274065613746643
+      ],
+      "uniform_scale": 3.0,
+      "dimensions": [
+        1.3351246118545532,
+        3.0,
+        1.1182219982147217
+      ],
+      "authored_correction": [
+        1.7801661491394043,
+        1.0,
+        1.4909626642862956
+      ],
+      "native_gate": "pass"
+    },
+    {
+      "id": "ent_uas_quad_a",
+      "original_file": "Quadrotor_LOD0.glb",
+      "original_sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0",
+      "source_blend_before_sha256": "100ab38e52e30a8100ea80a646a770be1d3a3e7df49af4c22564f59f53049a4a",
+      "source_blend_sha256": "dc882dc1871044016ad030f2668a5d77e3f62cc33388639947e60bb5882f7bc8",
+      "original_dimensions": [
+        0.9316072463989258,
+        0.2594040036201477,
+        1.0
+      ],
+      "uniform_scale": 1.2528719505652128,
+      "dimensions": [
+        1.167184591293335,
+        0.32500001788139343,
+        1.2528719902038574
+      ],
+      "authored_correction": [
+        0.686579152090994,
+        1.000000091699457,
+        0.7369835029774974
+      ],
+      "native_gate": "pass"
+    },
+    {
+      "id": "ent_tank_water_a",
+      "original_file": "Water_Tank_LOD0.glb",
+      "original_sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb",
+      "source_blend_before_sha256": "fc40e356c89bce7529a678387f05fa69b939465f32b076142e9e32abd51dabdb",
+      "source_blend_sha256": "e20f956d4bbae26e285d6853e072e82cda92861cc87d80275ed405d4b5ca036b",
+      "original_dimensions": [
+        0.6590132713317871,
+        1.0,
+        0.7850512862205505
+      ],
+      "uniform_scale": 3.1,
+      "dimensions": [
+        2.042941093444824,
+        3.0999999046325684,
+        2.4336588382720947
+      ],
+      "authored_correction": [
+        0.7857466032228692,
+        1.0,
+        0.9360226644377585
+      ],
+      "native_gate": "pass"
+    },
+    {
+      "id": "ent_fence_segment_a",
+      "original_file": "tripo-pbr-fence-segment-acb0818e.glb",
+      "original_sha256": "25d623b3d7af2aaad8ddd69ab089f10110530b75121484f422b0ec681a967c83",
+      "source_blend_before_sha256": "ff9c8c874867837dca7de990f691d3c61b57623b2813a9f9ed6fafc8870e8020",
+      "source_blend_sha256": "f16e3cf08866dfbe4a849bf23ee9382c7ea7fa2843e64d1f5cdcb43dcc85cb2c",
+      "original_dimensions": [
+        1.0,
+        0.2936004102230072,
+        0.06692735850811005
+      ],
+      "uniform_scale": 4.08718774980092,
+      "dimensions": [
+        4.087187767028809,
+        1.2000000476837158,
+        0.27354466915130615
+      ],
+      "authored_correction": [
+        1.3624167653105514,
+        1.0,
+        2.73544665075173
+      ],
+      "native_gate": "pass"
+    },
+    {
+      "id": "ent_canopy_shade_a",
+      "original_file": "tripo-pbr-shade-canopy-3a880db7.glb",
+      "original_sha256": "24e2c874f69ed8274beed2737a198fa2acf38a53971fe1a6a06e02453fcd63af",
+      "source_blend_before_sha256": "92d99d02738ceb46d16a73e5abe7a371ed797e6ef4ecf6ce93b6e344658260fe",
+      "source_blend_sha256": "0a0d08a8ff6af3d17a23e1a783f4686ebcc8494759caaa8a74d2f56f450462c1",
+      "original_dimensions": [
+        0.8593063950538635,
+        1.0000001192092896,
+        0.8700538277626038
+      ],
+      "uniform_scale": 2.2999997258186666,
+      "dimensions": [
+        1.9764044284820557,
+        2.299999952316284,
+        2.0011236667633057
+      ],
+      "authored_correction": [
+        0.6588014761606852,
+        1.0,
+        0.6670412222544352
+      ],
+      "native_gate": "pass"
+    },
+    {
+      "id": "ent_scan_avocado_a",
+      "original_file": "Avocado_reference.glb",
+      "original_sha256": "f0a6387f0398c5c35ffa6097ba968df9015817ce3d4b01030d0ac76689082739",
+      "source_blend_before_sha256": "a5afb2ff0e9ce4c61cf8e3739167b96389270451dddb4583032c0cb839484989",
+      "source_blend_sha256": "a37378856b9e7ed7f29f9cb15663434fd77690e30a06cd2eef3c0db8e3e281da",
+      "original_dimensions": [
+        1.0,
+        0.7703956961631775,
+        0.7733268141746521
+      ],
+      "uniform_scale": 0.118124,
+      "dimensions": [
+        0.11812400072813034,
+        0.0910022184252739,
+        0.09134845435619354
+      ],
+      "authored_correction": [
+        1.3669861119421916,
+        1.0438308397506042,
+        0.7733267904330267
+      ],
+      "native_gate": "pass"
+    },
+    {
+      "id": "ent_generator_portable_a",
+      "original_file": "Portable_Generator_LOD0.glb",
+      "original_sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f",
+      "source_blend_before_sha256": "9ff920f51b885cc6fd2cafa272b877e8631df16b17767037e2c63835360d4ea2",
+      "source_blend_sha256": "63e384906cabf5547fc61c673f13134de24a38766d455e1ceb783658d5c0aedf",
+      "original_dimensions": [
+        0.6267708539962769,
+        0.791890561580658,
+        1.0
+      ],
+      "uniform_scale": 2.3993214367999203,
+      "dimensions": [
+        1.5038247108459473,
+        1.8999998569488525,
+        2.3993213176727295
+      ],
+      "authored_correction": [
+        0.9453868964313525,
+        0.9999998745165436,
+        1.206676221609607
+      ],
+      "native_gate": "pass"
+    }
+  ]
+}

@@ -133,7 +133,7 @@ def publish(root: Path, site: Path):
         doc['revision'] = max(doc['revision'], export.get('publication_revision', 1))
         brief = folder / doc['brief']['file']
         brief.write_text(f"# {export['id']}\n\nLOD0 is the original Tripo Studio PBR GLB, copied byte for byte. "
-                         "Geometry, textures and UVs are unmodified. The viewer fits the object to its scene bounds at load time. "
+                         "Geometry, textures and UVs are unmodified. The viewer preserves original proportions with uniform scaling by height at load time. "
                          "LOD1 is reduced from this original LOD0 toward the midpoint triangle count between LOD0 and LOD2. "
                          "Half-triangle targets round down. LOD2 retains its authored reduced export.\n\n"
                          f"Source: {source_label}. Original SHA-256: {export['sha256']}.\n", encoding='utf-8', newline='\n')
