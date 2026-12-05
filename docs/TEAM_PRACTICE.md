@@ -42,9 +42,11 @@ Here's what I'd ask for before accepting an asset or change.
 
 ## Measuring health
 
-`uv run tilepipe health --record` appends one record to `docs/health_history.json`. The record holds the commit, the PASS, WARN, FAIL, and SKIP counts, the FAIL rows that fixtures expect, and the build seconds. The command then writes `site/report/health.html`, bar charts and a table with no script. CI runs the command after validate and keeps the file as a run artifact. A committed record is added by hand after review.
+`uv run tilepipe health --record` records the commit, rule outcomes, expected failures, and build time. CI retains the report after validation. Compare build times on the same machine.
 
-Build seconds come from whichever machine ran the build, so a chart that mixes machines shows noise. I started the history with a measured run on my machine.
+## Taking the depot workflow to production
+
+I'd give teams development branches and protect main and release. Lock binary sources, merge text in development, and promote only a reviewed shelf that passes the server gate with pinned dependencies. Record the approved changelist and artifact digest together. Keep the last approved build and rehearse restoring it before release. The [local depot exercise](../tools/p4_demo/README.md) shows the checkout, merge, and submit decisions.
 
 ## Growing the team
 

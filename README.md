@@ -12,15 +12,11 @@ When a landscape moves from a workstation to a smaller device, what detail earns
 
 **One minute?** [Open the workbench](https://mcbradd.github.io/terrain-tile-demo/), choose **Quick guide → Next → Compare terrain budgets**, then select **Mobile AR** and choose **Use Mobile AR**. **Five minutes?** Follow that decision from terrain to asset review to release.
 
-Use the self-paced **Quick guide** in the demo or follow these stops.
-
 ### 1. Explore and compare
 
 Switch **Place** between Anza-Borrego and Mount St. Helens. Open **Features** to compare Terrain, Slope, aerial imagery, and travel routes. The elevation is USGS data and the photography is USDA NAIP. The queried transportation records cover roads and trails.
 
-Open **Compare budgets** under **Presentation**. Select **Mobile AR**, then choose **Use Mobile AR**. Keep the camera still and look along a ridge as the scene settles. In the Anza-Borrego reference, terrain fit the triangle budget but its calculated error exceeded the target. I would review that view before approving a smaller-device release. No headset performance was measured.
-
-I based the three hardware budget profiles on public guidance.
+Under **Presentation**, apply **Mobile AR**. Anza-Borrego fits the triangle budget and misses the modeled error target. Then switch **Display preview** from **Video-passthrough preview** to **Optical additive preview**. Watch the labels and contours simplify against the background. The preview changes independently of the content budget. I based the three hardware budget profiles on public guidance. No headset performance was measured.
 
 ### 2. Inspect and compare
 
@@ -30,7 +26,7 @@ In the scene, **Features → Asset display scale** compares real map proportions
 
 ### 3. Follow the change
 
-Open **Evidence**, then **Asset revision history** and **Perforce workflow**. Look for the rejected export, the corrected submission, and the rollback. I designed the gate around the bytes on the shelf, because a working copy can change after submission. The recorded exercise uses a local depot and synthetic clients.
+Open **Evidence**, then **Asset revision history** and **Perforce workflow**. Look for exclusive checkout, the rejected shelf, the corrected submit, and release promotion. The local depot checks exact shelved bytes and pinned dependencies. I would carry those controls into production with protected release branches and a retained rollback build.
 
 ## What I would bring to an XR content team
 
