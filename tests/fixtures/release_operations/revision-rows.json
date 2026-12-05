@@ -1,0 +1,129 @@
+{
+  "source_commit": "f7430ce24787d870c5bb6a62a0c57e4f14c5e24f",
+  "assets": [
+    {
+      "id": "ent_generator_portable_a",
+      "revision": 16,
+      "digest": "03e47959c20d43a101d22c30a455902418f5195bea867588f61947caa03aac5f",
+      "current": true,
+      "descriptor": {
+        "file": "ent_generator_portable_a/entity.json",
+        "schema": 2,
+        "sha256": "cece14491c5969c44bf796f27960803ab9bb6ec70414bc7e021c1a8bd743a538"
+      },
+      "validation": {
+        "checker_sha256": "118d4bf3ec2ab627c5133b0f7bcb45075a98b7190d07cbdb42a760cad6020eb8",
+        "file": "data/asset-evidence/native-generator-r16.json",
+        "id": "0f7ac5162a09bb3531917bc4df00760ac0bde901977f24536100c7dbf6f73ee2",
+        "native_checker_sha256": "8ed9bbc37846f8d36a36d02f169f8b6736ddc6cddb7a28dffcf92c806c19ebe8",
+        "status": "recorded"
+      },
+      "demonstration": {
+        "dependencies": [],
+        "direct_uses": [
+          {
+            "id": "ent_mast_comms_a",
+            "type": "asset"
+          }
+        ],
+        "transitive_uses": [
+          {
+            "id": "ent_uas_quad_a",
+            "type": "asset"
+          }
+        ]
+      },
+      "lods": [
+        {
+          "error_m": 0,
+          "error_px": 0,
+          "error_px_max": 1,
+          "file": "ent_generator_portable_a/ent_generator_portable_a_LOD0.glb",
+          "n": 0,
+          "sha256": "2ce60f0617f06a95879e6fe18ab3a41b725d8d3e758fd2cbb829edc8c792c3d4",
+          "tris": 480,
+          "tris_max": 584
+        },
+        {
+          "error_m": 0.048114,
+          "error_px": 1.386433,
+          "error_px_max": 2,
+          "file": "ent_generator_portable_a/ent_generator_portable_a_LOD1.glb",
+          "n": 1,
+          "sha256": "58deef22ab1ad14a078469d7f754062cf9988340e44e25ec482a3d5c6c93a241",
+          "tris": 446,
+          "tris_max": 542
+        },
+        {
+          "error_m": 0.061146,
+          "error_px": 0.880974,
+          "error_px_max": 2,
+          "file": "ent_generator_portable_a/ent_generator_portable_a_LOD2.glb",
+          "n": 2,
+          "sha256": "7b4ab482eafa52feb9b65164acf1955886f31451f5a19bbaf0907878bc5aff0b",
+          "tris": 412,
+          "tris_max": 500
+        }
+      ]
+    },
+    {
+      "id": "ent_mast_comms_a",
+      "revision": 5,
+      "digest": "3db65d1c5a6fdbe7df7b0701f87bc717612ed101fc4e532f841bd895f3267590",
+      "current": true,
+      "descriptor": {
+        "file": "ent_mast_comms_a/entity.json",
+        "schema": 2,
+        "sha256": "6d659596b1f2c5fc3f7296cfa890daf19d2ad4cdaf9bffab202d19a3b3f47152"
+      },
+      "validation": {
+        "checker_sha256": "118d4bf3ec2ab627c5133b0f7bcb45075a98b7190d07cbdb42a760cad6020eb8",
+        "id": "0f7ac5162a09bb3531917bc4df00760ac0bde901977f24536100c7dbf6f73ee2",
+        "status": "recorded"
+      },
+      "demonstration": {
+        "dependencies": [
+          {
+            "digest": "03e47959c20d43a101d22c30a455902418f5195bea867588f61947caa03aac5f",
+            "id": "ent_generator_portable_a",
+            "revision": 16
+          }
+        ],
+        "direct_uses": [
+          {
+            "id": "ent_uas_quad_a",
+            "type": "asset"
+          }
+        ],
+        "transitive_uses": []
+      }
+    },
+    {
+      "id": "ent_uas_quad_a",
+      "revision": 5,
+      "digest": "fde283744c5f66f5585b1e0d37f2888a885783df9b464a7954795bade6457560",
+      "current": true,
+      "descriptor": {
+        "file": "ent_uas_quad_a/entity.json",
+        "schema": 2,
+        "sha256": "16a861b25454d7ebe64e9d80cd96ae24ef4db61bfaf06d80525d614d4ab2366b"
+      },
+      "validation": {
+        "checker_sha256": "118d4bf3ec2ab627c5133b0f7bcb45075a98b7190d07cbdb42a760cad6020eb8",
+        "id": "0f7ac5162a09bb3531917bc4df00760ac0bde901977f24536100c7dbf6f73ee2",
+        "status": "recorded"
+      },
+      "demonstration": {
+        "dependencies": [
+          {
+            "digest": "3db65d1c5a6fdbe7df7b0701f87bc717612ed101fc4e532f841bd895f3267590",
+            "id": "ent_mast_comms_a",
+            "revision": 5
+          }
+        ],
+        "direct_uses": [],
+        "transitive_uses": []
+      }
+    }
+  ]
+}
