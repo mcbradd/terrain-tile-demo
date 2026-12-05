@@ -464,7 +464,7 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-assets-browse > [role='status']:empty { display: none; }
 .wb-asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 16px; }
 .wb-asset-card > img { display: block; inline-size: 100%; block-size: 180px; object-fit: contain;
-  border-radius: var(--wb-control-radius); background: var(--wb-raised); }
+  border-radius: var(--wb-control-radius); background: #222c33; }
 .wb-asset-card > button { justify-self: start; }
 .wb-asset-detail { display: grid; gap: 16px; }
 .wb-studio { min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(250px, 1fr); gap: 16px; }

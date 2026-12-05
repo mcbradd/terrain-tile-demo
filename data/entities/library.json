@@ -57,7 +57,8 @@
       "thumbnail": "ent_canopy_shade_a/ent_canopy_shade_a_thumb.png",
       "thumbnail_sha256": "2ee81c29835bf8b052e409f523ff4e9149a4ae4814496eaa2933b20ebbc7660f",
       "usage_domain": "scene",
-      "version": 4
+      "version": 4,
+      "studio_thumbnail": "studio-previews/ent_canopy_shade_a.png"
     },
     {
       "bbox_m": {
@@ -116,7 +117,8 @@
       "thumbnail": "ent_fence_segment_a/ent_fence_segment_a_thumb.png",
       "thumbnail_sha256": "489d614d47680797aeff75496845f0c850173d1772373d20daa072a63b7b9d4e",
       "usage_domain": "scene",
-      "version": 4
+      "version": 4,
+      "studio_thumbnail": "studio-previews/ent_fence_segment_a.png"
     },
     {
       "bbox_m": {
@@ -175,7 +177,8 @@
       "thumbnail": "ent_generator_portable_a/ent_generator_portable_a_thumb.png",
       "thumbnail_sha256": "3c9ab684dd83e04a028adaec51f91ad4151adc3c881cb4c2a16fc2da291895c9",
       "usage_domain": "scene",
-      "version": 18
+      "version": 18,
+      "studio_thumbnail": "studio-previews/ent_generator_portable_a.png"
     },
     {
       "bbox_m": {
@@ -234,7 +237,8 @@
       "thumbnail": "ent_mast_comms_a/ent_mast_comms_a_thumb.png",
       "thumbnail_sha256": "93b3af0666623a1896c189bc4eae4b54c3bd491dab5b6195c09694b54c86dfec",
       "usage_domain": "scene",
-      "version": 6
+      "version": 6,
+      "studio_thumbnail": "studio-previews/ent_mast_comms_a.png"
     },
     {
       "bbox_m": {
@@ -293,7 +297,8 @@
       "thumbnail": "ent_scan_avocado_a/ent_scan_avocado_a_thumb.png",
       "thumbnail_sha256": "4dea582f3c23f60950879b75e17fe24fd7d522b68d476750b1f5b7c345589d9f",
       "usage_domain": "inspection_only",
-      "version": 4
+      "version": 4,
+      "studio_thumbnail": "studio-previews/ent_scan_avocado_a.png"
     },
     {
       "bbox_m": {
@@ -352,7 +357,8 @@
       "thumbnail": "ent_tank_water_a/ent_tank_water_a_thumb.png",
       "thumbnail_sha256": "53052fe09cde5d44706c8299ec06f92775a66099c8afea6a00b8262de73d630f",
       "usage_domain": "scene",
-      "version": 5
+      "version": 5,
+      "studio_thumbnail": "studio-previews/ent_tank_water_a.png"
     },
     {
       "bbox_m": {
@@ -411,7 +417,8 @@
       "thumbnail": "ent_uas_quad_a/ent_uas_quad_a_thumb.png",
       "thumbnail_sha256": "4ae2f14a4656541999ca2b0e22a6a6ff7da28031db81b3da2e45865a6bdd7685",
       "usage_domain": "scene",
-      "version": 6
+      "version": 6,
+      "studio_thumbnail": "studio-previews/ent_uas_quad_a.png"
     },
     {
       "bbox_m": {
@@ -470,7 +477,8 @@
       "thumbnail": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_thumb.png",
       "thumbnail_sha256": "21ed2959a297970ace9676a128466b12d79976e0e8b535b491bd512bf9e96bc0",
       "usage_domain": "scene",
-      "version": 5
+      "version": 5,
+      "studio_thumbnail": "studio-previews/ent_vehicle_wheeled_a.png"
     }
   ],
   "generator": "tilepipe 1.0.0",

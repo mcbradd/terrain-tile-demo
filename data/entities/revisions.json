@@ -87,7 +87,8 @@
       "usage_domain": "scene",
       "validation": {
         "status": "unavailable"
-      }
+      },
+      "studio_thumbnail": "studio-previews/ent_canopy_shade_a.png"
     },
     {
       "bbox_m": {
@@ -176,7 +177,8 @@
       "usage_domain": "scene",
       "validation": {
         "status": "unavailable"
-      }
+      },
+      "studio_thumbnail": "studio-previews/ent_fence_segment_a.png"
     },
     {
       "bbox_m": {
@@ -296,7 +298,8 @@
       "usage_domain": "scene",
       "validation": {
         "status": "unavailable"
-      }
+      },
+      "studio_thumbnail": "studio-previews/ent_generator_portable_a.png"
     },
     {
       "bbox_m": {
@@ -412,7 +415,8 @@
       "usage_domain": "scene",
       "validation": {
         "status": "unavailable"
-      }
+      },
+      "studio_thumbnail": "studio-previews/ent_mast_comms_a.png"
     },
     {
       "bbox_m": {
@@ -529,7 +533,8 @@
         "checker_sha256": "118d4bf3ec2ab627c5133b0f7bcb45075a98b7190d07cbdb42a760cad6020eb8",
         "id": "7bfc35ba604027b15e23aaca817369440d65f0ea1043fb81c3337884ec273a47",
         "status": "recorded"
-      }
+      },
+      "studio_thumbnail": "studio-previews/ent_scan_avocado_a.png"
     },
     {
       "bbox_m": {
@@ -629,7 +634,8 @@
       "usage_domain": "scene",
       "validation": {
         "status": "unavailable"
-      }
+      },
+      "studio_thumbnail": "studio-previews/ent_tank_water_a.png"
     },
     {
       "bbox_m": {
@@ -740,7 +746,8 @@
       "usage_domain": "scene",
       "validation": {
         "status": "unavailable"
-      }
+      },
+      "studio_thumbnail": "studio-previews/ent_uas_quad_a.png"
     },
     {
       "bbox_m": {
@@ -840,7 +847,8 @@
       "usage_domain": "scene",
       "validation": {
         "status": "unavailable"
-      }
+      },
+      "studio_thumbnail": "studio-previews/ent_vehicle_wheeled_a.png"
     },
     {
       "bbox_m": {
