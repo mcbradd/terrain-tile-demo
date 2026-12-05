@@ -9,7 +9,7 @@ import overlayGlsl from './shaders/layers_overlay.glsl';
 import markerVert from './shaders/marker.vert.glsl';
 import markerFrag from './shaders/marker.frag.glsl';
 import { composeLayerFrag } from './layer_shader.js';
-import { combineCoverage, TRAVEL_COLORS } from './travel_render.js';
+import { combineCoverage, strokeSegment, TRAVEL_COLORS } from './travel_render.js';
 
 const BREAK = 65535; // ends a polyline in layer_streams.u16.bin
 const Q_MAX = 65534; // uint16 quantization of TL meters over the extent
@@ -31,7 +31,7 @@ async function getBuffer(url, signal) {
   return res.arrayBuffer();
 }
 
-// Mark every texel a TL polyline passes through, stepping half a texel along each segment.
+// Rasterize coverage and premultiply the stream phase by that same coverage.
 function rasterize(px, n, extent, pts, channel, channels, flow) {
   const k = n / extent;
   const heights = flow && pts.map(([x, z]) => flow.heightAt(x, z));
@@ -41,8 +41,7 @@ function rasterize(px, n, extent, pts, channel, channels, flow) {
     const [x0, z0] = pts[i];
     const [x1, z1] = pts[i + 1];
     const length = Math.hypot(x1 - x0, z1 - z0);
-    if (!length && flow) continue;
-    const steps = Math.max(1, Math.ceil(2 * length * k));
+    if (!length) continue;
     let phaseDelta = 0;
     if (flow) {
       // Use source elevations and horizontal distance, independent of vertical exaggeration.
@@ -50,19 +49,16 @@ function rasterize(px, n, extent, pts, channel, channels, flow) {
       const speed = 2.5 + 10 * grade / (grade + 0.12); // overlay texels per second
       phaseDelta = direction * length * k * flow.angularSpeed / speed;
     }
-    for (let s = 0; s <= steps; s++) {
-      const a = s / steps;
-      const c = Math.min(n - 1, Math.max(0, Math.floor((x0 + (x1 - x0) * a) * k)));
-      const r = Math.min(n - 1, Math.max(0, Math.floor((z0 + (z1 - z0) * a) * k)));
-      const index = r * n + c;
-      px[index * channels + channel] = 255;
+    strokeSegment(n, x0 * k, z0 * k, (x1 - x0) * k, (z1 - z0) * k, 0.68, (index, coverage, t) => {
+      const offset = index * channels + channel;
+      if (coverage <= px[offset]) return;
+      px[offset] = coverage;
       if (flow) {
-        // Encode the phase on a circle so linear filtering also works across a full turn.
-        const angle = phase + phaseDelta * a;
-        flow.pixels[index * 2] = Math.round(128 + 127 * Math.cos(angle));
-        flow.pixels[index * 2 + 1] = Math.round(128 + 127 * Math.sin(angle));
+        const angle = phase + phaseDelta * t;
+        flow.pixels[index * 2] = Math.round(128 + coverage * 127 / 255 * Math.cos(angle));
+        flow.pixels[index * 2 + 1] = Math.round(128 + coverage * 127 / 255 * Math.sin(angle));
       }
-    }
+    });
     phase += phaseDelta;
   }
 }
@@ -128,8 +124,8 @@ export function createLayers(deps) {
     const pixels = travel ? combineCoverage(size,streams,travel) : streams;
     const format = pixels.length === size * size * 2 ? THREE.RGFormat : THREE.RGBAFormat;
     const texture = new THREE.DataTexture(pixels,size,size,format,THREE.UnsignedByteType);
-    Object.assign(texture,{colorSpace:THREE.NoColorSpace,flipY:false,generateMipmaps:false,
-      minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,needsUpdate:true});
+    Object.assign(texture,{colorSpace:THREE.NoColorSpace,flipY:false,generateMipmaps:true,
+      minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,needsUpdate:true});
     uniforms.u_layers.value = texture;
   }
 
@@ -249,7 +245,8 @@ export function createLayers(deps) {
         if (!uniforms.u_streamFlow.value) {
           const size = coverageSize(state.tile);
           const texture = new THREE.DataTexture(state.flowPixels,size,size,THREE.RGFormat,THREE.UnsignedByteType);
-          Object.assign(texture,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,needsUpdate:true});
+          Object.assign(texture,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,
+            magFilter:THREE.LinearFilter,needsUpdate:true});
           uniforms.u_streamFlow.value = texture;
         }
         const angle = now / 1000 * angularSpeed;
@@ -269,8 +266,15 @@ export function createLayers(deps) {
     // What the layers add to a frame, for the HUD budget panel.
     counts() {
       const L = state.tile && state.tile.layers;
-      const flowBytes = uniforms.u_streamFlow.value ? state.flowPixels.byteLength : 0;
-      return L ? { draws: L.draws, tris: 0, texture_bytes: L.overlay.bytes + flowBytes } : null;
+      if (!L) return null;
+      let textureBytes = 0;
+      for (const {value: texture} of [uniforms.u_layers, uniforms.u_streamFlow]) {
+        if (!texture) continue;
+        const {width, data} = texture.image;
+        const channels = data.length / (width * width);
+        for (let size = width; size > 0; size >>= 1) textureBytes += size * size * channels;
+      }
+      return {draws:L.draws, tris:0, texture_bytes:textureBytes};
     },
   };
 }

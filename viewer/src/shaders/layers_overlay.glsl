@@ -22,9 +22,11 @@ uniform float u_introTravel;
 
 vec3 layerOverlay(vec3 col, vec3 tl) {
   vec3 ng = normalize(cross(dFdx(tl), dFdy(tl)));
+  vec2 uv = tl.xz / u_extent;
+  vec2 dx = dFdx(uv);
+  vec2 dy = dFdy(uv);
   if (abs(ng.y) < 0.02) return col;   // skirts and plinth stay plain
-  vec2 uv = clamp(tl.xz / u_extent, 0.0, 1.0);
-  vec4 m = texture(u_layers, uv);
+  vec4 m = textureGrad(u_layers, uv, dx, dy);
   if (u_showTravel > 0.5) {
     float trailRail = m.a * 255.0 - 128.0;
     float trail = max(0.0, trailRail / 127.0);
@@ -36,7 +38,7 @@ vec3 layerOverlay(vec3 col, vec3 tl) {
   col = mix(col, u_routeColor, 0.55 * m.g * u_showRoute * u_introStreams);
   vec3 water = u_streamColor;
   if (u_animateStreams > 0.5 && m.r > 0.0) {
-    vec2 phase = (texture(u_streamFlow, uv).rg * 255.0 - 128.0) / 127.0;
+    vec2 phase = (textureGrad(u_streamFlow, uv, dx, dy).rg * 255.0 - 128.0) / 127.0;
     float crest = dot(phase, u_streamClock) / max(m.r, 0.001);
     water = mix(water, vec3(0.56, 0.86, 1.0), 0.72 * smoothstep(0.35, 0.95, crest));
   }

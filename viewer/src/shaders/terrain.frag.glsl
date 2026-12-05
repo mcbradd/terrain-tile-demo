@@ -72,6 +72,13 @@ vec3 slopeTint(float deg) {
   return vec3(0.6308, 0.0976, 0.0497);                   // #D0583F
 }
 
+// Measure how much of the projected pixel footprint overlaps the contour stroke.
+float contourCoverage(float distancePx, float halfWidth, float footprint) {
+  float halfPixel = 0.5 * footprint;
+  float overlap = min(halfWidth, distancePx + halfPixel) - max(-halfWidth, distancePx - halfPixel);
+  return clamp(overlap / footprint, 0.0, 1.0);
+}
+
 void main() {
   vec2  uv   = clamp(v_tl.xz / u_extent, 0.5 / 1024.0, 1.0 - 0.5 / 1024.0);
   vec2  hs   = textureLod(u_height, uv, 0.0).rg;   // level 0 always: contours must not move with view angle
@@ -94,15 +101,16 @@ void main() {
 
   // lines: distance in pixels to the nearest line, antialiased, faded when dense
   float c    = h / u_interval;
-  float fwC  = fwidth(c);
-  float dMin = abs(fract(c - 0.5) - 0.5) / max(fwC, 1e-6);
-  float lMin = (1.0 - smoothstep(u_wMinor - 0.5, u_wMinor + 0.5, dMin))
-             * (1.0 - smoothstep(0.25, 0.5, fwC));
+  vec2 contourGradient = vec2(dFdx(c), dFdy(c));
+  float fwC  = abs(contourGradient.x) + abs(contourGradient.y);
+  float grad = max(length(contourGradient), 1e-6);
+  float footprint = max(fwC / grad, 1e-6);
+  float dMin = abs(fract(c - 0.5) - 0.5) / grad;
+  float lMin = contourCoverage(dMin, u_wMinor, footprint) * (1.0 - smoothstep(0.25, 0.5, fwC));
   float ci   = c / u_indexEvery;
-  float fwI  = fwidth(ci);
-  float dIdx = abs(fract(ci - 0.5) - 0.5) / max(fwI, 1e-6);
-  float lIdx = (1.0 - smoothstep(u_wIndex - 0.5, u_wIndex + 0.5, dIdx))
-             * (1.0 - smoothstep(0.25, 0.5, fwI));
+  float fwI  = fwC / u_indexEvery;
+  float dIdx = abs(fract(ci - 0.5) - 0.5) * u_indexEvery / grad;
+  float lIdx = contourCoverage(dIdx, u_wIndex, footprint) * (1.0 - smoothstep(0.25, 0.5, fwI));
   lMin *= (1.0 - lIdx);                      // index line replaces the minor under it
   vec2  g    = (vec2(v_tl.x, -v_tl.z) + u_gridOffset) / 1000.0;
   vec2  fwG  = fwidth(g);

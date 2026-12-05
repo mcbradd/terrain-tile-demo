@@ -229,7 +229,8 @@ function assertRegistration(result, name) {
   assert.ok(result.flipped > result.registered + 7, name + ' north/south discrimination: ' + JSON.stringify(result));
   assert.ok(result.shifted > result.registered + 4, name + ' horizontal discrimination: ' + JSON.stringify(result));
   for (const [kind, samples] of Object.entries(result.travelCheck)) {
-    assert.ok(samples.some(sample => sample.strength > 10 && sample.coverageStrength === 255),
+    // A subtexel stroke need not produce a completely opaque texel.
+    assert.ok(samples.some(sample => sample.strength > 10 && sample.coverageStrength >= 220),
       name + ' missing draped ' + kind + ' at source checkpoints: ' + JSON.stringify(samples));
   }
 }

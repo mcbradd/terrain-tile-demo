@@ -106,10 +106,12 @@ test('north-first route fixture produces distinct road, trail, and rail coverage
   const read = (x,z) => Array.from(pixels.slice(k(x,z) * 4,k(x,z) * 4 + 4));
   assert.deepEqual(read(1,3),[219,137,255,128]);
   assert.deepEqual(read(99,3),[0,0,255,128]);
-  assert.deepEqual(read(1,46),[0,0,0,255]);
+  assert.ok(read(1,2)[2] > 0 && read(1,2)[2] < 255);
+  assert.equal(read(1,1)[2],0);
+  assert.ok(read(1,46)[3] > 220);
   assert.deepEqual(read(7,46),[0,0,0,128]);
-  assert.deepEqual(read(1,89),[0,0,0,0]);
-  assert.deepEqual(read(4,89),[0,0,0,128]);
+  assert.ok(read(1,89)[3] < 40);
+  assert.ok(read(4,89)[3] > 100 && read(4,89)[3] < 128);
   assert.deepEqual(read(1,96),[0,0,0,128]);
 });
 
