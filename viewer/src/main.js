@@ -910,7 +910,7 @@ function frame(timestampMs,xrFrame) {
   if (selectionOrbitTransition) {
     const {from,to,start,returning} = selectionOrbitTransition;
     const progress = Math.min(1,Math.max(0,(timestampMs-start)/560));
-    viewer.controls.target.lerpVectors(from,to,returning ? progress**3 : 1-(1-progress)**3);
+    viewer.controls.target.lerpVectors(from,to,progress**3);
     if (progress === 1) {
       selectionOrbitTransition = null;
       if (returning) {
