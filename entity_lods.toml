@@ -28,9 +28,11 @@ tris_max = 400
 
 [asset_budgets.ent_mast_comms_a]
 "4" = [5344, 2922, 500]
+"5" = [5344, 2922, 500]
 
 [asset_budgets.ent_uas_quad_a]
 "4" = [736, 618, 500]
+"5" = [736, 618, 500]
 
 [asset_budgets.ent_tank_water_a]
 "4" = [6568, 3534, 500]
@@ -38,6 +40,8 @@ tris_max = 400
 [asset_budgets.ent_generator_portable_a]
 "14" = [584, 542, 500]
 "15" = [584, 542, 500]
+"16" = [584, 542, 500]
+"17" = [584, 542, 500]
 
 # Entity library (DECISIONS D-25): display name and version per entity, read into dist/entities/library.json.
 # Bump an entity's version whenever its content hash changes. Rule ENTD-08 requires version >= 1.
@@ -47,11 +51,11 @@ version = 4
 
 [library.ent_mast_comms_a]
 name = "Communications mast"
-version = 4
+version = 5
 
 [library.ent_uas_quad_a]
 name = "Quadrotor"
-version = 4
+version = 5
 
 [library.ent_tank_water_a]
 name = "Water tank"
@@ -59,7 +63,7 @@ version = 4
 
 [library.ent_generator_portable_a]
 name = "Portable generator"
-version = 14
+version = 16
 
 [library.ent_scan_avocado_a]
 name = "Avocado scan reference"

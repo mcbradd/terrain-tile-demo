@@ -12,6 +12,13 @@ const aois = ['anza_borrego_01','st_helens_01'];
 const minimumSceneAssets = [
   'ent_vehicle_wheeled_a','ent_uas_quad_a','ent_mast_comms_a','ent_generator_portable_a','ent_tank_water_a',
 ];
+const profileLod = {workstation:0,integrated_laptop:1,mobile_ar:2};
+const expectedTriangles = Object.fromEntries(await Promise.all(minimumSceneAssets.map(async id => {
+  const response = await fetch(new URL(`data/entities/${id}/entity.json`,base));
+  assert.ok(response.ok,`Missing descriptor for ${id}`);
+  const descriptor = await response.json();
+  return [id,Object.fromEntries(descriptor.lods.map(lod => [lod.n,lod.tris]))];
+})));
 
 async function waitForTerrain(page,aoi,profile) {
   await page.waitForFunction(({aoi,profile}) => {
@@ -38,8 +45,17 @@ async function readTransforms(page) {
         };
       })];
     }));
-    return {tableScale:app.tile.table.scale,entities};
+    const triangles = Object.fromEntries(meshes.map(({name,geometry}) =>
+      [name,(geometry.index?.count ?? geometry.attributes.position.count) / 3]));
+    return {tableScale:app.tile.table.scale,entities,triangles};
   });
+}
+
+function verifyLod(snapshot, profile) {
+  const lod = profileLod[profile];
+  for (const id of minimumSceneAssets) {
+    assert.equal(snapshot.triangles[id],expectedTriangles[id][lod],`${id} uses LOD ${lod} in ${profile}`);
+  }
 }
 
 function verifyTransforms(snapshot,multiplier) {
@@ -96,6 +112,7 @@ try {
         await waitForMultiplier(page,40);
         const baseline = await readTransforms(page);
         verifyTransforms(baseline,40);
+        verifyLod(baseline,profile);
         for (const multiplier of [80,20,1,40]) {
           await scale.selectOption(String(multiplier));
           await waitForMultiplier(page,multiplier);
@@ -110,6 +127,7 @@ try {
         await waitForMultiplier(page,20);
         const switched = await readTransforms(page);
         verifyTransforms(switched,20);
+        verifyLod(switched,next);
         const switchedScale = await openControls(page);
         assert.equal(await switchedScale.inputValue(),'20');
         await switchedScale.selectOption('1');
