@@ -907,6 +907,12 @@ function frame(timestampMs,xrFrame) {
     return;
   }
   if (viewer.immersive) return;
+  if (selectionOrbitTransition) {
+    const {from,to,start} = selectionOrbitTransition;
+    const progress = Math.min(1,Math.max(0,(timestampMs-start)/280));
+    viewer.controls.target.lerpVectors(from,to,1-(1-progress)**3);
+    if (progress === 1) selectionOrbitTransition = null;
+  }
   viewer.controls.update();
   if (!viewer.tile || !viewer.look) return;
   radar.tick(timestampMs, viewer.toggles.radar,
@@ -1727,6 +1733,7 @@ const checkedSelection = {surface:null,item:null,eye:new THREE.Vector3(),point:n
 let selectedEntity;
 let mapOrbitTarget;
 let mapOrbitPan;
+let selectionOrbitTransition;
 
 function projectWorkbenchSelection(item,rendered,timestamp) {
   if (rendered?.activeSurfaceId !== viewer.activeSurfaceId || item !== viewer.selectedItem ||
@@ -1776,10 +1783,14 @@ function updateWorkbenchScene({baseMap,overlays,radarSpeed = 1,selectedItem,rend
       const {min,max} = selected.meta.bbox_m;
       selected.mesh.updateWorldMatrix(true,false);
       selected.mesh.getMatrixAt(selected.index,selectionInstance);
-      controls.target.set((min[0]+max[0])/2,(min[1]+max[1])/2,(min[2]+max[2])/2)
+      const target = new THREE.Vector3((min[0]+max[0])/2,(min[1]+max[1])/2,(min[2]+max[2])/2)
         .applyMatrix4(selectionInstance).applyMatrix4(selected.mesh.matrixWorld);
+      selectionOrbitTransition = null;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) controls.target.copy(target);
+      else selectionOrbitTransition = {from:controls.target.clone(),to:target,start:performance.now()};
       controls.enablePan = false;
     } else if (mapOrbitTarget) {
+      selectionOrbitTransition = null;
       controls.target.copy(mapOrbitTarget);
       controls.enablePan = mapOrbitPan;
       mapOrbitTarget = null;

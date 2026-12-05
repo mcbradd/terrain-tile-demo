@@ -19,6 +19,7 @@ const points=await page.evaluate(()=>{
 let picked=false;
 for(const p of points){await page.mouse.click(p.x,p.y);if(await page.evaluate(()=>!!window.tilepipe.workbench.getState().selectedItem)){picked=true;break;}}
 assert.ok(picked,'click a visible object');
+await page.waitForTimeout(350);
 const selected=await page.evaluate(()=>({target:window.tilepipe.controls.target.toArray(),position:window.tilepipe.camera.position.toArray(),pan:window.tilepipe.controls.enablePan}));
 assert.notDeepEqual(selected.target,original);assert.equal(selected.pan,false);
 const canvas=page.locator('canvas').first();await canvas.focus();await page.keyboard.press('ArrowRight');await page.waitForTimeout(300);
