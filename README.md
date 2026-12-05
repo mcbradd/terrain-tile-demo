@@ -8,21 +8,23 @@ When a landscape moves from a workstation to a smaller device, what detail earns
 
 [![Terrain Workbench showing Anza-Borrego in the browser](docs/img/workbench-anza.jpg)](https://mcbradd.github.io/terrain-tile-demo/)
 
-## Take the five-minute tour
+## Start with one decision
 
-The live **Quick guide** is self-paced. You can also follow these three stops directly.
+**One minute?** [Open the workbench](https://mcbradd.github.io/terrain-tile-demo/), choose **Quick guide → Next → Compare terrain budgets**, then select **Mobile AR** and choose **Use Mobile AR**. **Five minutes?** Follow that decision from terrain to asset review to release.
+
+Use the self-paced **Quick guide** in the demo or follow these stops.
 
 ### 1. Explore and compare
 
-Start in Anza-Borrego, then switch **Place** to Mount St. Helens. Open **Features** to compare Terrain, Slope, and aerial imagery, and turn on travel routes. The elevation comes from USGS, and the photography is USDA NAIP. The queried transportation records include roads and trails. Neither area returned rail features.
+Switch **Place** between Anza-Borrego and Mount St. Helens. Open **Features** to compare Terrain, Slope, aerial imagery, and travel routes. The elevation is USGS data and the photography is USDA NAIP. The queried transportation records cover roads and trails.
 
-Keep the view still and open **Compare budgets** under **Presentation**. Select **Mobile AR**, then apply it with **Use Mobile AR**. Look along a ridge as the scene settles. Which detail would you pay to keep? I designed the three presets as content budgets for different hardware classes. The error shown is a calculated screen-space bound. No headset performance was measured.
+Open **Compare budgets** under **Presentation**. Select **Mobile AR**, then choose **Use Mobile AR**. Keep the camera still and look along a ridge as the scene settles. In the Anza-Borrego reference, terrain fit the triangle budget but its calculated error exceeded the target. I would review that view before approving a smaller-device release. No headset performance was measured.
 
 ### 2. Inspect and compare
 
 [Open Assets](https://mcbradd.github.io/terrain-tile-demo/library/) and pick any model. I organized the eight-entry library so you can review geometry, materials, and source records in one place. Compare levels of detail at the same angle, then change the lighting and look at what happens to the silhouette and surface response.
 
-Back in the scene, **Features → Asset display scale** lets you compare real-world map proportions with a magnified overview. At 1×, a five-meter object is just 0.625 mm long on the 1:8,000 table. I used a shared display multiplier so objects stay in proportion to each other as they become easier to read.
+In the scene, **Features → Asset display scale** compares real map proportions with a magnified overview. I used a shared multiplier so objects stay in proportion to each other.
 
 ### 3. Follow the change
 
@@ -30,7 +32,7 @@ Open **Evidence**, then **Asset revision history** and **Perforce workflow**. Lo
 
 ## What I would bring to an XR content team
 
-I designed the content pipeline, art direction, interaction, budgets, and acceptance criteria around decisions an art lead, an engineer, and a stakeholder can review together. The same path connects geospatial sources, terrain shaders, Blender and portable exports, a searchable asset library, and release evidence. On a team, I would use those checks to make asset intake, build review, defect triage, and release sign-off decisions easy to explain and repeat.
+I designed the pipeline, art direction, interaction, budgets, and acceptance criteria around a shared build review. I would ask art to judge readability at briefing size, engineering to check the measured cost, and production to make the release call with both results in hand. See how I would [assign ownership at each gate](docs/TEAM_PRACTICE.md).
 
 I used AI assistance for code implementation. The [source and asset credits](docs/PROVENANCE.md) document the public data, source art, and authoring tools. The [technical decisions](docs/DECISIONS.md) and [verification notes](docs/VERIFICATION.md) explain the tradeoffs and what I verified.
 
@@ -46,6 +48,4 @@ uv run --locked tilepipe all --aoi st_helens_01 --no-blender
 uv run --locked tilepipe serve
 ```
 
-Open the address printed by the last command. Remove `--no-blender` to run the source and export gates with Blender 5.2. The two elevation crops ship with the repository. See the [verification guide](docs/VERIFICATION_GUIDE.md) and [data licenses](DATA_LICENSE.md) for the details.
-
-Map imagery and travel inputs are also pinned in `data/source/`. Normal builds use those local files; `uv run --locked python tools/fetch_map_sources.py --refresh` explicitly reacquires them from the public sources. See [map provenance](docs/PROVENANCE.md) for acquisition dates, resolution, counts, and coverage limits.
+Open the printed address. Remove `--no-blender` for native source and export gates with Blender 5.2. Builds use pinned local inputs. See the [verification guide](docs/VERIFICATION_GUIDE.md) and [data licenses](DATA_LICENSE.md).
