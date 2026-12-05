@@ -2,7 +2,16 @@
 
 This fixture runs the Windows x64 P4 client and server versions pinned in `pins.json`. The harness checks both binaries against the vendor digests before starting them. The two synthetic clients fit the vendor's free self-hosted tier. [Perforce download checksums](https://ftp.perforce.com/perforce/r25.2/bin.ntx64/SHA256SUMS) · [Perforce plans](https://www.perforce.com/products/p4/pricing)
 
-From the repository root, download the two standalone binaries from the URLs in `pins.json` into `build/p4/binaries`. Use the repository's pinned Python and Node dependencies and the configured headless Blender. The Windows trigger table uses interpreter, repository, and temporary paths without spaces or shell metacharacters.
+To replay the published revision exercise, open a detached worktree at the source revision used for the recorded asset and policy. Choose a parent directory without spaces or shell metacharacters. The Windows trigger table applies that same requirement to the interpreter and temporary paths.
+
+```powershell
+git worktree add --detach ../terrain-workflow-replay a2c37d80af7c96044b420800970f8c04b508f220
+Set-Location ../terrain-workflow-replay
+uv sync --locked --no-build
+npm ci
+```
+
+In the replay worktree, download the standalone client and server from the URLs in `tools/p4_demo/pins.json` into `build/p4/binaries`. Use the configured headless Blender.
 
 ```powershell
 uv run --locked pytest -q tests/test_p4_trigger.py tests/test_asset_stage.py tests/test_asset_lifecycle.py

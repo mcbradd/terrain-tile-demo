@@ -42,6 +42,7 @@ def test_report_links_health_page_without_new_heading():
 
 def test_team_practice_page():
     s = (ROOT / "docs/TEAM_PRACTICE.md").read_text(encoding="utf-8")
-    assert len(s.split()) <= 600 and "Agent-drafted" in s and chr(0x2014) not in s
+    assert len(s.split()) <= 600 and chr(0x2014) not in s
+    assert "## Gate owners" in s and "## Definition of done" in s
     assert not re.search("and" + "uril|lat" + "tice|eagle" + "eye|sand" + " table", s, re.I)
     assert "D-24" in (ROOT / "docs/DECISIONS.md").read_text(encoding="utf-8")

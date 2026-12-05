@@ -44,6 +44,11 @@ In **Assets**, choose a model and inspect its geometry and available material ch
 
 ```powershell
 uv run --locked pytest -q tests/test_offline_asset_export.py tests/test_asset_stage.py tests/test_asset_lifecycle.py
+```
+
+For the recorded revision exercise, follow the [fixture checkout and setup](../tools/p4_demo/README.md) first. Then run the lifecycle replay from the detached worktree so the source model and gate policy match the recorded fixture.
+
+```powershell
 uv run --locked python tools/asset_demo/run.py --out build/evidence/asset-replay
 ```
 

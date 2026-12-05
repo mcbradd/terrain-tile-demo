@@ -27,17 +27,10 @@ export function createSceneItemSpherePicker() {
       const pixelRadius = 24*Math.max(0,depth)/(rect.height*viewer.camera.projectionMatrix.elements[5]);
       return Math.max(boundsRadius*1.15,pixelRadius)*1.08;
     }
-    let generatorRadius = 0;
-    for (const item of instances) {
-      if ((item.entry?.entity ?? item.mesh.name) === 'ent_generator_portable_a' &&
-          item.mesh.visible && item.index < item.mesh.count) {
-        generatorRadius = Math.max(generatorRadius,sphereRadius(item));
-      }
-    }
     let nearest = terrainDistance, selected = null;
     for (const item of instances) {
       if (!item.mesh.visible || item.index >= item.mesh.count) continue;
-      const radius = Math.max(sphereRadius(item),generatorRadius);
+      const radius = sphereRadius(item);
       if (eyeCenter.z >= 0) continue;
       proxy.matrixWorld.compose(center,proxy.quaternion,scale.setScalar(radius));
       const hit = ray.intersectObject(proxy,false)[0];
