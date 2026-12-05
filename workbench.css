@@ -23,7 +23,7 @@
   --wb-control-height: 36px;
   --wb-body-size: 14px;
   --wb-meta-size: 12px;
-  --wb-transition: 150ms;
+  --wb-transition: 300ms;
 }
 
 :root[data-theme='light'] {
@@ -243,13 +243,13 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 
 .wb-detail { min-inline-size: 0; min-block-size: 0; background: var(--wb-surface); border-inline-start: 1px solid var(--wb-separator); overflow: auto;
   --wb-panel-exit: translateX(calc(100% + 16px));
-  transform:translate(0); transition:transform 280ms cubic-bezier(.16, 1, .3, 1), display 280ms allow-discrete; }
+  transform:translate(0); transition:transform 560ms cubic-bezier(.16, 1, .3, 1), display 560ms allow-discrete; }
 .wb-shell[data-detail='dock'] { --wb-dock-width: 320px; }
 .wb-shell[data-detail='dock'] .wb-detail { position:absolute; inset-block:0; inset-inline-end:0; inline-size:var(--wb-dock-width); z-index:2; }
 .wb-shell[data-detail='dock'][data-detail-visible='true'] .wb-scene-controls { padding-inline-end:calc(var(--wb-dock-width) + 16px); }
 .wb-shell[data-detail='focused'] .wb-detail { position:absolute; inset:0; z-index:2; }
 .wb-shell:is([data-detail='sheet'],[data-detail='focused']) .wb-detail { --wb-panel-exit:translateY(calc(100% + 16px)); }
-.wb-detail[hidden] { transform:var(--wb-panel-exit); transition-duration:200ms; }
+.wb-detail[hidden] { transform:var(--wb-panel-exit); transition-duration:400ms; }
 @starting-style { .wb-detail:not([hidden]) { transform:var(--wb-panel-exit); } }
 @media (prefers-reduced-motion: reduce) {
   .wb-shell .wb-workspace, .wb-shell .wb-detail { transition:none; }
@@ -262,7 +262,7 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-feature .wb-check-row { border-block-start: 0; min-block-size: max(44px, var(--wb-control-height)); }
 .wb-feature > .wb-muted:not([hidden]) { padding-block-end: 8px; }
 .wb-feature-rollout { display: grid; grid-template-rows: 0fr; visibility: hidden;
-  transition: grid-template-rows 220ms cubic-bezier(.16, 1, .3, 1), visibility 0s 220ms; }
+  transition: grid-template-rows 440ms cubic-bezier(.16, 1, .3, 1), visibility 0s 440ms; }
 .wb-feature-rollout[data-expanded='true'] { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
 .wb-feature-clip { min-block-size: 0; overflow: hidden; }
 .wb-feature-controls { padding: 4px 4px 16px 24px; min-inline-size: 0; }
@@ -480,18 +480,20 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-introducing .wb-intro-control:not(.wb-arrived) {display:none !important}
 .wb-introducing .wb-detail[hidden] {display:block !important;visibility:visible;transform:none}
 .wb-introducing:is([data-detail='sheet'],[data-detail='focused']) .wb-detail {position:absolute;inset:auto 0 0;max-height:32%;overflow:auto}
-.wb-introducing .wb-arrived {animation:wb-control-arrive 800ms ease-out both}
+.wb-introducing .wb-arrived {animation:wb-control-arrive 1600ms ease-out both}
 @keyframes wb-control-arrive {
   0% {opacity:0}
   30% {opacity:1}
-  55% {background-color:#176478;box-shadow:inset 0 0 0 2px #9df4ff}
+  38%,65% {background-color:#673019; color:#fff7ea;
+    box-shadow:inset 0 0 0 3px #ffad68,0 0 8px #ff944f,0 0 20px #ff773bb3}
+  88% {box-shadow:inset 0 0 0 1px #ffb48044}
   100% {opacity:1}
 }
 .wb-startup:not([hidden]) {position:fixed;inset:0;margin:0;max-width:none;background:#000;padding:0;color:white}.wb-startup h1,.wb-startup aside {padding:16px;background:#19232b;font-size:16px}.wb-startup aside {position:absolute;right:0;top:50px;bottom:0;width:min(320px,32vw)}
 
 .wb-travel-label {
   transform-origin:50% 100%;
-  transition:opacity 180ms ease, transform 180ms ease;
+  transition:opacity 360ms ease, transform 360ms ease;
 }
 .wb-travel-label.wb-travel-leaving {
   opacity:0;
@@ -501,7 +503,7 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
   .wb-travel-label {opacity:0; transform:translate(-50%,-100%) translateY(-5px) scale(.92)}
 }
 @media (prefers-reduced-motion: reduce) {
-  .wb-travel-label {transition:opacity 100ms}
+  .wb-travel-label {transition:opacity 200ms}
   .wb-travel-label.wb-travel-leaving {transform:translate(-50%,-100%) translateY(-5px)}
 }
 
