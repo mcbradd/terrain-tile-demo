@@ -529,7 +529,22 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   for (const node of introControls.values()) node.classList.add('wb-intro-control');
   let introLocation, lastStep = -1, lastActivation = -1, lastCycle = -1;
   if (terrainScale && state.taskRoute === 'scene' && !motion.matches) root.classList.add('wb-introducing');
+  let displayedRise = 1;
+  function displayTerrainScale(target) {
+    const select = terrainScaleControl.select;
+    const zero = select.options[0];
+    if (!zero || zero.value !== '0') return;
+    // The flat option carries the animated readout without adding selectable
+    // intermediate presets. Restore its label as soon as the rise finishes.
+    const counting = displayedRise < 1 && target != null;
+    const text = counting ? Number((target * displayedRise).toFixed(2)) + '×' : '0×';
+    if (zero.textContent !== text) zero.textContent = text;
+    select.value = counting ? '0' : (target ?? '');
+  }
   function presentIntro(frame, introSteps) {
+    const previousRise = displayedRise;
+    displayedRise = frame.rotating ? frame.rise : 1;
+    if (terrainScaleControl && previousRise !== displayedRise) displayTerrainScale(terrainScale.read()?.value);
     if (frame.location !== introLocation) {
       introLocation = frame.location;
       lastStep = lastActivation = -1;
@@ -565,8 +580,6 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       notifyRenderer();
       render();
     }
-    if (presenting && terrainScaleControl && frame.step >= 1)
-      terrainScaleControl.select.value = frame.rise < 1 ? '0' : String(terrainScale.read()?.value);
     if (!presenting) {
       const cycle = frame.cycle;
       if (cycle !== lastCycle) {
@@ -686,6 +699,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
         select.replaceChildren(...values.map(value => element('option', {value}, `${value}×`)));
       }
       select.value = current?.value ?? '';
+      displayTerrainScale(current?.value);
       select.disabled = !current || state.contextRequest.status !== 'ready';
     }
     if (!layout) return;
