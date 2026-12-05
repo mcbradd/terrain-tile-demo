@@ -3111,7 +3111,7 @@
       "terrain_tex_samples": 2,
       "terrain_tris": 110906,
       "texture_bytes": 7689556,
-      "web_payload_bytes": 10524744
+      "web_payload_bytes": 10514420
     },
     "workstation": {
       "batches": [

@@ -2,19 +2,19 @@
   "base_color_srgb": "#DEDED6",
   "bbox_m": {
     "max": [
-      0.795349,
+      0.751912,
       1.9,
-      0.994186
+      1.199661
     ],
     "min": [
-      -0.795349,
+      -0.751912,
       0.0,
-      -0.994186
+      -1.199661
     ]
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "07112103cbac96b539bec7507fda35326e344d32e4c6338233b1f89c036cb4b5"
+    "sha256": "f8290c068aa4fa47dafca161e2afe26203df6fc0c011bef7f80e9ae34b9d0410"
   },
   "class": "generator",
   "display": {
@@ -114,48 +114,48 @@
       }
     },
     {
-      "bytes": 285864,
-      "file": "ent_generator_portable_a_LOD2.glb",
-      "materials": 1,
-      "n": 2,
-      "primitives": 1,
-      "sha256": "7b4ab482eafa52feb9b65164acf1955886f31451f5a19bbaf0907878bc5aff0b",
-      "texture_bytes": 1048572,
+      "vertices": 574,
       "tris": 412,
-      "vertices": 795,
+      "bytes": 275600,
+      "sha256": "46c2b450d6696c0689c194a6f34954921185690693f76e0ae6040cd416d83e88",
+      "materials": 1,
+      "primitives": 1,
+      "texture_bytes": 1048572,
       "material": {
+        "model": "gltf_metallic_roughness",
         "atlas": {
+          "width": 256,
           "height": 256,
-          "uv_set": 0,
-          "width": 256
+          "uv_set": 0
         },
         "maps": {
           "base_color": {
-            "channels": "rgba",
+            "sha256": "aedb8f4d6ff762880b9608952ee9bebb3ec12939441373a0fe9257f71b02a8e3",
+            "mime": "image/png",
             "color_space": "srgb",
-            "mime": "image/png",
-            "sha256": "aedb8f4d6ff762880b9608952ee9bebb3ec12939441373a0fe9257f71b02a8e3"
-          },
-          "metallic_roughness": {
-            "channels": "g_roughness_b_metallic",
-            "color_space": "linear",
-            "mime": "image/png",
-            "sha256": "7f8056cb7ba80bfdb74bcb1425cbfae4f8346a31645a113851f2e5b97a7a1ea7"
+            "channels": "rgba"
           },
           "normal": {
-            "channels": "rgb_tangent_xyz",
-            "color_space": "linear",
+            "sha256": "acde56fef66949c3ffb250dcb2a3ab6fba8571d1004f1a97d562ec97f73be03b",
             "mime": "image/png",
-            "sha256": "acde56fef66949c3ffb250dcb2a3ab6fba8571d1004f1a97d562ec97f73be03b"
+            "color_space": "linear",
+            "channels": "rgb_tangent_xyz"
+          },
+          "metallic_roughness": {
+            "sha256": "7f8056cb7ba80bfdb74bcb1425cbfae4f8346a31645a113851f2e5b97a7a1ea7",
+            "mime": "image/png",
+            "color_space": "linear",
+            "channels": "g_roughness_b_metallic"
           }
-        },
-        "model": "gltf_metallic_roughness",
-        "sampler": {
-          "mag": 9729,
-          "min": 9987,
-          "wrap_s": 10497,
-          "wrap_t": 10497
         }
+      },
+      "n": 2,
+      "file": "ent_generator_portable_a_LOD2.glb",
+      "fit_to_bounds": true,
+      "source_sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f",
+      "placement": {
+        "yaw_degrees": 90,
+        "uniform_scale_by_height": true
       }
     }
   ],
@@ -197,9 +197,9 @@
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 19,
+  "revision": 20,
   "schema": 2,
-  "source_blend_sha256": "9ff920f51b885cc6fd2cafa272b877e8631df16b17767037e2c63835360d4ea2",
+  "source_blend_sha256": "63e384906cabf5547fc61c673f13134de24a38766d455e1ceb783658d5c0aedf",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene",

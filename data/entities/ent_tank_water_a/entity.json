@@ -2,19 +2,19 @@
   "base_color_srgb": "#DEDED6",
   "bbox_m": {
     "max": [
-      1.3,
+      1.021471,
       3.1,
-      1.3
+      1.216829
     ],
     "min": [
-      -1.3,
+      -1.021471,
       0.0,
-      -1.3
+      -1.216829
     ]
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "cd7083f4a45046b1d82fc9c1f70c80654cf537a94345858cd69187e179da97dd"
+    "sha256": "d36b40547c17b717fef5f2254ea52a9f065e0754d162b59070dc5a7001f714eb"
   },
   "class": "tank",
   "display": {
@@ -62,6 +62,10 @@
             "channels": "g_roughness_b_metallic"
           }
         }
+      },
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
       }
     },
     {
@@ -103,15 +107,19 @@
       "n": 1,
       "file": "ent_tank_water_a_LOD1.glb",
       "fit_to_bounds": true,
-      "source_sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb"
+      "source_sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb",
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
     },
     {
-      "bytes": 182572,
+      "bytes": 182568,
       "file": "ent_tank_water_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "90d2ed2911a66a70e20fb7cd1f5fc0853adcaf04349a7210e0ecdb068ae9b967",
+      "sha256": "1317a47191cde041f4002ef67692b3a27901c0faa5441389ca7ef94c8d73c7fd",
       "texture_bytes": 1048572,
       "tris": 494,
       "vertices": 507,
@@ -191,7 +199,7 @@
   },
   "revision": 6,
   "schema": 2,
-  "source_blend_sha256": "fc40e356c89bce7529a678387f05fa69b939465f32b076142e9e32abd51dabdb",
+  "source_blend_sha256": "e20f956d4bbae26e285d6853e072e82cda92861cc87d80275ed405d4b5ca036b",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene",

@@ -2,19 +2,19 @@
   "base_color_srgb": "#E7E7E7",
   "bbox_m": {
     "max": [
-      0.85,
+      0.583592,
       0.325,
-      0.85
+      0.626436
     ],
     "min": [
-      -0.85,
+      -0.583592,
       0.0,
-      -0.85
+      -0.626436
     ]
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "be8e8d2f934acfb4590b665a0a0d16378e0505d789bd9015dad42ddd57c235c6"
+    "sha256": "9abb4960811c9d680fe65ffcd688268a480aa89f9c2127f10c670f7b72b35985"
   },
   "class": "uas",
   "display": {
@@ -62,6 +62,10 @@
             "channels": "g_roughness_b_metallic"
           }
         }
+      },
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
       }
     },
     {
@@ -103,7 +107,11 @@
       "n": 1,
       "file": "ent_uas_quad_a_LOD1.glb",
       "fit_to_bounds": true,
-      "source_sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0"
+      "source_sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0",
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
     },
     {
       "bytes": 291128,
@@ -111,7 +119,7 @@
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "a9766eb6aa55215f97205c5bc70810a4526d21e3a61c1cc4b1d516839122348d",
+      "sha256": "785c0483305cdf2f37dabe3eca354db3c0d14b69cb8defbc5f471f5af65dd105",
       "texture_bytes": 1048572,
       "tris": 500,
       "vertices": 523,
@@ -191,7 +199,7 @@
   },
   "revision": 7,
   "schema": 2,
-  "source_blend_sha256": "100ab38e52e30a8100ea80a646a770be1d3a3e7df49af4c22564f59f53049a4a",
+  "source_blend_sha256": "dc882dc1871044016ad030f2668a5d77e3f62cc33388639947e60bb5882f7bc8",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene",

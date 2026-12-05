@@ -2,19 +2,19 @@
   "base_color_srgb": "#DEDED6",
   "bbox_m": {
     "max": [
-      1.5,
+      0.988202,
       2.3,
-      1.5
+      1.000562
     ],
     "min": [
-      -1.5,
+      -0.988202,
       0.0,
-      -1.5
+      -1.000562
     ]
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "efa943f5ced215ad16d1755361413b1eaebfb1b083f3028dd26b0bf0de6b0b13"
+    "sha256": "444fd9927c3f2590651160c23f867909ec6c0134c5bbac02eb250b8c3b089699"
   },
   "class": "canopy",
   "display": {
@@ -62,6 +62,10 @@
             "channels": "g_roughness_b_metallic"
           }
         }
+      },
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
       }
     },
     {
@@ -103,15 +107,19 @@
       "n": 1,
       "file": "ent_canopy_shade_a_LOD1.glb",
       "fit_to_bounds": true,
-      "source_sha256": "24e2c874f69ed8274beed2737a198fa2acf38a53971fe1a6a06e02453fcd63af"
+      "source_sha256": "24e2c874f69ed8274beed2737a198fa2acf38a53971fe1a6a06e02453fcd63af",
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
     },
     {
-      "bytes": 292068,
+      "bytes": 292128,
       "file": "ent_canopy_shade_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "b13d91660033ddc13b5a5287f1ccfde59c5243853626234bf616c20dad656d39",
+      "sha256": "26eca113b3626db97610dbbd83af085a3374245202fb068b0d7fff52559e5a5c",
       "texture_bytes": 1048572,
       "tris": 399,
       "vertices": 753,
@@ -191,7 +199,7 @@
   },
   "revision": 5,
   "schema": 2,
-  "source_blend_sha256": "92d99d02738ceb46d16a73e5abe7a371ed797e6ef4ecf6ce93b6e344658260fe",
+  "source_blend_sha256": "0a0d08a8ff6af3d17a23e1a783f4686ebcc8494759caaa8a74d2f56f450462c1",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene",

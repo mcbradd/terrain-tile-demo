@@ -2,19 +2,19 @@
   "base_color_srgb": "#E7E7E7",
   "bbox_m": {
     "max": [
-      1.0,
+      0.812847,
       2.0,
-      2.5
+      1.623315
     ],
     "min": [
-      -1.0,
+      -0.812847,
       0.0,
-      -2.5
+      -1.623315
     ]
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "752753aed960e1b848d84e68c2f4331fd87a462b4718544dabbe242441cc9dfb"
+    "sha256": "5455d5ec0e33708c49cdf1da91542fcf1393eb494925837806ca11e290a5b89d"
   },
   "class": "vehicle",
   "display": {
@@ -62,6 +62,10 @@
             "channels": "g_roughness_b_metallic"
           }
         }
+      },
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
       }
     },
     {
@@ -103,18 +107,22 @@
       "n": 1,
       "file": "ent_vehicle_wheeled_a_LOD1.glb",
       "fit_to_bounds": true,
-      "source_sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066"
+      "source_sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066",
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
     },
     {
-      "bytes": 259484,
+      "bytes": 259376,
       "file": "ent_vehicle_wheeled_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "8c4117db5ce05f3ef625c53c6eb0ef82dba37ffb97ee7448890f79b2bdc182cb",
+      "sha256": "dc6fafa6fc7c394822d1685b8fedfbb50a0c2528b79290d2794be35caa7ab2d7",
       "texture_bytes": 1048572,
       "tris": 488,
-      "vertices": 704,
+      "vertices": 701,
       "material": {
         "atlas": {
           "height": 256,
@@ -191,7 +199,7 @@
   },
   "revision": 6,
   "schema": 2,
-  "source_blend_sha256": "082e5b8123963d564d384459563d0ec3a73908920b32b1af0a3d134549073fce",
+  "source_blend_sha256": "859194d1a9310a0244439c1bcf246c4893f2c677fa57ed89f9bb0d7282eee6d5",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene",

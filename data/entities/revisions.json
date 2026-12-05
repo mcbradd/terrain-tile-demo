@@ -3,14 +3,14 @@
     {
       "bbox_m": {
         "max": [
-          1.5,
+          0.988202,
           2.3,
-          1.5
+          1.000562
         ],
         "min": [
-          -1.5,
+          -0.988202,
           0,
-          -1.5
+          -1.000562
         ]
       },
       "class": "canopy",
@@ -23,9 +23,9 @@
       "descriptor": {
         "file": "ent_canopy_shade_a/entity.json",
         "schema": 2,
-        "sha256": "89881c0b0a7dea256868aca87c684d8128d95e7f801e51cf0f8ad26d30d22f7d"
+        "sha256": "3bd566501badb829dc2f408e3dd13595dbf3e5e8ffa5fa2a596efb54322a011a"
       },
-      "digest": "4661239450a4e8780246ab1ca723b60040118f28b03a674f32e7076a55432e30",
+      "digest": "27f2028e523f09ff051448599d15bcbabc95aa26e619c4f00d1bcf614f9398e4",
       "direct_uses": [],
       "id": "ent_canopy_shade_a",
       "lods": [
@@ -55,9 +55,9 @@
           "error_px_max": 2.0,
           "file": "ent_canopy_shade_a/ent_canopy_shade_a_LOD2.glb",
           "n": 2,
-          "sha256": "b13d91660033ddc13b5a5287f1ccfde59c5243853626234bf616c20dad656d39",
+          "sha256": "26eca113b3626db97610dbbd83af085a3374245202fb068b0d7fff52559e5a5c",
           "tris": 399,
-          "tris_max": 400
+          "tris_max": 399
         }
       ],
       "provenance": {
@@ -93,14 +93,14 @@
     {
       "bbox_m": {
         "max": [
-          1.499954,
+          2.043594,
           1.2,
-          0.05
+          0.136772
         ],
         "min": [
-          -1.5,
+          -2.043594,
           0,
-          -0.05
+          -0.136772
         ]
       },
       "class": "fence",
@@ -113,9 +113,9 @@
       "descriptor": {
         "file": "ent_fence_segment_a/entity.json",
         "schema": 2,
-        "sha256": "f459626312bcd69bda64edd8a0a36aac18276817a33a9059f8fdad5ddb1562cc"
+        "sha256": "9606dd348c64e6e509ea461d65bb2ff528c230631c8d817831d2c41cea62da51"
       },
-      "digest": "3f61b47101d0c80c3621abf9b2865c489ed248f97fcb9c2eb1c0d1eade8387bd",
+      "digest": "2bb83828c63da8a955b614518e0865deb3b5416d8ef2e618824c34f159acfef0",
       "direct_uses": [],
       "id": "ent_fence_segment_a",
       "lods": [
@@ -145,9 +145,9 @@
           "error_px_max": 2.0,
           "file": "ent_fence_segment_a/ent_fence_segment_a_LOD2.glb",
           "n": 2,
-          "sha256": "04f5d3c719e6b1fd38d1c6484cfbf942d93a176051b23d0b6a9a6c730a9ef854",
+          "sha256": "f0f0f615228ea3165ee249e81659d96d9be3b37d6b9f7905eff5758b931e6ed8",
           "tris": 399,
-          "tris_max": 400
+          "tris_max": 399
         }
       ],
       "provenance": {
@@ -183,14 +183,14 @@
     {
       "bbox_m": {
         "max": [
-          0.795349,
+          0.751912,
           1.9,
-          0.994186
+          1.199661
         ],
         "min": [
-          -0.795349,
+          -0.751912,
           0,
-          -0.994186
+          -1.199661
         ]
       },
       "class": "generator",
@@ -199,28 +199,13 @@
         "scene": true
       },
       "current": true,
-      "demonstration": {
-        "dependencies": [],
-        "direct_uses": [
-          {
-            "id": "ent_mast_comms_a",
-            "type": "asset"
-          }
-        ],
-        "transitive_uses": [
-          {
-            "id": "ent_uas_quad_a",
-            "type": "asset"
-          }
-        ]
-      },
       "dependencies": [],
       "descriptor": {
         "file": "ent_generator_portable_a/entity.json",
         "schema": 2,
-        "sha256": "14969e9e83041f6c72e45f6f43c7778455e4ff2692e3387bd9701f0d98610ee8"
+        "sha256": "0547d61a2a14c237bd23e048385321fc18ce7387f83c46d1e09b6e5098132212"
       },
-      "digest": "e793dbe89c0a45808cbaf237bb84b03dc4efd772231de316a83735370625c83a",
+      "digest": "2a762c9a789949b3aa630db39c29dcbeed88e223ec2f44b66847f69697be946f",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -236,7 +221,7 @@
       "downloads": {
         "source": "data/asset-evidence/sources/ent_generator_portable_a.blend",
         "source_kind": "exact",
-        "source_sha256": "9ff920f51b885cc6fd2cafa272b877e8631df16b17767037e2c63835360d4ea2"
+        "source_sha256": "63e384906cabf5547fc61c673f13134de24a38766d455e1ceb783658d5c0aedf"
       },
       "id": "ent_generator_portable_a",
       "lods": [
@@ -266,9 +251,9 @@
           "error_px_max": 2.0,
           "file": "ent_generator_portable_a/ent_generator_portable_a_LOD2.glb",
           "n": 2,
-          "sha256": "7b4ab482eafa52feb9b65164acf1955886f31451f5a19bbaf0907878bc5aff0b",
+          "sha256": "46c2b450d6696c0689c194a6f34954921185690693f76e0ae6040cd416d83e88",
           "tris": 412,
-          "tris_max": 500
+          "tris_max": 412
         }
       ],
       "provenance": {
@@ -276,7 +261,7 @@
         "kind": "authored",
         "license": "LicenseRef-Tripo-Studio-Output-Terms"
       },
-      "revision": 19,
+      "revision": 20,
       "source_refs": [
         {
           "file": "ent_generator_portable_a/ent_generator_portable_a_LOD0.glb",
@@ -304,14 +289,14 @@
     {
       "bbox_m": {
         "max": [
-          0.375,
+          0.667562,
           3,
-          0.375
+          0.559111
         ],
         "min": [
-          -0.375,
+          -0.667562,
           0,
-          -0.375
+          -0.559111
         ]
       },
       "class": "mast",
@@ -320,29 +305,13 @@
         "scene": true
       },
       "current": true,
-      "demonstration": {
-        "dependencies": [
-          {
-            "digest": "03e47959c20d43a101d22c30a455902418f5195bea867588f61947caa03aac5f",
-            "id": "ent_generator_portable_a",
-            "revision": 16
-          }
-        ],
-        "direct_uses": [
-          {
-            "id": "ent_uas_quad_a",
-            "type": "asset"
-          }
-        ],
-        "transitive_uses": []
-      },
       "dependencies": [],
       "descriptor": {
         "file": "ent_mast_comms_a/entity.json",
         "schema": 2,
-        "sha256": "45ca693c5cb1373f317c97d66b00ca9d634a7064a5b9b80c864e673907056f2f"
+        "sha256": "1286323b8b380171b103f788d8a34bcc902be4dcf81a19f98eb03d9b33c38d48"
       },
-      "digest": "307c26f1e2581635da038cd9572211d9b46bd168a11ca2c7315ae49cfdcb63f7",
+      "digest": "e46553a601fd834ce1f5e978f3166ab3c9861b0f12d96c110b764d6a5fba235a",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -383,9 +352,9 @@
           "error_px_max": 2.0,
           "file": "ent_mast_comms_a/ent_mast_comms_a_LOD2.glb",
           "n": 2,
-          "sha256": "49b938789f5592b2f256b9757f51479ae6d96fda7b3cd080b1b54d021ebcb4ab",
+          "sha256": "957e61059cb5e36093af2a1e0866385ddb732e00e6fe5f765e3d57f6316290c3",
           "tris": 496,
-          "tris_max": 500
+          "tris_max": 496
         }
       ],
       "provenance": {
@@ -421,14 +390,14 @@
     {
       "bbox_m": {
         "max": [
-          0.043206,
-          0.087181,
-          0.059062
+          0.059062,
+          0.091002,
+          0.045674
         ],
         "min": [
-          -0.043206,
+          -0.059062,
           0,
-          -0.059062
+          -0.045674
         ]
       },
       "class": "scan",
@@ -441,14 +410,14 @@
       "descriptor": {
         "file": "ent_scan_avocado_a/entity.json",
         "schema": 2,
-        "sha256": "c429434a8600dfa93f431dc5782c464d460e4d04c7471ce18fce5bed3ee3e445"
+        "sha256": "eac9c8c9aaab05545256ba9bf55fabe8441c056a11b91915974744aaac915ad4"
       },
-      "digest": "23b451f99ef0a20666d9bee0a40c0eeec41cd107d716443e0d0bf7d22195fecd",
+      "digest": "693cff37ae6669dfa2dcf046a96e1d5d32e1eff4ade9094dd4c21ec74cc3e0ac",
       "direct_uses": [],
       "downloads": {
         "source": "data/asset-evidence/sources/ent_scan_avocado_a.blend",
         "source_kind": "exact",
-        "source_sha256": "a5afb2ff0e9ce4c61cf8e3739167b96389270451dddb4583032c0cb839484989"
+        "source_sha256": "a37378856b9e7ed7f29f9cb15663434fd77690e30a06cd2eef3c0db8e3e281da"
       },
       "id": "ent_scan_avocado_a",
       "lods": [
@@ -458,27 +427,27 @@
           "error_px_max": 1,
           "file": "ent_scan_avocado_a/ent_scan_avocado_a_LOD0.glb",
           "n": 0,
-          "sha256": "cba4e60589989add041add343655e36baf1446384e1938db5e8f13f2bfe8cfbe",
+          "sha256": "3ca95c285aa3df5f0db7174bffff11c494b918fb30cc8972af70397261665119",
           "tris": 3098,
           "tris_max": 3098
         },
         {
-          "error_m": 0.000373,
-          "error_px": 0.181134,
+          "error_m": 0.000378,
+          "error_px": 0.183194,
           "error_px_max": 2,
           "file": "ent_scan_avocado_a/ent_scan_avocado_a_LOD1.glb",
           "n": 1,
-          "sha256": "44c68cc93afea61407b3f31b11bd93ffdd97e33ea710b4afba938651075d8b9c",
+          "sha256": "5d04bb26ac0d1d5b72207cd149f9f2fd5fd774d65313df51ee6ae482355cc83f",
           "tris": 1748,
           "tris_max": 1748
         },
         {
-          "error_m": 0.006048,
-          "error_px": 1.466669,
+          "error_m": 0.006526,
+          "error_px": 1.582732,
           "error_px_max": 2,
           "file": "ent_scan_avocado_a/ent_scan_avocado_a_LOD2.glb",
           "n": 2,
-          "sha256": "33675581af34b6412aecb4c3d78f2ce054b241897692d89d9bb7b55b5fdf9ddf",
+          "sha256": "2106efb9448c15372170cd08c470a9f36d17ca81142447bd4ab84e612c27dc54",
           "tris": 399,
           "tris_max": 399
         }
@@ -494,7 +463,7 @@
           "bytes": 22616678,
           "license_url": "https://docs.ambientcg.com/license/",
           "scale": {
-            "audit": "Blender fitted the generated geometry to the measured 0.118123 m length of the source photogrammetry scan.",
+            "audit": "The original generated proportions are preserved with one uniform scale, calibrated to a 0.118124 m largest dimension. Earlier independent-axis fitting has been undone in all three authored LODs.",
             "basis": "documented_calibration",
             "max_largest_m": 0.119,
             "min_largest_m": 0.117
@@ -504,11 +473,11 @@
           "technique": "3d_photogrammetry"
         }
       },
-      "revision": 5,
+      "revision": 6,
       "source_refs": [
         {
           "file": "ent_scan_avocado_a.blend",
-          "sha256": "a5afb2ff0e9ce4c61cf8e3739167b96389270451dddb4583032c0cb839484989"
+          "sha256": "a37378856b9e7ed7f29f9cb15663434fd77690e30a06cd2eef3c0db8e3e281da"
         }
       ],
       "status": "Published",
@@ -518,7 +487,7 @@
       ],
       "thumbnail": {
         "file": "ent_scan_avocado_a/ent_scan_avocado_a_thumb.png",
-        "sha256": "4dea582f3c23f60950879b75e17fe24fd7d522b68d476750b1f5b7c345589d9f"
+        "sha256": "461817586ea7e08540a33977aa0438ae39f32929ab12d295b7d936357ee69e01"
       },
       "title": "Avocado scan reference",
       "transitive_uses": [],
@@ -532,14 +501,14 @@
     {
       "bbox_m": {
         "max": [
-          1.3,
+          1.021471,
           3.1,
-          1.3
+          1.216829
         ],
         "min": [
-          -1.3,
+          -1.021471,
           0,
-          -1.3
+          -1.216829
         ]
       },
       "class": "tank",
@@ -552,9 +521,9 @@
       "descriptor": {
         "file": "ent_tank_water_a/entity.json",
         "schema": 2,
-        "sha256": "2f8cb69a833f9ab78a88ff512a51970929e7591fb74d1ab6e122c94d518b03d8"
+        "sha256": "bb7d1e9f581a656aac4d9b0c2c081a44e600119fda697be8f74e888c7568b69b"
       },
-      "digest": "86272705876b8608f6c23e7345eda5dabe4a9265a223b2ef54beb57b0179c6dd",
+      "digest": "da5aee500892ea0bf81cdd626fbd31babbe2e6110ca78e620a4454aa5f649cb7",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -595,9 +564,9 @@
           "error_px_max": 2.0,
           "file": "ent_tank_water_a/ent_tank_water_a_LOD2.glb",
           "n": 2,
-          "sha256": "90d2ed2911a66a70e20fb7cd1f5fc0853adcaf04349a7210e0ecdb068ae9b967",
+          "sha256": "1317a47191cde041f4002ef67692b3a27901c0faa5441389ca7ef94c8d73c7fd",
           "tris": 494,
-          "tris_max": 500
+          "tris_max": 494
         }
       ],
       "provenance": {
@@ -633,14 +602,14 @@
     {
       "bbox_m": {
         "max": [
-          0.85,
+          0.583592,
           0.325,
-          0.85
+          0.626436
         ],
         "min": [
-          -0.85,
+          -0.583592,
           0,
-          -0.85
+          -0.626436
         ]
       },
       "class": "uas",
@@ -649,24 +618,13 @@
         "scene": true
       },
       "current": true,
-      "demonstration": {
-        "dependencies": [
-          {
-            "digest": "3db65d1c5a6fdbe7df7b0701f87bc717612ed101fc4e532f841bd895f3267590",
-            "id": "ent_mast_comms_a",
-            "revision": 5
-          }
-        ],
-        "direct_uses": [],
-        "transitive_uses": []
-      },
       "dependencies": [],
       "descriptor": {
         "file": "ent_uas_quad_a/entity.json",
         "schema": 2,
-        "sha256": "40e009c59dbed8e7e819b9807e89e9a5dd84d20edf1437aadcd54f94bb2a73af"
+        "sha256": "4c43f9a2f1f56958937f914da6824d8e88b34d0c9caa806aa00373383de6c83f"
       },
-      "digest": "20375bfb6316e399497eddc2b05b52d699632ae89245caa1ceb8d756a7317ec3",
+      "digest": "b29b9af0007b9abd519834e398f9c96c4fa332c8d812d10232151ceb73ccfe2f",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -707,7 +665,7 @@
           "error_px_max": 2.0,
           "file": "ent_uas_quad_a/ent_uas_quad_a_LOD2.glb",
           "n": 2,
-          "sha256": "a9766eb6aa55215f97205c5bc70810a4526d21e3a61c1cc4b1d516839122348d",
+          "sha256": "785c0483305cdf2f37dabe3eca354db3c0d14b69cb8defbc5f471f5af65dd105",
           "tris": 500,
           "tris_max": 500
         }
@@ -745,14 +703,14 @@
     {
       "bbox_m": {
         "max": [
-          1,
+          0.812847,
           2,
-          2.5
+          1.623315
         ],
         "min": [
-          -1,
+          -0.812847,
           0,
-          -2.5
+          -1.623315
         ]
       },
       "class": "vehicle",
@@ -765,9 +723,9 @@
       "descriptor": {
         "file": "ent_vehicle_wheeled_a/entity.json",
         "schema": 2,
-        "sha256": "e31cad3b7bf884a511b78f19fc73147cc2bf3a809150e1bd8ec32998186dda5c"
+        "sha256": "2800b2c5cb6021afb66c514ff257828d5af495665ad3eed0f376f70bc45f5a86"
       },
-      "digest": "1b7b98231bac9fcd92086ca8cdd62a5723996ead3d7da27146651324fd1fb7e5",
+      "digest": "88a0f582964bfe3a1d42b2efee63bbfa3ef7ad63f83fc0ca1a2b856e0bdbc554",
       "direct_uses": [
         {
           "id": "anza_borrego_01",
@@ -808,9 +766,9 @@
           "error_px_max": 2.0,
           "file": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_LOD2.glb",
           "n": 2,
-          "sha256": "8c4117db5ce05f3ef625c53c6eb0ef82dba37ffb97ee7448890f79b2bdc182cb",
+          "sha256": "dc6fafa6fc7c394822d1685b8fedfbb50a0c2528b79290d2794be35caa7ab2d7",
           "tris": 488,
-          "tris_max": 500
+          "tris_max": 488
         }
       ],
       "provenance": {

@@ -2,19 +2,19 @@
   "base_color_srgb": "#E7E7E7",
   "bbox_m": {
     "max": [
-      0.375,
+      0.667562,
       3.0,
-      0.375
+      0.559111
     ],
     "min": [
-      -0.375,
+      -0.667562,
       0.0,
-      -0.375
+      -0.559111
     ]
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "dbba69eb7715ae45f66c83aa791364de3f65a6c56690e9074e37110b1b562278"
+    "sha256": "bae2c37dcec9b593a860a9f4eaf62639ab2d0656e056e35d0f0a8acf803e8e19"
   },
   "class": "mast",
   "display": {
@@ -62,6 +62,10 @@
             "channels": "g_roughness_b_metallic"
           }
         }
+      },
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
       }
     },
     {
@@ -103,15 +107,19 @@
       "n": 1,
       "file": "ent_mast_comms_a_LOD1.glb",
       "fit_to_bounds": true,
-      "source_sha256": "8b775a740e5fdcfae5e9ef3bdbff87b6dd576b9d9621caf3640de5a89076b607"
+      "source_sha256": "8b775a740e5fdcfae5e9ef3bdbff87b6dd576b9d9621caf3640de5a89076b607",
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
     },
     {
-      "bytes": 267212,
+      "bytes": 267264,
       "file": "ent_mast_comms_a_LOD2.glb",
       "materials": 1,
       "n": 2,
       "primitives": 1,
-      "sha256": "49b938789f5592b2f256b9757f51479ae6d96fda7b3cd080b1b54d021ebcb4ab",
+      "sha256": "957e61059cb5e36093af2a1e0866385ddb732e00e6fe5f765e3d57f6316290c3",
       "texture_bytes": 1048572,
       "tris": 496,
       "vertices": 507,
@@ -191,7 +199,7 @@
   },
   "revision": 7,
   "schema": 2,
-  "source_blend_sha256": "17d6adbcb08c490f7488b65532fb23356df6075c27642c99e40d360001385d12",
+  "source_blend_sha256": "6a1069135cfeff0cf5bd4cc60e094b616fb375f3752ac1cc8f93f5b350e430ca",
   "units": "m",
   "up": "+Y",
   "usage_domain": "scene",
