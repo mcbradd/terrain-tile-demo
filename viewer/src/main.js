@@ -31,6 +31,7 @@ import { parseReplay } from './replay.js';
 import { loadSourceAnalysis } from './ui/scene/source-grid.js';
 import { showWorkbenchRecovery } from './ui/recovery.js';
 import { captureVisitorBenchmark } from './ui/visitor_capture.js';
+import {createIntroMotion, fadeMaterial} from './intro_motion.js';
 
 // Route history changes the address, while published assets remain relative to the boot project.
 const projectBase = new URL('.',document.baseURI);
@@ -351,7 +352,57 @@ const U = {
   u_chunkLod: { value: new Array(16).fill(0) },
   u_debugLod: { value: 0 },
   u_slopeClasses: { value: 0 }, // P1.5 (D-21)
+  u_introStreams: {value:1},
 };
+
+const introMotion = createIntroMotion();
+let introFrame = introMotion.tick(0);
+let introFeaturesDirty = true;
+const introPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function updateIntroFeatures() {
+  if (legacyMode || !viewer.look) return;
+  if (introFrame.complete && !introFeaturesDirty) return;
+  introFeaturesDirty = !introFrame.complete;
+  const look = viewer.looks[viewer.look];
+  const density = viewer.display?.treatment?.contourDensity ?? 1;
+  U.u_alphaMinor.value = look.alpha_minor * Number(viewer.toggles.contours) * density * introFrame.feature(0);
+  U.u_alphaIndex.value = look.alpha_index * Number(viewer.toggles.contours) * introFrame.feature(0);
+  U.u_alphaGrid.value = look.alpha_grid * Number(viewer.toggles.grid) * density * introFrame.feature(1);
+  U.u_introStreams.value = introFrame.feature(2);
+  const features = entityGroup.children.filter(child => child !== stems?.mesh);
+  features.forEach((mesh,index) => {
+    for (const material of [mesh.material].flat()) if (material) fadeMaterial(material,introFrame.entity(index,features.length));
+  });
+  if (stems) fadeMaterial(stems.mesh.material,introFrame.entity(features.length - 1,features.length));
+  scatter.group.traverse(object => {
+    for (const material of [object.material].flat()) if (material) fadeMaterial(material,introFrame.feature(4));
+  });
+  layers.group.traverse(object => {
+    for (const material of [object.material].flat()) if (material) fadeMaterial(material,introFrame.feature(3));
+  });
+  if (replayMarker) fadeMaterial(replayMarker.material,introFrame.feature(3));
+}
+
+function updateIntro(timestampMs) {
+  if (legacyMode) return;
+  const visible = !document.hidden && !viewer.renderer.xr.isPresenting && !viewer.immersive &&
+    (!viewer.workbench || viewer.workbench.isSceneVisible());
+  introFrame = introMotion.tick(timestampMs,{visible,reducedMotion:introPreference.matches});
+  if (viewer.tile && viewer.rise !== introFrame.rise) {
+    viewer.rise = introFrame.rise;
+    applyTable();
+  }
+  if (introFrame.angle && viewer.controls.enabled && viewer.controls.enableRotate) {
+    const offset = viewer.camera.position.clone().sub(viewer.controls.target);
+    offset.applyAxisAngle(new THREE.Vector3(0,1,0),introFrame.angle);
+    viewer.camera.position.copy(viewer.controls.target).add(offset);
+  }
+  viewer.intro = {location:introFrame.location,elapsed:introFrame.elapsed,rotating:introFrame.rotating,
+    rise:introFrame.rise,contours:introFrame.feature(0),grid:introFrame.feature(1),streams:introFrame.feature(2),
+    entities:entityGroup.children.filter(child => child !== stems?.mesh).map((_,i,all) => introFrame.entity(i,all.length))};
+  updateIntroFeatures();
+}
 
 const scene = new THREE.Scene();
 const tableSpace = new THREE.Group();
@@ -462,6 +513,8 @@ function applyUniformsFromLook() {
   wireGroup.visible = viewer.debug === 'wireframe' || viewer.debug === 'both';
   scatter.apply(viewer.toggles, terrainGroup, terrainMat);
   layers.apply(viewer.toggles,terrainGroup,scatter.classMaterial);
+  introFeaturesDirty = true;
+  updateIntroFeatures();
 }
 
 export function setLook(name) {
@@ -902,6 +955,7 @@ function frame(timestampMs,xrFrame) {
   viewer.frameId++;
   viewer.entitySubmissions = [];
   const cam = viewer.camera;
+  updateIntro(timestampMs);
   if (r.xr.isPresenting) {
     if (xrFrame && viewer.immersive) renderImmersive(r,cam,xrFrame,timestampMs,cpuStart);
     return;
@@ -917,7 +971,8 @@ function frame(timestampMs,xrFrame) {
   if (!viewer.tile || !viewer.look) return;
   radar.tick(timestampMs, viewer.toggles.radar,
     [...(entityGroup.visible ? entityGroup.children : []), ...(scatter.group.visible ? scatter.group.children : [])],
-    !document.hidden && (legacyMode || !viewer.workbench || viewer.workbench.isSceneVisible()) && viewer.debug !== 'overdraw', viewer.radarSpeed ?? 1);
+    !document.hidden && (legacyMode || !viewer.workbench || viewer.workbench.isSceneVisible()) && viewer.debug !== 'overdraw',
+    viewer.radarSpeed ?? 1, legacyMode ? 1 : introFrame.feature(5));
   if (!legacyMode && viewer.workbench && !viewer.workbench.isSceneVisible() &&
       viewer.activeSurfaceId === viewer.frameSurface?.id && !frameObservers.size && !viewer.resourceCapture) {
     reportSceneEvidence();
@@ -1267,7 +1322,13 @@ function attachWorkbenchScene(tile, sceneDoc, name, prof, stage, coverage) {
     textureBytesLoaded:Object.values(stage.textures).reduce((sum,tex) =>
       sum + tex.mipmaps.reduce((bytes,level) => bytes + level.data.length,0),0),
     encodedProfileBytes:stage.encodedBytes});
-  if (oldTile?.tile_id !== tile.tile_id) viewer.exaggeration = tile.table.exaggeration_default;
+  if (oldTile?.tile_id !== tile.tile_id) {
+    viewer.exaggeration = tile.table.exaggeration_default;
+    introMotion.begin(tile.tile_id,introPreference.matches);
+    introFrame = introMotion.tick(performance.now());
+    viewer.rise = introFrame.rise;
+  }
+  if (coverage === 'settled') introMotion.entitiesReady();
   U.u_height.value = stage.textures.height;
   U.u_nao.value = stage.textures.nao;
   U.u_hMin.value = tile.height.min;
@@ -1954,6 +2015,14 @@ async function boot() {
   viewer.renderer = renderer;
   viewer.camera = createCamera(window.innerWidth / Math.max(1, window.innerHeight));
   viewer.controls = createControls(viewer.camera, canvas);
+  const introInput = new AbortController();
+  if (!legacyMode) {
+    const stopIntroRotation = () => introMotion.stop();
+    for (const type of ['pointerdown','wheel','keydown']) {
+      window.addEventListener(type,stopIntroRotation,{capture:true,passive:true,signal:introInput.signal});
+    }
+    canvas.addEventListener('webglcontextlost',stopIntroRotation,{signal:introInput.signal});
+  }
   buildPasses();
   if (legacyMode) {
     document.getElementById('startup')?.setAttribute('hidden','');
@@ -1984,6 +2053,7 @@ async function boot() {
       if (event.persisted) return;
       window.removeEventListener('pagehide',releasePage);
       detachRecovery();
+      introInput.abort();
       renderer.setAnimationLoop(null);
       viewer.workbench.destroy();
       viewer.controls.dispose();

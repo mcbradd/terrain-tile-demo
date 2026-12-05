@@ -127,13 +127,13 @@ void main() {
   float chunk = min(floor(v_tl.x / 2560.0), 3.0) + 4.0 * min(floor(v_tl.z / 2560.0), 3.0);
   col = mix(col, lodTint(u_chunkLod[int(max(chunk, 0.0))]), u_debugLod);
 
-  if (u_radarEnabled > 0.5 && abs(ng.y) >= 0.02) {
+  if (u_radarEnabled > 0.0 && abs(ng.y) >= 0.02) {
     vec2 delta = v_tl.xz - vec2(u_extent * 0.5);
     float bearing = atan(delta.x, -delta.y);
     float age = mod((u_radarAngle - bearing) * u_radarDirection, 6.28318530718);
     float edge = 1.0 - smoothstep(0.008, 0.022, age);
     float trail = exp(-age * 18.0) * (1.0 - smoothstep(0.20, 0.35, age));
-    col = mix(col, vec3(0.12, 1.0, 0.62), max(edge * 0.88, trail * 0.42));
+    col = mix(col, vec3(0.12, 1.0, 0.62), max(edge * 0.88, trail * 0.42) * u_radarEnabled);
   }
   fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);   // linear; the composite pass encodes sRGB
 }
