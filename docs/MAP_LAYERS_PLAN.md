@@ -81,6 +81,8 @@ S07a / agent 07: keep travel labels clear of the newly published overlay-style F
 
 S07b / agent 07: keep the fixed-overlay Features toggle reachable at common laptop widths. Definition of done: the real pointer can open and close the overlay at 1200 and 1366 pixels without overlap, while narrow-screen behavior, the existing control order, camera and canvas bounds are preserved. Tests before acceptance: actual pointer clicks rather than DOM-dispatched clicks at 1200, 1366, 1440 and phone widths, no header overflow, label/panel separation, and existing control and overlay tests. Use the existing wide-header layout rules where they fit; do not redesign the workbench.
 
+S09c / agent 09: make the existing local-replay test observe real asynchronous import completion. Definition of done: replace the fixed 50 ms delay with a bounded wait for the actual local-frame callback or import status, retaining exact recorded-fix and seek assertions and leaving production code unchanged. Tests before acceptance: delayed real File.text reproduces the original failure; the same delay passes after the readiness fix; absent completion still times out; the complete Node suite passes before CI is restarted.
+
 ## Integration evidence
 
 All ten planned agents participated. The overseer independently reran 65 map/schema/registry cases, 16 controls cases, 48 alias/publication cases, the 35 documentation cases, and both native export regressions. The combined JavaScript suite passed 189 tests after merging concurrent asset and camera updates. Native export and all 65 entity deliverable checks passed with source-controlled asset bytes unchanged. Both areas rebuilt offline after the latest asset merge.
