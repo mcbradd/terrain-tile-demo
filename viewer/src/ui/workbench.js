@@ -34,7 +34,7 @@ function defaultPage(task, label, body) {
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
   name = 'Terrain workbench', compactName = name, sceneDescription = '', compactSceneDescription = sceneDescription,
   sourceLabel = '', compactSourceLabel = sourceLabel, extraPages = () => ({}),
-  presentation,guideOptions,runBenchmark,loadPreview,assetScale,displayHint = 'Preview · physical readability unmeasured'} = {}) {
+  presentation,guideOptions,runBenchmark,loadPreview,assetScale,terrainScale,displayHint = 'Preview · physical readability unmeasured'} = {}) {
   const reduce = createUiReducer(routes);
   const names = new Map(places);
   const budgets = new Map(CONTENT_BUDGETS);
@@ -355,6 +355,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const fitSheet = button('Fit visible area', () => fit(true), {hidden: true});
   const baseMap = choices('Base map', 'base-map', [['terrain', 'Terrain'], ['slope', 'Slope'], ['surface', 'Surface']],
     state.baseMap, value => dispatch({type: 'base-map/change', value}));
+  const terrainScaleControl = terrainScale ? selectField('Terrain vertical scale', [], '',
+    value => terrainScale.change(Number(value))) : null;
   const layerRows = new Map(LAYERS.map(([id, label]) => {
     const row = checkRow(label, id, (overlay, value) => {
       dispatch({type: 'overlay/change', overlay, value});
@@ -433,6 +435,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const panel = element('aside', {id: 'workbench-detail', class: 'wb-detail', hidden: true, 'aria-labelledby': panelTitle.id},
     element('header', {class: 'wb-detail-head'}, panelTitle, back),
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet, baseMap.element,
+      terrainScaleControl?.element ?? '',
       element('section', {class: 'wb-layer-list wb-feature-list', 'aria-label':'Scene features'}, ...featureGroups),
       inspector.element,
       element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'},
@@ -529,6 +532,16 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   }
 
   function render() {
+    if (terrainScaleControl) {
+      const current = terrainScale.read();
+      const select = terrainScaleControl.select;
+      const values = current?.values ?? [];
+      if ([...select.options].map(option => option.value).join(',') !== values.join(',')) {
+        select.replaceChildren(...values.map(value => element('option', {value}, `${value}×`)));
+      }
+      select.value = current?.value ?? '';
+      select.disabled = !current || state.contextRequest.status !== 'ready';
+    }
     if (!layout) return;
     const visible = wantsPanel();
     const focused = visible && layout.detail === 'focused';
