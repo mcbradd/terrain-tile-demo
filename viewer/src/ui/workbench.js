@@ -54,7 +54,7 @@ function groundSampling(metres) {
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
   name = 'Terrain workbench', compactName = name, sceneDescription = '', compactSceneDescription = sceneDescription,
   sourceLabel = '', compactSourceLabel = sourceLabel, extraPages = () => ({}),
-  presentation,guideOptions,runBenchmark,loadPreview,assetScale,displayHint = 'Preview · physical readability unmeasured'} = {}) {
+  presentation,guideOptions,runBenchmark,loadPreview,assetScale,terrainScale,displayHint = 'Preview · physical readability unmeasured'} = {}) {
   const reduce = createUiReducer(routes);
   const names = new Map(places);
   const budgets = new Map(CONTENT_BUDGETS);
@@ -400,6 +400,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     dispatch({type: 'map/reset'});
     baseMap.element.querySelector('[value="terrain"]').focus();
   });
+  const terrainScaleControl = terrainScale ? selectField('Terrain vertical scale', [], '',
+    value => terrainScale.change(Number(value))) : null;
   const layerRows = new Map(LAYERS.map(([id, label]) => {
     const row = checkRow(label, id, (overlay, value) => {
       dispatch({type: 'overlay/change', overlay, value});
@@ -480,6 +482,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     element('header', {class: 'wb-detail-head'}, panelTitle, back),
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet,
       element('div', {class: 'wb-map-base'}, baseMap.element, imageryInfo.element, resetMap),
+      terrainScaleControl?.element ?? '',
       element('section', {class: 'wb-layer-list wb-feature-list', 'aria-label':'Scene features'}, ...featureGroups),
       inspector.element,
       element('section', {class: 'wb-settings', 'aria-label': 'Presentation settings'},
@@ -616,6 +619,16 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   }
 
   function render() {
+    if (terrainScaleControl) {
+      const current = terrainScale.read();
+      const select = terrainScaleControl.select;
+      const values = current?.values ?? [];
+      if ([...select.options].map(option => option.value).join(',') !== values.join(',')) {
+        select.replaceChildren(...values.map(value => element('option', {value}, `${value}×`)));
+      }
+      select.value = current?.value ?? '';
+      select.disabled = !current || state.contextRequest.status !== 'ready';
+    }
     if (!layout) return;
     const visible = wantsPanel();
     const focused = visible && layout.detail === 'focused';
