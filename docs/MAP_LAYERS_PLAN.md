@@ -79,6 +79,8 @@ S09b / agent 09: bind historical sealed-release operation tests to the exact his
 
 S07a / agent 07: keep travel labels clear of the newly published overlay-style Features panel. Definition of done: clip only the map-label viewport against the animated panel and hide labels when the scene is inert; preserve the upstream camera, canvas, fit and panel behavior. Tests before acceptance: desktop dock and phone sheet label rectangles do not overlap the panel through opening/closing, focused overlays hide labels, camera and canvas bounds remain unchanged, and existing Features/control suites pass.
 
+S07b / agent 07: keep the fixed-overlay Features toggle reachable at common laptop widths. Definition of done: the real pointer can open and close the overlay at 1200 and 1366 pixels without overlap, while narrow-screen behavior, the existing control order, camera and canvas bounds are preserved. Tests before acceptance: actual pointer clicks rather than DOM-dispatched clicks at 1200, 1366, 1440 and phone widths, no header overflow, label/panel separation, and existing control and overlay tests. Use the existing wide-header layout rules where they fit; do not redesign the workbench.
+
 ## Integration evidence
 
 All ten planned agents participated. The overseer independently reran 65 map/schema/registry cases, 16 controls cases, 48 alias/publication cases, the 35 documentation cases, and both native export regressions. The combined JavaScript suite passed 189 tests after merging concurrent asset and camera updates. Native export and all 65 entity deliverable checks passed with source-controlled asset bytes unchanged. Both areas rebuilt offline after the latest asset merge.
