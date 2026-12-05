@@ -7,6 +7,9 @@ import {chromium} from 'playwright';
 const base = process.argv[2] ?? 'http://127.0.0.1:8876/';
 const capture = process.argv.includes('--capture');
 const exports = JSON.parse(readFileSync('assets/tripo/exports.json')).exports;
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const library = await (await fetch(new URL('data/entities/library.json',base))).json();
+const revisions = await (await fetch(new URL('data/entities/revisions.json',base))).json();
 const bundle = await build({stdin:{resolveDir:process.cwd(),contents:`
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -50,6 +53,15 @@ try {
  await page.goto(new URL('tripo-probe',base).href);
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  for(const original of exports) {
+  const entry=library.entities.find(row=>row.id===original.id);
+  const descriptorBytes=Buffer.from(await (await fetch(new URL('data/entities/'+entry.entity_json,base))).arrayBuffer());
+  assert.equal(sha256(descriptorBytes),entry.content_sha256,'published descriptor hash');
+  const descriptor=JSON.parse(descriptorBytes);
+  const current=revisions.assets.find(row=>row.id===original.id&&row.current);
+  assert.equal(current.descriptor.sha256,entry.content_sha256);
+  assert.equal(current.revision,descriptor.revision);
+  const brief=await fetch(new URL(`data/entities/${original.id}/${descriptor.brief.file}`,base));
+  assert.equal(sha256(Buffer.from(await brief.arrayBuffer())),descriptor.brief.sha256);
   const url=new URL(`data/entities/${original.id}/${original.id}_LOD0.glb`,base);
   const response=await fetch(url);assert.ok(response.ok);
   assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'),original.sha256);
