@@ -15,7 +15,7 @@
         "reason": "Open display surfaces and atlas seams make the closed-manifold global winding check inapplicable.",
         "status": "SKIP"
       },
-      "source_sha256": "92d99d02738ceb46d16a73e5abe7a371ed797e6ef4ecf6ce93b6e344658260fe"
+      "source_sha256": "0a0d08a8ff6af3d17a23e1a783f4686ebcc8494759caaa8a74d2f56f450462c1"
     },
     "ent_fence_segment_a": {
       "boundary_edges_by_lod": [
@@ -32,7 +32,7 @@
         "reason": "Open display surfaces and atlas seams make the closed-manifold global winding check inapplicable.",
         "status": "SKIP"
       },
-      "source_sha256": "ff9c8c874867837dca7de990f691d3c61b57623b2813a9f9ed6fafc8870e8020"
+      "source_sha256": "f16e3cf08866dfbe4a849bf23ee9382c7ea7fa2843e64d1f5cdcb43dcc85cb2c"
     },
     "ent_scan_avocado_a": {
       "boundary_edges_by_lod": [
