@@ -357,7 +357,7 @@ const U = {
   u_chunkLod: { value: new Array(16).fill(0) },
   u_debugLod: { value: 0 },
   u_slopeClasses: { value: 0 }, // P1.5 (D-21)
-  u_introStreams: {value:1},
+  u_introStreams: {value:1}, u_introTravel:{value:1}, u_introImagery:{value:1},
 };
 
 const introMotion = createIntroMotion();
@@ -374,6 +374,8 @@ function updateIntroFeatures() {
   U.u_alphaMinor.value = look.alpha_minor * Number(viewer.toggles.contours) * density * introFrame.feature(0);
   U.u_alphaIndex.value = look.alpha_index * Number(viewer.toggles.contours) * introFrame.feature(0);
   U.u_alphaGrid.value = look.alpha_grid * Number(viewer.toggles.grid) * density * introFrame.feature(1);
+  U.u_introTravel.value = introFrame.feature(3);
+  U.u_introImagery.value = introFrame.imagery;
   U.u_introStreams.value = introFrame.feature(2);
   const features = entityGroup.children.filter(child => child !== stems?.mesh);
   features.forEach((mesh,index) => {
@@ -394,6 +396,10 @@ function updateIntro(timestampMs) {
   const visible = !document.hidden && !viewer.renderer.xr.isPresenting && !viewer.immersive &&
     (!viewer.workbench || viewer.workbench.isSceneVisible());
   introFrame = introMotion.tick(timestampMs,{visible,reducedMotion:introPreference.matches});
+  if (viewer.workbench && visible && introFrame.location) {
+    viewer.workbench.presentIntro(introFrame);
+    viewer.renderer.domElement.style.scale = introFrame.footprint === 1 ? '' : String(introFrame.footprint);
+  }
   if (viewer.tile && viewer.rise !== introFrame.rise) {
     viewer.rise = introFrame.rise;
     applyTable();
@@ -621,14 +627,14 @@ function setAssetScale(multiplier) {
 }
 
 export function setExaggeration(V) {
-  if (!viewer.tile.table.exaggeration_allowed.includes(V)) throw new Error(`exaggeration ${V} not allowed`);
+  if (V !== 0 && !viewer.tile.table.exaggeration_allowed.includes(V)) throw new Error(`exaggeration ${V} not allowed`);
   viewer.exaggeration = V;
   U.u_exag.value = V;
   applyTable();
 }
 
-function applyTable(k = viewer.rise) {
-  U.u_tableFromTL.value.copy(tableFromTL(viewer.exaggeration, k));
+function applyTable(k = viewer.rise, vertical = viewer.exaggeration) {
+  U.u_tableFromTL.value.copy(tableFromTL(vertical, k));
   for (const g of [terrainGroup, wireGroup]) {
     g.matrix.copy(U.u_tableFromTL.value);
     g.matrixWorldNeedsUpdate = true;
@@ -737,14 +743,15 @@ function findGroundHeights() {
   const S = viewer.tile.table.scale;
   const half = viewer.tile.extent_m / 2;
   const down = new THREE.Vector3(0, -1, 0);
-  applyTable(1); // rays meet the full-height surface even mid rise-in; restored below
+  const vertical = viewer.exaggeration || 1;
+  applyTable(1, vertical); // rays meet the full-height surface even mid rise-in; restored below
   for (const it of instances) {
     ray.set(new THREE.Vector3((it.entry.x - half) / S, 10, (it.entry.z - half) / S), down);
     const hit = ray.intersectObjects(terrainGroup.children, false)[0];
     const yt = hit ? hit.point.y : TABLE_LIFT;
-    it.yTL = (yt - TABLE_LIFT) * S / viewer.exaggeration + viewer.tile.height.min;
+    it.yTL = (yt - TABLE_LIFT) * S / vertical + viewer.tile.height.min;
   }
-  if (viewer.rise !== 1) applyTable();
+  applyTable();
 }
 
 // One mesh of vertical quads, 0.6 mm wide, ground to token, turned to face the camera each frame (13.6).
@@ -2121,7 +2128,7 @@ async function boot() {
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
       resize, fit:camera.fit, view:camera.view,readScale:camera.readScale,pick:pickSceneItem, updateScene:updateWorkbenchScene,
       assetScale:{options:ASSET_SCALE_OPTIONS,value:viewer.assetScale,change:setAssetScale},
-      terrainScale:{read:() => viewer.tile ? {values:viewer.tile.table.exaggeration_allowed,value:viewer.exaggeration} : null,
+      terrainScale:{read:() => viewer.tile ? {values:[0,...viewer.tile.table.exaggeration_allowed],value:viewer.exaggeration} : null,
         change:setExaggeration},
       cancelFit:camera.cancelFit, dispose:camera.dispose,
       projectSelection:projectWorkbenchSelection,retryChunk:retryWorkbenchChunk,

@@ -1,3 +1,4 @@
+import {introSteps} from '../intro_motion.js';
 import {button, checkRow, choices, element, selectField} from './components/controls.js';
 import {createUiReducer, createUiState, readMapPreferences, saveMapPreferences} from './state.js';
 import {createBudgetComparison} from './scene/budget-comparison.js';
@@ -518,6 +519,43 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   root.classList.add('wb-shell');
   root.replaceChildren(header,workspace,statusBar,guide?.region ?? '',guide?.live ?? '',benchmark?.element ?? '');
 
+  const introControls = new Map(featureGroups.map(group => [group.dataset.feature,group]));
+  for (const input of baseMap.element.querySelectorAll('input')) introControls.set(input.value,input.closest('label'));
+  if (terrainScaleControl) introControls.set('scale',terrainScaleControl.element);
+  for (const node of introControls.values()) node.classList.add('wb-intro-control');
+  let introLocation, lastStep = -1, lastCycle = -1;
+  if (terrainScale && state.taskRoute === 'scene' && !motion.matches) root.classList.add('wb-introducing');
+  function presentIntro(frame) {
+    if (frame.location !== introLocation) {
+      introLocation = frame.location;
+      lastStep = -1;
+      lastCycle = -1;
+      for (const node of introControls.values()) node.classList.remove('wb-arrived');
+    }
+    const presenting = frame.rotating && frame.step < introSteps.length;
+    root.classList.toggle('wb-introducing',presenting);
+    if (!frame.rotating) return;
+    while (lastStep < Math.min(frame.step,introSteps.length-1)) {
+      const key = introSteps[++lastStep];
+      const control = introControls.get(key);
+      control?.classList.add('wb-arrived');
+      if (control && control.getBoundingClientRect().bottom > panel.getBoundingClientRect().bottom)
+        panel.scrollTop += control.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 12;
+      if (key === 'terrain' || key === 'imagery') dispatch({type:'base-map/change',value:key});
+      else if (layerRows.has(key)) dispatch({type:'overlay/change',overlay:key,value:true});
+    }
+    if (presenting && terrainScaleControl && frame.step >= 1)
+      terrainScaleControl.select.value = frame.rise < 1 ? '0' : String(terrainScale.read()?.value);
+    if (!presenting) {
+      const cycle = Math.floor((frame.step-introSteps.length)/4);
+      if (cycle !== lastCycle) {
+        lastCycle = cycle;
+        if (cycle === 0) panel.scrollTop = 0;
+        dispatch({type:'base-map/change',value:['slope','surface','terrain','imagery'][cycle%4]});
+      }
+    }
+  }
+
   function setPanel(open,returnTo = fromIntro(explore)) {
     if (open) panelReturn = returnTo;
     if (open) touchTools.open = false;
@@ -855,7 +893,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   });
   readInput();
   startLoad();
-  return Object.freeze({dispatch,positionSelection,getMapLabelViewport,getState:() => state,isSceneVisible:() => !scene.hidden,
+  return Object.freeze({presentIntro,dispatch,positionSelection,getMapLabelViewport,getState:() => state,isSceneVisible:() => !scene.hidden,
     pauseExtraGraphics:() => extras.pauseGraphics?.(),destroy() {
     if (events.signal.aborted) return;
     events.abort();

@@ -1,9 +1,12 @@
 import {NormalBlending} from 'three';
 
-export const INTRO_RISE_MS = 1200;
+export const INTRO_RISE_MS = 700;
 export const INTRO_FADE_MS = 420;
-export const INTRO_STEP_MS = 260;
+export const INTRO_STEP_MS = 850;
 export const INTRO_RADIANS_PER_MS = Math.PI * 2 / 60000;
+export const introSteps = ['terrain','scale','grid','contours','radar','imagery','travel','entities','scatter','streams'];
+const start = key => 350 + introSteps.indexOf(key) * INTRO_STEP_MS;
+const layerKeys = ['contours','grid','streams','travel','scatter','radar'];
 const ease = value => 1 - (1 - Math.max(0, Math.min(1, value))) ** 3;
 
 /** One clock per displayed location. Refinements keep the same clock. */
@@ -16,8 +19,8 @@ export function createIntroMotion() {
       reduced = reduce; rotating = !reduce;
       return true;
     },
-    entitiesReady() { entitiesAt ??= Math.max(elapsed, INTRO_RISE_MS + 3 * INTRO_STEP_MS); },
-    stop() { rotating = false; },
+    entitiesReady() { entitiesAt ??= Math.max(elapsed, start('entities')); },
+    stop() { rotating = false; reduced = true; },
     tick(now, {visible = true, reducedMotion = reduced} = {}) {
       if (reducedMotion) { reduced = true; rotating = false; }
       const delta = visible && previous !== null ? Math.max(0, now - previous) : 0;
@@ -25,11 +28,14 @@ export function createIntroMotion() {
       if (location) elapsed += delta;
       return {
         location, elapsed, rotating,
+        footprint: reduced || !location ? 1 : ease((elapsed-start('terrain')) / 700),
+        step: Math.floor((elapsed-350)/INTRO_STEP_MS),
+        imagery: reduced || !location ? 1 : ease((elapsed-start('imagery')) / INTRO_FADE_MS),
         complete: reduced || !location || entitiesAt !== null && elapsed >= entitiesAt + 800 + INTRO_FADE_MS &&
-          elapsed >= INTRO_RISE_MS + 5 * INTRO_STEP_MS + INTRO_FADE_MS,
-        rise: reduced || !location ? 1 : ease(elapsed / INTRO_RISE_MS),
+          elapsed >= start('streams') + INTRO_FADE_MS,
+        rise: reduced || !location ? 1 : ease((elapsed-start('scale')) / INTRO_RISE_MS),
         angle: location && rotating && visible ? delta * INTRO_RADIANS_PER_MS : 0,
-        feature: index => reduced || !location ? 1 : ease((elapsed - INTRO_RISE_MS - index * INTRO_STEP_MS) / INTRO_FADE_MS),
+        feature: index => reduced || !location ? 1 : ease((elapsed - start(layerKeys[index])) / INTRO_FADE_MS),
         entity: (index, count) => reduced || !location ? 1 : entitiesAt === null ? 0 :
           ease((elapsed - entitiesAt - index * Math.min(160, 800 / Math.max(1, count - 1))) / INTRO_FADE_MS),
       };
