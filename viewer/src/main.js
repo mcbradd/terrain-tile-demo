@@ -1446,11 +1446,13 @@ function makeReplayContext(tile) {
 
 function rendererResources() {
   const renderer = viewer.renderer;
+  // The cached Surface mask can stay resident after switching to another base map.
+  const classes = scatter.classMaterial?.uniforms.u_class.value;
   return Object.freeze({renderer,scene,terrainGroup,wireGroup,entityGroup,scatterGroup:scatter.group,layersGroup:layers.group,
     disc:discMesh,selectionMarker:featureMarker,replayMarker,xrGroup:viewer.immersive?.group ?? null,
     sceneTarget:rt,overdrawTarget:countRT ?? null,compositeScene,heatScene,
     backdrops:Object.freeze(compositeMat?.uniforms.u_bg.value ? [compositeMat.uniforms.u_bg.value] : []),
-    detailTextures:Object.freeze([]),xrLayer:renderer?.xr.isPresenting ? renderer.xr.getBaseLayer() : null,
+    detailTextures:Object.freeze(classes ? [classes] : []),xrLayer:renderer?.xr.isPresenting ? renderer.xr.getBaseLayer() : null,
     committedSurface:viewer.committedSurface ?? null});
 }
 

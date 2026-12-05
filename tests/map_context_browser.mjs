@@ -348,6 +348,12 @@ async function checkMatrix(aoi, profile, assets) {
     await terrain(page).check();
     const baseline = await renderedFrame(page);
     assert.equal(baseline.effective.baseMap, 'terrain');
+    assert.equal(baseline.resources.status, 'current', JSON.stringify(baseline.resources.errors));
+    const classMask = ({scope, format, width, height}) => scope === 'terrain' && format === 'r8' &&
+      width === assets.tile.scatter.mask.width && height === assets.tile.scatter.mask.height;
+    assert.equal(surface.resources.textures.filter(classMask).length, 1, 'Surface mask counted once while sampled');
+    assert.equal(baseline.resources.textures.filter(classMask).length, 1, 'Fresh inventory counts the cached Surface mask');
+    assert.equal(baseline.resources.samples, surface.resources.samples - 1);
     assert.deepEqual(imageryAtPose.whole, baseline.whole);
     assert.equal(imageryAtPose.resources.encodedBytes - baseline.resources.encodedBytes, mapBytes);
     const warnings = [];
