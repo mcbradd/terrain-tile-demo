@@ -4,6 +4,13 @@ These are the checks I'd start with if you want to go beyond the demo. Run them 
 
 ## Build both areas
 
+The map inputs are pinned in `data/source/`, so normal builds and local viewer use are offline and same-origin. To explicitly refresh the public map source crops, use the separate acquisition command before building. The default acquisition command validates and reuses cached inputs; `--refresh` enables network requests.
+
+```powershell
+uv run --locked python tools/fetch_map_sources.py
+uv run --locked python tools/fetch_map_sources.py --refresh
+```
+
 ```powershell
 uv sync --locked --no-build
 npm ci
@@ -16,6 +23,8 @@ uv run --locked tilepipe serve
 Use Blender 5.2 for the full source path. Run `uv run --locked tilepipe entities` to validate and re-export the eight entities. The no-Blender build uses the checked-in exports. A successful validation exits 0. I use intentionally bad fixtures to make sure the validator catches real failures. An unexpected failure stops candidate preparation.
 
 In the workbench, switch **Place** between Anza-Borrego and Mount St. Helens and **Content budget** among all three profiles. Inspect **Scene streaming** for the active coverage and projected error. Use **Evidence** to follow the validation report for the selected area. Repeat from the direct report route. Check that the area, profile, and selection survive Back.
+
+To inspect the map layers, open **Features**. Choose **Satellite / aerial** under **Base map** to view the USDA NAIP aerial photography, or enable **Travel routes** for the USGS roads, railways, and trails. The imagery notice gives the acquisition type and year, native sampling, display texture resolution, and source credit. The travel notice reports when the queried source has no rail features. Use **Reset map layers** to restore the map layer defaults. The route records are not a live access, condition, or closure service.
 
 ## Reproduce a budget change
 

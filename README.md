@@ -25,6 +25,7 @@ Each terrain area spans 10.24 km and uses a 1:8,000 map scale. A 5 m truck is 0.
 | Area | What you can inspect |
 | --- | --- |
 | Terrain | Two public USGS elevation crops, source records, slope and cross-sections |
+| Map layers | USDA NAIP aerial photography (2024 Anza-Borrego; 2023 Mount St. Helens) and USGS roads and trails; no rail records were found in either queried area |
 | Real-time art | Eight Tripo-generated PBR assets with Blender-processed levels of detail. Seven are field props and one is an inspection-only scan reference. |
 | Quality checks | Geometry and export validation, plus measurements with their scope identified |
 | Asset workflow | A rejected export, its correction, and an example revision rollback |
@@ -44,3 +45,5 @@ uv run --locked tilepipe serve
 ```
 
 Open the address printed by the last command. Remove `--no-blender` to run the source and export gates with Blender 5.2. The two elevation crops ship with the repository. See the [verification guide](docs/VERIFICATION_GUIDE.md) and [data licenses](DATA_LICENSE.md) for the details.
+
+Map imagery and travel inputs are also pinned in `data/source/`. Normal builds use those local files; `uv run --locked python tools/fetch_map_sources.py --refresh` explicitly reacquires them from the public sources. See [map provenance](docs/PROVENANCE.md) for acquisition dates, resolution, counts, and coverage limits.

@@ -14,6 +14,12 @@ All 3DEP products are in the public domain. Source URLs, retrieval time, and che
 tile's source window. Credit: Streams: U.S. Geological Survey, National Hydrography Dataset. Public domain. The query
 URL, retrieval time, and checksum are recorded in the `.json` file next to it.
 
+## Aerial imagery and travel routes
+
+The map layers use public domain USDA National Agriculture Imagery Program (NAIP) aerial photography and U.S. Geological Survey (USGS) National Transportation Dataset records. The source records link the [NAIP catalog](https://catalog.data.gov/dataset/national-agriculture-imagery-program-naip-imagery), the [USGS transportation catalog](https://data.usgs.gov/datacatalog/data/USGS%3Aad3d631d-f51f-4b6a-91a3-e617d6a58b4e), and the [U.S. public domain notice](https://www.usa.gov/publicdomain/label/1.0/). Each pinned source file has its request URLs, attribution, acquisition dates when available, bounds, CRS, and SHA-256 in the adjacent `data/source/*.provenance.json` file. The imagery is aerial photography, not satellite imagery. Its native sampling is 0.6 m; its pinned source grid is 2048 by 2048 at 5 m per pixel, and the displayed texture is 1024 by 1024 at 10 m per pixel. Sampling and display resolution do not establish positional accuracy.
+
+The transportation layer contains records intersecting each terrain square. Roads and trails are present; the queried source has no railway records in either square. Coverage and positional accuracy vary. These records do not establish public access, trail conditions, or current closures. The emitted cropped feature counts are listed in [provenance](docs/PROVENANCE.md).
+
 ## Synthetic track
 
 The moving track in the viewer is synthetic. The pipeline generates it from a fixed seed. It is not a recording
