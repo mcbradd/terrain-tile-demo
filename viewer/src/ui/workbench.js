@@ -625,7 +625,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     const compactIntro = layout.layoutClass === 'phone' || layout.shortHeight;
     const phoneIntro = layout.layoutClass === 'phone' && !layout.shortHeight;
     const tinyPhone = phoneIntro && viewport.width <= 350;
-    const headerIntro = layout.layoutClass === 'wide' && viewport.width >= 1440;
+    const headerIntro = layout.layoutClass === 'wide';
     const actionParent = compactIntro ? helpCard : headerIntro ? contextActions : sceneIntro;
     const infoParent = headerIntro ? sceneCaption : sceneIntro;
     const purposeParent = compactIntro ? helpCard : sceneInfo;

@@ -54,9 +54,7 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-scene-info > .wb-muted:empty, .wb-help-card > .wb-muted:empty { display:none; }
 .wb-intro-actions { margin-inline-start:auto; justify-content:flex-end; order:2; }
 .wb-context .wb-intro-actions { flex-wrap:nowrap; }
-@media (min-width:1440px) {
-  .wb-context { grid-template-columns:minmax(0,1fr) auto auto; }
-}
+.wb-shell[data-layout='wide'] .wb-context { grid-template-columns:minmax(0,1fr) auto auto; }
 .wb-intro-actions .wb-button { padding-inline:6px; }
 .wb-shell [data-feature-toggle] { display:inline-grid; flex-shrink:0; white-space:nowrap; }
 .wb-shell [data-feature-toggle]::after { content:'Show features'; visibility:hidden; grid-area:1 / 1; }

@@ -17,23 +17,30 @@ test('Features groups controls, preserves values, and closes accessibly on every
   t.after(() => new Promise(r => server.close(r)));
   const browser = await chromium.launch(); t.after(() => browser.close());
   await mkdir('build/features-inspection', {recursive:true});
-  for (const [name,width,height,touch] of [['desktop',1440,900,false],['tablet',1024,768,true],['phone',390,844,true],['small-phone',320,568,true]]) {
+  for (const [name,width,height,touch] of [['desktop',1440,900,false],['laptop',1366,850,false],['wide-minimum',1200,768,false],
+    ['tablet',1024,768,true],['phone',390,844,true],['small-phone',320,568,true]]) {
     const page = await browser.newPage({viewport:{width,height},hasTouch:touch});
     await page.goto(`http://127.0.0.1:${server.address().port}/ui/gallery.html`);
     await page.locator('.wb-feature-list').waitFor({state:'attached'});
     const panel = page.getByRole('complementary',{name:'Features'});
     const toggle = page.locator('[data-feature-toggle]');
+    const canvas = page.locator('canvas');
+    await page.getByRole('button',{name:'Quality warning'}).waitFor();
+    const canvasBefore = await canvas.boundingBox();
     assert.equal(await toggle.textContent(), await panel.isVisible() ? 'Hide features' : 'Show features');
     assert.equal(await panel.getByRole('button',{name:'Close',exact:true}).count(),0);
     assert.equal(await toggle.evaluate(e => e === e.parentElement.lastElementChild),true);
     if (await panel.isVisible()) await toggle.click();
     await page.getByRole('button',{name:'Show features',exact:true}).click();
     assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+    assert.deepEqual(await canvas.boundingBox(),canvasBefore);
     await toggle.click();
     await panel.waitFor({state:'hidden'});
     assert.equal(await panel.isVisible(),false);
     assert.equal(await toggle.textContent(),'Show features');
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+    assert.deepEqual(await canvas.boundingBox(),canvasBefore);
+    assert.equal(await page.locator('.wb-context').evaluate(e => e.scrollWidth <= e.clientWidth),true);
     await toggle.press('Enter');
     await page.keyboard.press('Escape');
     await panel.waitFor({state:'hidden'});
