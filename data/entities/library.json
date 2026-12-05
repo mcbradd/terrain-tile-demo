@@ -14,7 +14,7 @@
         ]
       },
       "class": "canopy",
-      "content_sha256": "9d09ec30d5e846e006649947a162da89550d52176b58f8fade682dca6f7d944d",
+      "content_sha256": "89881c0b0a7dea256868aca87c684d8128d95e7f801e51cf0f8ad26d30d22f7d",
       "entity_json": "ent_canopy_shade_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -38,9 +38,9 @@
           "error_px_max": 2.0,
           "file": "ent_canopy_shade_a/ent_canopy_shade_a_LOD1.glb",
           "n": 1,
-          "sha256": "02de393d90e887dfc62db3c20b4a66c9fb2d90522fabbf60cb980e94e8b047fd",
-          "tris": 1300,
-          "tris_max": 1500
+          "sha256": "a4d9d55ec76f069666057a2abd73f8ea4bf62ea924dfc323addd32541b57b45f",
+          "tris": 1490,
+          "tris_max": 1490
         },
         {
           "error_m": null,
@@ -57,7 +57,7 @@
       "thumbnail": "ent_canopy_shade_a/ent_canopy_shade_a_thumb.png",
       "thumbnail_sha256": "2ee81c29835bf8b052e409f523ff4e9149a4ae4814496eaa2933b20ebbc7660f",
       "usage_domain": "scene",
-      "version": 4,
+      "version": 5,
       "studio_thumbnail": "studio-previews/ent_canopy_shade_a.png"
     },
     {
@@ -74,7 +74,7 @@
         ]
       },
       "class": "fence",
-      "content_sha256": "c8319fa6e8210d8e3f7711a87376b5db27073506f9442d58606dcc07c1868cc7",
+      "content_sha256": "f459626312bcd69bda64edd8a0a36aac18276817a33a9059f8fdad5ddb1562cc",
       "entity_json": "ent_fence_segment_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -98,9 +98,9 @@
           "error_px_max": 2.0,
           "file": "ent_fence_segment_a/ent_fence_segment_a_LOD1.glb",
           "n": 1,
-          "sha256": "c71e7d46178c9244a04c3bea4a2087d4935dad4bf3658ffcc637364f825bffe4",
-          "tris": 799,
-          "tris_max": 1500
+          "sha256": "7d31976a965daab5900bf03254dd6ff2ad2718f216f5670d2aca9bdcb636d7c4",
+          "tris": 951,
+          "tris_max": 951
         },
         {
           "error_m": null,
@@ -117,7 +117,7 @@
       "thumbnail": "ent_fence_segment_a/ent_fence_segment_a_thumb.png",
       "thumbnail_sha256": "489d614d47680797aeff75496845f0c850173d1772373d20daa072a63b7b9d4e",
       "usage_domain": "scene",
-      "version": 4,
+      "version": 5,
       "studio_thumbnail": "studio-previews/ent_fence_segment_a.png"
     },
     {
@@ -134,7 +134,7 @@
         ]
       },
       "class": "generator",
-      "content_sha256": "ccc4e67ce8b7247bf9fffe3e2b0446e88e9d1dabf60648405b8c21edb76efa3f",
+      "content_sha256": "14969e9e83041f6c72e45f6f43c7778455e4ff2692e3387bd9701f0d98610ee8",
       "entity_json": "ent_generator_portable_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -158,9 +158,9 @@
           "error_px_max": 2.0,
           "file": "ent_generator_portable_a/ent_generator_portable_a_LOD1.glb",
           "n": 1,
-          "sha256": "58deef22ab1ad14a078469d7f754062cf9988340e44e25ec482a3d5c6c93a241",
-          "tris": 446,
-          "tris_max": 542
+          "sha256": "41fc54986baab88628cfcfce1f2bb80c95799f494cec95e099ea199e4fff46b4",
+          "tris": 2451,
+          "tris_max": 2451
         },
         {
           "error_m": null,
@@ -177,7 +177,7 @@
       "thumbnail": "ent_generator_portable_a/ent_generator_portable_a_thumb.png",
       "thumbnail_sha256": "3c9ab684dd83e04a028adaec51f91ad4151adc3c881cb4c2a16fc2da291895c9",
       "usage_domain": "scene",
-      "version": 18,
+      "version": 19,
       "studio_thumbnail": "studio-previews/ent_generator_portable_a.png"
     },
     {
@@ -194,7 +194,7 @@
         ]
       },
       "class": "mast",
-      "content_sha256": "55f3577f2b792f39579f4c44b52f06e878d9cadd77de0a42d1f073a49be93b1f",
+      "content_sha256": "45ca693c5cb1373f317c97d66b00ca9d634a7064a5b9b80c864e673907056f2f",
       "entity_json": "ent_mast_comms_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -218,9 +218,9 @@
           "error_px_max": 2.0,
           "file": "ent_mast_comms_a/ent_mast_comms_a_LOD1.glb",
           "n": 1,
-          "sha256": "6512a1880fb02880bf4f19768d839cf467cd1ebe3a3b32418a7cd381e4e87cdd",
-          "tris": 2916,
-          "tris_max": 2922
+          "sha256": "7796996a1de97db2a315d11e8191773af68df1d8934ccf721e9b18c9870c7634",
+          "tris": 3126,
+          "tris_max": 3126
         },
         {
           "error_m": null,
@@ -237,7 +237,7 @@
       "thumbnail": "ent_mast_comms_a/ent_mast_comms_a_thumb.png",
       "thumbnail_sha256": "93b3af0666623a1896c189bc4eae4b54c3bd491dab5b6195c09694b54c86dfec",
       "usage_domain": "scene",
-      "version": 6,
+      "version": 7,
       "studio_thumbnail": "studio-previews/ent_mast_comms_a.png"
     },
     {
@@ -254,7 +254,7 @@
         ]
       },
       "class": "scan",
-      "content_sha256": "3759c1df70059cd0a9b6d4f6e871903280fbe061a074aff0b33274a532e739f8",
+      "content_sha256": "c429434a8600dfa93f431dc5782c464d460e4d04c7471ce18fce5bed3ee3e445",
       "entity_json": "ent_scan_avocado_a/entity.json",
       "gates": {
         "deliverable": "PASS",
@@ -270,17 +270,17 @@
           "n": 0,
           "sha256": "cba4e60589989add041add343655e36baf1446384e1938db5e8f13f2bfe8cfbe",
           "tris": 3098,
-          "tris_max": 7000
+          "tris_max": 3098
         },
         {
-          "error_m": 0.001286,
-          "error_px": 0.623653,
+          "error_m": 0.000373,
+          "error_px": 0.181134,
           "error_px_max": 2.0,
           "file": "ent_scan_avocado_a/ent_scan_avocado_a_LOD1.glb",
           "n": 1,
-          "sha256": "2b39d15bbb01e93576c66d8b5487445e53dd12489cd0580c26b7e918b8d7527c",
-          "tris": 1500,
-          "tris_max": 1500
+          "sha256": "44c68cc93afea61407b3f31b11bd93ffdd97e33ea710b4afba938651075d8b9c",
+          "tris": 1748,
+          "tris_max": 1748
         },
         {
           "error_m": 0.006048,
@@ -290,14 +290,14 @@
           "n": 2,
           "sha256": "33675581af34b6412aecb4c3d78f2ce054b241897692d89d9bb7b55b5fdf9ddf",
           "tris": 399,
-          "tris_max": 400
+          "tris_max": 399
         }
       ],
       "name": "Avocado scan reference",
       "thumbnail": "ent_scan_avocado_a/ent_scan_avocado_a_thumb.png",
       "thumbnail_sha256": "4dea582f3c23f60950879b75e17fe24fd7d522b68d476750b1f5b7c345589d9f",
       "usage_domain": "inspection_only",
-      "version": 4,
+      "version": 5,
       "studio_thumbnail": "studio-previews/ent_scan_avocado_a.png"
     },
     {
@@ -314,7 +314,7 @@
         ]
       },
       "class": "tank",
-      "content_sha256": "5fb8aba170931cfd51df4ce63a281bd11c65fdd0ed1e2a96e6f23f9bc82af46a",
+      "content_sha256": "2f8cb69a833f9ab78a88ff512a51970929e7591fb74d1ab6e122c94d518b03d8",
       "entity_json": "ent_tank_water_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -338,9 +338,9 @@
           "error_px_max": 2.0,
           "file": "ent_tank_water_a/ent_tank_water_a_LOD1.glb",
           "n": 1,
-          "sha256": "4dc85a6687ff37fb4b027e760d336d32886b991d1291f27a7601d95bd758c366",
-          "tris": 3474,
-          "tris_max": 3534
+          "sha256": "f495057941123584d8f90d844e584d157115d934460edddcadc6fed5ca13a01a",
+          "tris": 3289,
+          "tris_max": 3289
         },
         {
           "error_m": null,
@@ -357,7 +357,7 @@
       "thumbnail": "ent_tank_water_a/ent_tank_water_a_thumb.png",
       "thumbnail_sha256": "53052fe09cde5d44706c8299ec06f92775a66099c8afea6a00b8262de73d630f",
       "usage_domain": "scene",
-      "version": 5,
+      "version": 6,
       "studio_thumbnail": "studio-previews/ent_tank_water_a.png"
     },
     {
@@ -374,7 +374,7 @@
         ]
       },
       "class": "uas",
-      "content_sha256": "8183688b5b2173e65a7578252f0f24f1a0b14afd3ad43e8552928476f23586c8",
+      "content_sha256": "40e009c59dbed8e7e819b9807e89e9a5dd84d20edf1437aadcd54f94bb2a73af",
       "entity_json": "ent_uas_quad_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -398,9 +398,9 @@
           "error_px_max": 2.0,
           "file": "ent_uas_quad_a/ent_uas_quad_a_LOD1.glb",
           "n": 1,
-          "sha256": "4d30158bbbfdd5446aae443d3ac401bf1d41636a41d2ef51c99abe152db733ec",
-          "tris": 618,
-          "tris_max": 618
+          "sha256": "9465d3fdfa367a52d5fd45db2218c9299cea450659d78fac9bd4516059ad35df",
+          "tris": 1049,
+          "tris_max": 1049
         },
         {
           "error_m": null,
@@ -417,7 +417,7 @@
       "thumbnail": "ent_uas_quad_a/ent_uas_quad_a_thumb.png",
       "thumbnail_sha256": "4ae2f14a4656541999ca2b0e22a6a6ff7da28031db81b3da2e45865a6bdd7685",
       "usage_domain": "scene",
-      "version": 6,
+      "version": 7,
       "studio_thumbnail": "studio-previews/ent_uas_quad_a.png"
     },
     {
@@ -434,7 +434,7 @@
         ]
       },
       "class": "vehicle",
-      "content_sha256": "e0b23a67b0e0f41c9324aa64e4781ca9f6d6e73313f84e2d7cdfeeaab115d576",
+      "content_sha256": "e31cad3b7bf884a511b78f19fc73147cc2bf3a809150e1bd8ec32998186dda5c",
       "entity_json": "ent_vehicle_wheeled_a/entity.json",
       "gates": {
         "source": "SKIP",
@@ -458,9 +458,9 @@
           "error_px_max": 2.0,
           "file": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_LOD1.glb",
           "n": 1,
-          "sha256": "dc36c6b3d895fd56321b85ee0d85a93c363bc28e02152ce3bfd0a857cbf6a3c3",
-          "tris": 3706,
-          "tris_max": 3706
+          "sha256": "1a530b49465b7b3089dbf515c22dd55be80dcda2fe7c737b936e75840d063834",
+          "tris": 3560,
+          "tris_max": 3560
         },
         {
           "error_m": null,
@@ -477,7 +477,7 @@
       "thumbnail": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_thumb.png",
       "thumbnail_sha256": "21ed2959a297970ace9676a128466b12d79976e0e8b535b491bd512bf9e96bc0",
       "usage_domain": "scene",
-      "version": 5,
+      "version": 6,
       "studio_thumbnail": "studio-previews/ent_vehicle_wheeled_a.png"
     }
   ],

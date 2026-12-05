@@ -35,15 +35,15 @@
       "vertices": 2874
     },
     {
-      "bytes": 289048,
+      "bytes": 296920,
       "file": "ent_scan_avocado_a_LOD1.glb",
       "materials": 1,
       "n": 1,
       "primitives": 1,
-      "sha256": "2b39d15bbb01e93576c66d8b5487445e53dd12489cd0580c26b7e918b8d7527c",
+      "sha256": "44c68cc93afea61407b3f31b11bd93ffdd97e33ea710b4afba938651075d8b9c",
       "texture_bytes": 1048572,
-      "tris": 1500,
-      "vertices": 1821
+      "tris": 1748,
+      "vertices": 1954
     },
     {
       "bytes": 235684,
@@ -117,9 +117,9 @@
       "technique": "3d_photogrammetry"
     }
   },
-  "revision": 4,
+  "revision": 5,
   "schema": 2,
-  "source_blend_sha256": "019a793a26e1ebd199fb740ce22e6dc75b4f95260d12be5daf3e5b994fa69796",
+  "source_blend_sha256": "a5afb2ff0e9ce4c61cf8e3739167b96389270451dddb4583032c0cb839484989",
   "units": "m",
   "up": "+Y",
   "usage_domain": "inspection_only"

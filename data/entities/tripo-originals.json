@@ -13,15 +13,20 @@
       "derived_lods": [
         {
           "n": 1,
-          "file": "assets/entities/ent_generator_portable_a/export/ent_generator_portable_a_LOD1.glb",
-          "sha256": "58deef22ab1ad14a078469d7f754062cf9988340e44e25ec482a3d5c6c93a241"
+          "file": "assets/tripo/lod1/ent_generator_portable_a_LOD1.glb",
+          "sha256": "41fc54986baab88628cfcfce1f2bb80c95799f494cec95e099ea199e4fff46b4",
+          "source_sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f",
+          "midpoint_target": 2451.5,
+          "tris": 2451,
+          "from_original_lod0": true
         },
         {
           "n": 2,
           "file": "assets/entities/ent_generator_portable_a/export/ent_generator_portable_a_LOD2.glb",
           "sha256": "7b4ab482eafa52feb9b65164acf1955886f31451f5a19bbaf0907878bc5aff0b"
         }
-      ]
+      ],
+      "publication_revision": 19
     },
     {
       "id": "ent_vehicle_wheeled_a",
@@ -31,15 +36,20 @@
       "derived_lods": [
         {
           "n": 1,
-          "file": "assets/entities/ent_vehicle_wheeled_a/export/ent_vehicle_wheeled_a_LOD1.glb",
-          "sha256": "dc36c6b3d895fd56321b85ee0d85a93c363bc28e02152ce3bfd0a857cbf6a3c3"
+          "file": "assets/tripo/lod1/ent_vehicle_wheeled_a_LOD1.glb",
+          "sha256": "1a530b49465b7b3089dbf515c22dd55be80dcda2fe7c737b936e75840d063834",
+          "source_sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066",
+          "midpoint_target": 3560.5,
+          "tris": 3560,
+          "from_original_lod0": true
         },
         {
           "n": 2,
           "file": "assets/entities/ent_vehicle_wheeled_a/export/ent_vehicle_wheeled_a_LOD2.glb",
           "sha256": "8c4117db5ce05f3ef625c53c6eb0ef82dba37ffb97ee7448890f79b2bdc182cb"
         }
-      ]
+      ],
+      "publication_revision": 6
     },
     {
       "id": "ent_mast_comms_a",
@@ -49,15 +59,20 @@
       "derived_lods": [
         {
           "n": 1,
-          "file": "assets/entities/ent_mast_comms_a/export/ent_mast_comms_a_LOD1.glb",
-          "sha256": "6512a1880fb02880bf4f19768d839cf467cd1ebe3a3b32418a7cd381e4e87cdd"
+          "file": "assets/tripo/lod1/ent_mast_comms_a_LOD1.glb",
+          "sha256": "7796996a1de97db2a315d11e8191773af68df1d8934ccf721e9b18c9870c7634",
+          "source_sha256": "8b775a740e5fdcfae5e9ef3bdbff87b6dd576b9d9621caf3640de5a89076b607",
+          "midpoint_target": 3126.0,
+          "tris": 3126,
+          "from_original_lod0": true
         },
         {
           "n": 2,
           "file": "assets/entities/ent_mast_comms_a/export/ent_mast_comms_a_LOD2.glb",
           "sha256": "49b938789f5592b2f256b9757f51479ae6d96fda7b3cd080b1b54d021ebcb4ab"
         }
-      ]
+      ],
+      "publication_revision": 7
     },
     {
       "id": "ent_uas_quad_a",
@@ -67,15 +82,20 @@
       "derived_lods": [
         {
           "n": 1,
-          "file": "assets/entities/ent_uas_quad_a/export/ent_uas_quad_a_LOD1.glb",
-          "sha256": "4d30158bbbfdd5446aae443d3ac401bf1d41636a41d2ef51c99abe152db733ec"
+          "file": "assets/tripo/lod1/ent_uas_quad_a_LOD1.glb",
+          "sha256": "9465d3fdfa367a52d5fd45db2218c9299cea450659d78fac9bd4516059ad35df",
+          "source_sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0",
+          "midpoint_target": 1049.0,
+          "tris": 1049,
+          "from_original_lod0": true
         },
         {
           "n": 2,
           "file": "assets/entities/ent_uas_quad_a/export/ent_uas_quad_a_LOD2.glb",
           "sha256": "a9766eb6aa55215f97205c5bc70810a4526d21e3a61c1cc4b1d516839122348d"
         }
-      ]
+      ],
+      "publication_revision": 7
     },
     {
       "id": "ent_tank_water_a",
@@ -85,27 +105,56 @@
       "derived_lods": [
         {
           "n": 1,
-          "file": "assets/entities/ent_tank_water_a/export/ent_tank_water_a_LOD1.glb",
-          "sha256": "4dc85a6687ff37fb4b027e760d336d32886b991d1291f27a7601d95bd758c366"
+          "file": "assets/tripo/lod1/ent_tank_water_a_LOD1.glb",
+          "sha256": "f495057941123584d8f90d844e584d157115d934460edddcadc6fed5ca13a01a",
+          "source_sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb",
+          "midpoint_target": 3289.5,
+          "tris": 3289,
+          "from_original_lod0": true
         },
         {
           "n": 2,
           "file": "assets/entities/ent_tank_water_a/export/ent_tank_water_a_LOD2.glb",
           "sha256": "90d2ed2911a66a70e20fb7cd1f5fc0853adcaf04349a7210e0ecdb068ae9b967"
         }
-      ]
+      ],
+      "publication_revision": 6
     },
     {
       "id": "ent_fence_segment_a",
       "file": "tripo-pbr-fence-segment-acb0818e.glb",
       "sha256": "25d623b3d7af2aaad8ddd69ab089f10110530b75121484f422b0ec681a967c83",
-      "job_id": "acb0818e-a377-4e18-9501-9e64da62411a"
+      "job_id": "acb0818e-a377-4e18-9501-9e64da62411a",
+      "derived_lods": [
+        {
+          "n": 1,
+          "file": "assets/tripo/lod1/ent_fence_segment_a_LOD1.glb",
+          "sha256": "7d31976a965daab5900bf03254dd6ff2ad2718f216f5670d2aca9bdcb636d7c4",
+          "source_sha256": "25d623b3d7af2aaad8ddd69ab089f10110530b75121484f422b0ec681a967c83",
+          "midpoint_target": 951.5,
+          "tris": 951,
+          "from_original_lod0": true
+        }
+      ],
+      "publication_revision": 5
     },
     {
       "id": "ent_canopy_shade_a",
       "file": "tripo-pbr-shade-canopy-3a880db7.glb",
       "sha256": "24e2c874f69ed8274beed2737a198fa2acf38a53971fe1a6a06e02453fcd63af",
-      "job_id": "3a880db7-0cf8-4990-83b7-b42df8469cd9"
+      "job_id": "3a880db7-0cf8-4990-83b7-b42df8469cd9",
+      "derived_lods": [
+        {
+          "n": 1,
+          "file": "assets/tripo/lod1/ent_canopy_shade_a_LOD1.glb",
+          "sha256": "a4d9d55ec76f069666057a2abd73f8ea4bf62ea924dfc323addd32541b57b45f",
+          "source_sha256": "24e2c874f69ed8274beed2737a198fa2acf38a53971fe1a6a06e02453fcd63af",
+          "midpoint_target": 1490.5,
+          "tris": 1490,
+          "from_original_lod0": true
+        }
+      ],
+      "publication_revision": 5
     }
   ]
 }

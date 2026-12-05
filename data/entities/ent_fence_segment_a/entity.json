@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "a009d6b2de99dda409c8147599d37ec9c47e12a1aa90a069cb0bc52239d65060"
+    "sha256": "928260055d9a35321dc7e85c9e6bb7ccf9f034f3284016ccabd0cbaff7162fd5"
   },
   "class": "fence",
   "display": {
@@ -65,49 +65,45 @@
       }
     },
     {
-      "bytes": 249352,
-      "file": "ent_fence_segment_a_LOD1.glb",
+      "vertices": 1260,
+      "tris": 951,
+      "bytes": 12692532,
+      "sha256": "7d31976a965daab5900bf03254dd6ff2ad2718f216f5670d2aca9bdcb636d7c4",
       "materials": 1,
-      "n": 1,
       "primitives": 1,
-      "sha256": "c71e7d46178c9244a04c3bea4a2087d4935dad4bf3658ffcc637364f825bffe4",
-      "texture_bytes": 1048572,
-      "tris": 799,
-      "vertices": 1418,
+      "texture_bytes": 268435452,
       "material": {
+        "model": "gltf_metallic_roughness",
         "atlas": {
-          "height": 256,
-          "uv_set": 0,
-          "width": 256
+          "width": 4096,
+          "height": 4096,
+          "uv_set": 0
         },
         "maps": {
           "base_color": {
-            "channels": "rgba",
+            "sha256": "9b6edbdb1b9b1bd54f949d068a8e1f6f0f8befe5fb195de27c4ac5bd63aae804",
+            "mime": "image/jpeg",
             "color_space": "srgb",
-            "mime": "image/png",
-            "sha256": "43854f3874bbb78322a00554c9b11398b1125af0d46cd588ef5cc5da87de90bb"
-          },
-          "metallic_roughness": {
-            "channels": "g_roughness_b_metallic",
-            "color_space": "linear",
-            "mime": "image/png",
-            "sha256": "ec80e202f55310c53bb4cda9be0855e5f9f051be542d6b5502149e8a054e7c9e"
+            "channels": "rgba"
           },
           "normal": {
-            "channels": "rgb_tangent_xyz",
+            "sha256": "793a106ce28b78a1b25c4dc0f43b841df2cc1f9419b866ab8f5e5ae7ab9fd870",
+            "mime": "image/jpeg",
             "color_space": "linear",
+            "channels": "rgb_tangent_xyz"
+          },
+          "metallic_roughness": {
+            "sha256": "a58566be74b99ccfaa52ead95781a2ac22eec540a48bf5c9118eabe7681a9acf",
             "mime": "image/png",
-            "sha256": "c37ec2c051926ebd1a355fc091d3d8d236cab839ef5e83cd64d2d18ffc1a3af4"
+            "color_space": "linear",
+            "channels": "g_roughness_b_metallic"
           }
-        },
-        "model": "gltf_metallic_roughness",
-        "sampler": {
-          "mag": 9729,
-          "min": 9987,
-          "wrap_s": 10497,
-          "wrap_t": 10497
         }
-      }
+      },
+      "n": 1,
+      "file": "ent_fence_segment_a_LOD1.glb",
+      "fit_to_bounds": true,
+      "source_sha256": "25d623b3d7af2aaad8ddd69ab089f10110530b75121484f422b0ec681a967c83"
     },
     {
       "bytes": 218764,
@@ -193,7 +189,7 @@
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 4,
+  "revision": 5,
   "schema": 2,
   "source_blend_sha256": "ff9c8c874867837dca7de990f691d3c61b57623b2813a9f9ed6fafc8870e8020",
   "units": "m",

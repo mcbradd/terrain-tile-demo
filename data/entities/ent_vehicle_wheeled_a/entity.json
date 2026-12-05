@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "ebd6e43126346b75d95984cb41e2e6073ae650a0052dd1ea70565c3c15f68a17"
+    "sha256": "752753aed960e1b848d84e68c2f4331fd87a462b4718544dabbe242441cc9dfb"
   },
   "class": "vehicle",
   "display": {
@@ -65,49 +65,45 @@
       }
     },
     {
-      "bytes": 399276,
-      "file": "ent_vehicle_wheeled_a_LOD1.glb",
+      "vertices": 3106,
+      "tris": 3560,
+      "bytes": 3899524,
+      "sha256": "1a530b49465b7b3089dbf515c22dd55be80dcda2fe7c737b936e75840d063834",
       "materials": 1,
-      "n": 1,
       "primitives": 1,
-      "sha256": "dc36c6b3d895fd56321b85ee0d85a93c363bc28e02152ce3bfd0a857cbf6a3c3",
-      "texture_bytes": 1048572,
-      "tris": 3706,
-      "vertices": 3214,
+      "texture_bytes": 67108860,
       "material": {
+        "model": "gltf_metallic_roughness",
         "atlas": {
-          "height": 256,
-          "uv_set": 0,
-          "width": 256
+          "width": 2048,
+          "height": 2048,
+          "uv_set": 0
         },
         "maps": {
           "base_color": {
-            "channels": "rgba",
+            "sha256": "71817007e447b79e570493857a41c52db5dc53f99549937f98b4cb68d6952d46",
+            "mime": "image/jpeg",
             "color_space": "srgb",
-            "mime": "image/png",
-            "sha256": "31444ae96b9a5562053ac97d1e45f7970cde96c40644e0a097a3e1e167a52cc9"
-          },
-          "metallic_roughness": {
-            "channels": "g_roughness_b_metallic",
-            "color_space": "linear",
-            "mime": "image/png",
-            "sha256": "287107fb93980b534ba6512a3b0995dd876743acae3bfabcc976c4b413783376"
+            "channels": "rgba"
           },
           "normal": {
-            "channels": "rgb_tangent_xyz",
+            "sha256": "f44142c5eb5ae498b7ef2cfa0fbe2c11723e9c6beda577e9ee448d6fc62692a9",
+            "mime": "image/jpeg",
             "color_space": "linear",
+            "channels": "rgb_tangent_xyz"
+          },
+          "metallic_roughness": {
+            "sha256": "e7d0996b3cc8a124bb6956bfc1418bc1200011b9597ea0001114dfbcd6166c21",
             "mime": "image/png",
-            "sha256": "a170e7ec519d047182be2a85b94df4181baffd6d15176900716f0148a3125fc9"
+            "color_space": "linear",
+            "channels": "g_roughness_b_metallic"
           }
-        },
-        "model": "gltf_metallic_roughness",
-        "sampler": {
-          "mag": 9729,
-          "min": 9987,
-          "wrap_s": 10497,
-          "wrap_t": 10497
         }
-      }
+      },
+      "n": 1,
+      "file": "ent_vehicle_wheeled_a_LOD1.glb",
+      "fit_to_bounds": true,
+      "source_sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066"
     },
     {
       "bytes": 259484,
@@ -193,7 +189,7 @@
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 5,
+  "revision": 6,
   "schema": 2,
   "source_blend_sha256": "082e5b8123963d564d384459563d0ec3a73908920b32b1af0a3d134549073fce",
   "units": "m",

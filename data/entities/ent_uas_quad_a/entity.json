@@ -14,7 +14,7 @@
   },
   "brief": {
     "file": "brief.md",
-    "sha256": "b928d3de728d937e931b9f6f80371ec88e8cacc694b5b603738d0482b153db49"
+    "sha256": "be8e8d2f934acfb4590b665a0a0d16378e0505d789bd9015dad42ddd57c235c6"
   },
   "class": "uas",
   "display": {
@@ -65,49 +65,45 @@
       }
     },
     {
-      "bytes": 295388,
-      "file": "ent_uas_quad_a_LOD1.glb",
+      "vertices": 871,
+      "tris": 1049,
+      "bytes": 5635604,
+      "sha256": "9465d3fdfa367a52d5fd45db2218c9299cea450659d78fac9bd4516059ad35df",
       "materials": 1,
-      "n": 1,
       "primitives": 1,
-      "sha256": "4d30158bbbfdd5446aae443d3ac401bf1d41636a41d2ef51c99abe152db733ec",
-      "texture_bytes": 1048572,
-      "tris": 618,
-      "vertices": 597,
+      "texture_bytes": 67108860,
       "material": {
+        "model": "gltf_metallic_roughness",
         "atlas": {
-          "height": 256,
-          "uv_set": 0,
-          "width": 256
+          "width": 2048,
+          "height": 2048,
+          "uv_set": 0
         },
         "maps": {
           "base_color": {
-            "channels": "rgba",
+            "sha256": "460af40ba96500bf42a2e82b154617222f24d889b6b8ed591d548d764cf0646d",
+            "mime": "image/jpeg",
             "color_space": "srgb",
-            "mime": "image/png",
-            "sha256": "2ddbc011d475c6ed122c505085d9e701c2784d212fcd68ff22c8935066baefad"
-          },
-          "metallic_roughness": {
-            "channels": "g_roughness_b_metallic",
-            "color_space": "linear",
-            "mime": "image/png",
-            "sha256": "4534632b4bd4664e214636839bf8168a5b41baa686450f0b7e905ce683ac5536"
+            "channels": "rgba"
           },
           "normal": {
-            "channels": "rgb_tangent_xyz",
+            "sha256": "4c1ce525401e34317d2ad0c1bfdec6723f24597316dcc07909d43227781b63f6",
+            "mime": "image/jpeg",
             "color_space": "linear",
+            "channels": "rgb_tangent_xyz"
+          },
+          "metallic_roughness": {
+            "sha256": "60c7c0209091c3253bcb55b5e7fd0d945e99393c4a03e404af71e03a8750b32d",
             "mime": "image/png",
-            "sha256": "c6e7249fd614df7fd28501d3b9a6152f4d504ac73d9d857abfa9ae47e77cc7c3"
+            "color_space": "linear",
+            "channels": "g_roughness_b_metallic"
           }
-        },
-        "model": "gltf_metallic_roughness",
-        "sampler": {
-          "mag": 9729,
-          "min": 9987,
-          "wrap_s": 10497,
-          "wrap_t": 10497
         }
-      }
+      },
+      "n": 1,
+      "file": "ent_uas_quad_a_LOD1.glb",
+      "fit_to_bounds": true,
+      "source_sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0"
     },
     {
       "bytes": 291128,
@@ -193,7 +189,7 @@
     "kind": "authored",
     "license": "LicenseRef-Tripo-Studio-Output-Terms"
   },
-  "revision": 6,
+  "revision": 7,
   "schema": 2,
   "source_blend_sha256": "100ab38e52e30a8100ea80a646a770be1d3a3e7df49af4c22564f59f53049a4a",
   "units": "m",
