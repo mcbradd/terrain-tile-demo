@@ -78,14 +78,19 @@ def test_original_above_configured_ceiling_is_rejected(publication, monkeypatch)
         tripo_originals.publish(root, site)
 
 
-def test_midpoint_payload_and_texture_residency_follow_selected_lod(publication):
+@pytest.mark.parametrize("midpoint_profile", ["integrated_laptop", "renamed_gpu"])
+def test_midpoint_payload_and_texture_residency_follow_selected_lod(publication, midpoint_profile):
     root, site, _, _ = publication
     target = site / 'data/entities' / ASSET
+    if midpoint_profile != 'integrated_laptop':
+        previous = root / 'profiles' / 'integrated_laptop.toml'
+        renamed = previous.rename(previous.with_name(f'{midpoint_profile}.toml'))
+        renamed.write_text(renamed.read_text().replace('name = "integrated_laptop"', f'name = "{midpoint_profile}"'))
     tile = tile_example()
     template = tile['profiles']['workstation']
     tile['profiles'] = {
         'workstation': dict(template, entity_lod=0),
-        'integrated_laptop': dict(template, entity_lod=1),
+        midpoint_profile: dict(template, entity_lod=1),
         'mobile_ar': dict(template, entity_lod=2),
     }
     tile['entities'] = [ASSET]
@@ -106,7 +111,7 @@ def test_midpoint_payload_and_texture_residency_follow_selected_lod(publication)
         n = descriptor['entity_lod']
         entity_path = original_path
         lod = original['lods'][n]
-        if profile == 'integrated_laptop':
+        if profile == midpoint_profile:
             override = descriptor['scene_entity_descriptors'][ASSET]
             entity_path = target / override['file']
             alias = json.loads(entity_path.read_bytes())['lods'][n]

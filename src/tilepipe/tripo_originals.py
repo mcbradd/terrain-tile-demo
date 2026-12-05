@@ -1,4 +1,4 @@
-"""Publish byte-identical Studio downloads and bounded laptop scene aliases."""
+"""Publish byte-identical Studio downloads and bounded midpoint scene aliases."""
 import hashlib
 import json
 import shutil
@@ -7,7 +7,6 @@ from pathlib import Path
 
 from tilepipe import config, glb, scene_texture_alias
 
-LAPTOP = "integrated_laptop"
 ALIAS_DESCRIPTOR = "entity-scene-lod1.json"
 
 
@@ -143,7 +142,7 @@ def _publish_scene_budgets(root: Path, site: Path, tiles: list[tuple[Path, dict]
                     continue  # A partial asset library is still a valid terrain site.
                 if entity not in entity_documents:
                     entity_documents[entity] = json.loads(path_to_meta.read_bytes())
-                if profile_name == LAPTOP and n == 1 and entity in aliases:
+                if n == 1 and entity in aliases:
                     alias = aliases[entity]
                     selected[entity] = alias["descriptor"]
                     lod = alias["lod"]
@@ -196,8 +195,9 @@ def publish(root: Path, site: Path):
     revisions_path = site / 'data/entities/revisions.json'
     revisions = json.loads(revisions_path.read_bytes()) if revisions_path.exists() else None
     tiles = [(path, json.loads(path.read_bytes())) for path in sorted((site / 'data').glob('*/tile.json'))]
-    laptop_entities = {entity for _, tile in tiles for entity in tile["entities"]
-                       if tile["profiles"].get(LAPTOP, {}).get("entity_lod") == 1}
+    midpoint_entities = {entity for _, tile in tiles
+                         if any(profile["entity_lod"] == 1 for profile in tile["profiles"].values())
+                         for entity in tile["entities"]}
     aliases = {}
     original_limit = config.load_entity_lods(root)['lod'][0]['tris_max']
     for export in json.loads(receipt.read_bytes())['exports']:
@@ -283,7 +283,7 @@ def publish(root: Path, site: Path):
             row['thumbnail']['sha256'] = entry['thumbnail_sha256']
             row['validation'] = {'status':'unavailable'}
             row['source_refs'] = [{'file':f"{export['id']}/{lod['file']}", 'sha256':export['sha256']}]
-        if export["id"] in laptop_entities:
+        if export["id"] in midpoint_entities:
             alias = _scene_alias(path, doc)
             if alias is not None:
                 aliases[export["id"]] = alias
