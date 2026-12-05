@@ -60,7 +60,7 @@ async function setup(t) {
       if (location.pathname.endsWith('/studio/')) {
         const descriptor = ${JSON.stringify(descriptors.get(generator))};
         const descriptorUrl = new URL('data/entities/${generator}/entity.json', base);
-        const studio = createAssetStudio({descriptor, descriptorUrl, row: rows[0]});
+        const studio = createAssetStudio({descriptor, descriptorUrl, projectBase: base, row: rows[0]});
         root.append(studio.element); studio.start(); window.takeView = studio.captureView;
       } else {
         const routes = createRouteCodec({baseUrl:base,defaultAoi:'alpha',places:{alpha:{profiles:['desktop','mobile'],defaultProfile:'desktop'}}});
@@ -93,6 +93,9 @@ async function setup(t) {
     if (path === `${prefix}fixture.css`) return response.writeHead(200, {'Content-Type': 'text/css'}).end(stylesheet);
     if (path === `${prefix}data/entities/library.json`) {
       return response.writeHead(200, {'Content-Type': 'application/json'}).end(JSON.stringify({entities: rows}));
+    }
+    if (path === `${prefix}assets/studio/daylight.hdr`) {
+      return response.writeHead(200).end(await readFile(resolve(root, 'assets/studio/daylight.hdr')));
     }
     const match = /^\/terrain-tile-demo\/data\/entities\/([a-z_]+)\/([A-Za-z0-9_.-]+)$/.exec(path);
     if (match && descriptors.has(match[1])) {
@@ -133,7 +136,7 @@ test('own assets browse and actual portable rule exercise immutable fixture byte
   await page.getByLabel('Search assets').clear();
   await page.getByRole('button', {name: 'Inspect Portable generator'}).click();
   await page.locator('canvas[data-lod="0"]').waitFor();
-  assert.equal(await page.getByRole('button', {name: 'Start rotation'}).getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.getByRole('button', {name: 'Pause rotation'}).getAttribute('aria-pressed'), 'true');
   await page.getByRole('tab', {name: 'Evidence'}).click();
   await page.getByRole('button', {name: 'Run validation'}).click();
   const lod2 = descriptors.get(generator).lods.find(lod => lod.n === 2);
@@ -162,7 +165,7 @@ test('own assets browse and actual portable rule exercise immutable fixture byte
   await page.getByRole('tab', {name: 'Evidence'}).click();
   await page.getByText('Inspection only · processed third-party scan').waitFor();
   await page.getByRole('link', {name: 'Scan source'}).waitFor();
-  await page.locator('.wb-studio-preview').getByText(/Width × height × depth.*0.118 m/).waitFor();
+  await page.locator('.wb-studio-preview').getByText(/Width × height × depth.*0.118 .* m/).waitFor();
   await capture(page, 'scan-attribution.png');
   assert.deepEqual(errors, []);
 });
@@ -174,6 +177,20 @@ test('real turntable preserves camera and lighting when comparing LODs or diagno
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto(`${base}studio/`);
   await page.locator('canvas[data-lod="0"]').waitFor();
+  await page.locator('canvas[data-lighting="daylight"]').waitFor();
+  await page.getByRole('button', {name: 'Reset view'}).click();
+  const samples = await page.evaluate(async () => {
+    const sample = () => new Promise(resolve => requestAnimationFrame(time => resolve({time, view: window.takeView()})));
+    const first = await sample();
+    await new Promise(resolve => setTimeout(resolve, 300));
+    return [first, await sample()];
+  });
+  const [first, second] = samples;
+  const turn = 2 * Math.PI;
+  const angle = (second.view.lightRotation - first.view.lightRotation + turn) % turn;
+  assert.ok(Math.abs(angle - (second.time - first.time) * turn / 60000) < .001);
+  assert.deepEqual(second.view.camera, first.view.camera);
+  await page.getByRole('button', {name: 'Pause Light Rotation'}).click();
   const original = await page.evaluate(() => window.takeView());
   assert.equal(original.spinning, false);
   await page.getByLabel('LOD').selectOption('2');

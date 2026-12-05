@@ -80,6 +80,8 @@ export function createAssetStudio({descriptor, descriptorUrl, projectBase, row, 
   async function changeLighting(value) {
     if (!frame?.setLighting) return;
     const generation = ++lightingChange;
+    rotateLight.disabled = value === 'rendered' || graphicsLost;
+    if (value === 'rendered') setLightRotation(false);
     lightingStatus.hidden = value === 'rendered';
     lightingStatus.textContent = value === 'rendered' ? '' : 'Loading HDRI…';
     try {
@@ -88,6 +90,8 @@ export function createAssetStudio({descriptor, descriptorUrl, projectBase, row, 
     } catch {
       if (generation !== lightingChange || life.signal.aborted) return;
       lighting.select.value = 'rendered';
+      rotateLight.disabled = true;
+      setLightRotation(false);
       await frame.setLighting('rendered');
       if (generation === lightingChange) lightingStatus.textContent = 'HDRI unavailable. PBR rendered lighting is active.';
     }
@@ -95,6 +99,9 @@ export function createAssetStudio({descriptor, descriptorUrl, projectBase, row, 
   const rotate = button('Start rotation', () => {
     if (frame) setRotation(!isRotating);
   }, {'aria-pressed': 'false'});
+  const rotateLight = button('Start Light Rotation', () => setLightRotation(!isLightRotating),
+    {'aria-pressed': 'false'});
+  for (const control of [rotate, rotateLight]) control.classList.add('wb-studio-rotation');
   const reset = button('Reset view', () => { frame?.reset(); setRotation(false); });
   const left = button('Orbit left', () => frame?.orient(-.15));
   const right = button('Orbit right', () => frame?.orient(.15));
@@ -106,14 +113,20 @@ export function createAssetStudio({descriptor, descriptorUrl, projectBase, row, 
   let frame;
   let mounted;
   let isRotating = false;
+  let isLightRotating = false;
   let graphicsLost = false;
   let still;
-  const renderControls = [range.select,background.select,lighting.select,channel.select,left,right,rotate,reset];
+  const renderControls = [range.select,background.select,lighting.select,channel.select,left,right,rotate,rotateLight,reset];
 
   const setRotation = value => {
     isRotating = frame?.setRotating(value) ?? false;
     rotate.textContent = isRotating ? 'Pause rotation' : 'Start rotation';
     rotate.setAttribute('aria-pressed', String(isRotating));
+  };
+  const setLightRotation = value => {
+    isLightRotating = frame?.setLightRotating?.(value) ?? false;
+    rotateLight.textContent = isLightRotating ? 'Pause Light Rotation' : 'Start Light Rotation';
+    rotateLight.setAttribute('aria-pressed', String(isLightRotating));
   };
   const loadBytes = (lod, signal = life.signal) => fetchAsset(assetUrl(dir, lod.file), {
     signal, expectedDigest: lod.sha256, maxBytes: lod.bytes,
@@ -137,6 +150,7 @@ export function createAssetStudio({descriptor, descriptorUrl, projectBase, row, 
     graphicsLost = true;
     pending?.abort();
     setRotation(false);
+    setLightRotation(false);
     current.replaceChildren();
     showStill('Turntable graphics interrupted. Asset details and the still preview remain available.');
   },{signal:life.signal});
@@ -220,18 +234,20 @@ export function createAssetStudio({descriptor, descriptorUrl, projectBase, row, 
       row.validationUrl ? element('a', {href: row.validationUrl}, 'Source and export validation records') : ''), correction?.element ?? '');
   const view = element('div', {class: 'wb-studio-preview'}, canvas, fallback,
     element('div', {class: 'wb-studio-controls'}, range.element, background.element, lighting.element, lightingStatus,
-      element('div', {class: 'wb-tool-group'}, left, right, rotate, reset)), scale, floor,
+      element('div', {class: 'wb-tool-group'}, left, right, rotate, rotateLight, reset)), scale, floor,
     element('div', {class: 'wb-tool-group'}, current, retry));
   const inspection = tabs(descriptor.id,[['Material',materials],['Geometry',geometry],['Evidence',evidence]]);
   const studio = element('div',{class:'wb-studio'},view,inspection.element);
 
-  return {element:studio,show:inspection.show,updateRecordingContext,pauseGraphics() {setRotation(false);},start() {
+  return {element:studio,show:inspection.show,updateRecordingContext,pauseGraphics() {setRotation(false); setLightRotation(false);},start() {
     if (frame || life.signal.aborted) return;
     try {
       frame = inspectRenderer(canvas, descriptor);
       floor.textContent = `Floor grid ${frame.spacing} m spacing Â· arrow marks front`;
       frame.setBackground(background.select.value);
       void changeLighting(lighting.select.value);
+      setRotation(true);
+      if (!rotateLight.disabled) setLightRotation(true);
       load(range.select.value);
     } catch {
       showStill('Interactive rendering is unavailable on this browser.');
