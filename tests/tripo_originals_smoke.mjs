@@ -53,6 +53,13 @@ try {
  await page.route('**/tripo-probe', route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Tripo original export check</title>'}));
  await page.goto(new URL('tripo-probe',base).href);
  await page.addScriptTag({content:bundle.outputFiles[0].text});
+ for(const asset of library.entities) {
+  const {sizes}=await page.evaluate(async ({base,id})=>TripoProbe.inspect(base,id),{base,id:asset.id});
+  const reference=sizes[0].dimensions;
+  const differences=sizes.slice(1).map(lod=>lod.dimensions.map((size,i)=>Math.abs(size/reference[i]-1)));
+  console.log('SCALE',asset.id,JSON.stringify(sizes.map(l=>l.dimensions)),JSON.stringify(differences));
+  assert.ok(differences.flat().every(delta=>delta<=0.05),asset.id+' LOD dimensions differ by more than 5%');
+ }
  for(const original of exports) {
   const entry=library.entities.find(row=>row.id===original.id);
   assert.equal(entry.lods[0].tris_max,originalLimit,'published original LOD0 ceiling');

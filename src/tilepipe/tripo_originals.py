@@ -132,10 +132,13 @@ def publish(root: Path, site: Path):
             doc['revision'] = max(doc['revision'], max(historical, default=0) + 1)
         doc['revision'] = max(doc['revision'], export.get('publication_revision', 1))
         brief = folder / doc['brief']['file']
+        lod2_note = ("LOD2 is also reduced from the original LOD0." if any(
+            row['n'] == 2 and row.get('from_original_lod0') for row in export.get('derived_lods', [])
+        ) else "LOD2 retains its authored reduced export.")
         brief.write_text(f"# {export['id']}\n\nLOD0 is the original Tripo Studio PBR GLB, copied byte for byte. "
                          "Geometry, textures and UVs are unmodified. The viewer fits the object to its scene bounds at load time. "
                          "LOD1 is reduced from this original LOD0 toward the midpoint triangle count between LOD0 and LOD2. "
-                         "Half-triangle targets round down. LOD2 retains its authored reduced export.\n\n"
+                         f"Half-triangle targets round down. {lod2_note}\n\n"
                          f"Source: {source_label}. Original SHA-256: {export['sha256']}.\n", encoding='utf-8', newline='\n')
         doc['brief']['sha256'] = digest(brief.read_bytes())
         thumb = source / f"{export['id']}_thumb.png"
@@ -153,7 +156,8 @@ def publish(root: Path, site: Path):
             if derived.get('from_original_lod0'):
                 n = derived['n']
                 entry['lods'][n].update({k: doc['lods'][n][k] for k in ('sha256', 'tris')})
-                entry['lods'][n]['tris_max'] = int(derived['midpoint_target'])
+                if n == 1:
+                    entry['lods'][n]['tris_max'] = int(derived['midpoint_target'])
         # Historical Blender gates do not attest to the unchanged Studio export.
         entry['gates'] = {'source':'SKIP', 'deliverable':'SKIP'}
         for reduced in entry['lods'][1:]:
@@ -177,7 +181,7 @@ def publish(root: Path, site: Path):
     for path in (site / 'data').glob('*/tile.json'):
         tile = json.loads(path.read_bytes())
         for profile in tile['profiles'].values():
-            if profile['entity_lod'] in (0, 1):
+            if profile['entity_lod'] in (0, 1, 2):
                 n = profile['entity_lod']
                 active = [(changed[e][0][n], changed[e][1][n]) for e in tile['entities'] if e in changed]
                 profile['texture_bytes'] += sum(new['texture_bytes']-old['texture_bytes'] for old,new in active)
