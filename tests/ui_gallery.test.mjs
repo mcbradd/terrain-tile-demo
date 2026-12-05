@@ -260,7 +260,7 @@ test('map controls retain preferences and report current source, empty classes a
 
   await page.setViewportSize({width:320,height:568});
   await page.locator('[data-layout="phone"]').waitFor();
-  await page.getByRole('button',{name:'Features',exact:true}).click();
+  await page.locator('[data-feature-toggle]').click();
   await page.evaluate(() => mapFixture.publish('ready'));
   await travel.scrollIntoViewIfNeeded();
   const panel = page.getByRole('complementary',{name:'Features'});
@@ -337,7 +337,7 @@ test('workbench bridge preserves rendered evidence during supersession and fits 
       const {workbench,operations} = window.fixture;
       const canvas = document.querySelector('canvas');
       const panel = document.querySelector('#workbench-detail');
-      const toggle = document.querySelector('.wb-scene-controls [aria-controls="workbench-detail"]');
+      const toggle = document.querySelector('[data-feature-toggle]');
       const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
       await frame();
       await frame();
@@ -389,7 +389,8 @@ test('workbench bridge preserves rendered evidence during supersession and fits 
   await verifyLabelClip();
   await page.setViewportSize({width:844,height:390});
   await page.locator('[data-detail="focused"]').waitFor();
-  await page.getByRole('button', {name:'Features', exact:true}).click();
+  await page.locator('.wb-help > summary').click();
+  await page.locator('[data-feature-toggle]').click();
   assert.equal(await page.evaluate(() => document.querySelector('.wb-scene').inert &&
     window.fixture.workbench.getMapLabelViewport() === null),true);
   await page.evaluate(() => window.fixture.workbench.destroy());
