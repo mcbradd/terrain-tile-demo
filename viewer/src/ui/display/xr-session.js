@@ -52,7 +52,7 @@ export function createXrSessionController({
     const epoch = ++probeEpoch;
     if (typeof xr?.isSessionSupported !== 'function' || typeof xr?.requestSession !== 'function') {
       publish({phase:'unsupported', available:Object.freeze({}),
-        message:'Immersive WebXR is unavailable in this browser or context.'});
+        message:'Check complete: VR and AR unavailable. This browser or context does not provide WebXR.'});
       return snapshot;
     }
 
@@ -64,8 +64,8 @@ export function createXrSessionController({
     const supported = MODE_IDS.some(mode => available[mode]);
     const probeFailed = results.some(result => result.status === 'rejected');
     publish({available, phase:supported ? 'idle' : probeFailed ? 'failed' : 'unsupported',
-      message:supported ? '' : probeFailed ? 'The browser did not confirm immersive support. Check again to retry.' :
-        'The runtime reports no supported immersive mode.'});
+      message:supported ? 'Check complete: immersive view is available. Choose an Enter button below.' : probeFailed ? 'The browser did not confirm immersive support. Check again to retry.' :
+        'Check complete: VR and AR unavailable. No compatible immersive device was reported.'});
     return snapshot;
   }
 

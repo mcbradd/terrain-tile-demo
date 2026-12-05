@@ -81,7 +81,9 @@ export function createXrEntryControls(controller, {fixture = false} = {}) {
       summary.push(supported[0].id === 'immersive-vr' ? 'Immersive AR unavailable.' : 'Immersive VR unavailable.');
     }
     message.textContent = summary.join(' ');
-    check.hidden = active || transitioning || status.phase === 'checking' || (supported.length > 0 && status.phase !== 'failed');
+    check.hidden = active || transitioning;
+    check.disabled = status.phase === 'checking';
+    check.setAttribute('aria-busy', String(status.phase === 'checking'));
     exit.hidden = !active && status.phase !== 'requesting' && status.phase !== 'ending';
     exit.disabled = status.phase === 'ending';
     exit.textContent = status.phase === 'requesting' ? 'Cancel entry' : 'Exit immersive view';
