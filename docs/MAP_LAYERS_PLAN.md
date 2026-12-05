@@ -60,3 +60,9 @@ Wave 1 completes source discovery/acquisition and the independent imagery/travel
 Required repository path: locked dependency setup; both `tilepipe all --aoi <area> --no-blender` builds; complete Node and Python suites with CI-results check; native asset acceptance as applicable; determinism/offline and fresh checkout checks; `tilepipe site`; fresh `stage_portfolio.py` directory; `scan_privacy.py`; exact-stage browser checks. Publication follows `tools/release/README.md` Portfolio publication, preserving its privacy and inventory checks. It does not claim the separate Unity candidate certification.
 
 The final response links the live workbench and plan, summarizes tests and observed data limitations, and reports deployed commit identifiers. Local implementation alone is never completion.
+
+## Validation-discovered repairs
+
+S08a / agent 08: restore the existing documentation word-count gate without changing its threshold. Definition of done: retain all verification evidence and status, shorten redundant prose or move historical detail to a linked archive, and keep links valid. Tests before acceptance: unchanged docs suite, word counts, local link resolution, and diff review for evidence loss.
+
+S09a / agent 09: repair the existing asset-studio browser fixture's missing environment request. Definition of done: fixture supplies the production project base and actual environment asset, preserving the no-console-error assertion. Tests before acceptance: reproduce the original 404 with its URL, pass the affected browser file, and include it in the full Node regression run.
