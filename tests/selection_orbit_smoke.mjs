@@ -33,7 +33,7 @@ assert.deepEqual(await page.evaluate(()=>window.tilepipe.controls.target.toArray
 const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width*.5,box.y+box.height*.6);await page.mouse.down();await page.mouse.move(box.x+box.width*.5+70,box.y+box.height*.6,{steps:8});await page.mouse.up();await page.waitForTimeout(300);
 assert.deepEqual(await page.evaluate(()=>window.tilepipe.controls.target.toArray()),selected.target);
 assert.ok(await page.evaluate(()=>!!window.tilepipe.workbench.getState().selectedItem),'drag retains selection');
-await page.mouse.click(box.x+10,box.y+10);await page.waitForTimeout(100);
+await page.mouse.click(box.x+10,box.y+10);await page.waitForTimeout(700);
 assert.equal(await page.evaluate(()=>window.tilepipe.workbench.getState().selectedItem),null);
 assert.deepEqual(await page.evaluate(()=>window.tilepipe.controls.target.toArray()),original);
 assert.equal(await page.evaluate(()=>window.tilepipe.controls.enablePan),true);

@@ -5,6 +5,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {launchBrowser} from './verification_browser.mjs';
+import {textureResidency} from '../tools/capture/performance/resources.mjs';
 
 const [url, directory] = process.argv.slice(2);
 assert.ok(url && directory, 'Usage: node tests/map_context_browser.mjs <site base URL ending in /> <evidence directory>');
@@ -79,7 +80,7 @@ async function renderedFrame(page) {
   if (!await page.evaluate(() => Boolean(globalThis.createMapProbeInventory))) {
     await page.evaluate(inventoryScript);
   }
-  return page.evaluate(() => new Promise(resolve => {
+  const frame = await page.evaluate(() => new Promise(resolve => {
     const v = window.tilepipe;
     const inventory = globalThis.mapProbeInventory ??= globalThis.createMapProbeInventory();
     v.resourceCapture = inventory;
@@ -89,17 +90,9 @@ async function renderedFrame(page) {
       const handles = v.rendererResources();
       const u = handles.terrainGroup.children[0].material.uniforms;
       const {passes, textures, terrainSamples, encodedProfileBytes, status, errors} = frame.resources;
-      const terrainByteWidths = {r8:1, rg8:2, rgba8:4, srgb8_alpha8:4};
-      const terrainBytes = textures.filter(texture => texture.scope === 'terrain').reduce((sum, texture) => {
-        const {width,height,samples,layers,levels,format} = texture;
-        for (let level = 0; level < levels; level++) {
-          sum += Math.max(1,width >> level) * Math.max(1,height >> level) * terrainByteWidths[format] * samples * layers;
-        }
-        return sum;
-      }, 0);
       const contentDraws = passes.filter(pass => pass.scope !== 'overhead').reduce((sum, pass) => sum + pass.draws, 0);
       resolve({effective:frame.effective, scene:frame.scene, whole:frame.whole, camera:frame.camera, resources:{
-        status, errors, passes, textures, terrainBytes, contentDraws, samples:terrainSamples, encodedBytes:encodedProfileBytes,
+        status, errors, passes, textures, contentDraws, samples:terrainSamples, encodedBytes:encodedProfileBytes,
         imagery:Boolean(u.u_imagery?.value), imagerySize:u.u_imagery?.value?.image.width,
         samplerSettings:u.u_imagery?.value && [u.u_imagery.value.colorSpace, u.u_imagery.value.flipY, u.u_imagery.value.generateMipmaps],
         streams:u.u_showStreams?.value ?? 0, route:u.u_showRoute?.value ?? 0, travel:u.u_showTravel?.value ?? 0,
@@ -107,6 +100,11 @@ async function renderedFrame(page) {
       }});
     });
   }));
+  const {resources} = frame;
+  const bytes = rows => rows.reduce((sum, row) => sum + textureResidency(row), 0);
+  resources.terrainBytes = bytes(resources.textures.filter(row => row.scope === 'terrain'));
+  resources.contentTextureBytes = bytes(resources.textures.filter(row => row.scope !== 'overhead'));
+  return frame;
 }
 
 async function registration(page, trueImage, points) {
@@ -339,7 +337,13 @@ async function checkMatrix(aoi, profile, assets) {
     if (declaredTex > budget.texture_bytes_max) {
       budgetFailures.push(aoi + ' ' + profile + ' declared texture bytes ' + declaredTex + ' > ' + budget.texture_bytes_max);
     }
-    assert.ok(combined.resources.terrainBytes <= budget.texture_bytes_max, JSON.stringify(combined));
+    const {encodedBytes, contentTextureBytes} = combined.resources;
+    if (encodedBytes > budget.web_payload_bytes_max) {
+      budgetFailures.push(aoi + ' ' + profile + ' rendered wire bytes ' + encodedBytes + ' > ' + budget.web_payload_bytes_max);
+    }
+    if (contentTextureBytes > budget.texture_bytes_max) {
+      budgetFailures.push(aoi + ' ' + profile + ' resident content texture bytes ' + contentTextureBytes + ' > ' + budget.texture_bytes_max);
+    }
     assert.ok(combined.resources.contentDraws <= budget.draw_calls_max, JSON.stringify(combined));
     await page.locator('.wb-detail-content').evaluate(content => {content.scrollTop = 0;});
     await page.screenshot({path:resolve(directory, aoi + '-' + profile + '-layers.png')});
@@ -382,11 +386,6 @@ async function checkMatrix(aoi, profile, assets) {
     if (combined.whole.calls > budget.draw_calls_max) {
       warnings.push('Whole-frame draw count ' + combined.whole.calls + ' > ' + budget.draw_calls_max +
         ' including presentation passes. At fixed camera, maps on/off: ' + imageryAtPose.whole.calls + '/' + baseline.whole.calls + '.');
-    }
-    if (combined.resources.encodedBytes > budget.web_payload_bytes_max) {
-      warnings.push('Observed adaptive profile and layers byte accounting ' + combined.resources.encodedBytes +
-        ' > ' + budget.web_payload_bytes_max + '. At fixed camera, maps on/off: ' +
-        imageryAtPose.resources.encodedBytes + '/' + baseline.resources.encodedBytes + '.');
     }
     for (const warning of warnings) console.log('  ' + warning);
     for (const failure of budgetFailures) console.error('  Budget failure: ' + failure);

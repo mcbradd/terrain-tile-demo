@@ -991,10 +991,16 @@ function frame(timestampMs,xrFrame) {
   }
   if (viewer.immersive) return;
   if (selectionOrbitTransition) {
-    const {from,to,start} = selectionOrbitTransition;
+    const {from,to,start,returning} = selectionOrbitTransition;
     const progress = Math.min(1,Math.max(0,(timestampMs-start)/560));
-    viewer.controls.target.lerpVectors(from,to,1-(1-progress)**3);
-    if (progress === 1) selectionOrbitTransition = null;
+    viewer.controls.target.lerpVectors(from,to,returning ? progress**3 : 1-(1-progress)**3);
+    if (progress === 1) {
+      selectionOrbitTransition = null;
+      if (returning) {
+        viewer.controls.enablePan = mapOrbitPan;
+        mapOrbitTarget = null;
+      }
+    }
   }
   viewer.controls.update();
   if (!viewer.tile || !viewer.look) return;
@@ -1926,9 +1932,12 @@ function updateWorkbenchScene({baseMap,overlays,radarSpeed = 1,selectedItem,rend
       controls.enablePan = false;
     } else if (mapOrbitTarget) {
       selectionOrbitTransition = null;
-      controls.target.copy(mapOrbitTarget);
-      controls.enablePan = mapOrbitPan;
-      mapOrbitTarget = null;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        controls.target.copy(mapOrbitTarget);
+        controls.enablePan = mapOrbitPan;
+        mapOrbitTarget = null;
+      } else selectionOrbitTransition = {from:controls.target.clone(),to:mapOrbitTarget.clone(),
+        start:performance.now(),returning:true};
     }
     controls.update();
   }

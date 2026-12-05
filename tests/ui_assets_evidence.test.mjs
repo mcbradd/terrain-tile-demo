@@ -167,7 +167,9 @@ test('own assets browse and actual portable rule exercise immutable fixture byte
   await page.getByRole('tab', {name: 'Evidence'}).click();
   await page.getByText('Inspection only · processed third-party scan').waitFor();
   await page.getByRole('link', {name: 'Scan source'}).waitFor();
-  await page.locator('.wb-studio-preview').getByText(/Width × height × depth.*0.118 m/).waitFor();
+  // The pinned LOD0 POSITION bounds round to 0.118 × 0.091 × 0.091 m.
+  await page.locator('.wb-studio-preview').getByText(
+    'Width × height × depth 0.118 × 0.091 × 0.091 m · front +Z · up +Y', {exact: true}).waitFor();
   await capture(page, 'scan-attribution.png');
   assert.deepEqual(errors, []);
 });
