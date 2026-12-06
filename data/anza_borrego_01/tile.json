@@ -2991,13 +2991,13 @@
       "error_px_nominal": 1.604245,
       "error_px_v3": 3.208487,
       "scatter": {
-        "bytes": 1103500,
+        "bytes": 1079384,
         "draws": 2,
         "instances": {
-          "rock": 2058,
-          "shrub": 604
+          "rock": 1396,
+          "shrub": 61
         },
-        "tris": 48408,
+        "tris": 28652,
         "tris_max": 142366
       },
       "scene_entity_descriptors": {
@@ -3170,13 +3170,13 @@
       "error_px_nominal": 2.449337,
       "error_px_v3": 4.898664,
       "scatter": {
-        "bytes": 1103500,
+        "bytes": 1079384,
         "draws": 2,
         "instances": {
-          "rock": 1853,
-          "shrub": 533
+          "rock": 1396,
+          "shrub": 61
         },
-        "tris": 43456,
+        "tris": 28652,
         "tris_max": 43468
       },
       "selection": {
@@ -3581,13 +3581,13 @@
       "error_px_nominal": 1.432362,
       "error_px_v3": 2.864721,
       "scatter": {
-        "bytes": 1103500,
+        "bytes": 1079384,
         "draws": 2,
         "instances": {
-          "rock": 2058,
-          "shrub": 604
+          "rock": 1396,
+          "shrub": 61
         },
-        "tris": 48408,
+        "tris": 28652,
         "tris_max": 273438
       },
       "selection": {
@@ -3617,7 +3617,7 @@
     }
   },
   "scatter": {
-    "candidates": 2662,
+    "candidates": 1457,
     "classes": [
       {
         "cells": 20619,
@@ -3677,10 +3677,10 @@
         "color_srgb": "#8C8780",
         "file": "scatter_rock.glb",
         "id": "rock",
-        "instances": 2058,
-        "instances_bytes": 41160,
+        "instances": 1396,
+        "instances_bytes": 27920,
         "instances_file": "scatter_rock.f32.bin",
-        "instances_sha256": "54eea8d86fa76291e6d725c5f055e22cc1d91a0edd6b5d8d83b6f32df460acd7",
+        "instances_sha256": "ad8f78e5e7fad37f58d4ee2e3133c03eb05843784a4bab04680cf6343fe2f961",
         "sha256": "985424574340eb01b878427438dbdba2a6294821edd54bbbb2dff40f9898bd0f",
         "size_m": 4.0,
         "table_size_m": 0.004,
@@ -3688,15 +3688,15 @@
         "vertices": 12
       },
       {
-        "bytes": 800,
+        "bytes": 784,
         "color_srgb": "#6F7D62",
         "file": "scatter_shrub.glb",
         "id": "shrub",
-        "instances": 604,
-        "instances_bytes": 12080,
+        "instances": 61,
+        "instances_bytes": 1220,
         "instances_file": "scatter_shrub.f32.bin",
-        "instances_sha256": "a09dd0f0e8c320364cf4e3a46a3b7765007b04556fff92cd0796398aa3b6bb77",
-        "sha256": "b9e8c42945b4341f3ef8b7ade4e35251a01aeb019d64843ab27bc68b77ad9bae",
+        "instances_sha256": "ab2868ed1413c446afa9ae21baeae7c02c2c9cc36b43e86144883dc7f01e8105",
+        "sha256": "4045191b6ff5b3e6b8c71226347011af377aae4863abe20adb5e3ebff2ea67e0",
         "size_m": 3.0,
         "table_size_m": 0.003,
         "tris": 12,
