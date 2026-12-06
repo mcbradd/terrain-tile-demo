@@ -279,7 +279,7 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-base-map-info h3 { margin: 0 0 4px; font-size: 1em; }
 .wb-base-map-info > p { line-height: 1.45; }
 .wb-shell[data-detail='focused'] .wb-base-map-info { block-size: 9rem; }
-.wb-map-base > .wb-button { margin-block-start: 10px; }
+.wb-map-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-block-start: 10px; }
 .wb-map-readout { overflow-wrap: anywhere; line-height: 1.45; }
 .wb-map-readout > p:not(:empty) ~ p:not(:empty) { margin-block-start: 4px; }
 .wb-map-readout > [role='status'] { color: var(--wb-text); }
