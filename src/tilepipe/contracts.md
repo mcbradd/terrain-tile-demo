@@ -262,11 +262,10 @@ three scene entities keep their bytes, and the demo scene, its budgets, and `til
   near the tile center, from the one seed of 6.7. The stage writes it in WGS84 (`B/track_wgs84.json`), then
   projects it back through the same code path as any GPS log would take. It is labeled synthetic in the file,
   `tile.json`, the HUD, and `DATA_LICENSE.md`. It depicts no vehicle and no scenario (17.2).
-- Viewer. Off by default and nothing is fetched until the checkbox is turned on. Streams and the route are drawn
-  into one RG8 1024 by 1024 overlay texture that `shaders/layers_overlay.glsl` reads inside the terrain shader
-  (`layer_shader.js` splices it into an unchanged `terrain.frag.glsl`), so they follow the true surface at every
-  LOD and add no draw. Red stores streams and green stores the route. Earlier RGBA8 tile manifests retain their
-  declared layout. The marker is one point primitive: 1 draw, 0 triangles. Play and pause control the replay.
+- Viewer. Streams and the route load on demand. The 1024 by 1024 overlay stores stream coverage in red,
+  route coverage in green, and stream animation phase in blue and alpha. The overlay runs inside the terrain
+  shader, so it follows the surface at every LOD without a separate draw. The manifest retains its existing
+  coverage format. The replay marker uses one point and one draw without triangles. Play and pause control the replay.
   The Cursor panel shows the marker's UTM, MGRS, and elevation from the same readout code as the pointer.
 - Rules. LAY-01 registration: the offset on a 10 m grid within 150 m that puts stream vertices lowest in the DEM
   (mean rank among cells within 50 m) is at most 20 m, so two independent USGS sources agree. Measured 10 m and

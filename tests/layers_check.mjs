@@ -44,15 +44,15 @@ const meanColor = (page) => page.evaluate(() => new Promise((resolve) => {
 }));
 
 // Draw the identical map twice on the actual terrain shader, keeping the view
-// and paused track fixed. RGBA's unused channels are zero, as before packing.
+// and paused track fixed. Removing phase in reduced motion must leave coverage unchanged.
 const overlayParity = (page) => page.evaluate(async ({RGFormat,RGBAFormat}) => {
   const viewer = window.tilepipe;
   const {terrainGroup,renderer} = viewer.rendererResources();
   const uniforms = [...new Set(terrainGroup.children.map(object => object.material.uniforms.u_layers))];
   const texture = uniforms[0].value;
   const {width,height,data} = texture.image;
-  if (texture.format !== RGFormat || data.length !== width*height*2)
-    return {compact:false,width,height,bytes:data.length};
+  if (texture.format !== RGBAFormat || data.length !== width*height*4)
+    return {packed:false,width,height,bytes:data.length};
 
   const read = () => new Promise(resolve => {
     viewer.onFrame = () => {
@@ -63,30 +63,30 @@ const overlayParity = (page) => page.evaluate(async ({RGFormat,RGBAFormat}) => {
       resolve(rgba);
     };
   });
-  const expanded = new Uint8Array(width*height*4);
+  const coverage = new Uint8Array(width*height*2);
   for (let i=0;i<width*height;i++) {
-    expanded[i*4]=data[i*2];
-    expanded[i*4+1]=data[i*2+1];
+    coverage[i*2]=data[i*4];
+    coverage[i*2+1]=data[i*4+1];
   }
-  const rgbaTexture = new texture.constructor(expanded,width,height,RGBAFormat,texture.type);
-  Object.assign(rgbaTexture,{colorSpace:texture.colorSpace,flipY:texture.flipY,generateMipmaps:texture.generateMipmaps,
+  const coverageTexture = new texture.constructor(coverage,width,height,RGFormat,texture.type);
+  Object.assign(coverageTexture,{colorSpace:texture.colorSpace,flipY:texture.flipY,generateMipmaps:texture.generateMipmaps,
     minFilter:texture.minFilter,magFilter:texture.magFilter,needsUpdate:true});
   const playing = viewer.layers.playing;
   viewer.layers.setPlaying(false);
   try {
-    const rg = await read();
+    const packed = await read();
     const texturesBefore = renderer.info.memory.textures;
-    uniforms.forEach(uniform => {uniform.value=rgbaTexture;});
-    const rgba = await read();
+    uniforms.forEach(uniform => {uniform.value=coverageTexture;});
+    const coverageOnly = await read();
     uniforms.forEach(uniform => {uniform.value=texture;});
-    rgbaTexture.dispose();
-    return {compact:true,width,height,bytes:data.length,
-      identical:rg.every((value,index) => value === rgba[index]),sampled:rg.length,
+    coverageTexture.dispose();
+    return {packed:true,width,height,bytes:data.length,
+      identical:packed.every((value,index) => value === coverageOnly[index]),sampled:packed.length,
       disposed:renderer.info.memory.textures === texturesBefore,
       glError:renderer.getContext().getError()};
   } finally {
     uniforms.forEach(uniform => {uniform.value=texture;});
-    rgbaTexture.dispose();
+    coverageTexture.dispose();
     viewer.layers.setPlaying(playing);
   }
 }, {RGFormat,RGBAFormat});
@@ -137,11 +137,13 @@ async function run() {
 
     // Hold water still so the two frames compare only the coverage texture format.
     await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(() => !window.tilepipe.rendererResources().terrainGroup.children[0]
+      .material.uniforms.u_animateStreams.value);
     const parity = await overlayParity(page).finally(() => page.emulateMedia({reducedMotion:'no-preference'}));
-    check(parity.compact && parity.width === L.overlay.width && parity.height === L.overlay.width &&
-      parity.bytes === L.overlay.width ** 2 * 2, `${aoi}: actual layer texture uses two channels at the source resolution`, JSON.stringify(parity));
+    check(parity.packed && parity.width === L.overlay.width && parity.height === L.overlay.width &&
+      parity.bytes === L.overlay.width ** 2 * 4, `${aoi}: layer texture packs coverage and phase at the source resolution`, JSON.stringify(parity));
     check(parity.identical && parity.sampled > 0 && parity.disposed && parity.glError === 0,
-      `${aoi}: rendered RG8 and RGBA8 pixels match and the temporary texture disposes`);
+      `${aoi}: reduced-motion pixels match a coverage-only mask and the temporary texture disposes`);
 
     // replay: time moves while playing, stops while paused; the readout follows the marker
     const t0 = await page.evaluate(() => window.tilepipe.layers.current().t);

@@ -172,7 +172,7 @@ def mask_texture_bytes(size: int, channels: int) -> int:
     return total
 
 
-MASK_TEXELS = 1024              # overlay texture the viewer draws both layers into: RG8, one texel per cell
+MASK_TEXELS = 1024              # coverage grid, one texel per cell
 TRACK_STEP_S, TRACK_SPEED_M_S, TRACK_RADIUS_M = 10.0, 1.5, 3500.0
 TRACK_LABEL = "Synthetic track: a generic replayed path generated from a fixed seed. It is not a real trip."
 INSIDE_M = 100.0                # track points and registration samples stay this far inside the tile edge
@@ -344,7 +344,7 @@ def generate(root: Path, aoi: str) -> tuple[dict[str, bytes], dict, dict]:
                   "start": {"lat": p0["lat"], "lon": p0["lon"], "E": float(g["E0"] + rows[0, 1]),
                             "N": float(g["N_top"] - rows[0, 2]),
                             "mgrs": mgrs.MGRS().toMGRS(p0["lat"], p0["lon"], MGRSPrecision=5)}},
-        # drawn by the viewer: both layers go into one RG8 overlay texture read by the existing terrain batches
+        # Manifest retains the legacy RG8 coverage contract. Runtime also packs phase into BA.
         "overlay": {"format": "RG8_UNORM", "width": MASK_TEXELS, "height": MASK_TEXELS,
                     "bytes": MASK_TEXELS * MASK_TEXELS * 2, "tex_samples": 1},
         "draws": 1,   # the track marker; the streams and the route are drawn by the terrain batches
