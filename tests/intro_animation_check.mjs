@@ -24,13 +24,19 @@ try {
        const selected=document.querySelector('input[name="base-map"]:checked');
        if (!selected && info && getComputedStyle(info).visibility==='hidden') window.cardInitiallyHidden=true;
        if (selected && info && getComputedStyle(info).visibility==='visible' && info.querySelector('p')?.textContent &&
-           !window.arrivals.includes('scale')) {
+           !window.arrivals.includes('grid')) {
          const card=selected.value+' / '+info.querySelector('h3').textContent;
          if(window.modeCards.at(-1)!==card)window.modeCards.push(card);
        }
        const map=app.workbench.getState().baseMap;
        if(window.maps.at(-1)!==map) window.maps.push(map);
-       if(app.rise===0 && Number(app.renderer.domElement.style.scale)>0) window.flat=true;
+       const scale=document.querySelector('[aria-label="Terrain vertical scale"]');
+       const reset=document.querySelector('.wb-map-base > button');
+       if(window.arrivals.length===1 && !selected && scale && reset &&
+           getComputedStyle(scale.closest('label')).display==='none' && getComputedStyle(reset).visibility==='hidden') window.controlsInitiallyHidden=true;
+       if(selected?.value==='terrain' && app.rise>0 && app.rise<1 && scale && reset &&
+           getComputedStyle(scale.closest('label')).display!=='none' && getComputedStyle(reset).visibility==='visible' &&
+           Math.abs(parseFloat(scale.selectedOptions[0]?.textContent)-1.5*app.rise)<0.006) window.sharedRise=true;
      }
      requestAnimationFrame(observe);
    }
@@ -38,13 +44,14 @@ try {
  });
  await page.goto(process.argv[2]);
  await page.waitForFunction(()=>window.maps.join(',').includes('imagery,slope,surface,terrain,imagery'),null,{timeout:180000});
- assert.deepEqual(await page.evaluate(()=>window.arrivals),['terrain','slope','surface','imagery','scale','grid','contours','radar','travel','entities','scatter','streams']);
- assert.equal(await page.evaluate(()=>window.flat),true);
+ assert.deepEqual(await page.evaluate(()=>window.arrivals),['terrain','scale','slope','surface','imagery','grid','contours','radar','travel','entities','scatter','streams']);
+ assert.equal(await page.evaluate(()=>window.controlsInitiallyHidden),true);
+ assert.equal(await page.evaluate(()=>window.sharedRise),true);
  assert.equal(await page.evaluate(()=>window.cardInitiallyHidden),true);
  assert.deepEqual(await page.evaluate(()=>window.modeCards),['terrain / Terrain','slope / Slope','surface / Surface','imagery / Satellite / aerial']);
  const attention=await page.evaluate(()=>window.attention);
  for(const key of await page.evaluate(()=>window.arrivals))
-   assert.ok(attention[key]?.followed,key+' must glow before activation');
+   if(key!=='scale') assert.ok(attention[key]?.followed,key+' must glow before activation');
  await page.keyboard.press('Shift');
  await page.waitForFunction(()=>window.tilepipe.intro.rotating===false);
  const scale=page.getByLabel('Terrain vertical scale');
@@ -54,5 +61,5 @@ try {
  await page.getByLabel('Place',{exact:true}).selectOption('st_helens_01');
  await page.waitForFunction(()=>window.tilepipe.intro.location==='st_helens_01' && window.tilepipe.intro.rotating && document.querySelector('.wb-introducing'));
  assert.deepEqual(errors,[]);
- console.log('Verified flat footprint, all control arrivals, repeating maps, interruption, flat selector and location restart');
+ console.log('Verified shared terrain rise, scale readout and reset reveal, all control arrivals, repeating maps, interruption, flat selector and location restart');
 } finally {await browser.close()}

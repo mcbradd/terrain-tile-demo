@@ -357,7 +357,7 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-introducing .wb-status-bar > *,
 .wb-introducing .wb-detail-head button,
 .wb-introducing .wb-detail-content > :not(.wb-map-base,.wb-intro-control,.wb-feature-list),
-.wb-introducing .wb-map-base > :not(fieldset,.wb-base-map-info[data-active="true"]),
+.wb-introducing:not([data-intro-terrain-active]) .wb-map-base > :not(fieldset),
 .wb-introducing .wb-map-base legend,
 .wb-introducing .wb-intro-control:not(.wb-arrived) { visibility:hidden !important; }
 .wb-introducing .wb-brand-wide {display:inline !important}

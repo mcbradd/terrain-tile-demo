@@ -585,7 +585,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (frame.location !== introLocation) {
       introLocation = frame.location;
       lastStep = lastActivation = -1;
-      delete baseMapInfo.dataset.active;
+      delete root.dataset.introTerrainActive;
       pendingIntro.clear();
       if (frame.rotating) for (const key of introSteps) pendingIntro.add(key);
       notifyRenderer();
@@ -613,7 +613,10 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     while (lastActivation < Math.min(frame.activatedStep,introSteps.length-1)) {
       const key = introSteps[++lastActivation];
       pendingIntro.delete(key);
-      if (key === 'terrain') baseMapInfo.dataset.active = 'true';
+      if (key === 'terrain') {
+        root.dataset.introTerrainActive = 'true';
+        terrainScaleControl?.element.classList.add('wb-arrived');
+      }
       if (Object.hasOwn(BASE_MAP_DETAILS,key)) dispatch({type:'base-map/change',value:key});
       else if (layerRows.has(key)) dispatch({type:'overlay/change',overlay:key,value:true});
       notifyRenderer();
