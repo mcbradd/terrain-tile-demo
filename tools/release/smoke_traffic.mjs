@@ -50,26 +50,43 @@ try {
       const initial = makeBoxes();
       if (initial.filter(body => body.moving).length !== 20) return {vehicles:initial.filter(body => body.moving).length};
       const moved = new Set();
-      const end = performance.now() + 10000;
-      while (performance.now() < end) {
-        await new Promise(requestAnimationFrame);
+      const truckId = vehicleIds[0];
+      const progress = new Map(initial.filter(body => body.id.startsWith(truckId)).map(body =>
+        [body.id,{position:body.position,time:0,longest:0}]));
+      let elapsed = 0;
+      let previous = performance.now();
+      while (elapsed < 24) {
+        const now = await new Promise(requestAnimationFrame);
+        elapsed += Math.min(0.1,Math.max(0,(now - previous) / 1000));
+        previous = now;
         const bodies = makeBoxes();
         for (const [i,body] of bodies.entries()) {
           if (!body.moving) continue;
           if (!body.shown) return {hidden:body.id};
           if (body.position.some((value,j) => Math.abs(value - initial[i].position[j]) > 0.0001)) moved.add(body.id);
+          const truck = progress.get(body.id);
+          if (truck) {
+            const [x,,z] = body.position;
+            truck.longest = Math.max(truck.longest,elapsed - truck.time);
+            if (Math.hypot(x - truck.position[0],z - truck.position[2]) * app.tile.table.scale >= 1.2) {
+              truck.position = body.position;
+              truck.time = elapsed;
+            }
+          }
           const hit = bodies.find(other => other !== body && other.shown && body.bounds.intersectsBox(other.bounds));
           if (hit) return {collision:[body.id,hit.id]};
         }
       }
-      return {moved:[...moved]};
+      return {moved:[...moved],pauses:[...progress].map(([id,truck]) => [id,truck.longest])};
     },vehicleIds);
     assert.ok(result.moved,JSON.stringify(result));
     for (const type of vehicleIds) {
       assert.ok(result.moved.filter(id => id.startsWith(type)).length >= 8,
         'Most vehicles of each type keep moving while others wait: ' + JSON.stringify(result));
     }
-    console.log(aoi + ' checked all 20 vehicles for overlaps and observed ' + result.moved.length + ' moving.');
+    assert.ok(result.pauses.every(([,seconds]) => seconds < 8),'Truck stopped making progress: ' + JSON.stringify(result.pauses));
+    const longestPause = Math.max(...result.pauses.map(([,seconds]) => seconds));
+    console.log(aoi + ' checked all 20 vehicles for overlaps. Longest truck pause: ' + longestPause.toFixed(1) + ' s.');
   }
   assert.deepEqual(errors,[]);
 } finally {
