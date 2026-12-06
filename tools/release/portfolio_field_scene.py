@@ -4,6 +4,8 @@ import json
 import numpy as np
 
 COUNT = 10
+STATION_COUNT = COUNT // 2
+MAX_DISPLAY_SCALE = 80
 EXTENT = 10240
 ASSETS = {
     "truck": "ent_vehicle_wheeled_a",
@@ -65,6 +67,7 @@ def read_scene(root, data, aoi):
         ("truck", "road", 180, 11, 0),
         ("quad", "trail", 180, 9, 28),
     ):
+        count = COUNT - STATION_COUNT if asset == "truck" else COUNT
         routes = []
         for source, part in parts[kind]:
             edges = list(segments([part]))
@@ -81,18 +84,18 @@ def read_scene(root, data, aoi):
             add(asset, a, heading(a, b), f"Simulated {'maintenance shuttle' if asset == 'truck' else 'trail condition survey'} / USGS {kind}",
                 route=dict(points=path, speed_mps=speed, clearance_m=clearance,
                            phase=index * 0.61803398875 % 1, source_id=source))
-            if len(chosen) == COUNT:
+            if len(chosen) == count:
                 break
-        if len(chosen) != COUNT:
+        if len(chosen) != count:
             raise ValueError(f"{aoi} has only {len(chosen)} eligible {kind} routes")
 
     # Screen broad, gently sloping pads along roads. Keep the pads off mapped
     # travel lines and channels, and reserve room for the four pieces of equipment.
     candidates = np.unique((roads // 10).astype(int), axis=0)
     offsets = np.array([[-7, 0], [7, 0], [0, -7], [0, 7], [-5, -5], [5, 5], [-5, 5], [5, -5]])
-    offsets = np.concatenate([offsets * scale for scale in (1, 2, 3, 4)])
+    offsets = np.concatenate([offsets * scale for scale in range(1, 15)])
     sites = np.unique((candidates[:, None, :] + offsets).reshape(-1, 2), axis=0)
-    sites = sites[((sites >= 11) & (sites < 1013)).all(axis=1)]
+    sites = sites[((sites >= 52) & (sites < 972)).all(axis=1)]
     x, z = sites.T
     grade = np.maximum.reduce([slope[z + j, x + i] for i in (-2, 0, 2) for j in (-2, 0, 2)])
     hubs = []
@@ -100,22 +103,60 @@ def read_scene(root, data, aoi):
         if grade[i] > np.tan(np.deg2rad(10)):
             break
         point = sites[i] * 10 + 5
-        if any(np.linalg.norm(point - hub) < 300 for hub in hubs):
+        if any(np.linalg.norm(point - hub) < 1400 for hub in hubs):
             continue
         nearest = roads[np.argmin(np.sum((roads - point) ** 2, axis=1))]
         if np.linalg.norm(nearest - point) < 50 or np.min(np.linalg.norm(streams - point, axis=1)) < 85:
             continue
-        hubs.append(point)
         front = (nearest - point) / np.linalg.norm(nearest - point)
         side = np.array([front[1], -front[0]])
         yaw = heading(point, point + front)
-        add("canopy", point, yaw, "Simulated field station / low-grade road-accessible pad")
-        add("generator", point - 18 * front + 15 * side, yaw, "Simulated station power / behind the work area")
-        add("tank", point - 12 * front - 16 * side, yaw, "Simulated delivered-water tank / setback from mapped streams")
-        add("fence", point + 15 * side, yaw, "Simulated pedestrian barrier / beside the work area")
-        if len(hubs) == COUNT:
+        index = len(hubs)
+        width, depth = [(6.3, 6.0), (7.0, 5.8), (6.5, 6.6)][index % 3]
+        mirror = -1 if index % 2 else 1
+        anchor = point.tolist()
+
+        def world(across, forward):
+            return point + across * side + forward * front
+
+        # Keep the display footprint and the service approach inside the tile.
+        ends = [world(u * MAX_DISPLAY_SCALE, v * MAX_DISPLAY_SCALE)
+                for u, v in [(-width, -depth), (width, -depth), (-width, depth),
+                             (width, depth), (0, depth + 4)]]
+        if np.any(np.asarray(ends) < 0) or np.any(np.asarray(ends) >= EXTENT):
+            continue
+        hubs.append(point)
+
+        # Vary the order along each side while reserving a clear central drive aisle.
+        equipment = ["canopy", "generator", "tank"]
+        for row, forward in enumerate((-3.7, 0, 3.7)):
+            for bank in (-1, 1):
+                asset = equipment[(row + index + (bank == 1)) % len(equipment)]
+                stagger = ((index + row * 2 + (bank == 1)) % 5 - 2) * 0.17
+                inset = 1.55 + (0.25 if asset == "canopy" else 0)
+                equipment_yaw = (yaw + (90 if bank * mirror == 1 else 270) + 22 * stagger) % 360
+                add(asset, world(bank * mirror * (width - inset), forward + stagger), equipment_yaw,
+                    "Simulated field station / equipment beside the service aisle", field_anchor=anchor)
+
+        # Three full sides and a partial frontage define a vehicle opening.
+        opening_edge = 2.6
+        for across, forward, turn, span in (
+            (0, -depth, 0, 2 * width),
+            (-width, 0, 90, 2 * depth),
+            (width, 0, 90, 2 * depth),
+            (mirror * (width + opening_edge) / 2, depth, 0, width - opening_edge),
+        ):
+            add("fence", world(across, forward), (yaw + turn) % 360,
+                "Simulated field station / fence with an open vehicle entrance",
+                field_anchor=anchor, span_m=span)
+
+        path = [world(0, depth + 4).tolist(), world(0, -depth + 2.3).tolist()]
+        add("truck", path[0], (yaw + 180) % 360, "Simulated station service truck / open driveway",
+            field_anchor=anchor, route=dict(points=path, speed_mps=1.1,
+                                            clearance_m=0, phase=0.07 * index, back_out=True))
+        if len(hubs) == STATION_COUNT:
             break
-    if len(hubs) != COUNT:
+    if len(hubs) != STATION_COUNT:
         raise ValueError(f"{aoi} has only {len(hubs)} eligible field stations")
 
     # Select locally high shoulders independently in ten broad map regions.

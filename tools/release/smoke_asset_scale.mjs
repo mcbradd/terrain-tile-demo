@@ -34,6 +34,7 @@ async function readTransforms(page) {
   return page.evaluate(() => {
     const app = window.tilepipe;
     const {entityGroup} = app.rendererResources();
+    const entries = Object.groupBy(app.scene.instances, entry => entry.entity);
     const meshes = entityGroup.children.filter(mesh => mesh.isInstancedMesh && mesh.name.startsWith('ent_') && mesh.visible);
     const entities = Object.fromEntries(meshes.map(mesh => {
       const {array,count} = mesh.instanceMatrix;
@@ -42,12 +43,14 @@ async function readTransforms(page) {
         return {
           scale:[0,4,8].map(column => Math.hypot(...array.slice(offset+column,offset+column+3))),
           origin:[...array.slice(offset+12,offset+15)],
+          anchor:entries[mesh.name]?.[index]?.field_anchor ?? null,
+          span:entries[mesh.name]?.[index]?.span_m ?? null,
         };
       })];
     }));
     const triangles = Object.fromEntries(meshes.map(({name,geometry}) =>
       [name,(geometry.index?.count ?? geometry.attributes.position.count) / 3]));
-    return {tableScale:app.tile.table.scale,entities,triangles};
+    return {tableScale:app.tile.table.scale,half:app.tile.extent_m / 2,entities,triangles};
   });
 }
 
@@ -62,9 +65,9 @@ function verifyTransforms(snapshot,multiplier) {
   assert.equal(snapshot.tableScale,8000);
   for (const id of minimumSceneAssets) assert.ok(snapshot.entities[id]?.length,`Missing visible instance mesh ${id}`);
   for (const [id,instances] of Object.entries(snapshot.entities)) {
-    for (const {scale,origin} of instances) {
+    for (const {scale,origin,span} of instances) {
       assert.ok(origin.every(Number.isFinite),`${id} instance origin is finite`);
-      for (const axis of scale) {
+      for (const axis of span ? scale.slice(1) : scale) {
         const actual = axis*snapshot.tableScale;
         assert.ok(Math.abs(actual-multiplier)<1e-4,`${id} axis scale ${actual} should equal ${multiplier}×`);
       }
@@ -72,12 +75,21 @@ function verifyTransforms(snapshot,multiplier) {
   }
 }
 
-function verifyUnmoved(before,after) {
-  assert.deepEqual(
-    Object.fromEntries(Object.entries(after.entities).map(([id,rows]) => [id,rows.map(row => row.origin)])),
-    Object.fromEntries(Object.entries(before.entities).map(([id,rows]) => [id,rows.map(row => row.origin)])),
-    'Changing asset display scale must preserve every world placement',
-  );
+function verifyPlacement(before,after,beforeScale,afterScale) {
+  for (const [id,rows] of Object.entries(after.entities)) {
+    for (const [i,row] of rows.entries()) {
+      const initial = before.entities[id][i];
+      if (!row.anchor) {
+        assert.deepEqual(row.origin,initial.origin,id);
+        continue;
+      }
+      for (const [axis,k] of [[0,0],[2,1]]) {
+        const pivot = (row.anchor[k] - after.half) / after.tableScale;
+        const expected = pivot + (initial.origin[axis] - pivot) * afterScale / beforeScale;
+        assert.ok(Math.abs(row.origin[axis]-expected) < 1e-7,`${id} should scale around its station anchor`);
+      }
+    }
+  }
 }
 
 async function openControls(page) {
@@ -118,7 +130,7 @@ try {
           await waitForMultiplier(page,multiplier);
           const current = await readTransforms(page);
           verifyTransforms(current,multiplier);
-          verifyUnmoved(baseline,current);
+          verifyPlacement(baseline,current,40,multiplier);
         }
         await scale.selectOption('20');
         await waitForMultiplier(page,20);
@@ -134,8 +146,7 @@ try {
         await waitForMultiplier(page,1);
         const physical = await readTransforms(page);
         verifyTransforms(physical,1);
-        // Terrain heights may differ across mesh LODs. A display-only change in the same profile must preserve them.
-        verifyUnmoved(switched,physical);
+        verifyPlacement(switched,physical,20,1);
         await switchedScale.selectOption('40');
         await waitForMultiplier(page,40);
         verifyTransforms(await readTransforms(page),40);

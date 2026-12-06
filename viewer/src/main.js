@@ -653,15 +653,39 @@ export function setGroundDisc(on) {
 const entityMatrix = new THREE.Matrix4();
 const entityRotation = new THREE.Quaternion();
 const entityUp = new THREE.Vector3(0, 1, 0);
+const fenceTilt = new THREE.Quaternion();
+const fenceTiltAxis = new THREE.Vector3(0, 0, 1);
 const entityPosition = new THREE.Vector3();
 const entityScale = new THREE.Vector3();
 
 function writeEntityMatrix(it, S, half) {
   const e = it.entry;
-  entityRotation.setFromAxisAngle(entityUp, Math.PI - THREE.MathUtils.degToRad(e.heading_deg));
-  entityPosition.set((e.x - half) / S, tableY(it.yTL) + e.hover_table_m + (it.route?.clearance ?? 0) / S,
-    (e.z - half) / S);
-  entityScale.setScalar(legacyMode ? it.tokenScale : viewer.assetScale / S);
+  const multiplier = viewer.assetScale;
+  let {x, z} = e;
+  let height = it.yTL;
+  if (e.field_anchor) {
+    const [anchorX, anchorZ] = e.field_anchor;
+    x = anchorX + (x - anchorX) * multiplier;
+    z = anchorZ + (z - anchorZ) * multiplier;
+    height = viewer.hud.heightAt(viewer.cpu.height,viewer.tile,x,z);
+  }
+  const yaw = Math.PI - THREE.MathUtils.degToRad(e.heading_deg);
+  entityRotation.setFromAxisAngle(entityUp, yaw);
+  entityPosition.set((x - half) / S, tableY(height) + e.hover_table_m + (it.route?.clearance ?? 0) / S,
+    (z - half) / S);
+  entityScale.setScalar(legacyMode ? it.tokenScale : multiplier / S);
+  if (e.span_m) {
+    // Seat both ends of each fence on the terrain so shared corners still meet.
+    const halfSpan = e.span_m * multiplier / 2;
+    const dx = Math.cos(yaw) * halfSpan, dz = -Math.sin(yaw) * halfSpan;
+    const left = tableY(viewer.hud.heightAt(viewer.cpu.height,viewer.tile,x - dx,z - dz));
+    const right = tableY(viewer.hud.heightAt(viewer.cpu.height,viewer.tile,x + dx,z + dz));
+    const run = 2 * halfSpan / S;
+    entityPosition.y = (left + right) / 2;
+    fenceTilt.setFromAxisAngle(fenceTiltAxis, Math.atan2(right - left, run));
+    entityRotation.multiply(fenceTilt);
+    entityScale.x = Math.hypot(run, right - left) / (it.meta.bbox_m.max[0] - it.meta.bbox_m.min[0]);
+  }
   it.mesh.setMatrixAt(it.index, entityMatrix.compose(entityPosition, entityRotation, entityScale));
 }
 
@@ -696,6 +720,7 @@ function placeEntityInstances() {
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
   }
+  if (selectedEntity?.entry.field_anchor && instances.includes(selectedEntity)) positionFeatureMarker(selectedEntity);
   return {S,half};
 }
 
@@ -2056,11 +2081,10 @@ function updateWorkbenchScene({baseMap,overlays,radarSpeed = 1,selectedItem,rend
   placeReplayMarker();
 }
 
-function positionFeatureMarker({entry, yTL, route}) {
-  const half = viewer.tile.extent_m / 2, scale = viewer.tile.table.scale;
-  featureMarker.position.set((entry.x - half) / scale,
-    tableY(yTL) + entry.hover_table_m + (route?.clearance ?? 0) / scale + 0.002,
-    (entry.z - half) / scale);
+function positionFeatureMarker({mesh, index}) {
+  mesh.getMatrixAt(index, entityMatrix);
+  featureMarker.position.setFromMatrixPosition(entityMatrix);
+  featureMarker.position.y += 0.002;
 }
 
 function applyDisplayTreatment(display) {
@@ -2112,14 +2136,12 @@ async function attachWorkbenchXr(args) {
     getMarkers(state) {
       if (!state.overlays.entities) return [];
       const selectedId = state.selectedItem?.origin === 'public' ? state.selectedItem.id : null;
-      const {tile} = viewer;
-      const half = tile.extent_m / 2;
       const selected = instances.find(item => item.selectionId === selectedId || item.entry.entity === selectedId);
+      const position = new THREE.Vector3();
       const marked = instances.map(item => {
-        const {entry,meta,selectionId,yTL,route} = item;
-        const position = new THREE.Vector3((entry.x-half)/tile.table.scale,
-          tableY(yTL)+entry.hover_table_m+(route?.clearance ?? 0)/tile.table.scale,
-          (entry.z-half)/tile.table.scale);
+        const {entry,meta,selectionId,mesh,index} = item;
+        mesh.getMatrixAt(index, entityMatrix);
+        position.setFromMatrixPosition(entityMatrix);
         return {id:selectionId,label:assetDisplayName(entry.entity,meta.title ?? meta.name),
           selected:item === selected,anchor:tableSpace.localToWorld(position).toArray()};
       });

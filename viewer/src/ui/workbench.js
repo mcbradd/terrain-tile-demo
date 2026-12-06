@@ -469,7 +469,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   ]);
   if (assetScaleControl) featureControls.set('entities', element('div', {class:'wb-tool-content'},
     assetScaleControl.element, element('p', {id:'wb-asset-scale-help', class:'wb-muted'},
-      'At 1×, props use the terrain’s map scale. Higher settings enlarge every prop equally around its placement point.')));
+      'At 1×, props use the terrain’s map scale. Higher settings enlarge each field station around a shared center and other props around their placement points.')));
   const featureGroups = [...layerRows].map(([id, row]) => {
     const controls = featureControls.get(id);
     const group = element('div', {class:'wb-feature', 'data-feature':id}, row.element, row.note);

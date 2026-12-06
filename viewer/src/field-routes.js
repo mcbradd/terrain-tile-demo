@@ -1,5 +1,5 @@
 // Arc-length motion keeps speed independent of the source vertex spacing.
-export function fieldRoute({points, speed_mps, clearance_m, phase}) {
+export function fieldRoute({points, speed_mps, clearance_m, phase, back_out = false}) {
   const legs = [];
   let length = 0;
   for (let i = 1; i < points.length; ++i) {
@@ -11,7 +11,7 @@ export function fieldRoute({points, speed_mps, clearance_m, phase}) {
       heading:Math.atan2(dx, -dz) * 180 / Math.PI});
     length += distance;
   }
-  return {legs, length, speed:speed_mps, clearance:clearance_m, phase};
+  return {legs, length, speed:speed_mps, clearance:clearance_m, phase, backOut:back_out};
 }
 
 export function sampleFieldRoute(route, seconds) {
@@ -27,5 +27,5 @@ export function sampleFieldRoute(route, seconds) {
   }
   const {x, z, dx, dz, start, end, heading} = legs[low];
   const t = (distance - start) / (end - start);
-  return {x:x + dx * t, z:z + dz * t, heading_deg:(heading + (reverse ? 540 : 360)) % 360};
+  return {x:x + dx * t, z:z + dz * t, heading_deg:(heading + (reverse && !route.backOut ? 540 : 360)) % 360};
 }
