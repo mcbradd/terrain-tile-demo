@@ -7,7 +7,7 @@ const EFFECT_SLOT_MS = 1700;
 const STEP_MS = ATTENTION_MS + EFFECT_SLOT_MS;
 const LEAD_IN_MS = 700;
 export const INTRO_RADIANS_PER_MS = Math.PI * 2 / 60000;
-export const introSteps = ['terrain','scale','grid','contours','radar','imagery','travel','entities','scatter','streams'];
+export const introSteps = ['terrain','slope','surface','imagery','scale','grid','contours','radar','travel','entities','scatter','streams'];
 const start = key => LEAD_IN_MS + introSteps.indexOf(key) * STEP_MS + ATTENTION_MS;
 const layerKeys = ['contours','grid','streams','travel','scatter','radar'];
 const ease = value => 1 - (1 - Math.max(0, Math.min(1, value))) ** 3;

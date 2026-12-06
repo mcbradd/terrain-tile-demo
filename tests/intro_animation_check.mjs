@@ -7,7 +7,7 @@ try {
  page.on('pageerror',e=>errors.push(String(e)));
  page.on('console',m=>{if(m.type()==='error' && /shader/i.test(m.text())) errors.push(m.text())});
  await page.addInitScript(()=>{
-   window.arrivals=[];window.maps=[];window.attention={};
+   window.modeCards=[];window.cardInitiallyHidden=false;window.arrivals=[];window.maps=[];window.attention={};
    function observe(){
      const app=window.tilepipe;
      if(app?.workbench){
@@ -20,6 +20,14 @@ try {
          if(!activated && getComputedStyle(node).boxShadow.includes('255, 148, 79')) record.glowed=true;
          if(activated && record.glowed) record.followed=true;
        }
+       const info=document.querySelector('.wb-base-map-info');
+       const selected=document.querySelector('input[name="base-map"]:checked');
+       if (!selected && info && getComputedStyle(info).visibility==='hidden') window.cardInitiallyHidden=true;
+       if (selected && info && getComputedStyle(info).visibility==='visible' && info.querySelector('p')?.textContent &&
+           !window.arrivals.includes('scale')) {
+         const card=selected.value+' / '+info.querySelector('h3').textContent;
+         if(window.modeCards.at(-1)!==card)window.modeCards.push(card);
+       }
        const map=app.workbench.getState().baseMap;
        if(window.maps.at(-1)!==map) window.maps.push(map);
        if(app.rise===0 && Number(app.renderer.domElement.style.scale)>0) window.flat=true;
@@ -30,8 +38,10 @@ try {
  });
  await page.goto(process.argv[2]);
  await page.waitForFunction(()=>window.maps.join(',').includes('imagery,slope,surface,terrain,imagery'),null,{timeout:180000});
- assert.deepEqual(await page.evaluate(()=>window.arrivals),['terrain','scale','grid','contours','radar','imagery','travel','entities','scatter','streams']);
+ assert.deepEqual(await page.evaluate(()=>window.arrivals),['terrain','slope','surface','imagery','scale','grid','contours','radar','travel','entities','scatter','streams']);
  assert.equal(await page.evaluate(()=>window.flat),true);
+ assert.equal(await page.evaluate(()=>window.cardInitiallyHidden),true);
+ assert.deepEqual(await page.evaluate(()=>window.modeCards),['terrain / Terrain','slope / Slope','surface / Surface','imagery / Satellite / aerial']);
  const attention=await page.evaluate(()=>window.attention);
  for(const key of await page.evaluate(()=>window.arrivals))
    assert.ok(attention[key]?.followed,key+' must glow before activation');

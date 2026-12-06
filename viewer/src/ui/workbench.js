@@ -166,7 +166,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
 
   // Keep the user's layer choices intact while the intro temporarily holds each effect.
   const pendingIntro = new Set();
-  const effectiveMap = () => pendingIntro.has('imagery') ? 'terrain' : state.baseMap;
+  const effectiveMap = () => pendingIntro.has('terrain') ? 'terrain' : state.baseMap;
   function notifyRenderer() {
     const overlays = {...state.overlays};
     for (const key of pendingIntro) if (key in overlays) overlays[key] = false;
@@ -585,6 +585,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     if (frame.location !== introLocation) {
       introLocation = frame.location;
       lastStep = lastActivation = -1;
+      delete baseMapInfo.dataset.active;
       pendingIntro.clear();
       if (frame.rotating) for (const key of introSteps) pendingIntro.add(key);
       notifyRenderer();
@@ -612,7 +613,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     while (lastActivation < Math.min(frame.activatedStep,introSteps.length-1)) {
       const key = introSteps[++lastActivation];
       pendingIntro.delete(key);
-      if (key === 'terrain' || key === 'imagery') dispatch({type:'base-map/change',value:key});
+      if (key === 'terrain') baseMapInfo.dataset.active = 'true';
+      if (Object.hasOwn(BASE_MAP_DETAILS,key)) dispatch({type:'base-map/change',value:key});
       else if (layerRows.has(key)) dispatch({type:'overlay/change',overlay:key,value:true});
       notifyRenderer();
       render();
@@ -717,7 +719,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     };
     const wantsImagery = state.baseMap === 'imagery';
     const wantsTravel = state.overlays.travel;
-    const mode = BASE_MAP_DETAILS[state.baseMap];
+    const mode = BASE_MAP_DETAILS[effectiveMap()];
     if (baseMapTitle.textContent !== mode.title) baseMapInfo.scrollTop = 0;
     updateText(baseMapTitle, mode.title);
     updateText(baseMapDescription, mode.description);
