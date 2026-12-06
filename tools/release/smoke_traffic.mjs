@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {Box3, Vector3} from 'three';
+import {trafficStep} from '../../viewer/src/traffic.js';
+
+const origin = {x:0,z:0,heading_deg:0,displayScale:1,clearance:0};
+const boundsAt = ({x,z,clearance}) => new Box3(
+  new Vector3(x - 0.5,clearance,z - 0.5),new Vector3(x + 0.5,clearance + 1,z + 0.5));
+const wall = new Box3(new Vector3(0.6,0,-10),new Vector3(0.8,1,10));
+const farSide = {...origin,x:2};
+assert.ok(trafficStep(origin,farSide,boundsAt,[wall]).x < wall.min.x,
+  'A step whose destination is beyond a thin obstacle must still check the swept path');
+const overhead = {...origin,clearance:2};
+assert.equal(trafficStep(overhead,{...overhead,x:2},boundsAt,[wall]).x,2,
+  'A flight with vertical clearance can pass over a ground obstacle');
+
+const base = new URL(process.argv[2]);
+const browser = await chromium.launch({channel:'chrome',args:['--use-gl=angle','--use-angle=d3d11-warp']});
+try {
+  const page = await browser.newPage({viewport:{width:960,height:650}});
+  const errors = [];
+  page.on('pageerror',error => errors.push(error.message));
+  for (const aoi of ['anza_borrego_01','st_helens_01']) {
+    const url = new URL(base);
+    url.searchParams.set('aoi',aoi);
+    await page.goto(url.href);
+    await page.waitForFunction(aoi => {
+      const app = window.tilepipe;
+      return app?.tile?.tile_id === aoi && app.coverage === 'settled' && app.rise === 1;
+    },aoi,{timeout:60000});
+    const result = await page.evaluate(async () => {
+      const app = window.tilepipe;
+      const groups = app.rendererResources().entityGroup.children.filter(mesh => mesh.name.startsWith('ent_'));
+      const moving = new Set(['ent_vehicle_wheeled_a','ent_uas_quad_a']);
+      const makeBoxes = () => groups.flatMap(mesh => {
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+        const box = mesh.geometry.boundingBox;
+        const matrix = mesh.matrix.clone();
+        return Array.from({length:mesh.count},(_,i) => {
+          mesh.getMatrixAt(i,matrix);
+          return {id:mesh.name + '#' + i, moving:moving.has(mesh.name),
+            shown:matrix.elements.some((value,index) => index < 12 && value !== 0),
+            position:matrix.elements.slice(12,15),bounds:box.clone().applyMatrix4(matrix)};
+        });
+      });
+      const initial = makeBoxes();
+      if (initial.filter(body => body.moving).length !== 20) return {vehicles:initial.filter(body => body.moving).length};
+      const moved = new Set();
+      const end = performance.now() + 10000;
+      while (performance.now() < end) {
+        await new Promise(requestAnimationFrame);
+        const bodies = makeBoxes();
+        for (const [i,body] of bodies.entries()) {
+          if (!body.moving) continue;
+          if (!body.shown) return {hidden:body.id};
+          if (body.position.some((value,j) => Math.abs(value - initial[i].position[j]) > 0.0001)) moved.add(body.id);
+          const hit = bodies.find(other => other !== body && other.shown && body.bounds.intersectsBox(other.bounds));
+          if (hit) return {collision:[body.id,hit.id]};
+        }
+      }
+      return {moved:[...moved]};
+    });
+    assert.ok(result.moved,JSON.stringify(result));
+    for (const type of ['ent_vehicle_wheeled_a','ent_uas_quad_a']) {
+      assert.ok(result.moved.filter(id => id.startsWith(type)).length >= 8,
+        'Most vehicles of each type keep moving while others wait: ' + JSON.stringify(result));
+    }
+    console.log(aoi + ' checked all 20 vehicles for overlaps and observed ' + result.moved.length + ' moving.');
+  }
+  assert.deepEqual(errors,[]);
+} finally {
+  await browser.close();
+}

@@ -66,24 +66,45 @@ function verifyLod(snapshot, profile) {
   }
 }
 
-function expectedPoses(snapshot,multiplier) {
+function motionPlans(snapshot,multiplier) {
   const specs = Object.values(snapshot.entities).flat().map(row => row.motion).filter(Boolean);
   const trucks = specs.filter(spec => spec.driving).map(spec => ({spec,route:truckRoute(spec,multiplier)}));
-  const result = new Map(trucks.map(({spec,route}) => [spec,sampleTruckRoute(route,0)]));
+  const plans = new Map(trucks.map(({spec,route}) => [spec,{
+    period:route.period, pose:seconds => sampleTruckRoute(route,seconds),
+  }]));
   for (const spec of specs.filter(spec => spec.survey)) {
-    result.set(spec,surveyPose(surveyPlans(spec,multiplier),{},0,trucks,spec.phase));
+    const plan = surveyPlans(spec,multiplier);
+    const state = {};
+    plans.set(spec,{period:plan.normal.period + (plan.charge?.period ?? 0),
+      pose:seconds => surveyPose(plan,state,seconds,trucks,spec.phase)});
   }
-  return result;
+  return plans;
+}
+
+function verifyMotionPose(row, snapshot, plan, id) {
+  const [x,z] = [row.origin[0],row.origin[2]].map(value => value * snapshot.tableScale + snapshot.half);
+  const scale = row.scale[0] * snapshot.tableScale;
+  // Reduced motion uses a clear starting point, selected in half-second increments.
+  for (let seconds = 0; seconds <= 8 * plan.period; seconds += 0.5) {
+    const pose = plan.pose(seconds);
+    if (Math.hypot(x - pose.x,z - pose.z) < 0.01 && Math.abs(scale - pose.displayScale) < 1e-4) return;
+  }
+  assert.fail(id + ' should start at a clear pose on its scaled route');
 }
 
 function verifyTransforms(snapshot,multiplier) {
   assert.equal(snapshot.tableScale,8000);
   for (const id of minimumSceneAssets) assert.ok(snapshot.entities[id]?.length,`Missing visible instance mesh ${id}`);
-  const poses = expectedPoses(snapshot,multiplier);
+  const plans = motionPlans(snapshot,multiplier);
   for (const [id,instances] of Object.entries(snapshot.entities)) {
-    for (const {scale,origin,span,limit,motion} of instances) {
+    for (const row of instances) {
+      const {scale,origin,span,limit,motion} = row;
       assert.ok(origin.every(Number.isFinite),`${id} instance origin is finite`);
-      const expected = poses.get(motion)?.displayScale ?? Math.min(multiplier,limit ?? Infinity);
+      if (motion) {
+        verifyMotionPose(row,snapshot,plans.get(motion),id);
+        continue;
+      }
+      const expected = Math.min(multiplier,limit ?? Infinity);
       for (const axis of span ? scale.slice(1) : scale) {
         const actual = axis*snapshot.tableScale;
         assert.ok(Math.abs(actual-expected)<1e-4,`${id} axis scale ${actual} should equal ${expected}×`);
@@ -93,17 +114,11 @@ function verifyTransforms(snapshot,multiplier) {
 }
 
 function verifyPlacement(before,after,beforeScale,afterScale) {
-  const poses = expectedPoses(after,afterScale);
   for (const [id,rows] of Object.entries(after.entities)) {
     for (const [i,row] of rows.entries()) {
       const initial = before.entities[id][i];
       const multiplier = Math.min(afterScale,row.limit ?? Infinity);
-      if (row.motion) {
-        const pose = poses.get(row.motion);
-        const [x,z] = [row.origin[0],row.origin[2]].map(value => value * after.tableScale + after.half);
-        assert.ok(Math.hypot(x - pose.x,z - pose.z) < 0.01,`${id} stays on its scaled route`);
-        continue;
-      }
+      if (row.motion) continue;
       if (!row.anchor) {
         assert.deepEqual(row.origin,initial.origin,id);
         continue;

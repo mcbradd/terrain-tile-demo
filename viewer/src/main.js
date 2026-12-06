@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCamera, createControls, DEFAULT_VIEW, resetView } from './camera.js';
 import { fieldRoute, sampleFieldRoute } from './field-routes.js';
 import { truckRoute, sampleTruckRoute } from './truck-routes.js';
+import { trafficStep } from './traffic.js';
 import { surveyPlans, surveyPose } from './survey-routes.js';
 import terrainVert from './shaders/terrain.vert.glsl';
 import terrainFrag from './shaders/terrain.frag.glsl';
@@ -449,6 +450,7 @@ let instances = []; // { mesh, index, entry, yTL, scale }
 let fieldScenes = false;
 let fieldSceneStart = null;
 let fieldSceneFrame = null;
+let trafficRelief = null;
 let movingFieldAssets = [];
 let trafficTrucks = [];
 let rt;
@@ -687,20 +689,21 @@ function displayedEntityScale(entry) {
   return Math.min(viewer.assetScale, entry.field_scale_limit ?? Infinity);
 }
 
-function writeEntityMatrix(it, S, half) {
+function entityTransform(it, S, half, pose) {
   const e = it.entry;
-  const multiplier = it.motionScale ?? displayedEntityScale(e);
-  let {x, z} = e;
-  let height = it.yTL;
+  const sampleHeight = (x,z) => viewer.hud.heightAt(viewer.cpu.height,viewer.tile,x,z);
+  const multiplier = pose?.displayScale ?? it.motionScale ?? displayedEntityScale(e);
+  let {x, z, heading_deg} = pose ?? e;
+  let height = pose ? sampleHeight(x,z) : it.yTL;
   if (e.field_anchor && !e.route?.station) {
     const [anchorX, anchorZ] = e.field_anchor;
     x = anchorX + (x - anchorX) * multiplier;
     z = anchorZ + (z - anchorZ) * multiplier;
     height = viewer.hud.heightAt(viewer.cpu.height,viewer.tile,x,z);
   }
-  const yaw = Math.PI - THREE.MathUtils.degToRad(e.heading_deg);
+  const yaw = Math.PI - THREE.MathUtils.degToRad(heading_deg);
   entityRotation.setFromAxisAngle(entityUp, yaw);
-  entityPosition.set((x - half) / S, tableY(height) + e.hover_table_m + (it.motionClearance ?? it.route?.clearance ?? 0) / S,
+  entityPosition.set((x - half) / S, tableY(height) + e.hover_table_m + (pose?.clearance ?? it.motionClearance ?? it.route?.clearance ?? 0) / S,
     (z - half) / S);
   entityScale.setScalar(legacyMode ? it.tokenScale : multiplier / S);
   if (e.span_m) {
@@ -715,24 +718,115 @@ function writeEntityMatrix(it, S, half) {
     entityRotation.multiply(fenceTilt);
     entityScale.x = Math.hypot(run, right - left) / (it.meta.bbox_m.max[0] - it.meta.bbox_m.min[0]);
   }
-  it.mesh.setMatrixAt(it.index, entityMatrix.compose(entityPosition, entityRotation, entityScale));
+  return entityMatrix.compose(entityPosition, entityRotation, entityScale);
+}
+
+function writeEntityMatrix(it, S, half) {
+  const matrix = entityTransform(it, S, half);
+  if ((it.driving || it.survey) && !it.trafficPose) matrix.scale(entityScale.setScalar(0));
+  it.mesh.setMatrixAt(it.index, matrix);
+}
+
+const trafficBounds = new THREE.Box3();
+const trafficSweep = new THREE.Box3();
+
+function fieldBounds(item, scale, half, pose) {
+  return trafficBounds.copy(item.mesh.geometry.boundingBox)
+    .applyMatrix4(entityTransform(item, scale, half, pose));
+}
+
+function sampleTraffic(item, seconds, state) {
+  return item.survey ? surveyPose(item.survey,state,seconds,trafficTrucks,item.entry.route.phase)
+    : sampleTruckRoute(item.route,seconds);
+}
+
+function spawnTraffic(item, seconds, boundsAt, obstacles) {
+  const period = item.survey?.normal.period ?? item.route.period;
+  for (let offset = 0; offset < period; offset += 0.5) {
+    const state = {};
+    const pose = sampleTraffic(item,seconds + offset,state);
+    const bounds = boundsAt(pose);
+    if (obstacles.every(box => !box.intersectsBox(bounds))) {
+      item.trafficTime = seconds + offset;
+      item.surveyState = state;
+      return pose;
+    }
+  }
+  return null;
 }
 
 function moveFieldAssets(timestampMs) {
   if (!movingFieldAssets.length || !viewer.cpu.height) return;
   fieldSceneStart ??= timestampMs;
+  const elapsed = Math.max(0,(timestampMs - (fieldSceneFrame ?? timestampMs)) / 1000);
   fieldSceneFrame = timestampMs;
   const seconds = reduceFieldMotion.matches ? 0 : (timestampMs - fieldSceneStart) / 1000;
   const {table, extent_m} = viewer.tile;
+  const half = extent_m / 2;
+  const relief = viewer.exaggeration * viewer.rise;
+  const reliefChanged = relief !== trafficRelief;
+  trafficRelief = relief;
+  const occupancy = new Map();
+  for (const item of instances) {
+    if (!item.driving && !item.survey) occupancy.set(item,fieldBounds(item,table.scale,half).clone());
+  }
   for (const item of movingFieldAssets) {
-    const pose = item.survey ? surveyPose(item.survey,item.surveyState,seconds,trafficTrucks,item.entry.route.phase)
-      : item.driving ? sampleTruckRoute(item.route,seconds) : sampleFieldRoute(item.route,seconds);
-    const {x,z,heading_deg} = pose;
-    Object.assign(item.entry,{x,z,heading_deg});
-    item.motionScale = pose.displayScale;
-    item.motionClearance = pose.clearance;
-    item.yTL = viewer.hud.heightAt(viewer.cpu.height,viewer.tile,item.entry.x,item.entry.z);
-    writeEntityMatrix(item, table.scale, extent_m / 2);
+    if (!item.trafficPose) continue;
+    const bounds = fieldBounds(item,table.scale,half,item.trafficPose);
+    // Terrain controls can change relative elevations without advancing route time.
+    if (reliefChanged && [...occupancy.values()].some(box => box.intersectsBox(bounds))) {
+      item.trafficPose = null;
+    } else {
+      occupancy.set(item,bounds.clone());
+    }
+  }
+
+  const advance = reduceFieldMotion.matches ? 0 : Math.min(elapsed,0.1);
+  const steps = Math.max(1,Math.ceil(advance * 30));
+  for (let step = 0; step < steps; step++) {
+    for (const item of movingFieldAssets) {
+      if (!item.driving && !item.survey) continue;
+      const boundsAt = pose => fieldBounds(item,table.scale,half,pose);
+      const obstacles = [...occupancy].filter(([other]) => other !== item).map(([,box]) => box);
+      const previous = item.trafficPose;
+      if (!previous) {
+        item.trafficPose = spawnTraffic(item,item.trafficTime ?? seconds,boundsAt,obstacles);
+        if (item.trafficPose) occupancy.set(item,boundsAt(item.trafficPose).clone());
+      } else if (advance) {
+        const time = item.trafficTime + advance / steps;
+        const state = {...item.surveyState};
+        const desired = sampleTraffic(item,time,state);
+        const nominal = sampleTraffic(item,item.trafficTime,{...item.surveyState});
+        // Keep the speed of the authored route when an earlier dodge took the unit off its centerline.
+        const speedStep = Math.hypot(desired.x - nominal.x,desired.z - nominal.z) * 1.15;
+        const distance = Math.hypot(desired.x - previous.x,desired.z - previous.z);
+        const fraction = distance > speedStep ? speedStep / distance : 1;
+        desired.x = previous.x + (desired.x - previous.x) * fraction;
+        desired.z = previous.z + (desired.z - previous.z) * fraction;
+        const pose = trafficStep(previous,desired,boundsAt,obstacles,trafficSweep);
+        // A blocked landing can finish its timed stop while the quadrotor holds above it.
+        if (pose !== previous || (item.survey && speedStep === 0)) {
+          item.trafficTime = time;
+          item.surveyState = state;
+        }
+        if (pose !== previous) {
+          item.trafficPose = pose;
+          occupancy.get(item).copy(boundsAt(pose));
+        }
+      }
+    }
+  }
+
+  for (const item of movingFieldAssets) {
+    const pose = item.driving || item.survey ? item.trafficPose : sampleFieldRoute(item.route,seconds);
+    if (pose) {
+      const {x,z,heading_deg} = pose;
+      Object.assign(item.entry,{x,z,heading_deg});
+      item.motionScale = pose.displayScale;
+      item.motionClearance = pose.clearance;
+      item.yTL = viewer.hud.heightAt(viewer.cpu.height,viewer.tile,x,z);
+    }
+    writeEntityMatrix(item,table.scale,half);
     item.mesh.instanceMatrix.needsUpdate = true;
   }
   if (selectedEntity?.route || selectedEntity?.survey) positionFeatureMarker(selectedEntity);
@@ -773,6 +867,7 @@ function setAssetScale(multiplier) {
   if (!ASSET_SCALE_OPTIONS.some(([value]) => value === multiplier)) throw new RangeError('Invalid asset display scale');
   viewer.assetScale = multiplier;
   for (const item of movingFieldAssets) {
+    item.trafficPose = null;
     if (item.driving) item.route = truckRoute(item.entry.route,multiplier);
     if (item.survey) item.survey = surveyPlans(item.entry.route,multiplier);
   }
@@ -877,6 +972,7 @@ async function loadEntities(prof, tile = viewer.tile, sceneDoc = viewer.scene, o
       if (item.material) disposeEntityMaterial(item.material);
       continue;
     }
+    item.geom.computeBoundingBox();
     const mesh = new THREE.InstancedMesh(item.geom, item.material ?? entityMaterial(item.meta.base_color_srgb), entries.length);
     mesh.name = item.id;
     mesh.onBeforeRender = (_renderer, _scene, _camera, geometry, material) => {
