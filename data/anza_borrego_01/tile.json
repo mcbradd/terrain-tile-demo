@@ -2991,13 +2991,13 @@
       "error_px_nominal": 1.604245,
       "error_px_v3": 3.208487,
       "scatter": {
-        "bytes": 1079384,
+        "bytes": 1071944,
         "draws": 2,
         "instances": {
-          "rock": 1396,
+          "rock": 1024,
           "shrub": 61
         },
-        "tris": 28652,
+        "tris": 21212,
         "tris_max": 142366
       },
       "scene_entity_descriptors": {
@@ -3170,13 +3170,13 @@
       "error_px_nominal": 2.449337,
       "error_px_v3": 4.898664,
       "scatter": {
-        "bytes": 1079384,
+        "bytes": 1071944,
         "draws": 2,
         "instances": {
-          "rock": 1396,
+          "rock": 1024,
           "shrub": 61
         },
-        "tris": 28652,
+        "tris": 21212,
         "tris_max": 43468
       },
       "selection": {
@@ -3581,13 +3581,13 @@
       "error_px_nominal": 1.432362,
       "error_px_v3": 2.864721,
       "scatter": {
-        "bytes": 1079384,
+        "bytes": 1071944,
         "draws": 2,
         "instances": {
-          "rock": 1396,
+          "rock": 1024,
           "shrub": 61
         },
-        "tris": 28652,
+        "tris": 21212,
         "tris_max": 273438
       },
       "selection": {
@@ -3617,7 +3617,7 @@
     }
   },
   "scatter": {
-    "candidates": 1457,
+    "candidates": 1085,
     "classes": [
       {
         "cells": 20619,
@@ -3677,10 +3677,10 @@
         "color_srgb": "#8C8780",
         "file": "scatter_rock.glb",
         "id": "rock",
-        "instances": 1396,
-        "instances_bytes": 27920,
+        "instances": 1024,
+        "instances_bytes": 20480,
         "instances_file": "scatter_rock.f32.bin",
-        "instances_sha256": "ad8f78e5e7fad37f58d4ee2e3133c03eb05843784a4bab04680cf6343fe2f961",
+        "instances_sha256": "9203fe58fe7b8d0f2151f0a4b4696ae36a2394cc468b0332f9d4ec2dd71bf847",
         "sha256": "985424574340eb01b878427438dbdba2a6294821edd54bbbb2dff40f9898bd0f",
         "size_m": 4.0,
         "table_size_m": 0.004,
