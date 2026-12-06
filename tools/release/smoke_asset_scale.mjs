@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {launchStableBrowser} from './stable_browser.mjs';
 import {truckRoute, sampleTruckRoute} from '../../viewer/src/truck-routes.js';
+import {surveyPlans,surveyPose} from '../../viewer/src/survey-routes.js';
 
 const [target] = process.argv.slice(2);
 if (!target) throw new Error('Usage: node tools/release/smoke_asset_scale.mjs <site-base-url>');
@@ -48,7 +49,7 @@ async function readTransforms(page) {
           anchor:entry?.field_anchor ?? null,
           span:entry?.span_m ?? null,
           limit:entry?.field_scale_limit ?? null,
-          stationRoute:entry?.route?.station ? entry.route : null,
+          motion:entry?.route?.driving || entry?.route?.survey ? entry.route : null,
         };
       })];
     }));
@@ -65,13 +66,24 @@ function verifyLod(snapshot, profile) {
   }
 }
 
+function expectedPoses(snapshot,multiplier) {
+  const specs = Object.values(snapshot.entities).flat().map(row => row.motion).filter(Boolean);
+  const trucks = specs.filter(spec => spec.driving).map(spec => ({spec,route:truckRoute(spec,multiplier)}));
+  const result = new Map(trucks.map(({spec,route}) => [spec,sampleTruckRoute(route,0)]));
+  for (const spec of specs.filter(spec => spec.survey)) {
+    result.set(spec,surveyPose(surveyPlans(spec,multiplier),{},0,trucks,spec.phase));
+  }
+  return result;
+}
+
 function verifyTransforms(snapshot,multiplier) {
   assert.equal(snapshot.tableScale,8000);
   for (const id of minimumSceneAssets) assert.ok(snapshot.entities[id]?.length,`Missing visible instance mesh ${id}`);
+  const poses = expectedPoses(snapshot,multiplier);
   for (const [id,instances] of Object.entries(snapshot.entities)) {
-    for (const {scale,origin,span,limit} of instances) {
+    for (const {scale,origin,span,limit,motion} of instances) {
       assert.ok(origin.every(Number.isFinite),`${id} instance origin is finite`);
-      const expected = Math.min(multiplier,limit ?? Infinity);
+      const expected = poses.get(motion)?.displayScale ?? Math.min(multiplier,limit ?? Infinity);
       for (const axis of span ? scale.slice(1) : scale) {
         const actual = axis*snapshot.tableScale;
         assert.ok(Math.abs(actual-expected)<1e-4,`${id} axis scale ${actual} should equal ${expected}×`);
@@ -81,14 +93,15 @@ function verifyTransforms(snapshot,multiplier) {
 }
 
 function verifyPlacement(before,after,beforeScale,afterScale) {
+  const poses = expectedPoses(after,afterScale);
   for (const [id,rows] of Object.entries(after.entities)) {
     for (const [i,row] of rows.entries()) {
       const initial = before.entities[id][i];
       const multiplier = Math.min(afterScale,row.limit ?? Infinity);
-      if (row.stationRoute) {
-        const pose = sampleTruckRoute(truckRoute(row.stationRoute,multiplier),0);
+      if (row.motion) {
+        const pose = poses.get(row.motion);
         const [x,z] = [row.origin[0],row.origin[2]].map(value => value * after.tableScale + after.half);
-        assert.ok(Math.hypot(x - pose.x,z - pose.z) < 0.01,'Service truck stays on the scaled route');
+        assert.ok(Math.hypot(x - pose.x,z - pose.z) < 0.01,`${id} stays on its scaled route`);
         continue;
       }
       if (!row.anchor) {
@@ -116,7 +129,9 @@ async function waitForMultiplier(page,multiplier) {
     const app = window.tilepipe;
     const groups = app?.rendererResources().entityGroup.children ?? [];
     return required.every(id => {
-      const limit = app.scene.instances.find(entry => entry.entity === id)?.field_scale_limit ?? Infinity;
+      const entry = app.scene.instances.find(entry => entry.entity === id);
+      if (entry?.route?.driving || entry?.route?.survey) return app.assetScale === multiplier;
+      const limit = entry?.field_scale_limit ?? Infinity;
       return groups.some(mesh => mesh.name === id && mesh.visible &&
         Math.abs(Math.hypot(...mesh.instanceMatrix.array.slice(0,3))*app.tile.table.scale-Math.min(multiplier,limit))<1e-4);
     });

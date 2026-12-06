@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCamera, createControls, DEFAULT_VIEW, resetView } from './camera.js';
 import { fieldRoute, sampleFieldRoute } from './field-routes.js';
 import { truckRoute, sampleTruckRoute } from './truck-routes.js';
+import { surveyPlans, surveyPose } from './survey-routes.js';
 import terrainVert from './shaders/terrain.vert.glsl';
 import terrainFrag from './shaders/terrain.frag.glsl';
 import entityVert from './shaders/entity.vert.glsl';
@@ -443,6 +444,7 @@ let fieldScenes = false;
 let fieldSceneStart = null;
 let fieldSceneFrame = null;
 let movingFieldAssets = [];
+let trafficTrucks = [];
 let rt;
 let compositeScene;
 let compositeCam;
@@ -666,7 +668,7 @@ function displayedEntityScale(entry) {
 
 function writeEntityMatrix(it, S, half) {
   const e = it.entry;
-  const multiplier = displayedEntityScale(e);
+  const multiplier = it.motionScale ?? displayedEntityScale(e);
   let {x, z} = e;
   let height = it.yTL;
   if (e.field_anchor && !e.route?.station) {
@@ -677,7 +679,7 @@ function writeEntityMatrix(it, S, half) {
   }
   const yaw = Math.PI - THREE.MathUtils.degToRad(e.heading_deg);
   entityRotation.setFromAxisAngle(entityUp, yaw);
-  entityPosition.set((x - half) / S, tableY(height) + e.hover_table_m + (it.route?.clearance ?? 0) / S,
+  entityPosition.set((x - half) / S, tableY(height) + e.hover_table_m + (it.motionClearance ?? it.route?.clearance ?? 0) / S,
     (z - half) / S);
   entityScale.setScalar(legacyMode ? it.tokenScale : multiplier / S);
   if (e.span_m) {
@@ -702,13 +704,17 @@ function moveFieldAssets(timestampMs) {
   const seconds = reduceFieldMotion.matches ? 0 : (timestampMs - fieldSceneStart) / 1000;
   const {table, extent_m} = viewer.tile;
   for (const item of movingFieldAssets) {
-    const sample = item.driving ? sampleTruckRoute : sampleFieldRoute;
-    Object.assign(item.entry, sample(item.route, seconds));
+    const pose = item.survey ? surveyPose(item.survey,item.surveyState,seconds,trafficTrucks,item.entry.route.phase)
+      : item.driving ? sampleTruckRoute(item.route,seconds) : sampleFieldRoute(item.route,seconds);
+    const {x,z,heading_deg} = pose;
+    Object.assign(item.entry,{x,z,heading_deg});
+    item.motionScale = pose.displayScale;
+    item.motionClearance = pose.clearance;
     item.yTL = viewer.hud.heightAt(viewer.cpu.height,viewer.tile,item.entry.x,item.entry.z);
     writeEntityMatrix(item, table.scale, extent_m / 2);
     item.mesh.instanceMatrix.needsUpdate = true;
   }
-  if (selectedEntity?.route) positionFeatureMarker(selectedEntity);
+  if (selectedEntity?.route || selectedEntity?.survey) positionFeatureMarker(selectedEntity);
 }
 
 const reduceFieldMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -746,7 +752,8 @@ function setAssetScale(multiplier) {
   if (!ASSET_SCALE_OPTIONS.some(([value]) => value === multiplier)) throw new RangeError('Invalid asset display scale');
   viewer.assetScale = multiplier;
   for (const item of movingFieldAssets) {
-    if (item.entry.route.station) item.route = truckRoute(item.entry.route, displayedEntityScale(item.entry));
+    if (item.driving) item.route = truckRoute(item.entry.route,multiplier);
+    if (item.survey) item.survey = surveyPlans(item.entry.route,multiplier);
   }
   if (fieldSceneFrame !== null) moveFieldAssets(fieldSceneFrame);
   placeEntityInstances();
@@ -806,6 +813,7 @@ function disposeProfile() {
   }
   instances = [];
   movingFieldAssets = [];
+  trafficTrucks = [];
   stems = null;
 }
 
@@ -860,10 +868,12 @@ async function loadEntities(prof, tile = viewer.tile, sceneDoc = viewer.scene, o
     const dim = Math.max(...b.max.map((v, i) => v - b.min[i]));
     const tokenScale = item.meta.display.table_size_m / dim;
     entries.forEach((entry, index) => {
-      const driving = Boolean(entry.route?.driving || entry.route?.station);
-      const route = driving ? truckRoute(entry.route, displayedEntityScale(entry)) : entry.route ? fieldRoute(entry.route) : null;
-      if (route) mesh.frustumCulled = false;
-      out.push({mesh, index, entry:{...entry}, route, driving, tokenScale, yTL:0, meta:item.meta,lod:n,
+      const driving = Boolean(entry.route?.outward);
+      const survey = entry.route?.survey ? surveyPlans(entry.route,viewer.assetScale) : null;
+      const route = driving ? truckRoute(entry.route,viewer.assetScale)
+        : entry.route?.points && !survey ? fieldRoute(entry.route) : null;
+      if (route || survey) mesh.frustumCulled = false;
+      out.push({mesh, index, entry:{...entry}, route, driving, survey, surveyState:{}, tokenScale, yTL:0, meta:item.meta,lod:n,
         selectionId:item.id + '-' + (sceneDoc.fieldScene ? index : entry.cell?.join('-') ?? index)});
     });
   }
@@ -958,7 +968,8 @@ function installProfile(name, prof, geoms, ents) {
   disposeProfile();
   const meshes = new Set(ents.map(it => it.mesh));
   instances = ents;
-  movingFieldAssets = ents.filter(item => item.route);
+  movingFieldAssets = ents.filter(item => item.route || item.survey);
+  trafficTrucks = movingFieldAssets.filter(item => item.driving);
   meshes.forEach((m) => entityGroup.add(m));
 
   for (const geom of geoms) {
@@ -1544,6 +1555,8 @@ function attachWorkbenchScene(tile, sceneDoc, name, prof, stage, coverage, gener
       sum + tex.mipmaps.reduce((bytes,level) => bytes + level.data.length,0),0),
     encodedProfileBytes:stage.encodedBytes});
   if (oldTile?.tile_id !== tile.tile_id) {
+    fieldSceneStart = null;
+    fieldSceneFrame = null;
     viewer.exaggeration = tile.table.exaggeration_default;
     introMotion.begin(tile.tile_id,introPreference.matches);
     introFrame = introMotion.tick(performance.now());

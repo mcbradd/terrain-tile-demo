@@ -2,6 +2,7 @@
 import json
 
 import numpy as np
+from portfolio_road_network import RoadNetwork
 
 COUNT = 10
 STATION_COUNT = COUNT // 2
@@ -45,6 +46,54 @@ def stream_parts(path):
         start = end + 1
 
 
+def camp_payload(camp):
+    return {key: camp[key] for key in ("junction", "anchor", "front", "width", "depth", "scale_limit", "radius")}
+
+
+def add_survey_quadrotors(add, trails, camps, origin, aoi):
+    def square(point):
+        return (int((origin["E0"] + point[0]) // 1000), int((origin["N_top"] - point[1]) // 1000))
+
+    candidates = []
+    for source, part in trails:
+        edges = list(segments([part]))
+        if edges:
+            path = [edges[0][0].tolist(), *[b.tolist() for _, b, _ in edges]]
+            interior = [i for i, (x,z) in enumerate(path) if min(x,z,EXTENT-x,EXTENT-z) >= 46]
+            if len(interior) < 2:
+                continue
+            path = path[interior[0]:interior[-1] + 1]
+            length = sum(np.linalg.norm(np.subtract(b,a)) for a,b in zip(path,path[1:]))
+            if length < 180:
+                continue
+            candidates.append((square(path[0]) == square(path[-1]), -length, source, path))
+    chosen = {}
+    for _, _, source, path in sorted(candidates):
+        chosen.setdefault(source, path)
+        if len(chosen) == COUNT:
+            break
+    if len(chosen) != COUNT:
+        raise ValueError(f"{aoi} has only {len(chosen)} eligible survey trails")
+
+    chargers = {}
+    for camp in (camp for camp in camps if camp["generators"]):
+        choices = [(float(np.linalg.norm(np.subtract(point, camp["anchor"]))), source, index)
+                   for source, path in chosen.items() if source not in chargers
+                   for index, point in enumerate(path[1:-2], start=1)]
+        if choices:
+            distance, source, index = min(choices)
+            if distance <= 4000:
+                chargers[source] = dict(site=camp_payload(camp), split=index)
+
+    for index, (source, path) in enumerate(chosen.items()):
+        a, b = path[:2]
+        recharge = chargers.get(source)
+        label = "Simulated trail survey / generator recharge when the station is empty" if recharge else "Simulated trail survey / USGS trail"
+        add("quad", a, heading(a,b), label,
+            route=dict(points=path, source_id=source, speed_mps=12, clearance_m=28,
+                       phase=index * 0.097, survey=True, recharge=recharge))
+
+
 def read_scene(root, data, aoi):
     tile_dir = data / aoi
     travel = json.loads((tile_dir / "travel.json").read_text(encoding="utf-8"))
@@ -52,9 +101,16 @@ def read_scene(root, data, aoi):
                     for part in f["parts"]] for kind in ("road", "trail")}
     travel_parts = [part for feature in travel["features"] for part in feature["parts"]]
     travel_points = samples(travel_parts, 10)
-    road_edges = [(source, a, (b - a) / length, length)
-                  for source, part in parts["road"] for a, b, length in segments([part])
-                  if length >= 56 and ((np.array([a, b]) >= 10) & (np.array([a, b]) <= EXTENT - 10)).all()]
+    origin = json.loads((tile_dir / "tile.json").read_text(encoding="utf-8"))["origin"]
+    network = RoadNetwork(parts["road"], origin)
+    road_edges = []
+    for source, a, b in network.links:
+        length = float(np.linalg.norm(np.subtract(b, a)))
+        group = network.labels[a]
+        if length >= 48 and len(network.spans[group]) > 1 and (
+            network.destinations[group] or group in network.long_links
+        ):
+            road_edges.append((source, a, np.subtract(b, a) / length, length, b, group))
     road_origins = np.array([row[1] for row in road_edges])
     road_units = np.array([row[2] for row in road_edges])
     road_lengths = np.array([row[3] for row in road_edges])
@@ -69,33 +125,6 @@ def read_scene(root, data, aoi):
         output.append(dict(entity=ASSETS[asset], x=x, z=z, heading_deg=yaw,
                            cell=[min(1023, int(z // 10)), min(1023, int(x // 10))], placement_label=label,
                            hover_table_m=0, **extra))
-
-    for asset, kind, limit, speed, clearance in (
-        ("truck", "road", 180, 11, 0),
-        ("quad", "trail", 180, 9, 28),
-    ):
-        count = COUNT - STATION_COUNT if asset == "truck" else COUNT
-        routes = []
-        for source, part in parts[kind]:
-            edges = list(segments([part]))
-            length = sum(edge[2] for edge in edges)
-            if length >= limit and edges:
-                routes.append((length, source, [edges[0][0].tolist(), *[b.tolist() for _, b, _ in edges]]))
-        chosen = []
-        for _, source, path in sorted(routes, key=lambda row: -row[0]):
-            if source in chosen:
-                continue
-            chosen.append(source)
-            index = len(chosen) - 1
-            a, b = path[:2]
-            add(asset, a, heading(a, b), f"Simulated {'maintenance shuttle' if asset == 'truck' else 'trail condition survey'} / USGS {kind}",
-                           route=dict(points=path, speed_mps=speed, clearance_m=clearance,
-                                      driving=asset == "truck",
-                           phase=index * 0.61803398875 % 1, source_id=source))
-            if len(chosen) == count:
-                break
-        if len(chosen) != count:
-            raise ValueError(f"{aoi} has only {len(chosen)} eligible {kind} routes")
 
     # Screen broad, gently sloping pads along roads. Keep the pads off mapped
     # travel lines and channels, and reserve room for the four pieces of equipment.
@@ -112,6 +141,7 @@ def read_scene(root, data, aoi):
     x, z = sites.T
     grade = np.maximum.reduce([slope[z + j, x + i] for i in (-2, 0, 2) for j in (-2, 0, 2)])
     hubs = []
+    camps = []
     ordered_sites = np.argsort(grade, kind="stable")
     ordered_sites = ordered_sites[grade[ordered_sites] <= np.tan(np.deg2rad(10))]
 
@@ -127,9 +157,19 @@ def read_scene(root, data, aoi):
                 if np.min(np.linalg.norm(streams - point, axis=1)) < 85:
                     continue
                 road_offsets = np.clip(np.sum((point - road_origins) * road_units, axis=1),
-                                       24, road_lengths - 24)
+                                       8, road_lengths - 8)
                 junctions = road_origins + road_offsets[:, None] * road_units
-                edge = np.argmin(np.sum((junctions - point) ** 2, axis=1))
+                eligible = np.ones(len(junctions), dtype=bool)
+                for camp in camps:
+                    eligible &= np.linalg.norm(junctions - camp["junction"], axis=1) >= 24
+                lone_groups = [camp["group"] for camp in camps
+                               if not network.destinations[camp["group"]]
+                               and sum(other["group"] == camp["group"] for other in camps) == 1]
+                if len(camps) == STATION_COUNT - 1 and lone_groups:
+                    eligible &= np.array([row[-1] in lone_groups for row in road_edges])
+                if not eligible.any():
+                    continue
+                edge = np.argmin(np.where(eligible, np.sum((junctions - point) ** 2, axis=1), np.inf))
                 delta = junctions[edge] - point
                 road_distance = np.linalg.norm(delta)
                 if not ((depth + 0.8) * scale + 28 <= road_distance <= 2400):
@@ -193,13 +233,29 @@ def read_scene(root, data, aoi):
                 "Simulated field station / fence with an open vehicle entrance",
                 span_m=span, **placement)
 
-        source, _, unit, _ = road_edges[edge]
-        road = [(nearest + distance * unit).tolist() for distance in (-22, -9, 9, 22)]
-        add("truck", road[0], heading(road[0], road[1]), "Simulated service truck / USGS road and station driveway",
-            route=dict(station=dict(anchor=anchor, front=front.tolist(), depth=depth,
-                                    road=road, radius=1.25 if generators else 1.05),
-                       speed_mps=11, clearance_m=0, phase=0.025 * index, source_id=source),
-            **placement)
+        source, a, _, _, b, group = road_edges[edge]
+        camps.append(dict(junction=nearest.tolist(), edge=(a,b), source=source, group=group,
+                          anchor=anchor, front=front.tolist(), width=width, depth=depth,
+                          scale_limit=scale, radius=1.25 if generators else 1.05, generators=generators))
+
+    network.install_junctions(camps)
+    for index, (reverses, _, outward, homeward) in enumerate(network.road_trips(COUNT - STATION_COUNT)):
+        a, b = outward[:2]
+        add("truck", a, heading(a,b), "Simulated traffic trip / mapped intersection in another grid square",
+            route=dict(driving=True, outward=outward, homeward=homeward, reverses=reverses,
+                       destination="intersection", speed_mps=11, phase=index * 0.183))
+
+    for index, camp in enumerate(camps):
+        outward, target = network.service_trip(camp,camps)
+        home = camp_payload(camp)
+        a, b = outward[:2]
+        add("truck", a, heading(a,b), "Simulated service trip / mapped roads between destinations",
+            field_anchor=home["anchor"], field_scale_limit=home["scale_limit"],
+            route=dict(driving=True, station=home, target=camp_payload(target) if target else None,
+                       outward=outward, homeward=outward[::-1], reverses=target is None,
+                       destination="encampment" if target else "intersection", speed_mps=10, phase=0.071 * index))
+
+    add_survey_quadrotors(add, parts["trail"], camps, origin, aoi)
 
     # Select locally high shoulders independently in ten broad map regions.
     for z_region, rows in enumerate(np.array_split(np.arange(30, 994), 2)):
