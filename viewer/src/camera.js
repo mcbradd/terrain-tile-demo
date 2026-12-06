@@ -28,8 +28,16 @@ export function createCamera(aspect) {
   return new THREE.PerspectiveCamera(40, aspect, 0.02, 20);
 }
 
+class MapOrbitControls extends OrbitControls {
+  // OrbitControls routes mouse and touch translation through this hook.
+  _pan(deltaX, deltaY) {
+    if (this.acceptPan?.(deltaX, deltaY) === false) return;
+    super._pan(deltaX, deltaY);
+  }
+}
+
 export function createControls(camera, domElement) {
-  const controls = new OrbitControls(camera, domElement);
+  const controls = new MapOrbitControls(camera, domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.minDistance = 0.3;

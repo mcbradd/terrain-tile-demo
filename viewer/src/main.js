@@ -1173,7 +1173,6 @@ function frame(timestampMs,xrFrame) {
     if (progress === 1) {
       selectionOrbitTransition = null;
       if (returning) {
-        viewer.controls.enablePan = mapOrbitPan;
         mapOrbitTarget = null;
       }
     }
@@ -2050,7 +2049,6 @@ const checkedSelection = {surface:null,item:null,eye:new THREE.Vector3(),point:n
   time:-Infinity,occluded:false};
 let selectedEntity;
 let mapOrbitTarget;
-let mapOrbitPan;
 let selectionOrbitTransition;
 
 function projectWorkbenchSelection(item,rendered,timestamp) {
@@ -2085,6 +2083,14 @@ function projectWorkbenchSelection(item,rendered,timestamp) {
     preferEast:selectionClip.x >= selectionCentre.x,preferBelow:selectionClip.y <= selectionCentre.y};
 }
 
+function releaseSelectionForPan() {
+  selectionOrbitTransition = null;
+  mapOrbitTarget = null;
+  if (viewer.workbench?.getState().selectedItem) {
+    viewer.workbench.releaseSelectionForPan();
+  }
+}
+
 function updateWorkbenchScene({baseMap,overlays,radarSpeed = 1,selectedItem,renderedContext}) {
   viewer.radarSpeed = radarSpeed;
   if (!viewer.tile || viewer.activeSurfaceId !== renderedContext?.activeSurfaceId) return;
@@ -2096,7 +2102,6 @@ function updateWorkbenchScene({baseMap,overlays,radarSpeed = 1,selectedItem,rend
     if (selected) {
       if (!mapOrbitTarget) {
         mapOrbitTarget = controls.target.clone();
-        mapOrbitPan = controls.enablePan;
       }
       const {min,max} = selected.meta.bbox_m;
       selected.mesh.updateWorldMatrix(true,false);
@@ -2106,12 +2111,10 @@ function updateWorkbenchScene({baseMap,overlays,radarSpeed = 1,selectedItem,rend
       selectionOrbitTransition = null;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) controls.target.copy(target);
       else selectionOrbitTransition = {from:controls.target.clone(),to:target,start:performance.now()};
-      controls.enablePan = false;
     } else if (mapOrbitTarget) {
       selectionOrbitTransition = null;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         controls.target.copy(mapOrbitTarget);
-        controls.enablePan = mapOrbitPan;
         mapOrbitTarget = null;
       } else selectionOrbitTransition = {from:controls.target.clone(),to:mapOrbitTarget.clone(),
         start:performance.now(),returning:true};
@@ -2303,7 +2306,7 @@ async function boot() {
     Object.assign(viewer, {looks:{opaque, additive}, look:'opaque'});
     travelLabels = createTravelLabels(canvas,(x,z) => viewer.hud.heightAt(viewer.cpu.height,viewer.tile,x,z));
     renderer.setAnimationLoop(frame);
-    const camera = createTerrainView({viewer, canvas, resetView, defaultView:DEFAULT_VIEW});
+    const camera = createTerrainView({viewer, canvas, resetView, defaultView:DEFAULT_VIEW, releaseSelectionForPan});
     viewer.workbench = mountProductionWorkbench({
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
       resize, fit:camera.fit, view:camera.view,readScale:camera.readScale,pick:pickSceneItem, updateScene:updateWorkbenchScene,

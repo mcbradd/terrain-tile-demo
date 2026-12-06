@@ -1004,7 +1004,12 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   });
   readInput();
   startLoad();
-  return Object.freeze({presentIntro,dispatch,positionSelection,getMapLabelViewport,getState:() => state,isSceneVisible:() => !scene.hidden,
+  return Object.freeze({presentIntro,dispatch,positionSelection,releaseSelectionForPan() {
+    tracksOverview = false;
+    pointerStart = null;
+    pickEpoch++;
+    if (state.selectedItem) selectItem(null);
+  },getMapLabelViewport,getState:() => state,isSceneVisible:() => !scene.hidden,
     pauseExtraGraphics:() => extras.pauseGraphics?.(),destroy() {
     if (events.signal.aborted) return;
     events.abort();

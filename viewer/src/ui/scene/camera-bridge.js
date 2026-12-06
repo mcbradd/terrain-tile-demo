@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const FIT_DURATION_MS = 600;
 
-export function createTerrainView({viewer, canvas, resetView, defaultView}) {
+export function createTerrainView({viewer, canvas, resetView, defaultView, releaseSelectionForPan}) {
   const {camera,controls} = viewer;
   let mode = 'perspective';
   let north = false;
@@ -21,7 +21,22 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
     controls.maxDistance = Math.max(previousMaxDistance,camera.position.distanceTo(controls.target));
   }
 
-  controls.addEventListener('start',cancelFit);
+  const panDelta = new THREE.Vector2();
+  function startInteraction() {
+    cancelFit();
+    panDelta.set(0,0);
+  }
+  controls.acceptPan = (x,y) => {
+    if (x === 0 && y === 0) return false;
+    if (viewer.selectedItem) {
+      panDelta.x += x;
+      panDelta.y += y;
+      if (panDelta.lengthSq() <= 25) return false;
+    }
+    releaseSelectionForPan();
+    return true;
+  };
+  controls.addEventListener('start',startInteraction);
   canvas.addEventListener('webglcontextlost',cancelFit);
 
   function setNorth() {
@@ -153,7 +168,6 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
       camera.position.copy(controls.target).add(offset.setLength(THREE.MathUtils.clamp(offset.length()*scale,
         controls.minDistance,controls.maxDistance)));
     } else if (pan || mode === 'top') {
-      if (viewer.selectedItem) return;
       const stride = 0.055 * offset.length();
       const direction = action === 'left' ? [-1,0] : action === 'right' ? [1,0] : action === 'up' ? [0,1] : [0,-1];
       const right = new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion).setY(0).normalize();
@@ -202,10 +216,14 @@ export function createTerrainView({viewer, canvas, resetView, defaultView}) {
 
   return {fit, cancelFit, readScale, dispose() {
     cancelFit();
-    controls.removeEventListener('start',cancelFit);
+    controls.removeEventListener('start',startInteraction);
+    delete controls.acceptPan;
     canvas.removeEventListener('webglcontextlost',cancelFit);
   }, view(action) {
     cancelFit();
+    if (action.type === 'step' && !action.action.startsWith('zoom') && (action.pan || mode === 'top')) {
+      releaseSelectionForPan();
+    }
     const selectedTarget = viewer.selectedItem ? controls.target.clone() : null;
     if (action.type === 'orientation' && action.value !== mode) {
       if (action.value === 'top') previousPerspective = {target:controls.target.clone(),position:camera.position.clone()};
