@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {launchStableBrowser} from './stable_browser.mjs';
+import {truckRoute, sampleTruckRoute} from '../../viewer/src/truck-routes.js';
 
 const [target] = process.argv.slice(2);
 if (!target) throw new Error('Usage: node tools/release/smoke_asset_scale.mjs <site-base-url>');
@@ -40,11 +41,14 @@ async function readTransforms(page) {
       const {array,count} = mesh.instanceMatrix;
       return [mesh.name,Array.from({length:count},(_,index) => {
         const offset = index * 16;
+        const entry = entries[mesh.name]?.[index];
         return {
           scale:[0,4,8].map(column => Math.hypot(...array.slice(offset+column,offset+column+3))),
           origin:[...array.slice(offset+12,offset+15)],
-          anchor:entries[mesh.name]?.[index]?.field_anchor ?? null,
-          span:entries[mesh.name]?.[index]?.span_m ?? null,
+          anchor:entry?.field_anchor ?? null,
+          span:entry?.span_m ?? null,
+          limit:entry?.field_scale_limit ?? null,
+          stationRoute:entry?.route?.station ? entry.route : null,
         };
       })];
     }));
@@ -65,11 +69,12 @@ function verifyTransforms(snapshot,multiplier) {
   assert.equal(snapshot.tableScale,8000);
   for (const id of minimumSceneAssets) assert.ok(snapshot.entities[id]?.length,`Missing visible instance mesh ${id}`);
   for (const [id,instances] of Object.entries(snapshot.entities)) {
-    for (const {scale,origin,span} of instances) {
+    for (const {scale,origin,span,limit} of instances) {
       assert.ok(origin.every(Number.isFinite),`${id} instance origin is finite`);
+      const expected = Math.min(multiplier,limit ?? Infinity);
       for (const axis of span ? scale.slice(1) : scale) {
         const actual = axis*snapshot.tableScale;
-        assert.ok(Math.abs(actual-multiplier)<1e-4,`${id} axis scale ${actual} should equal ${multiplier}×`);
+        assert.ok(Math.abs(actual-expected)<1e-4,`${id} axis scale ${actual} should equal ${expected}×`);
       }
     }
   }
@@ -79,13 +84,20 @@ function verifyPlacement(before,after,beforeScale,afterScale) {
   for (const [id,rows] of Object.entries(after.entities)) {
     for (const [i,row] of rows.entries()) {
       const initial = before.entities[id][i];
+      const multiplier = Math.min(afterScale,row.limit ?? Infinity);
+      if (row.stationRoute) {
+        const pose = sampleTruckRoute(truckRoute(row.stationRoute,multiplier),0);
+        const [x,z] = [row.origin[0],row.origin[2]].map(value => value * after.tableScale + after.half);
+        assert.ok(Math.hypot(x - pose.x,z - pose.z) < 0.01,'Service truck stays on the scaled route');
+        continue;
+      }
       if (!row.anchor) {
         assert.deepEqual(row.origin,initial.origin,id);
         continue;
       }
       for (const [axis,k] of [[0,0],[2,1]]) {
         const pivot = (row.anchor[k] - after.half) / after.tableScale;
-        const expected = pivot + (initial.origin[axis] - pivot) * afterScale / beforeScale;
+        const expected = pivot + (initial.origin[axis] - pivot) * multiplier / Math.min(beforeScale,row.limit ?? Infinity);
         assert.ok(Math.abs(row.origin[axis]-expected) < 1e-7,`${id} should scale around its station anchor`);
       }
     }
@@ -103,8 +115,11 @@ async function waitForMultiplier(page,multiplier) {
   await page.waitForFunction(({multiplier, required}) => {
     const app = window.tilepipe;
     const groups = app?.rendererResources().entityGroup.children ?? [];
-    return required.every(id => groups.some(mesh => mesh.name === id && mesh.visible &&
-      Math.abs(Math.hypot(...mesh.instanceMatrix.array.slice(0,3))*app.tile.table.scale-multiplier)<1e-4));
+    return required.every(id => {
+      const limit = app.scene.instances.find(entry => entry.entity === id)?.field_scale_limit ?? Infinity;
+      return groups.some(mesh => mesh.name === id && mesh.visible &&
+        Math.abs(Math.hypot(...mesh.instanceMatrix.array.slice(0,3))*app.tile.table.scale-Math.min(multiplier,limit))<1e-4);
+    });
   },{multiplier, required:minimumSceneAssets});
 }
 

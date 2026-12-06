@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCamera, createControls, DEFAULT_VIEW, resetView } from './camera.js';
 import { fieldRoute, sampleFieldRoute } from './field-routes.js';
+import { truckRoute, sampleTruckRoute } from './truck-routes.js';
 import terrainVert from './shaders/terrain.vert.glsl';
 import terrainFrag from './shaders/terrain.frag.glsl';
 import entityVert from './shaders/entity.vert.glsl';
@@ -440,6 +441,7 @@ let stems = null; // { mesh, items: [{ instance, x, z }] }
 let instances = []; // { mesh, index, entry, yTL, scale }
 let fieldScenes = false;
 let fieldSceneStart = null;
+let fieldSceneFrame = null;
 let movingFieldAssets = [];
 let rt;
 let compositeScene;
@@ -658,12 +660,16 @@ const fenceTiltAxis = new THREE.Vector3(0, 0, 1);
 const entityPosition = new THREE.Vector3();
 const entityScale = new THREE.Vector3();
 
+function displayedEntityScale(entry) {
+  return Math.min(viewer.assetScale, entry.field_scale_limit ?? Infinity);
+}
+
 function writeEntityMatrix(it, S, half) {
   const e = it.entry;
-  const multiplier = viewer.assetScale;
+  const multiplier = displayedEntityScale(e);
   let {x, z} = e;
   let height = it.yTL;
-  if (e.field_anchor) {
+  if (e.field_anchor && !e.route?.station) {
     const [anchorX, anchorZ] = e.field_anchor;
     x = anchorX + (x - anchorX) * multiplier;
     z = anchorZ + (z - anchorZ) * multiplier;
@@ -692,10 +698,12 @@ function writeEntityMatrix(it, S, half) {
 function moveFieldAssets(timestampMs) {
   if (!movingFieldAssets.length || !viewer.cpu.height) return;
   fieldSceneStart ??= timestampMs;
+  fieldSceneFrame = timestampMs;
   const seconds = reduceFieldMotion.matches ? 0 : (timestampMs - fieldSceneStart) / 1000;
   const {table, extent_m} = viewer.tile;
   for (const item of movingFieldAssets) {
-    Object.assign(item.entry, sampleFieldRoute(item.route, seconds));
+    const sample = item.driving ? sampleTruckRoute : sampleFieldRoute;
+    Object.assign(item.entry, sample(item.route, seconds));
     item.yTL = viewer.hud.heightAt(viewer.cpu.height,viewer.tile,item.entry.x,item.entry.z);
     writeEntityMatrix(item, table.scale, extent_m / 2);
     item.mesh.instanceMatrix.needsUpdate = true;
@@ -737,6 +745,10 @@ const ASSET_SCALE_OPTIONS = [[1,'1× · True scale'],[20,'20×'],[40,'40× · Ov
 function setAssetScale(multiplier) {
   if (!ASSET_SCALE_OPTIONS.some(([value]) => value === multiplier)) throw new RangeError('Invalid asset display scale');
   viewer.assetScale = multiplier;
+  for (const item of movingFieldAssets) {
+    if (item.entry.route.station) item.route = truckRoute(item.entry.route, displayedEntityScale(item.entry));
+  }
+  if (fieldSceneFrame !== null) moveFieldAssets(fieldSceneFrame);
   placeEntityInstances();
 }
 
@@ -848,9 +860,10 @@ async function loadEntities(prof, tile = viewer.tile, sceneDoc = viewer.scene, o
     const dim = Math.max(...b.max.map((v, i) => v - b.min[i]));
     const tokenScale = item.meta.display.table_size_m / dim;
     entries.forEach((entry, index) => {
-      const route = entry.route ? fieldRoute(entry.route) : null;
+      const driving = Boolean(entry.route?.driving || entry.route?.station);
+      const route = driving ? truckRoute(entry.route, displayedEntityScale(entry)) : entry.route ? fieldRoute(entry.route) : null;
       if (route) mesh.frustumCulled = false;
-      out.push({mesh, index, entry:{...entry}, route, tokenScale, yTL:0, meta:item.meta,lod:n,
+      out.push({mesh, index, entry:{...entry}, route, driving, tokenScale, yTL:0, meta:item.meta,lod:n,
         selectionId:item.id + '-' + (sceneDoc.fieldScene ? index : entry.cell?.join('-') ?? index)});
     });
   }
