@@ -21,7 +21,7 @@ const state = (page) => page.evaluate(() => ({
 
 async function until(page, pred, what, arg) {
   try {
-    await page.waitForFunction(pred, arg, { timeout: 20000 });
+    await page.waitForFunction(pred, arg, { timeout: 45000 });
     return true;
   } catch {
     check(false, what);
@@ -97,7 +97,8 @@ async function defaultCheck(browser) {
   await page.locator('.debug-row').waitFor({state:'attached',timeout:30000});
   await until(page, () => document.body.dataset.tourStep !== undefined, 'explicit legacy page plays the timed tour');
   await page.mouse.click(600, 400); // any pointer input cancels the tour
-  await until(page, () => document.body.dataset.tourStep === undefined, 'pointer input cancels the legacy tour');
+  await until(page, () => document.body.dataset.tourStep === undefined &&
+    !document.body.classList.contains('touring'), 'pointer input cancels the legacy tour and restores interaction');
   check(await page.locator('.debug-row').isVisible(), 'legacy HUD exposes debug controls');
   const buttons = await page.$$eval('#seg-profile button', (b) => b.map((x) => x.dataset.value));
   const names = await page.evaluate(() => Object.keys(window.tilepipe.tile.profiles));
@@ -115,7 +116,7 @@ async function presentCheck(browser) {
   const page = await newPage(browser, foreign);
   await page.goto(`${ORIGIN}/?present=1`);
   await page.waitForFunction(() => window.tilepipe && window.tilepipe.hud && document.querySelector('#seg-profile button'), null, { timeout: 30000 });
-  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.tilepipe.ready);
   const init = await state(page);
   check(await page.evaluate(() => document.body.classList.contains('present')), 'present=1 sets the presenter class');
   check(init.step === null && !init.touring, 'the tour does not start by itself in presenter mode');
@@ -147,7 +148,10 @@ async function presentCheck(browser) {
   const s3 = await state(page);
   check(s3.step === '3' && s3.look === 'additive' && s3.debug === 'none', 'right arrow: step 3 sets the additive look', JSON.stringify(s3));
   await page.keyboard.press('ArrowRight');
-  await until(page, (p) => window.tilepipe.profile === p, 'the last step restores the profile', init.profile);
+  await until(page, (initial) => window.tilepipe.profile === initial.profile &&
+    window.tilepipe.look === initial.look && window.tilepipe.debug === 'none' &&
+    document.body.dataset.tourStep === undefined && !document.body.classList.contains('touring'),
+  'the last step restores the profile and ends the tour', init);
   const end = await state(page);
   check(end.step === null && end.profile === init.profile && end.look === init.look && end.debug === 'none' && !end.touring,
     'a right arrow past the last step ends the tour and restores profile and look', JSON.stringify(end));

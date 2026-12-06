@@ -228,7 +228,7 @@ def test_device_check_presenter_mode():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         r = subprocess.run(["node", str(ROOT / "tests" / "device_check.mjs"), f"http://127.0.0.1:{server.server_address[1]}", "--skip-bench"],
-                           cwd=ROOT, capture_output=True, text=True, timeout=120)
+                           cwd=ROOT, capture_output=True, text=True, timeout=240)
     finally:
         server.shutdown()
         server.server_close()

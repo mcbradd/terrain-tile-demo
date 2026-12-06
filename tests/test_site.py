@@ -142,7 +142,9 @@ def test_production_canonical_cross_sections(served):
 @pytest.mark.functional
 @pytest.mark.parametrize("scenario", ("guide", "recovery", "targets"))
 def test_remaining_workbench_entries(served, scenario):
-    result = browser_check(f"tests/production_{scenario}_check.mjs", served + "/")
+    # Recovery exercises ten real context retries and ten navigation cancellations.
+    budget = 240 if scenario == "recovery" else 120
+    result = browser_check(f"tests/production_{scenario}_check.mjs", served + "/", timeout=budget)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -158,11 +160,10 @@ def test_public_source_and_workflow_evidence(served):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def browser_check(*args):
-    # The child owns a <=120 s process-tree watchdog. Python's outer guard
-    # allows bounded cleanup rather than killing Node and orphaning its browser.
-    return subprocess.run(["node", "tools/release/browser_watchdog.mjs", "120000", *args],
-                          cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace", timeout=130)
+def browser_check(*args, timeout=120):
+    # Leave the child watchdog time to clean up the browser process tree.
+    return subprocess.run(["node", "tools/release/browser_watchdog.mjs", str(timeout * 1000), *args],
+                          cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout + 10)
 
 
 def node_check(*args, timeout=130):

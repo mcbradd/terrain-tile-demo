@@ -107,6 +107,11 @@ async function controlsCheck(page, tile) {
       hidden: document.getElementById('hud').classList.contains('hidden') };
   });
   const key = async (k) => { await page.keyboard.press(k); await frames(page, 2); };
+  if (values['break-control']) {
+    await key('w');
+    check((await st()).debug === 'wireframe', 'key W toggles wireframe');
+    return;
+  }
   for (const [index, id] of buttons.entries()) {
     await key(String(index + 1));
     await page.waitForFunction((p) => window.tilepipe.profile === p, id);
