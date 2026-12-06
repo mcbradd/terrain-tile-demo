@@ -5,6 +5,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {launchBrowser} from './verification_browser.mjs';
+import {TRAVEL_MASK_SIZE} from '../viewer/src/travel_render.js';
 import {textureResidency} from '../tools/capture/performance/resources.mjs';
 
 const [url, directory] = process.argv.slice(2);
@@ -345,7 +346,7 @@ async function checkMatrix(aoi, profile, assets) {
     assert.equal(combined.resources.imagerySize, 1024);
     assert.deepEqual(combined.resources.samplerSettings, ['srgb', false, false]);
     assert.equal(combined.resources.streamBytes, 2 * 1024 * 1024);
-    assert.equal(combined.resources.travelBytes, 2 * 2048 * 2048);
+    assert.equal(combined.resources.travelBytes, 2 * TRAVEL_MASK_SIZE ** 2);
     assert.equal(combined.resources.replayVisible, true);
     assert.deepEqual([combined.resources.travel, combined.resources.streams, combined.resources.route], [1, 1, 1]);
     assert.ok(combined.resources.encodedBytes >= assets.tile.map_context.imagery.bytes + assets.tile.map_context.travel.bytes);

@@ -1,5 +1,5 @@
 export const TRAVEL_COLORS = Object.freeze({road:'#F2CF9B',trail:'#99CC9B',rail:'#DEB8E4'});
-export const TRAVEL_MASK_SIZE = 2048;
+export const TRAVEL_MASK_SIZE = 1792;
 const ROAD_RADIUS_METRES = 7.5;
 const DASH_RADIUS_METRES = 5.5;
 const TRAVEL_EDGE_TEXELS = 1.5;

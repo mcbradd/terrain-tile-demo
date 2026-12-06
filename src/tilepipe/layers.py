@@ -160,7 +160,7 @@ STREAMS_FILE = "layer_streams.u16.bin"
 TRACK_FILE = "layer_track.f32.bin"
 Q_MAX, BREAK = 65534, 65535     # uint16 quantization of TL x and z over the extent; 65535 ends a polyline
 MIN_STEP_M = 10.0               # stream vertices closer than one cell (one overlay texel) to the last kept one are dropped
-TRAVEL_MASK_TEXELS = 2048  # viewer/src/travel_render.js
+TRAVEL_MASK_TEXELS = 1792  # viewer/src/travel_render.js
 
 
 def mask_texture_bytes(size: int, channels: int) -> int:
