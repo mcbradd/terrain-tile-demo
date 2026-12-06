@@ -448,6 +448,7 @@ let benchmarkHero = null;
 let stems = null; // { mesh, items: [{ instance, x, z }] }
 let instances = []; // { mesh, index, entry, yTL, scale }
 let fieldScenes = false;
+let autoIntro = false;
 let fieldSceneStart = null;
 let fieldSceneFrame = null;
 let trafficRelief = null;
@@ -1675,7 +1676,7 @@ function attachWorkbenchScene(tile, sceneDoc, name, prof, stage, coverage, gener
     fieldSceneStart = null;
     fieldSceneFrame = null;
     viewer.exaggeration = tile.table.exaggeration_default;
-    introMotion.begin(tile.tile_id,introPreference.matches);
+    introMotion.begin(tile.tile_id,!autoIntro || introPreference.matches);
     introFrame = introMotion.tick(performance.now());
     viewer.rise = introFrame.rise;
   }
@@ -2397,6 +2398,7 @@ async function boot() {
   const cfg = await fetchJson('config.json', true);
   if (!legacyMode) {
     fieldScenes = cfg?.field_scenes === true;
+    autoIntro = cfg?.portfolio === true;
     startupMessage('Loading terrain workbench…');
     const [opaque, additive] = await Promise.all([fetchJson('look/opaque.json'), fetchJson('look/additive.json')]);
     Object.assign(viewer, {looks:{opaque, additive}, look:'opaque'});
@@ -2407,7 +2409,7 @@ async function boot() {
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
       resize, fit:camera.fit, view:camera.view,readScale:camera.readScale,pick:pickSceneItem, updateScene:updateWorkbenchScene,
       assetScale:{options:ASSET_SCALE_OPTIONS,value:viewer.assetScale,change:setAssetScale},
-      replayIntro,
+      replayIntro,autoIntro,
       terrainScale:{read:() => viewer.tile ? {values:[0,...viewer.tile.table.exaggeration_allowed],value:viewer.exaggeration} : null,
         change:setExaggeration},
       cancelFit:camera.cancelFit, dispose:camera.dispose,

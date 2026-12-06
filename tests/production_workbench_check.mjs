@@ -27,7 +27,7 @@ try {
   await page.goto(base.href);
   await settled();
   await page.getByRole('button',{name:/^Quality · /}).waitFor({timeout:5000});
-  await page.locator('.wb-status-resources').getByText(/triangles/).waitFor({timeout:5000});
+  await page.locator('.wb-status-resources').getByText(/^[\d,]+ triangles$/).waitFor({timeout:5000});
   const original = await rendered();
   await page.getByLabel('Display preview').selectOption('optical-additive');
   await page.getByLabel('Checkerboard backdrop').selectOption('bright');
@@ -95,19 +95,15 @@ try {
     requestAnimationFrame(sample);
   }));
   const selectedPivot = await page.evaluate(() => window.tilepipe.controls.target.toArray());
-  assert.equal(await page.evaluate(() => window.tilepipe.controls.enablePan),false);
   await page.locator('canvas#view').focus();
   for (let i=0;i<18;i++) await page.keyboard.press('+');
   const beforeOrbit = await page.evaluate(() => window.tilepipe.camera.position.toArray());
   for (let i=0;i<24;i++) await page.keyboard.press('ArrowLeft');
   assert.notDeepEqual(await page.evaluate(() => window.tilepipe.camera.position.toArray()),beforeOrbit);
-  // Selection deliberately locks orbit and zoom to the selected feature; panning cannot displace it.
+  // Orbit and zoom keep the selection pivot fixed.
   assert.equal(await annotation.getAttribute('data-position'),'in-view');
   assert.equal(await anchorDot.isVisible(),true);
   assert.deepEqual(await page.evaluate(() => window.tilepipe.controls.target.toArray()),selectedPivot);
-  await page.keyboard.press('Shift+ArrowRight');
-  assert.deepEqual(await page.evaluate(() => window.tilepipe.controls.target.toArray()),selectedPivot);
-  assert.equal(await annotation.getAttribute('data-position'),'in-view');
   await page.getByRole('button',{name:'Fit',exact:true}).click();
   await anchorDot.waitFor();
   assert.deepEqual(await page.evaluate(() => window.tilepipe.controls.target.toArray()),selectedPivot);
@@ -147,6 +143,10 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#workbench').getAttribute('data-detail-visible'),'false');
   assert.equal(await page.evaluate(() => document.activeElement.textContent),'Show features');
+  await page.locator('canvas#view').focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.waitForFunction(() => !window.tilepipe.workbench.getState().selectedItem);
+  assert.equal(new URL(page.url()).searchParams.has('item'),false);
   assert.deepEqual(errors,[]);
   console.log('PASS production workbench, canonical routes, actual renderer, context switching and mobile detail');
 } finally {

@@ -86,7 +86,7 @@ function groundSampling(metres) {
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
   name = 'Terrain workbench', compactName = name, sceneDescription = '', compactSceneDescription = sceneDescription,
   sourceLabel = '', compactSourceLabel = sourceLabel, extraPages = () => ({}),
-  presentation,guideOptions,runBenchmark,loadPreview,assetScale,terrainScale,replayIntro,displayHint = 'Preview · physical readability unmeasured'} = {}) {
+  presentation,guideOptions,runBenchmark,loadPreview,assetScale,terrainScale,replayIntro,autoIntro=false,displayHint = 'Preview · physical readability unmeasured'} = {}) {
   const reduce = createUiReducer(routes);
   const names = new Map(places);
   const budgets = new Map(CONTENT_BUDGETS);
@@ -589,7 +589,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   if (terrainScaleControl) introControls.set('scale',terrainScaleControl.element);
   for (const node of introControls.values()) node.classList.add('wb-intro-control');
   let introRun, lastStep = -1, lastActivation = -1, lastCycle = -1;
-  if (terrainScale && state.taskRoute === 'scene' && !motion.matches) root.classList.add('wb-introducing');
+  if (autoIntro && terrainScale && state.taskRoute === 'scene' && !motion.matches) root.classList.add('wb-introducing');
   let displayedRise = 1;
   function displayTerrainScale(target) {
     const select = terrainScaleControl.select;
