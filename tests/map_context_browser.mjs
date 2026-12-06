@@ -118,6 +118,12 @@ async function renderedFrame(page) {
 }
 
 async function registration(page, trueImage, points) {
+  // The layer's ready status can precede the end of the base map dissolve.
+  await page.waitForFunction(() => {
+    const {terrainGroup} = window.tilepipe.rendererResources();
+    const uniforms = terrainGroup.children[0]?.material.uniforms;
+    return uniforms?.u_imagery?.value && uniforms.u_travelMask?.value && !uniforms.u_mapWeights;
+  });
   return page.evaluate(async ({encoded, points}) => {
     const v = window.tilepipe;
     const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
