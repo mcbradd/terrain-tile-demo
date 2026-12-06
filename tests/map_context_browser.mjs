@@ -118,12 +118,6 @@ async function renderedFrame(page) {
 }
 
 async function registration(page, trueImage, points) {
-  // The layer's ready status can precede the end of the base map dissolve.
-  await page.waitForFunction(() => {
-    const {terrainGroup} = window.tilepipe.rendererResources();
-    const uniforms = terrainGroup.children[0]?.material.uniforms;
-    return uniforms?.u_imagery?.value && uniforms.u_travelMask?.value && !uniforms.u_mapWeights;
-  });
   return page.evaluate(async ({encoded, points}) => {
     const v = window.tilepipe;
     const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
@@ -136,6 +130,21 @@ async function registration(page, trueImage, points) {
     bitmap.close();
     const photo = ctx.getImageData(0, 0, source.width, source.height);
     const {renderer, scene, sceneTarget, terrainGroup} = v.rendererResources();
+    // A ready resource may still be blending into the terrain. Wait after
+    // decoding the reference image so the sampled frame uses the final shader.
+    await new Promise((resolve, reject) => {
+      let stableFrames = 0;
+      const deadline = performance.now() + 15000;
+      function check(now) {
+        const uniforms = terrainGroup.children[0]?.material.uniforms;
+        const stable = uniforms?.u_imagery?.value && uniforms.u_travelMask?.value && !uniforms.u_mapWeights;
+        stableFrames = stable ? stableFrames + 1 : 0;
+        if (stableFrames >= 2) resolve();
+        else if (now >= deadline) reject(new Error('Imagery dissolve did not settle'));
+        else requestAnimationFrame(check);
+      }
+      requestAnimationFrame(check);
+    });
     const u = terrainGroup.children[0].material.uniforms;
     const camera = v.camera.clone();
     const side = 448;
