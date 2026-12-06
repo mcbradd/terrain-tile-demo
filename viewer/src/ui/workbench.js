@@ -551,13 +551,35 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const evidence = extras.evidence ?? defaultPage('evidence', 'Evidence', evidenceBody);
   const quality = button('', () => navigate('evidence'));
   quality.replaceChildren(qualityReadout.element);
-  const resources = element('span',{class:'wb-status-resources'},resourceReadout.element);
-  const qualityHome = element('span',{},quality);
-  const device = element('span',{class:'wb-status-secondary'},deviceReadout.element);
+  function statusHelp(id, label, copy) {
+    const tip = element('span',{id:`wb-status-help-${id}`,class:'wb-status-tip',popover:'auto'},copy);
+    const trigger = button('?',null,{class:'wb-button wb-layer-help-button wb-status-help',
+      'aria-label':`About ${label}`,popovertarget:tip.id});
+    tip.addEventListener('beforetoggle',event => {
+      if (event.newState !== 'open') return;
+      const bounds = trigger.getBoundingClientRect();
+      tip.style.setProperty('--wb-tip-x',`${bounds.left + bounds.width / 2}px`);
+      tip.style.setProperty('--wb-tip-y',`${document.documentElement.clientHeight - bounds.top}px`);
+    });
+    return [trigger,tip];
+  }
+  const qualityGroup = element('span',{class:'wb-status-item'},quality,
+    ...statusHelp('quality','terrain quality',
+      'This estimates how far the simplified terrain could deviate from its source elevation at the camera’s focus distance, in screen pixels. Lower values mean a closer visual match. A value above 4 px triggers a warning. Select the quality reading for more evidence.'));
+  const resources = element('span',{class:'wb-status-item wb-status-resources'},resourceReadout.element,
+    ...statusHelp('resources','triangle count',
+      'This counts the triangles rendered in the whole Web frame. It shows how much geometry the renderer is drawing. A warning means the triangle count or the number of draw calls exceeded the selected budget.'));
+  const qualityHome = element('span',{},qualityGroup);
+  const device = element('span',{class:'wb-status-item wb-status-secondary'},deviceReadout.element,
+    ...statusHelp('device','device timing',
+      'This tells you whether rendering time was measured on a device. Unmeasured means this readout has no frame-time result. Timing helps determine whether a scene can run smoothly on the tested hardware.'));
   const statusExplore = element('div',{class:'wb-status-explore',hidden:true});
   const statusSource = element('span',{class:'wb-status-source wb-muted'},sourceLabel);
+  const source = element('span',{class:'wb-status-item wb-status-attribution',hidden:!sourceLabel},statusSource,
+    ...statusHelp('source','elevation source',
+      'This identifies where the terrain elevations came from. Knowing the source helps you trace the terrain’s shape and understand what data the model represents.'));
   const statusBar = element('footer', {class: 'wb-status-bar'}, element('div',{class:'wb-status-cluster'},qualityHome,resources,device),
-    statusSource,statusExplore);
+    source,statusExplore);
   const workspace = element('main', {class: 'wb-workspace'}, scene, panel, assets, evidence);
   root.classList.add('wb-shell');
   root.replaceChildren(header,workspace,statusBar,guide?.region ?? '',guide?.live ?? '',benchmark?.element ?? '');
@@ -866,10 +888,10 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     shortQuality.hidden = !compactQuality;
     statusBar.hidden = state.taskRoute !== 'scene' || compactQuality;
     const qualityTarget = compactQuality ? shortQuality : qualityHome;
-    if (quality.parentNode !== qualityTarget) {
-      const hadFocus = document.activeElement === quality;
-      qualityTarget.append(quality);
-      if (hadFocus) quality.focus();
+    if (qualityGroup.parentNode !== qualityTarget) {
+      const focusedControl = document.activeElement;
+      qualityTarget.append(qualityGroup);
+      if (qualityGroup.contains(focusedControl)) focusedControl.focus();
     }
     extras.update?.(state,sceneData);
     guide?.update();
@@ -950,6 +972,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   });
   listen(root, 'keydown', event => {
     if (event.key !== 'Escape' || event.target.tagName === 'SELECT') return;
+    if (root.querySelector('.wb-status-tip:popover-open')) return;
     if (help.open) {help.open = false;helpSummary.focus();event.preventDefault();return;}
     if (touchTools.open) {touchTools.open = false;touchToolsSummary.focus();event.preventDefault();return;}
     if (benchmark?.dismiss() || guide?.close()) {event.preventDefault();return;}
