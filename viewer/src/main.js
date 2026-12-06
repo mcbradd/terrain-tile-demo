@@ -720,7 +720,9 @@ function placeEntityInstances() {
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
   }
-  if (selectedEntity?.entry.field_anchor && instances.includes(selectedEntity)) positionFeatureMarker(selectedEntity);
+  if (selectedEntity && selectedEntity.entry.field_anchor && instances.includes(selectedEntity)) {
+    positionFeatureMarker(selectedEntity);
+  }
   return {S,half};
 }
 
