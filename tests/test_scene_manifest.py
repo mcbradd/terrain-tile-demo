@@ -33,6 +33,22 @@ def test_placement_deterministic_and_valid():
     assert all(i["hover_table_m"] == (0.02 if "uas" in i["entity"] else 0.0) for i in inst)
 
 
+def test_placement_prefers_unused_grid_squares_then_maximizes_spacing(monkeypatch):
+    # The easting offset puts x=205 and x=705 on opposite sides of a UTM grid line.
+    cells = np.array([[30, 20], [30, 70], [80, 70], [100, 130], [165, 130]])
+    monkeypatch.setattr(scene, "candidates", lambda *_: cells)
+    monkeypatch.setattr(scene, "PLACEMENT_COUNTS", {"ent_vehicle_wheeled_a": 4})
+    doc = scene.place(None, 0, 1, AOI, easting=550, north_top=950)
+    points = np.array([(i["x"], i["z"]) for i in doc["instances"]])
+    squares = np.floor((points * [1, -1] + [550, 950]) / 1000)
+    assert len(np.unique(squares[:3], axis=0)) == 3
+    remaining = [point for point in cells[:, ::-1] * 10 + 5 if not np.any(np.all(points[:3] == point, axis=1))]
+    def clearance(point):
+        square = np.floor((point * [1, -1] + [550, 950]) / 1000)
+        return np.linalg.norm(points[:3][np.all(squares[:3] == square, axis=1)] - point, axis=1).min()
+    assert clearance(points[3]) == max(map(clearance, remaining))
+
+
 def test_placement_guard_when_no_candidates():
     with pytest.raises(GuardError):
         scene.place(synthetic_h(), 0.0, 0.001, AOI)  # t > 0.45 everywhere
@@ -42,7 +58,7 @@ def test_scene_stage_writes_then_compares(tmp_path):
     b = config.build_dir(tmp_path, AOI)
     b.mkdir(parents=True)
     np.save(b / "h_full.npy", synthetic_h())
-    config.write_json(b / "geo.json", {"h_min": 0.0, "h_max": 1000.0})
+    config.write_json(b / "geo.json", {"h_min": 0.0, "h_max": 1000.0, "E0": 550, "N_top": 750})
     scene.run(tmp_path, AOI)
     p = scene.scene_path(tmp_path, AOI)
     first = p.read_bytes()
