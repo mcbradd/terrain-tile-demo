@@ -17,10 +17,10 @@ export function button(label, onClick, {variant = 'quiet', ...attributes} = {}) 
 export function choices(label, name, options, value, onChange) {
   const fieldset = element('fieldset', {class: 'wb-choices'});
   const rows = element('div', {class: 'wb-choice-options'});
-  const inputs = options.map(([key, title]) => {
-    const input = element('input', {name, type: 'radio', value: key});
+  const inputs = options.map(([key, title, icon]) => {
+    const input = element('input', {name, type: 'radio', value: key, 'aria-label': icon ? title : null});
     input.addEventListener('change', () => { if (input.checked) onChange(input.value); });
-    rows.append(element('label', {class: 'wb-choice'}, input, element('span', {}, title)));
+    rows.append(element('label', {class: 'wb-choice', title: icon ? title : null}, input, element('span', {}, icon ?? title)));
     return input;
   });
   const setValue = next => { for (const input of inputs) input.checked = input.value === next; };

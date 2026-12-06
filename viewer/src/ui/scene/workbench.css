@@ -145,6 +145,16 @@ body { margin: 0; background: var(--wb-canvas); color: var(--wb-text); }
 .wb-feature-controls :is(input, select, button) { max-inline-size: 100%; }
 .wb-feature-controls .wb-radar-speed { padding-block-start: 0; }
 .wb-map-base { min-inline-size: 0; }
+.wb-base-map-choices .wb-choice-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.wb-base-map-choices .wb-choice > span { justify-content: center; min-block-size: 44px; padding: 0; }
+.wb-base-map-choices svg { inline-size: 22px; block-size: 22px; fill: none; stroke: currentColor;
+  stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.wb-base-map-info { box-sizing: border-box; block-size: 10.5rem; overflow: auto; margin-block-start: 8px;
+  padding: 10px 12px; border: 1px solid var(--wb-separator); border-radius: var(--wb-control-radius);
+  scrollbar-color: var(--wb-control-border) var(--wb-surface); }
+.wb-base-map-info h3 { margin: 0 0 4px; font-size: 1em; }
+.wb-base-map-info > p { line-height: 1.45; }
+.wb-shell[data-detail='focused'] .wb-base-map-info { block-size: 9rem; }
 .wb-map-base > .wb-button { margin-block-start: 10px; }
 .wb-map-readout { overflow-wrap: anywhere; line-height: 1.45; }
 .wb-map-readout > p:not(:empty) ~ p:not(:empty) { margin-block-start: 4px; }

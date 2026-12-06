@@ -17,6 +17,28 @@ const PREVIEWS = [['flat-opaque', 'Flat opaque'], ['opaque-xr', 'Opaque immersiv
   ['video-passthrough', 'Video-passthrough preview'], ['optical-additive', 'Optical additive preview']];
 const LAYERS = [['travel', 'Travel routes'], ['contours', 'Contours'], ['grid', 'Grid'], ['streams', 'Streams'], ['entities', 'Entities'], ['scatter', 'Scatter'], ['state', 'Replay marker'], ['radar', 'Radar sweep']];
 const NAV_LABELS = [['scene', 'Scene'], ['assets', 'Assets'], ['evidence', 'Evidence']];
+const BASE_MAP_DETAILS = {
+  terrain: {
+    title: 'Terrain',
+    description: 'Shaded 3D relief built from USGS 3DEP elevation tiles, clipped and resampled to a 10 m grid for each map area.',
+    path: 'M2 19 9 6l4 8 3-5 6 10H2Zm4-7 3 2 2-2',
+  },
+  slope: {
+    title: 'Slope',
+    description: 'Colors show how steep the ground is, calculated from elevation changes between neighboring cells in the USGS 3DEP grid.',
+    path: 'M3 5v14h18L3 5Zm5 14a5 5 0 0 0-1-4',
+  },
+  surface: {
+    title: 'Surface',
+    description: 'Colors show modeled classes such as rock and wash. Rules classify the USGS 3DEP grid by height, slope, aspect and drainage.',
+    path: 'm2 8 10-5 10 5-10 5L2 8Zm0 4 10 5 10-5M2 16l10 5 10-5',
+  },
+  imagery: {
+    title: 'Satellite / aerial',
+    description: 'USDA NAIP aerial photos are clipped, aligned to the elevation grid and loaded from the site as map textures.',
+    path: 'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M17 8h.01',
+  },
+};
 const VIEW_KEYS = new Map([['ArrowLeft', 'left'], ['ArrowRight', 'right'], ['ArrowUp', 'up'],
   ['ArrowDown', 'down'], ['+', 'zoom-in'], ['-', 'zoom-out']]);
 
@@ -30,6 +52,16 @@ function mapReadout(id) {
   const resolution = element('p');
   const credit = element('p');
   return {notice, resolution, credit, element: element('div', {class: 'wb-map-readout wb-muted'}, notice, resolution, credit)};
+}
+
+function mapIcon(d) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  path.setAttribute('d', d);
+  svg.append(path);
+  return svg;
 }
 
 function updateText(node, text) {
@@ -392,10 +424,15 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const panelTitle = element('h2', {id: 'workbench-detail-heading', tabindex: -1}, 'Features');
   const back = button('Back', () => setPanel(false), {hidden: true});
   const fitSheet = button('Fit visible area', () => fit(true), {hidden: true});
-  const baseMap = choices('Base map', 'base-map', [['terrain', 'Terrain'], ['slope', 'Slope'], ['surface', 'Surface'],
-    ['imagery', 'Satellite / aerial']],
+  const baseMap = choices('Base map', 'base-map',
+    Object.entries(BASE_MAP_DETAILS).map(([key, {title, path}]) => [key, title, mapIcon(path)]),
     state.baseMap, value => dispatch({type: 'base-map/change', value}));
+  baseMap.element.classList.add('wb-base-map-choices');
   const imageryInfo = mapReadout('workbench-imagery-status');
+  const baseMapTitle = element('h3', {id: 'workbench-base-map-title'});
+  const baseMapDescription = element('p', {class: 'wb-muted'});
+  const baseMapInfo = element('section', {class: 'wb-base-map-info', 'aria-labelledby': baseMapTitle.id},
+    baseMapTitle, baseMapDescription, imageryInfo.element);
   baseMap.element.querySelector('[value="imagery"]').setAttribute('aria-describedby', imageryInfo.notice.id);
   const travelInfo = mapReadout('workbench-travel-status');
   const travelLegend = element('ul', {class: 'wb-travel-legend', 'aria-label': 'Travel legend', hidden: true},
@@ -486,7 +523,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const panel = element('aside', {id: 'workbench-detail', class: 'wb-detail', hidden: true, 'aria-labelledby': panelTitle.id},
     element('header', {class: 'wb-detail-head'}, panelTitle, back),
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet,
-      element('div', {class: 'wb-map-base'}, baseMap.element, imageryInfo.element, resetMap),
+      element('div', {class: 'wb-map-base'}, baseMap.element, baseMapInfo, resetMap),
       terrainScaleControl?.element ?? '',
       element('section', {class: 'wb-layer-list wb-feature-list', 'aria-label':'Scene features'}, ...featureGroups),
       inspector.element,
@@ -680,6 +717,10 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     };
     const wantsImagery = state.baseMap === 'imagery';
     const wantsTravel = state.overlays.travel;
+    const mode = BASE_MAP_DETAILS[state.baseMap];
+    if (baseMapTitle.textContent !== mode.title) baseMapInfo.scrollTop = 0;
+    updateText(baseMapTitle, mode.title);
+    updateText(baseMapDescription, mode.description);
     updateText(imageryInfo.notice, wantsImagery ? imageryMessages[imageryState] ?? '' : '');
     updateText(imageryInfo.resolution, imagery?.source ?
       `Native ${groundSampling(imagery.source.native_resolution_m)} · Display texture ${groundSampling(imagery.resolution_m)}` : '');
