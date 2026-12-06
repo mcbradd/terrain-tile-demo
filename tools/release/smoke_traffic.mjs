@@ -24,14 +24,17 @@ try {
     const url = new URL(base);
     url.searchParams.set('aoi',aoi);
     await page.goto(url.href);
-    await page.waitForFunction(aoi => {
+    const vehicleIds = ['ent_vehicle_wheeled_a','ent_uas_quad_a'];
+    await page.waitForFunction(({aoi,vehicleIds}) => {
       const app = window.tilepipe;
-      return app?.tile?.tile_id === aoi && app.coverage === 'settled' && app.rise === 1;
-    },aoi,{timeout:60000});
-    const result = await page.evaluate(async () => {
+      if (app?.tile?.tile_id !== aoi || app.coverage !== 'settled' || app.rise !== 1) return false;
+      const {entityGroup} = app.rendererResources();
+      return vehicleIds.every(id => entityGroup.getObjectByName(id)?.count === 10);
+    },{aoi,vehicleIds},{timeout:60000});
+    const result = await page.evaluate(async vehicleIds => {
       const app = window.tilepipe;
       const groups = app.rendererResources().entityGroup.children.filter(mesh => mesh.name.startsWith('ent_'));
-      const moving = new Set(['ent_vehicle_wheeled_a','ent_uas_quad_a']);
+      const moving = new Set(vehicleIds);
       const makeBoxes = () => groups.flatMap(mesh => {
         if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
         const box = mesh.geometry.boundingBox;
@@ -43,6 +46,7 @@ try {
             position:matrix.elements.slice(12,15),bounds:box.clone().applyMatrix4(matrix)};
         });
       });
+      await new Promise(requestAnimationFrame);
       const initial = makeBoxes();
       if (initial.filter(body => body.moving).length !== 20) return {vehicles:initial.filter(body => body.moving).length};
       const moved = new Set();
@@ -59,9 +63,9 @@ try {
         }
       }
       return {moved:[...moved]};
-    });
+    },vehicleIds);
     assert.ok(result.moved,JSON.stringify(result));
-    for (const type of ['ent_vehicle_wheeled_a','ent_uas_quad_a']) {
+    for (const type of vehicleIds) {
       assert.ok(result.moved.filter(id => id.startsWith(type)).length >= 8,
         'Most vehicles of each type keep moving while others wait: ' + JSON.stringify(result));
     }
