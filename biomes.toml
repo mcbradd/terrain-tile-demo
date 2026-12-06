@@ -59,7 +59,7 @@ shape = "rock"
 color_srgb = "#8C8780"
 size_m = 4.0
 table_size_m = 0.004
-density_per_km2 = { rock = 40.0, scree = 25.0, upland = 10.0, wash = 5.0 }
+density_per_km2 = { rock = 40.0 }
 
 [[mesh]]
 id = "shrub"
@@ -67,5 +67,4 @@ shape = "shrub"
 color_srgb = "#6F7D62"
 size_m = 3.0
 table_size_m = 0.003
-density_per_km2 = { sand = 12.0, wash = 40.0, shade = 30.0 }
-t_max = 0.9
+density_per_km2 = { shade = 30.0 }

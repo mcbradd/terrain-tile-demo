@@ -202,7 +202,7 @@ def test_load_rules_rejects_bad_files(tmp_path):
     good = (ROOT / "biomes.toml").read_text(encoding="utf-8")
     for bad in (good.replace('name = "sand"', 'name = "sand"\nt_min = 0.1'),     # last class has a condition
                 good.replace('shape = "rock"', 'shape = "cube"'),
-                good.replace('density_per_km2 = { sand', 'density_per_km2 = { lava = 1.0, sand'),
+                good.replace('density_per_km2 = { shade', 'density_per_km2 = { lava = 1.0, shade'),
                 good.replace('color_srgb = "#B8A882"', 'color_srgb = "#b8a882"')):
         assert bad != good
         (tmp_path / "biomes.toml").write_text(bad, encoding="utf-8")
