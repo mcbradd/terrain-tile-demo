@@ -3,7 +3,8 @@ import {NormalBlending} from 'three';
 export const INTRO_RISE_MS = 1400;
 export const INTRO_FADE_MS = 840;
 const ATTENTION_MS = 1600;
-const EFFECT_SLOT_MS = 1700;
+const EFFECT_SLOT_MS = 1000;
+const MAP_CYCLE_MS = 6800;
 const STEP_MS = ATTENTION_MS + EFFECT_SLOT_MS;
 const LEAD_IN_MS = 700;
 export const INTRO_RADIANS_PER_MS = Math.PI * 2 / 60000;
@@ -38,7 +39,7 @@ export function createIntroMotion() {
         footprint: terrainRise,
         step: Math.floor((elapsed-LEAD_IN_MS)/STEP_MS),
         activatedStep: Math.floor((elapsed-LEAD_IN_MS-ATTENTION_MS)/STEP_MS),
-        cycle: Math.floor((elapsed-LEAD_IN_MS-introSteps.length*STEP_MS)/(4*EFFECT_SLOT_MS)),
+        cycle: Math.floor((elapsed-LEAD_IN_MS-introSteps.length*STEP_MS)/MAP_CYCLE_MS),
         imagery: reduced || !location ? 1 : ease((elapsed-start('imagery')) / INTRO_FADE_MS),
         complete: reduced || !location || entitiesAt !== null && elapsed >= entitiesAt + 1600 + INTRO_FADE_MS &&
           elapsed >= start('streams') + INTRO_FADE_MS,

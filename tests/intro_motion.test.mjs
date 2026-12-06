@@ -18,7 +18,7 @@ test('location intro rises once, staggers features and admits late entities', ()
   assert.equal(rising.rise,rising.footprint);
   assert.ok(rising.rise > 0 && rising.rise < 1);
   assert.equal(rising.feature(0),0);
-  const features = advance(15900);
+  const features = advance(13100);
   assert.equal(features.rise,1);
   assert.ok(features.feature(1) > features.feature(0));
   assert.equal(intro.begin('first'),false);
