@@ -18,10 +18,10 @@ import lineFrag from './shaders/line.frag.glsl';
 import overdrawCountFrag from './shaders/overdraw_count.frag.glsl';
 import overdrawHeatFrag from './shaders/overdraw_heat.frag.glsl';
 import { createScatter, surfaceFrag } from './scatter.js';
-import { coverageSize, createLayers } from './layers.js';
+import { createLayers } from './layers.js';
 import { createMapContext } from './map_context.js';
 import { composeImageryFrag } from './map_shader.js';
-import { decodeTravel, rasterizeTravel } from './travel_render.js';
+import { decodeTravel, rasterizeTravel, TRAVEL_MASK_SIZE } from './travel_render.js';
 import { createTravelLabels } from './travel_labels.js';
 import { createRadar } from './radar.js';
 import { createEntityLighting, disposeEntityMaterial, loadPbrEntity } from './entity_materials.js';
@@ -1490,7 +1490,7 @@ async function loadMapLayer(kind,tile,descriptor,signal) {
   signal.throwIfAborted();
   if (kind === 'travel') {
     const features = decodeTravel(bytes,tile.extent_m,descriptor.counts);
-    const mask = features.length ? rasterizeTravel(features,coverageSize(tile),tile.extent_m) : null;
+    const mask = features.length ? rasterizeTravel(features,TRAVEL_MASK_SIZE,tile.extent_m) : null;
     return {features,mask};
   }
 

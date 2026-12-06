@@ -105,7 +105,8 @@ async function renderedFrame(page) {
         imagery:Boolean(u.u_imagery?.value), imagerySize:u.u_imagery?.value?.image.width,
         samplerSettings:u.u_imagery?.value && [u.u_imagery.value.colorSpace, u.u_imagery.value.flipY, u.u_imagery.value.generateMipmaps],
         streams:u.u_showStreams?.value ?? 0, route:u.u_showRoute?.value ?? 0, travel:u.u_showTravel?.value ?? 0,
-        sharedRgba:u.u_layers?.value?.image.data.length, replayVisible:handles.replayMarker.visible,
+        streamBytes:u.u_layers?.value?.image.data.length,
+        travelBytes:u.u_travelMask?.value?.image.data.length, replayVisible:handles.replayMarker.visible,
       }});
     });
   }));
@@ -201,7 +202,7 @@ async function registration(page, trueImage, points) {
       return error / samples;
     }
     const extent = v.tile.extent_m;
-    const coverage = u.u_layers.value.image;
+    const coverage = u.u_travelMask.value.image;
     const travelCheck = Object.fromEntries(Object.entries(points).map(([kind, samples]) => [kind, samples.map(([x,z]) => {
       const renderX = Math.floor(((x / extent - .5) / 1.05 + .5) * side);
       const renderY = Math.floor((.5 - (z / extent - .5) / 1.05) * side);
@@ -212,8 +213,8 @@ async function registration(page, trueImage, points) {
         for (let dx = -3; dx <= 3; dx++) {
           const index = 4 * ((renderY + dy) * side + renderX + dx);
           for (let c = 0; c < 3; c++) strength = Math.max(strength, Math.abs(pixels[index+c] - travelPixels[index+c]));
-          const lane = kind === 'road' ? 2 : 3;
-          const maskIndex = 4 * ((maskY+dy) * coverage.width + maskX+dx) + lane;
+          const lane = kind === 'road' ? 0 : 1;
+          const maskIndex = 2 * ((maskY+dy) * coverage.width + maskX+dx) + lane;
           coverageStrength = Math.max(coverageStrength, coverage.data[maskIndex]);
         }
       }
@@ -325,10 +326,11 @@ async function checkMatrix(aoi, profile, assets) {
     const combined = await renderedFrame(page);
     assert.equal(combined.resources.status, 'current', JSON.stringify(combined.resources.errors));
     assert.equal(combined.effective.baseMap, 'imagery');
-    assert.equal(combined.resources.samples, 4);
+    assert.equal(combined.resources.samples, 5);
     assert.equal(combined.resources.imagerySize, 1024);
     assert.deepEqual(combined.resources.samplerSettings, ['srgb', false, false]);
-    assert.equal(combined.resources.sharedRgba, 4 * 1024 * 1024);
+    assert.equal(combined.resources.streamBytes, 2 * 1024 * 1024);
+    assert.equal(combined.resources.travelBytes, 2 * 2048 * 2048);
     assert.equal(combined.resources.replayVisible, true);
     assert.deepEqual([combined.resources.travel, combined.resources.streams, combined.resources.route], [1, 1, 1]);
     assert.ok(combined.resources.encodedBytes >= assets.tile.map_context.imagery.bytes + assets.tile.map_context.travel.bytes);
@@ -337,7 +339,7 @@ async function checkMatrix(aoi, profile, assets) {
     const nominal = assets.tile.profiles[profile];
     const streams = assets.tile.layers.streams.bytes + assets.tile.layers.track.bytes;
     const declaredWire = nominal.web_payload_bytes + mapBytes + streams;
-    const declaredTex = nominal.texture_bytes + combined.resources.sharedRgba +
+    const declaredTex = nominal.texture_bytes + Math.ceil((combined.resources.streamBytes + combined.resources.travelBytes) * 4 / 3) +
       4 * assets.tile.map_context.imagery.width * assets.tile.map_context.imagery.height +
       (assets.tile.scatter?.mask.bytes ?? 0);
     const budgetFailures = [];
@@ -369,7 +371,7 @@ async function checkMatrix(aoi, profile, assets) {
     });
     const surface = await renderedFrame(page);
     assert.equal(surface.effective.baseMap, 'surface');
-    assert.equal(surface.resources.samples, 4);
+    assert.equal(surface.resources.samples, 5);
     assert.deepEqual([surface.resources.travel, surface.resources.streams, surface.resources.route], [1, 1, 1]);
     await travel(page).uncheck();
     await page.locator('.wb-travel-labels').waitFor({state:'detached'});
@@ -387,7 +389,7 @@ async function checkMatrix(aoi, profile, assets) {
       width === assets.tile.scatter.mask.width && height === assets.tile.scatter.mask.height;
     assert.equal(surface.resources.textures.filter(classMask).length, 1, 'Surface mask counted once while sampled');
     assert.equal(baseline.resources.textures.filter(classMask).length, 1, 'Fresh inventory counts the cached Surface mask');
-    assert.equal(baseline.resources.samples, surface.resources.samples - 1);
+    assert.equal(baseline.resources.samples, surface.resources.samples - 2);
     assert.deepEqual(imageryAtPose.whole, baseline.whole);
     assert.deepEqual(imageryAtPose.camera, baseline.camera);
     assert.equal(baseline.resources.status, 'current', JSON.stringify(baseline.resources.errors));
@@ -482,7 +484,7 @@ async function checkSwitching() {
       const u = v.rendererResources().terrainGroup.children[0].material.uniforms;
       const counts = window.mapDisposals = {image:0, coverage:0};
       u.u_imagery.value.addEventListener('dispose', () => counts.image++);
-      u.u_layers.value.addEventListener('dispose', () => counts.coverage++);
+      u.u_travelMask.value.addEventListener('dispose', () => counts.coverage++);
     });
     const place = page.getByLabel('Place', {exact:true});
     await place.selectOption(next);

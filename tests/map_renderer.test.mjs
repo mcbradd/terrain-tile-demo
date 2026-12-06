@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createMapContext} from '../viewer/src/map_context.js';
-import {combineCoverage,decodeTravel,rasterizeTravel} from '../viewer/src/travel_render.js';
+import {decodeTravel,rasterizeTravel} from '../viewer/src/travel_render.js';
 import {placeTravelLabels,travelAnchorVisible} from '../viewer/src/travel_labels.js';
 
 function terrain(id = 'example') {
@@ -90,29 +90,24 @@ test('foreign URLs and misregistered bounds fail before fetch; old tiles remain 
 
 const feature = (kind,parts,name = null,anchor = null) => ({sourceId:kind,kind,parts,name,labelAnchor:anchor});
 
-test('north-first route fixture produces distinct road, trail, and rail coverage without disturbing replay',() => {
+test('north-first route fixture produces distinct road, trail, and rail coverage at the finer sampling rate',() => {
   const rows = [feature('road',[[[0,34],[1000,34]]],'Boundary road'),
     feature('trail',[[[0,467],[1000,467]]]),feature('rail',[[[0,893],[1000,893]]])];
   const payload = new TextEncoder().encode(JSON.stringify({schemaVersion:1,features:rows}));
   assert.deepEqual(decodeTravel(payload,1000,{road:1,trail:1,rail:1}),rows);
   assert.throws(() => decodeTravel(payload,1000,{road:1,trail:1,rail:0}),/counts/);
-  const size = 100;
-  const travel = rasterizeTravel(rows,size,1000);
-  const streams = new Uint8Array(size * size * 2);
-  const k = (x,z) => z * size + x;
-  streams[k(1,3) * 2] = 219;
-  streams[k(1,3) * 2 + 1] = 137;
-  const pixels = combineCoverage(size,streams,travel);
-  const read = (x,z) => Array.from(pixels.slice(k(x,z) * 4,k(x,z) * 4 + 4));
-  assert.deepEqual(read(1,3),[219,137,255,128]);
-  assert.deepEqual(read(99,3),[0,0,255,128]);
-  assert.ok(read(1,2)[2] > 0 && read(1,2)[2] < 255);
-  assert.equal(read(1,1)[2],0);
-  assert.ok(read(1,46)[3] > 220);
-  assert.deepEqual(read(7,46),[0,0,0,128]);
-  assert.ok(read(1,89)[3] < 40);
-  assert.ok(read(4,89)[3] > 100 && read(4,89)[3] < 128);
-  assert.deepEqual(read(1,96),[0,0,0,128]);
+  const size = 200;
+  const mask = rasterizeTravel(rows,size,1000);
+  const read = (x,z) => Array.from(mask.slice((z * size + x) * 2,(z * size + x) * 2 + 2));
+  assert.deepEqual(read(1,6),[255,128]);
+  assert.deepEqual(read(199,6),[255,128]);
+  assert.ok(read(1,5)[0] > 128 && read(1,5)[0] < 255);
+  assert.equal(read(1,4)[0],0);
+  assert.ok(read(1,93)[1] > 220);
+  assert.deepEqual(read(14,93),[0,128]);
+  assert.ok(read(1,178)[1] < 40);
+  assert.ok(read(8,178)[1] > 64 && read(8,178)[1] < 128);
+  assert.deepEqual(read(1,192),[0,128]);
 });
 
 test('travel labels reject distant, clipped, overlapping, and terrain-occluded anchors',() => {

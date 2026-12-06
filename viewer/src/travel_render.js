@@ -1,4 +1,8 @@
 export const TRAVEL_COLORS = Object.freeze({road:'#F2CF9B',trail:'#99CC9B',rail:'#DEB8E4'});
+export const TRAVEL_MASK_SIZE = 2048;
+const ROAD_RADIUS_METRES = 7.5;
+const DASH_RADIUS_METRES = 5.5;
+const TRAVEL_EDGE_TEXELS = 1.5;
 const KINDS = Object.keys(TRAVEL_COLORS);
 const DASH_METRES = {trail:[52,38],rail:[36,20]};
 
@@ -29,9 +33,9 @@ export function decodeTravel(bytes,extent,expectedCounts) {
   return data.features;
 }
 
-// Integrate a one-texel-wide edge around a round-ended stroke at each texel center.
-export function strokeSegment(size, x, z, dx, dz, radius, write) {
-  const reach = radius + 0.5;
+// Encode a linear coverage ramp around the edge of a round-ended stroke.
+export function strokeSegment(size, x, z, dx, dz, radius, write, edge = 1) {
+  const reach = radius + edge / 2;
   const lengthSquared = dx * dx + dz * dz;
   const xMin = Math.max(0, Math.ceil(Math.min(x, x + dx) - reach - 0.5));
   const xMax = Math.min(size - 1, Math.floor(Math.max(x, x + dx) + reach - 0.5));
@@ -46,7 +50,7 @@ export function strokeSegment(size, x, z, dx, dz, radius, write) {
     for (let col = left; col <= right; col++) {
       const u = col + 0.5 - x;
       const t = lengthSquared ? Math.min(1, Math.max(0, (u * dx + v * dz) / lengthSquared)) : 0;
-      const coverage = Math.round(255 * Math.min(1, reach - Math.hypot(u - t * dx, v - t * dz)));
+      const coverage = Math.round(255 * Math.min(1, (reach - Math.hypot(u - t * dx, v - t * dz)) / edge));
       if (coverage > 0) write(row * size + col, coverage, t);
     }
   }
@@ -82,7 +86,7 @@ export function rasterizeTravel(features, size, extent) {
         const length = Math.hypot(dx, dz);
         if (!length) continue;
         if (!dash) {
-          strokeSegment(size, x * scale, z * scale, dx * scale, dz * scale, 0.75, write);
+          strokeSegment(size, x * scale, z * scale, dx * scale, dz * scale, ROAD_RADIUS_METRES * scale, write, TRAVEL_EDGE_TEXELS);
         } else {
           const [on, off] = dash;
           const period = on + off;
@@ -93,7 +97,7 @@ export function rasterizeTravel(features, size, extent) {
             const a = begin / length;
             const span = (end - begin) / length;
             strokeSegment(size, (x + dx * a) * scale, (z + dz * a) * scale,
-              dx * scale * span, dz * scale * span, 0.55, write);
+              dx * scale * span, dz * scale * span, DASH_RADIUS_METRES * scale, write, TRAVEL_EDGE_TEXELS);
           }
         }
         distance += length;
@@ -101,16 +105,4 @@ export function rasterizeTravel(features, size, extent) {
     }
   }
   return mask;
-}
-
-export function combineCoverage(size,streams,travel) {
-  const bytes = new Uint8Array(size * size * 4);
-  const channels = streams ? streams.length / (size * size) : 0;
-  for (let pixel = 0; pixel < size * size; pixel++) {
-    bytes[pixel * 4] = streams?.[pixel * channels] ?? 0;
-    bytes[pixel * 4 + 1] = streams?.[pixel * channels + 1] ?? 0;
-    bytes[pixel * 4 + 2] = travel[pixel * 2];
-    bytes[pixel * 4 + 3] = travel[pixel * 2 + 1];
-  }
-  return bytes;
 }
