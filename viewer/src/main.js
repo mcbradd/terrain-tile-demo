@@ -8,6 +8,7 @@ import { createCamera, createControls, DEFAULT_VIEW, resetView } from './camera.
 import { fieldRoute, sampleFieldRoute } from './field-routes.js';
 import { truckRoute, sampleTruckRoute } from './truck-routes.js';
 import { trafficStep } from './traffic.js';
+import { advanceTruck } from './truck-navigation.js';
 import { surveyPlans, surveyPose } from './survey-routes.js';
 import terrainVert from './shaders/terrain.vert.glsl';
 import terrainFrag from './shaders/terrain.frag.glsl';
@@ -792,7 +793,18 @@ function moveFieldAssets(timestampMs) {
       const previous = item.trafficPose;
       if (!previous) {
         item.trafficPose = spawnTraffic(item,item.trafficTime ?? seconds,boundsAt,obstacles);
-        if (item.trafficPose) occupancy.set(item,boundsAt(item.trafficPose).clone());
+        if (item.trafficPose) {
+          occupancy.set(item,boundsAt(item.trafficPose).clone());
+          if (item.driving) item.navigation = {time:item.trafficTime};
+        }
+      } else if (advance && item.driving) {
+        const pose = advanceTruck(item.route,previous,item.navigation,advance / steps,boundsAt,obstacles,
+          {scale:table.scale,half,radius:item.footprintRadius * previous.displayScale},trafficSweep);
+        if (pose !== previous) {
+          item.trafficTime = item.navigation.time;
+          item.trafficPose = pose;
+          occupancy.get(item).copy(boundsAt(pose));
+        }
       } else if (advance) {
         const time = item.trafficTime + advance / steps;
         const state = {...item.surveyState};
@@ -974,6 +986,9 @@ async function loadEntities(prof, tile = viewer.tile, sceneDoc = viewer.scene, o
       continue;
     }
     item.geom.computeBoundingBox();
+    const {min,max} = item.geom.boundingBox;
+    const footprintRadius = Math.hypot(Math.max(Math.abs(min.x),Math.abs(max.x)),
+      Math.max(Math.abs(min.z),Math.abs(max.z)));
     const mesh = new THREE.InstancedMesh(item.geom, item.material ?? entityMaterial(item.meta.base_color_srgb), entries.length);
     mesh.name = item.id;
     mesh.onBeforeRender = (_renderer, _scene, _camera, geometry, material) => {
@@ -991,7 +1006,7 @@ async function loadEntities(prof, tile = viewer.tile, sceneDoc = viewer.scene, o
       const route = driving ? truckRoute(entry.route,viewer.assetScale)
         : entry.route?.points && !survey ? fieldRoute(entry.route) : null;
       if (route || survey) mesh.frustumCulled = false;
-      out.push({mesh, index, entry:{...entry}, route, driving, survey, surveyState:{}, tokenScale, yTL:0, meta:item.meta,lod:n,
+      out.push({mesh, index, entry:{...entry}, route, driving, survey, surveyState:{}, footprintRadius, tokenScale, yTL:0, meta:item.meta,lod:n,
         selectionId:item.id + '-' + (sceneDoc.fieldScene ? index : entry.cell?.join('-') ?? index)});
     });
   }

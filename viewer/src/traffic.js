@@ -15,14 +15,18 @@ export function trafficStep(current, desired, boundsAt, obstacles, sweep = new B
     const z = current.z + dx * Math.sin(angle) + dz * Math.cos(angle);
     const heading = current.heading_deg + Math.max(-8, Math.min(8, yaw + turn));
     const next = {...desired, x, z, heading_deg:(heading + 360) % 360};
-    const middle = {
-      x:(x + current.x) / 2, z:(z + current.z) / 2,
-      heading_deg:current.heading_deg + (((next.heading_deg - current.heading_deg + 540) % 360) - 180) / 2,
-      displayScale:(current.displayScale + next.displayScale) / 2,
-      clearance:(current.clearance + next.clearance) / 2,
-    };
-    sweep.copy(start).union(boundsAt(middle)).union(boundsAt(next));
-    if (obstacles.every(box => !box.intersectsBox(sweep))) return next;
+    if (sweptTrafficStep(current,next,boundsAt,obstacles,sweep,start)) return next;
   }
   return current;
+}
+
+export function sweptTrafficStep(current, next, boundsAt, obstacles, sweep = new Box3(), start = boundsAt(current).clone()) {
+  const middle = {
+    x:(next.x + current.x) / 2, z:(next.z + current.z) / 2,
+    heading_deg:current.heading_deg + (((next.heading_deg - current.heading_deg + 540) % 360) - 180) / 2,
+    displayScale:(current.displayScale + next.displayScale) / 2,
+    clearance:(current.clearance + next.clearance) / 2,
+  };
+  sweep.copy(start).union(boundsAt(middle)).union(boundsAt(next));
+  return obstacles.every(box => !box.intersectsBox(sweep)) ? next : null;
 }
