@@ -61,3 +61,7 @@
 .wb-status-detail { color: var(--wb-muted); font-size: var(--wb-meta-size); font-weight: 400; }
 .wb-disclosure > summary { display: flex; align-items: center; gap: 8px; padding: 4px 10px; cursor: pointer; }
 .wb-full-hash { display: block; margin-block-start: 8px; overflow-wrap: anywhere; }
+
+.wb-button.wb-layer-help-button { flex: 0 0 auto; display: grid; place-items: center; box-sizing: border-box; inline-size: 18px; block-size: 18px; min-block-size: 18px; min-inline-size: 18px; padding: 0; border: 1px solid var(--wb-muted); border-radius: 50%; background: transparent; font-size: 12px; line-height: 1; font-weight: 400; color: var(--wb-muted); }
+.wb-button.wb-layer-help-button:is(:hover, :focus-visible) { background: var(--wb-raised); color: var(--wb-text); border-color: var(--wb-text); }
+.wb-button.wb-layer-help-button:is([aria-expanded='true'], :has(+ :popover-open)) { background: var(--wb-accent); border-color: var(--wb-accent); color: var(--wb-canvas); }
