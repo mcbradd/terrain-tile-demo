@@ -103,8 +103,10 @@ test('orbit input, orientation and graphics loss stop an active fit and dispose 
   canvas.dispatchEvent(new Event('webglcontextlost'));
   assert.equal(scheduled.size,0);
   fit({deliberate:true});
-  assert(controls.hasEventListener('start',bridge.cancelFit));
   bridge.dispose();
-  assert(!controls.hasEventListener('start',bridge.cancelFit));
+  fit({deliberate:true});
+  controls.dispatchEvent({type:'start'});
+  assert.equal(scheduled.size,1,'disposed bridge no longer listens for orbit input');
+  bridge.cancelFit();
   assert.equal(scheduled.size,0);
 });

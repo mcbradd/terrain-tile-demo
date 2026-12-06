@@ -125,7 +125,7 @@ def test_rule_MAP_02_pass(staged):
 
 @pytest.mark.parametrize(("limit", "value", "unit"), [
     ("web_payload_bytes_max", 10_000_000, "combined web payload bytes"),
-    ("texture_bytes_max", 16_000_000, "combined terrain texture bytes"),
+    ("texture_bytes_max", 20_000_000, "combined terrain texture bytes"),
     ("terrain_tex_samples_max", 3, "combined terrain texture samples"),
     ("max_texture_dim", 512, "largest map texture dimension"),
 ])

@@ -32,7 +32,7 @@ async function getBuffer(url, signal) {
 }
 
 // Rasterize coverage and premultiply the stream phase by that same coverage.
-function rasterize(px, n, extent, pts, channel, channels, flow) {
+function rasterize(px, n, extent, pts, channel, flow) {
   const k = n / extent;
   const heights = flow && pts.map(([x, z]) => flow.heightAt(x, z));
   const direction = heights && heights[0] < heights[heights.length - 1] ? -1 : 1;
@@ -50,13 +50,13 @@ function rasterize(px, n, extent, pts, channel, channels, flow) {
       phaseDelta = direction * length * k * flow.angularSpeed / speed;
     }
     strokeSegment(n, x0 * k, z0 * k, (x1 - x0) * k, (z1 - z0) * k, 0.68, (index, coverage, t) => {
-      const offset = index * channels + channel;
+      const offset = index * 4 + channel;
       if (coverage <= px[offset]) return;
       px[offset] = coverage;
       if (flow) {
         const angle = phase + phaseDelta * t;
-        flow.pixels[index * 2] = Math.round(128 + coverage * 127 / 255 * Math.cos(angle));
-        flow.pixels[index * 2 + 1] = Math.round(128 + coverage * 127 / 255 * Math.sin(angle));
+        px[index * 4 + 2] = Math.round(128 + coverage * 127 / 255 * Math.cos(angle));
+        px[index * 4 + 3] = Math.round(128 + coverage * 127 / 255 * Math.sin(angle));
       }
     });
     phase += phaseDelta;
@@ -98,7 +98,7 @@ export function createLayers(deps) {
   const group = new THREE.Group();
   group.name = 'layers';
   group.visible = false;
-  const state = { tile:null, loading:null, pixels:null, flowPixels:null, marker:null, rows:null, t:0, playing:true,
+  const state = { tile:null, loading:null, pixels:null, marker:null, rows:null, t:0, playing:true,
     last:null, place:null, controller:new AbortController() };
   const variants = new Map();
   let residentStreams = null;
@@ -108,7 +108,7 @@ export function createLayers(deps) {
   const lin = hex => new THREE.Vector3(...deps.srgbHexToLinear(hex));
   const uniforms = {
     u_layers:{value:null}, u_travelMask:{value:null}, u_streamColor:{value:lin(STREAM_SRGB)}, u_routeColor:{value:lin(ROUTE_SRGB)},
-    u_streamFlow:{value:null}, u_streamClock:{value:new THREE.Vector2()}, u_animateStreams:{value:0},
+    u_streamClock:{value:new THREE.Vector2()}, u_animateStreams:{value:0},
     u_roadColor:{value:lin(TRAVEL_COLORS.road)}, u_trailColor:{value:lin(TRAVEL_COLORS.trail)},
     u_railColor:{value:lin(TRAVEL_COLORS.rail)}, u_showStreams:{value:0}, u_showRoute:{value:0}, u_showTravel:{value:0},
   };
@@ -147,21 +147,21 @@ export function createLayers(deps) {
     signal.throwIfAborted();
     const n = coverageSize(tile);
     const extent = tile.extent_m;
-    // The shader only reads the stream and route channels. Keep RGBA for older tile manifests.
-    const packed = L.overlay.format === 'RG8_UNORM';
-    const channels = packed ? 2 : 4;
-    const px = new Uint8Array(n * n * channels);
-    const flowPixels = new Uint8Array(n * n * 2).fill(128);
-    const flow = {pixels:flowPixels,heightAt:deps.heightAt,angularSpeed,lineIndex:0};
+    // Coverage occupies RG and the premultiplied stream phase occupies BA.
+    const px = new Uint8Array(n * n * 4);
+    for (let offset = 2; offset < px.length; offset += 4) {
+      px[offset] = px[offset + 1] = 128;
+    }
+    const flow = {heightAt:deps.heightAt,angularSpeed,lineIndex:0};
     for (const line of decodeStreams(new Uint16Array(sb), extent)) {
-      rasterize(px, n, extent, line, 0, channels, flow);
+      rasterize(px, n, extent, line, 0, flow);
       flow.lineIndex++;
     }
     const rows = new Float32Array(tb);
     if (rows.length !== 3 * L.track.points) throw new Error(`${L.track.file}: ${rows.length} floats`);
     const route = [];
     for (let i = 0; i < rows.length; i += 3) route.push([rows[i + 1], rows[i + 2]]);
-    rasterize(px, n, extent, route, 1, channels);
+    rasterize(px, n, extent, route, 1);
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
     state.marker = new THREE.Points(geom, deps.rawMaterial(markerVert,markerFrag,{
@@ -169,7 +169,7 @@ export function createLayers(deps) {
     state.marker.name = 'track_marker';
     state.marker.frustumCulled = false;
     group.add(state.marker);
-    Object.assign(state,{rows,pixels:px,flowPixels,t:rows[0]});
+    Object.assign(state,{rows,pixels:px,t:rows[0]});
   }
 
   function position() {
@@ -184,7 +184,7 @@ export function createLayers(deps) {
   return {
     group,
     get loaded() { return Boolean(state.marker); },
-    get samples() { return Number(Boolean(residentStreams)) + Number(Boolean(residentTravel)) + uniforms.u_animateStreams.value; },
+    get samples() { return Number(Boolean(residentStreams)) + Number(Boolean(residentTravel)); },
     get encodedBytes() {
       const L = state.tile?.layers;
       return residentStreams && L ? (L.streams.bytes ?? 0) + (L.track.bytes ?? 0) : 0;
@@ -199,12 +199,10 @@ export function createLayers(deps) {
         state.marker.material.dispose();
       }
       syncTextures(null,null);
-      uniforms.u_streamFlow.value?.dispose();
-      uniforms.u_streamFlow.value = null;
       uniforms.u_animateStreams.value = 0;
       uniforms.u_showStreams.value = 0;
       for (const material of variants.keys()) removeVariant(material);
-      Object.assign(state,{tile,loading:null,pixels:null,flowPixels:null,marker:null,rows:null,t:0,playing:true,last:null,
+      Object.assign(state,{tile,loading:null,pixels:null,marker:null,rows:null,t:0,playing:true,last:null,
         place:null,now:null,controller:new AbortController()});
       group.visible = false;
     },
@@ -248,13 +246,6 @@ export function createLayers(deps) {
       const animate = uniforms.u_showStreams.value && !motionPreference.matches;
       uniforms.u_animateStreams.value = Number(Boolean(animate));
       if (animate) {
-        if (!uniforms.u_streamFlow.value) {
-          const size = coverageSize(state.tile);
-          const texture = new THREE.DataTexture(state.flowPixels,size,size,THREE.RGFormat,THREE.UnsignedByteType);
-          Object.assign(texture,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,
-            magFilter:THREE.LinearFilter,needsUpdate:true});
-          uniforms.u_streamFlow.value = texture;
-        }
         const angle = now / 1000 * angularSpeed;
         uniforms.u_streamClock.value.set(Math.cos(angle), Math.sin(angle));
       }
@@ -274,7 +265,7 @@ export function createLayers(deps) {
       const L = state.tile && state.tile.layers;
       if (!L) return null;
       let textureBytes = 0;
-      for (const {value: texture} of [uniforms.u_layers, uniforms.u_streamFlow, uniforms.u_travelMask]) {
+      for (const {value: texture} of [uniforms.u_layers, uniforms.u_travelMask]) {
         if (!texture) continue;
         const {width, data} = texture.image;
         const channels = data.length / (width * width);

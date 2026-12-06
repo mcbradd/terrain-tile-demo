@@ -16,7 +16,7 @@ NORMAL_LEN_MAX = 1 + 1 / 127
 GLTF_TOOL = Path(__file__).resolve().parents[3] / "tools" / "validate_gltf.mjs"
 SHADER = Path("viewer") / "src" / "shaders" / "terrain.frag.glsl"
 _BPP = {"RG8_UNORM": 2, "RGBA8_UNORM": 4}
-_FETCH = re.compile(r"\b(textureLod|texture)\s*\(")
+_FETCH = re.compile(r"\b(textureLod|textureGrad|textureOffset|texelFetch|texture)\s*\(")
 
 
 def _tex(ctx, tex_id: str) -> dict:

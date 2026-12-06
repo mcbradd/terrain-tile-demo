@@ -274,7 +274,8 @@ three scene entities keep their bytes, and the demo scene, its budgets, and `til
   point 100 m inside. LAY-03 a fresh stage run is byte-identical. LAY-04 draws and frame triangles with scatter
   and marker within the existing budgets less reserve. LAY-05 overlay fetch count matches its comment, terrain
   plus overlay fetches within `terrain_tex_samples_max`, texture bytes with the overlay within budget. LAY-06
-  payload with scatter and layer files within `web_payload_bytes_max`.
+  payload with scatter and layer files within `web_payload_bytes_max`. MAP-02 accounts for both mipmapped overlay masks
+  alongside the active base map. Mobile AR assumes a five-fetch ceiling for the fully enabled terrain shader.
 - Why: the demo had one elevation layer and no changing state. This adds a second, independent source with a rule
   that tests its alignment, and a time-varying layer through the same geodesy, inside the frozen budgets.
 

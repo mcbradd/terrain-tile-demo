@@ -1,14 +1,13 @@
 #version 300 es
 precision highp float;
-// TEXTURE_SAMPLES: 3
+// TEXTURE_SAMPLES: 2
 // Map layer overlay (Deviation D-26). Not a full shader: viewer/src/layer_shader.js splices the lines after the
 // precision line into terrain.frag.glsl, before main(), and calls layerOverlay just before the output write.
-// Both masks are north-first. Streams and replay use RG at tile resolution.
+// Both masks are north-first. Streams and replay use RG at tile resolution, with stream phase in BA.
 // Travel uses a finer RG mask with road coverage and signed trail/rail coverage.
 
 uniform sampler2D u_layers;
 uniform sampler2D u_travelMask;
-uniform sampler2D u_streamFlow;
 uniform vec2 u_streamClock;
 uniform float u_animateStreams;
 uniform vec3 u_streamColor;
@@ -43,11 +42,11 @@ vec3 layerOverlay(vec3 col, vec3 tl) {
     col = mix(col, u_railColor, u_introTravel * 0.95 * coverage.b);
   }
   if (u_showStreams < 0.5 && u_showRoute < 0.5) return col;
-  vec2 m = textureGrad(u_layers, uv, dx, dy).rg;
+  vec4 m = textureGrad(u_layers, uv, dx, dy);
   col = mix(col, u_routeColor, 0.55 * m.g * u_showRoute * u_introStreams);
   vec3 water = u_streamColor;
   if (u_animateStreams > 0.5 && m.r > 0.0) {
-    vec2 phase = (textureGrad(u_streamFlow, uv, dx, dy).rg * 255.0 - 128.0) / 127.0;
+    vec2 phase = (m.ba * 255.0 - 128.0) / 127.0;
     float crest = dot(phase, u_streamClock) / max(m.r, 0.001);
     water = mix(water, vec3(0.56, 0.86, 1.0), 0.72 * smoothstep(0.35, 0.95, crest));
   }

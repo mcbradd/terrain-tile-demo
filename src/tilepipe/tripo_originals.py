@@ -5,7 +5,7 @@ import shutil
 import struct
 from pathlib import Path
 
-from tilepipe import config, glb, scene_texture_alias
+from tilepipe import config, glb, layers as layer_masks, scene_texture_alias
 
 ALIAS_DESCRIPTOR = "entity-scene-lod1.json"
 
@@ -102,19 +102,16 @@ def _layer_totals(tile: dict, folder: Path) -> tuple[int, int, int]:
         gpu += scatter["mask"]["bytes"]
     if layers := tile.get("layers"):
         names.extend(layers[kind]["file"] for kind in ("streams", "track"))
-        gpu += layers["overlay"]["bytes"]
+        gpu += layer_masks.mask_texture_bytes(layers["overlay"]["width"], 4)
         added_samples += 1
     if map_context := tile.get("map_context"):
         names.extend(map_context[kind]["url"] for kind in ("imagery", "travel"))
         image = map_context["imagery"]
-        if layers:
-            overlay = layers["overlay"]
-            gpu -= overlay["bytes"]
-            width, height = overlay["width"], overlay["height"]
-        else:
-            width = height = tile["cells"]
-        gpu += 4 * image["width"] * image["height"] + 4 * width * height
-        added_samples = 2  # imagery or class base, plus the shared coverage mask
+        gpu += 4 * image["width"] * image["height"]
+        added_samples += 1  # imagery or class base
+        if any(map_context["travel"]["counts"].values()):
+            gpu += layer_masks.mask_texture_bytes(layer_masks.TRAVEL_MASK_TEXELS, 2)
+            added_samples += 1
     else:
         added_samples += int(bool(scatter))
     return sum((folder / name).stat().st_size for name in names), gpu, added_samples

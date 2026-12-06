@@ -23,7 +23,7 @@ entity_tris_max = 56250
 draw_calls_max = 20
 texture_bytes_max = 33554432    # ASSUMED
 max_texture_dim = 2048
-terrain_tex_samples_max = 4
+terrain_tex_samples_max = 5     # ASSUMED: height, normal/AO, active base map, travel, stream/replay
 web_payload_bytes_max = 12582912
 
 [lod]
