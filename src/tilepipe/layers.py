@@ -239,6 +239,8 @@ def stream_lines(root: Path, aoi: str, g: dict, extent: float) -> list[np.ndarra
         geom = f["geometry"]
         parts += [geom["coordinates"]] if geom["type"] == "LineString" else geom["coordinates"]
     sizes = [len(c) for c in parts]
+    if not sum(sizes):
+        return []
     flat = np.array([pt[:2] for c in parts for pt in c], dtype=np.float64)
     tl = _to_tl(g, *_project("EPSG:4269", g["epsg"], flat[:, 0], flat[:, 1]))
     lines = []

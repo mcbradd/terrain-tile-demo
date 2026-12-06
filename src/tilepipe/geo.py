@@ -6,6 +6,7 @@ from rasterio.warp import transform
 from tilepipe.config import UsageError
 
 TILE_M = 10240
+TABLE_SCALE = 8000
 APRON_M = 640
 
 

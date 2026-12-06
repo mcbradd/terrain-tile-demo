@@ -41,7 +41,7 @@ Distinct values are sorted and joined with `", "`; `"not recorded"` if none. Ble
 | bake | `tilepipe.bake.run(root: Path, aoi: str) -> None` | `B/h_full.npy`, `B/geo.json` | `D/terrain_height.rg8.bin`, `D/terrain_nao.rgba8.bin` |
 | batch | `tilepipe.batch.run(root: Path, aoi: str) -> None` | `B/lod_stats.json`, `D/terrain_*_lod*.glb`, `profiles/*.toml` | `D/terrain_<profile>_b<nn>.glb`, `B/selection.json` |
 | scene | `tilepipe.scene.run(root: Path, aoi: str, regen: bool = False) -> None` | `B/h_full.npy`, `B/geo.json` | `scene/<aoi>_scene.json` (committed) |
-| scatter (D-23) | `tilepipe.scatter.run(root: Path, aoi: str) -> None` | `biomes.toml`, `B/h_full.npy`, `B/geo.json`, `B/selection.json`, `scene/<aoi>_scene.json`, `profiles/*.toml`, `entity_lods.toml` | `D/scatter_class.r8.bin`, `D/scatter_<mesh>.glb`, `D/scatter_<mesh>.f32.bin`, `B/scatter.json` |
+| scatter (D-23) | `tilepipe.scatter.run(root: Path, aoi: str) -> None` | `biomes.toml`, `B/h_full.npy`, `B/geo.json`, `B/selection.json`, `scene/<aoi>_scene.json`, `profiles/*.toml`, `entity_lods.toml`, `data/source/<aoi>_streams.geojson` | `D/scatter_class.r8.bin`, `D/scatter_<mesh>.glb`, `D/scatter_<mesh>.f32.bin`, `B/scatter.json` |
 | layers (D-26) | `tilepipe.layers.run(root: Path, aoi: str) -> None` | `B/geo.json`, `data/source/<aoi>_streams.geojson`, `data/source/<aoi>_streams.json` | `D/layer_streams.u16.bin`, `D/layer_track.f32.bin`, `B/track_wgs84.json`, `B/layers.json` |
 | manifest | `tilepipe.manifest.run(root: Path, aoi: str) -> None` | all of the above, `profiles/*.toml`, `entity_lods.toml`, `look/*.json`, `assets/entities/*/export/`, `viewer/src/shaders/terrain.frag.glsl` | `D/tile.json`, `D/scene.json`, `D/outputs.sha256` |
 

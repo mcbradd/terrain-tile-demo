@@ -1,7 +1,7 @@
 """Stage `scatter` (Deviation D-23): rule-driven surface classes and a seeded, budgeted scatter list.
 
 Reads `biomes.toml`, `B/h_full.npy`, `B/geo.json`, `B/selection.json`, `scene/<aoi>_scene.json`, the profiles and
-`entity_lods.toml`. Writes into `D/`:
+`entity_lods.toml` and the pinned stream flowlines. Writes into `D/`:
 
 - `scatter_class.r8.bin`: one byte per tile cell, the class index of biomes.toml; row 0 is the north row (6.2).
 - `scatter_<mesh>.glb`: the generated mesh, unit size, base at y = 0, in the GLB structure of 7.4.
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from tilepipe import bake, config, glb, lod
+from tilepipe import bake, config, geo, glb, layers, lod
 from tilepipe.config import UsageError
 
 SEED = 20261113
@@ -28,6 +28,8 @@ CELLS, CELL_M, CELL_KM2 = 1024, 10.0, 1e-4
 MASK_FILE = "scatter_class.r8.bin"
 STEM_TRIS = 16                      # SPEC 12.8 SCN-01: the one stem mesh drawn with the entities
 JITTER_M, SCALE_RANGE = 4.0, (0.75, 1.25)
+# Two overlay texels cover the painted stream stroke and its base-level filtering.
+STREAM_CLEARANCE_M = 2 * CELL_M
 LAYOUT = "float32 LE, 5 per instance: x, y, z (TL meters), heading_deg (clockwise from north), scale"
 MAX_CLASSES = 8                     # the viewer's class color table
 _CLASS_KEYS = {"name", "color_srgb", "scatter_slope_max_deg", "slope_deg_min", "slope_deg_max", "t_min", "t_max",
@@ -237,18 +239,38 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def clears_streams(points: np.ndarray, radii: np.ndarray, lines: list[np.ndarray]) -> np.ndarray:
+    """Test each displayed rock footprint against the stream corridor in tile meters."""
+    clear = np.ones(len(points), dtype=bool)
+    reach = STREAM_CLEARANCE_M + radii
+    for line in lines:
+        for start, end in zip(line[:-1], line[1:]):
+            delta = end - start
+            length_sq = delta @ delta
+            if not length_sq:
+                continue
+            nearby = np.flatnonzero(clear & np.all(
+                (points >= np.minimum(start, end) - reach[:, None])
+                & (points <= np.maximum(start, end) + reach[:, None]), axis=1))
+            offset = points[nearby] - start
+            along = np.clip((offset @ delta) / length_sq, 0.0, 1.0)
+            distance = np.linalg.norm(offset - along[:, None] * delta, axis=1)
+            clear[nearby] = distance > reach[nearby]
+    return clear
+
+
 def generate(root: Path, aoi: str) -> tuple[dict[str, bytes], dict]:
     """({dist file name: bytes}, B/scatter.json document). Pure: reads inputs, writes nothing."""
     b = config.build_dir(root, aoi)
     try:
         h_full = np.load(b / "h_full.npy")
-        geo = json.loads((b / "geo.json").read_text(encoding="utf-8"))
+        tile_geo = json.loads((b / "geo.json").read_text(encoding="utf-8"))
         sel = json.loads((b / "selection.json").read_text(encoding="utf-8"))
     except FileNotFoundError as e:
         raise UsageError(f"scatter needs {Path(e.filename).name}: run the earlier stages first") from e
     rules, profiles = load_rules(root), config.load_profiles(root)
     rng = np.random.default_rng(SEED)
-    f = fields(h_full, geo["h_min"], geo["h_max"])
+    f = fields(h_full, tile_geo["h_min"], tile_geo["h_max"])
     cls = classify(f, rules["class"])
     names = [c["name"] for c in rules["class"]]
     hn = lod.h_node(h_full).astype(np.float64)
@@ -278,6 +300,19 @@ def generate(root: Path, aoi: str) -> tuple[dict[str, bytes], dict]:
     inst = np.vstack(rows) if rows else np.zeros((0, 6))
     order = rng.permutation(len(inst))
     inst = inst[order]
+    # Filter after shuffling to preserve seeded placements and the relative order of surviving rows.
+    clear = np.ones(len(inst), dtype=bool)
+    for mi, (mesh, vertices, _) in enumerate(meshes):
+        rock = inst[:, 0] == mi
+        if mesh["shape"] != "rock" or not rock.any():
+            continue
+        lines = layers.stream_lines(root, aoi, tile_geo, geo.TILE_M)
+        # Round-trip through the overlay encoding so we measure against the rendered centerlines.
+        lines = layers.decode_streams(layers.encode_streams(lines, geo.TILE_M), geo.TILE_M)
+        radius = np.linalg.norm(vertices[:, [0, 2]], axis=1).max()
+        radii = radius * mesh["table_size_m"] * geo.TABLE_SCALE * inst[rock, 5]
+        clear[rock] = clears_streams(inst[rock][:, [1, 3]], radii, lines)
+    inst = inst[clear]
     cum = np.cumsum(np.array(tris_of, dtype=np.int64)[inst[:, 0].astype(int)]) if len(inst) else np.zeros(0)
 
     prof_doc, prefix = {}, {}

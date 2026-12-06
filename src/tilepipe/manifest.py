@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from tilepipe import config, glb, hashing
+from tilepipe.geo import TABLE_SCALE
 from tilepipe.lod import LODS, chunk_ids, lod_counts
 from tilepipe.scene import ENTITIES, scene_path
 
@@ -103,7 +104,7 @@ def run(root: Path, aoi: str) -> None:
         "height": {"min": geo["h_min"], "max": geo["h_max"], "plinth_bottom": geo["h_min"] - PLINTH_DROP_M},
         "frame": {"handedness": "right", "up": "+Y", "x": "east", "z": "south",
                   "origin": "NW corner, elevation 0", "front_face": "CCW"},
-        "table": {"scale": 8000, "exaggeration_default": 1.5, "exaggeration_allowed": [1.0, 1.5, 2.0, 3.0]},
+        "table": {"scale": TABLE_SCALE, "exaggeration_default": 1.5, "exaggeration_allowed": [1.0, 1.5, 2.0, 3.0]},
         "source": {"product": PRODUCT, "credit": src["credit"], "crop_sha256": src["crop_sha256"],
                    "urls": src["urls"], "retrieved_utc": src["retrieved_utc"]},
         "textures": textures, "chunks": _chunks(d, stats), "profiles": profiles,

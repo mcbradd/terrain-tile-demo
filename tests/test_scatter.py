@@ -57,6 +57,14 @@ def run_rule(rid: str, ctx: Context, scope: str, want: str):
     return r
 
 
+def test_rock_footprints_clear_stream_segments():
+    lines = [np.array([[100.0, 100.0], [200.0, 100.0]])]
+    points = np.array([[150.0, 125.0], [150.0, 125.0], [220.0, 100.0], [250.0, 100.0]])
+    radii = np.array([6.0, 4.0, 4.0, 4.0])
+    assert scatter.clears_streams(points, radii, lines).tolist() == [False, True, False, True]
+    assert scatter.clears_streams(points, radii, []).all()
+
+
 def with_budget(ctx: Context, key: str, value) -> Context:
     ctx.profiles = copy.deepcopy(ctx.profiles)
     for p in ctx.profiles.values():
