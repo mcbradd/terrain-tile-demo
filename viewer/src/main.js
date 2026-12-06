@@ -572,6 +572,21 @@ function tableY(yTL) {
   return (yTL - viewer.tile.height.min) * (viewer.exaggeration * viewer.rise) / viewer.tile.table.scale + TABLE_LIFT;
 }
 
+function keepOverviewCameraAboveTerrain() {
+  const {camera,controls,cpu,tile} = viewer;
+  if (viewer.selectedItem || !tile || !cpu.height) return;
+  const half = tile.extent_m / 2;
+  const x = camera.position.x * tile.table.scale + half;
+  const z = camera.position.z * tile.table.scale + half;
+  if (x < 0 || x > tile.extent_m || z < 0 || z > tile.extent_m) return;
+  // Leave room for the near plane while keeping the current orbit target.
+  const floor = tableY(viewer.hud.heightAt(cpu.height,tile,x,z)) + 2 * camera.near;
+  if (camera.position.y < floor) {
+    camera.position.y = floor;
+    camera.lookAt(controls.target);
+  }
+}
+
 // ---------- look, exaggeration, toggles ----------
 
 function applyUniformsFromLook() {
@@ -1165,6 +1180,7 @@ function frame(timestampMs,xrFrame) {
   }
   viewer.controls.update();
   if (!viewer.tile || !viewer.look) return;
+  keepOverviewCameraAboveTerrain();
   radar.tick(timestampMs, viewer.toggles.radar,
     [...(entityGroup.visible ? entityGroup.children : []), ...(scatter.group.visible ? scatter.group.children : [])],
     !document.hidden && (legacyMode || !viewer.workbench || viewer.workbench.isSceneVisible()) && viewer.debug !== 'overdraw',
