@@ -345,7 +345,7 @@ async function checkMatrix(aoi, profile, assets) {
     assert.equal(combined.resources.samples, 5);
     assert.equal(combined.resources.imagerySize, 1024);
     assert.deepEqual(combined.resources.samplerSettings, ['srgb', false, false]);
-    assert.equal(combined.resources.streamBytes, 2 * 1024 * 1024);
+    assert.equal(combined.resources.streamBytes, 4 * assets.tile.layers.overlay.width * assets.tile.layers.overlay.height);
     assert.equal(combined.resources.travelBytes, 2 * TRAVEL_MASK_SIZE ** 2);
     assert.equal(combined.resources.replayVisible, true);
     assert.deepEqual([combined.resources.travel, combined.resources.streams, combined.resources.route], [1, 1, 1]);
