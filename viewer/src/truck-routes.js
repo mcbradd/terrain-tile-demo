@@ -89,7 +89,7 @@ function stationLegs(site, arriveFrom, leaveToward, displayScale, roadSize) {
 
 export function truckRoute(spec, scale) {
   const {station,target,outward,homeward,reverses,speed_mps:speed} = spec;
-  const size = Math.min(10,scale);
+  const size = scale;
   const intersectionTurn = points => ({
     points:turnaround(points.at(-1),direction(points.at(-2),points.at(-1)),12),speed:5,size,
   });

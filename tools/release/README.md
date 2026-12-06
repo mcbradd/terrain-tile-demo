@@ -115,6 +115,6 @@ Each map has nineteen fence segments and ten instances of each other terrain pro
 
 Each map has five varied layouts. The smallest is one canopy inside three sides of a square, with the fourth side fully open for the service truck. The larger yards place equipment along the sides of the drive aisle. Placement screens the full displayed footprint against mapped travel routes and terrain slopes above 28°. Some stations cap their enlargement at 60× to stay inside the screened footprint.
 
-Service trucks connect driveways by mapped road links and stop for three seconds at each camp. A truck has a smaller display footprint on the road and grows to the station's scale on the approach. Fence endpoints follow the display terrain. Run `node tools/release/smoke_asset_scale.mjs <site-url>` to check grouped scaling at each setting.
+Service trucks connect driveways by mapped road links and stop for three seconds at each camp. Trucks and quadrotors use the selected asset display scale while traveling and match the camp's scale while on site. Fence endpoints follow the display terrain. Run `node tools/release/smoke_asset_scale.mjs <site-url>` to check grouped scaling at each setting.
 
 Quadrotors simulate trail surveys and favor routes to waypoints in a different map square. Selected survey trips can divert to generator-equipped camps for a simulated 12-second recharge. Each charger is assigned to one quadrotor, and a flight stays on its trail when a truck is scheduled to be in the yard during the landing, recharge, or takeoff.

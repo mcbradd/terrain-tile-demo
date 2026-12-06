@@ -36,6 +36,8 @@ function checkTruck(spec, roads, origin) {
   for (const display of [1,20,40,80]) {
     const route = truckRoute({...spec,phase:0},display);
     const at = seconds => sampleTruckRoute(route,seconds);
+    const roadLeg = route.legs.find(leg => !leg.siteKey && !leg.pace);
+    assert.equal(at((roadLeg.timeStart + roadLeg.timeEnd) / 2).displayScale,display);
     let previous = at(0);
     for (let t = 0.05; t <= route.period + 0.05; t += 0.05) {
       const pose = at(t);
@@ -48,6 +50,7 @@ function checkTruck(spec, roads, origin) {
       if (!leg.siteKey || leg.length) continue;
       const site = [spec.station,spec.target].find(row => row?.anchor.join(',') === leg.siteKey);
       const {depth,front:[fx,fz],anchor:[ax,az]} = site;
+      assert.equal(at((leg.timeStart + leg.timeEnd) / 2).displayScale,Math.min(display,site.scale_limit));
       const aisle = route.legs[index - 1];
       const fraction = 0.8 / (2 * depth - 3);
       const {x,z} = at(aisle.timeStart + fraction * (aisle.timeEnd - aisle.timeStart));
@@ -64,6 +67,12 @@ function checkRecharging(scene) {
   let charges = 0;
   for (const {route} of scene.instances.filter(row => row.route?.recharge)) {
     const plan = surveyPlans(route,80);
+    for (const display of [1,20,40,80]) {
+      const {normal,charge} = surveyPlans(route,display);
+      const rechargeStop = charge.legs.find(leg => leg.length === 0 && leg.endClearance === leg.clearance);
+      assert.equal(sampleTruckRoute(normal,0).displayScale,display);
+      assert.equal(sampleTruckRoute(charge,rechargeStop.timeStart + 1).displayScale,Math.min(display,route.recharge.site.scale_limit));
+    }
     assert.ok(!booked.has(plan.siteKey),'Each charger has a single aircraft assignment');
     booked.add(plan.siteKey);
     assert.ok(scene.instances.some(row => row.entity === ids[5] && row.field_anchor?.join(',') === plan.siteKey));

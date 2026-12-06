@@ -17,7 +17,7 @@ function trailTurn(a,b,speed,size,clearance) {
 
 export function surveyPlans(spec,displayScale) {
   const {points,speed_mps:speed,clearance_m:clearance,recharge} = spec;
-  const size = Math.min(displayScale,14);
+  const size = displayScale;
   const reverse = points.toReversed();
   const finish = [trailTurn(points.at(-2),points.at(-1),speed,size,clearance),
     surveyLeg(reverse,speed,size,clearance),trailTurn(points[1],points[0],speed,size,clearance)];
@@ -28,8 +28,8 @@ export function surveyPlans(spec,displayScale) {
   const pad = site.anchor;
   const arrival = points[split];
   const heading = (Math.atan2(pad[0] - arrival[0],arrival[1] - pad[1]) * 180 / Math.PI + 360) % 360;
-  const cruise = Math.max(clearance,4 + Math.min(displayScale,site.scale_limit) * 3.5);
-  const padSize = Math.min(size,Math.min(displayScale,site.scale_limit) * 0.6);
+  const padSize = Math.min(displayScale,site.scale_limit);
+  const cruise = Math.max(clearance,4 + padSize * 3.5);
   const charge = timedRoute([
     surveyLeg(points.slice(0,split + 1),speed,size,clearance),
     {...surveyLeg([arrival,pad],speed,size,clearance),endClearance:cruise},
