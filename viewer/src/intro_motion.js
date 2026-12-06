@@ -15,10 +15,11 @@ const ease = value => 1 - (1 - Math.max(0, Math.min(1, value))) ** 3;
 
 /** One clock per displayed location. Refinements keep the same clock. */
 export function createIntroMotion() {
-  let location, previous = null, elapsed = 0, entitiesAt = null, rotating = false, reduced = false;
+  let location, run = 0, previous = null, elapsed = 0, entitiesAt = null, rotating = false, reduced = false;
   return {
-    begin(id, reduce = false) {
-      if (location === id) return false;
+    begin(id, reduce = false, {restart = false} = {}) {
+      if (location === id && !restart) return false;
+      run++;
       location = id; previous = null; elapsed = 0; entitiesAt = null;
       reduced = reduce; rotating = !reduce;
       return true;
@@ -35,7 +36,7 @@ export function createIntroMotion() {
       if (location) elapsed += presenting ? Math.min(delta,100) : delta;
       const terrainRise = reduced || !location ? 1 : ease((elapsed-start('terrain')) / INTRO_RISE_MS);
       return {
-        location, elapsed, rotating,
+        location, run, elapsed, rotating,
         footprint: terrainRise,
         step: Math.floor((elapsed-LEAD_IN_MS)/STEP_MS),
         activatedStep: Math.floor((elapsed-LEAD_IN_MS-ATTENTION_MS)/STEP_MS),

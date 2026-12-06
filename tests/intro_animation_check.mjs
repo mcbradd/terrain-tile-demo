@@ -31,7 +31,7 @@ try {
        const map=app.workbench.getState().baseMap;
        if(window.maps.at(-1)!==map) window.maps.push(map);
        const scale=document.querySelector('[aria-label="Terrain vertical scale"]');
-       const reset=document.querySelector('.wb-map-base > button');
+       const reset=document.querySelector('.wb-map-actions > button:first-child');
        if(window.arrivals.length===1 && !selected && scale && reset &&
            getComputedStyle(scale.closest('label')).display==='none' && getComputedStyle(reset).visibility==='hidden') window.controlsInitiallyHidden=true;
        if(selected?.value==='terrain' && app.rise>0 && app.rise<1 && scale && reset &&
@@ -54,6 +54,19 @@ try {
    if(key!=='scale') assert.ok(attention[key]?.followed,key+' must glow before activation');
  await page.keyboard.press('Shift');
  await page.waitForFunction(()=>window.tilepipe.intro.rotating===false);
+ const showFeatures=page.getByRole('button',{name:'Show features',exact:true});
+ if (await showFeatures.isVisible()) await showFeatures.click();
+ const replay=page.getByRole('button',{name:'Replay Intro',exact:true});
+ const reset=page.getByRole('button',{name:'Reset map layers',exact:true});
+ const [left,right]=await Promise.all([reset.boundingBox(),replay.boundingBox()]);
+ assert.equal(left.y,right.y);
+ assert.ok(right.x >= left.x + left.width);
+ await replay.click();
+ await page.waitForFunction(()=>window.tilepipe.intro.rotating && window.tilepipe.intro.rise === 0 &&
+   document.querySelector('.wb-introducing') && !document.querySelector('.wb-arrived'));
+ await page.waitForFunction(()=>window.tilepipe.intro.rise > 0 && document.querySelector('[data-intro-terrain-active]'));
+ await page.keyboard.press('Shift');
+ await page.waitForFunction(()=>!window.tilepipe.intro.rotating);
  const scale=page.getByLabel('Terrain vertical scale');
  await scale.selectOption('0');
  assert.equal(await page.evaluate(()=>window.tilepipe.exaggeration),0);

@@ -86,7 +86,7 @@ function groundSampling(metres) {
 export function mountWorkbench(root, {canvas, routes, places, bridge, address, history = null,
   name = 'Terrain workbench', compactName = name, sceneDescription = '', compactSceneDescription = sceneDescription,
   sourceLabel = '', compactSourceLabel = sourceLabel, extraPages = () => ({}),
-  presentation,guideOptions,runBenchmark,loadPreview,assetScale,terrainScale,displayHint = 'Preview · physical readability unmeasured'} = {}) {
+  presentation,guideOptions,runBenchmark,loadPreview,assetScale,terrainScale,replayIntro,displayHint = 'Preview · physical readability unmeasured'} = {}) {
   const reduce = createUiReducer(routes);
   const names = new Map(places);
   const budgets = new Map(CONTENT_BUDGETS);
@@ -442,6 +442,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     dispatch({type: 'map/reset'});
     baseMap.element.querySelector('[value="terrain"]').focus();
   });
+  const introReplay = replayIntro ? button('Replay Intro', replayIntro) : null;
+  const mapActions = element('div', {class: 'wb-map-actions'}, resetMap, introReplay ?? '');
   const terrainScaleControl = terrainScale ? selectField('Terrain vertical scale', [], '',
     value => terrainScale.change(Number(value))) : null;
   const layerRows = new Map(LAYERS.map(([id, label]) => {
@@ -523,7 +525,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   const panel = element('aside', {id: 'workbench-detail', class: 'wb-detail', hidden: true, 'aria-labelledby': panelTitle.id},
     element('header', {class: 'wb-detail-head'}, panelTitle, back),
     element('div', {class: 'wb-detail-content'}, orientationInPanel, fitSheet,
-      element('div', {class: 'wb-map-base'}, baseMap.element, baseMapInfo, resetMap),
+      element('div', {class: 'wb-map-base'}, baseMap.element, baseMapInfo, mapActions),
       terrainScaleControl?.element ?? '',
       element('section', {class: 'wb-layer-list wb-feature-list', 'aria-label':'Scene features'}, ...featureGroups),
       inspector.element,
@@ -564,7 +566,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   for (const input of baseMap.element.querySelectorAll('input')) introControls.set(input.value,input.closest('label'));
   if (terrainScaleControl) introControls.set('scale',terrainScaleControl.element);
   for (const node of introControls.values()) node.classList.add('wb-intro-control');
-  let introLocation, lastStep = -1, lastActivation = -1, lastCycle = -1;
+  let introRun, lastStep = -1, lastActivation = -1, lastCycle = -1;
   if (terrainScale && state.taskRoute === 'scene' && !motion.matches) root.classList.add('wb-introducing');
   let displayedRise = 1;
   function displayTerrainScale(target) {
@@ -582,8 +584,8 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
     const previousRise = displayedRise;
     displayedRise = frame.rotating ? frame.rise : 1;
     if (terrainScaleControl && previousRise !== displayedRise) displayTerrainScale(terrainScale.read()?.value);
-    if (frame.location !== introLocation) {
-      introLocation = frame.location;
+    if (frame.run !== introRun) {
+      introRun = frame.run;
       lastStep = lastActivation = -1;
       delete root.dataset.introTerrainActive;
       pendingIntro.clear();
@@ -737,6 +739,10 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
   }
 
   function render() {
+    if (introReplay) {
+      introReplay.disabled = motion.matches || state.contextRequest.status !== 'ready';
+      introReplay.title = motion.matches ? 'Unavailable while reduced motion is enabled' : '';
+    }
     if (terrainScaleControl) {
       const current = terrainScale.read();
       const select = terrainScaleControl.select;
@@ -885,6 +891,7 @@ export function mountWorkbench(root, {canvas, routes, places, bridge, address, h
       finePointer: window.matchMedia('(pointer: fine)').matches, keyboard: true, touch: navigator.maxTouchPoints > 0}});
     updateLayout();
   };
+  listen(motion,'change',render);
   listen(root,'pointerdown',event => activePointers.add(event.pointerId),{capture:true});
   listen(canvas,'pointerdown',event => {
     if (activePointers.size > 1) {pointerStart = null;return;}

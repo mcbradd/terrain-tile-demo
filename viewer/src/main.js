@@ -394,6 +394,12 @@ function updateIntroFeatures() {
   if (replayMarker) fadeMaterial(replayMarker.material,introFrame.feature(3));
 }
 
+function replayIntro() {
+  if (!viewer.tile || introPreference.matches) return;
+  introMotion.begin(viewer.tile.tile_id, false, {restart: true});
+  if (viewer.coverage === 'settled') introMotion.entitiesReady();
+}
+
 function updateIntro(timestampMs) {
   if (legacyMode) return;
   const visible = !document.hidden && !viewer.renderer.xr.isPresenting && !viewer.immersive &&
@@ -2286,6 +2292,7 @@ async function boot() {
       canvas, config:cfg, profileInfo:PROFILE_INFO, loadContext:loadWorkbenchContext,
       resize, fit:camera.fit, view:camera.view,readScale:camera.readScale,pick:pickSceneItem, updateScene:updateWorkbenchScene,
       assetScale:{options:ASSET_SCALE_OPTIONS,value:viewer.assetScale,change:setAssetScale},
+      replayIntro,
       terrainScale:{read:() => viewer.tile ? {values:[0,...viewer.tile.table.exaggeration_allowed],value:viewer.exaggeration} : null,
         change:setExaggeration},
       cancelFit:camera.cancelFit, dispose:camera.dispose,
